@@ -1,0 +1,27 @@
+{
+  "app": "tax-preparation-local-demo",
+  "version": "0.4.0",
+  "core_version": "0.1.4",
+  "jar_sha256": "3d1e18e306cac75647a1e3df8475354f02fe13ce393fd32186f982cafa1d8d4a",
+  "core_jar_sha256": "e548be344cd72519b78e37e72b1e2a704f18cbc06b528836984b08e9da21387f",
+  "engine_jar_sha256": "289dcaa6a2a09c66a5088555dbf27fed76c3d16e49c02fbbd7fb84629dc493bf",
+  "inputs": {
+    "src/main/java/com/taxplatform/localdemo/ComparisonWorkspace.java": "30ae932ee4f373401f3f853a6ae279a667ecbbee9f71674f5ee1933fdb444e29",
+    "src/main/java/com/taxplatform/localdemo/DemoServer.java": "a1eb519460d501f36b57d16902737e85af7037b79a187a28fe87be1d124bce34",
+    "src/main/java/com/taxplatform/localdemo/DemoSigner.java": "aff68aa107590b29843b6a195ff469f8143535f3ef40b32d2274e44bcfe4d651",
+    "src/main/java/com/taxplatform/localdemo/Json.java": "43b265680ea8e942bb4045daf69bd51067741449669daa8cabe925f2a9413108",
+    "src/main/java/com/taxplatform/localdemo/PlannerEndpoint.java": "bd1f1280b70a7301cdbea8083e9bc1a966efb92ea551f51acdd3f27be7c84a8e",
+    "src/main/java/com/taxplatform/localdemo/SourceProposalPolicy.java": "4120c9e9d52c27596c345bf7af3ee0ead1f1b5907fb67bc86f4a3503ca5dd273",
+    "src/main/java/com/taxplatform/localdemo/StatementComparison.java": "3ed278f1aac5c1ae869f137afe884d1e006b969bfa47f50794f204547be55919",
+    "src/main/java/com/taxplatform/localdemo/StrictForm.java": "7b3a71bf7f09203263819fe101b95fdb716e658876c5f501314e7656217fb8d6",
+    "src/main/resources/web/app.js": "ca330c2c3353683b3cff7632bd24b48b89912fb7c15816d70232dbfd9213e0a6",
+    "src/main/resources/web/index.html": "d8a8c735a796f3df58a5ce2c2bff6c36dc8abd36c70f793ac803640db88f52bc",
+    "src/main/resources/web/styles.css": "4be3012d871ad82ef9e0577c35ca8231915f1216c52d7f877d3776532b9b887f"
+  },
+  "external_dependencies": [],
+  "private_arithmetic_enabled": true,
+  "public_tax_values_enabled": false,
+  "tax_calculation_enabled": false,
+  "durable_storage": false,
+  "production_ready": false
+}

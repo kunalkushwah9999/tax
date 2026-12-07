@@ -1,0 +1,10 @@
+{
+  "reference_checker_groups": 16,
+  "failures": 0,
+  "errors": 0,
+  "synthetic_assertions_only": true,
+  "independent_approved_outputs": 0,
+  "release_approved": false,
+  "engine_jar_sha256": "289dcaa6a2a09c66a5088555dbf27fed76c3d16e49c02fbbd7fb84629dc493bf",
+  "golden_corpus_sha256": "e5fcaca1c7364e343f19ae52c7bd1577240a67a3446a508a39525814ccd01924"
+}

@@ -1,4 +1,26 @@
-
-# Generated build outputs
-**/build/
-*.jar
+# Root .gitignore of the TaxDesk repository.
+# Everything the sealed 5.5.0 package ships under taxdesk/ is committed on purpose, including
+# startup_app/build/*.jar and the build/*.json evidence files (they are bound to the JAR hash).
+# So this file ignores only local junk and secrets, never "build/" folders inside taxdesk/.
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+# secrets and keys must never be committed (the project uses synthetic data only)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+# local scratch and generated output at the repository root only
+/scratch/
+/tmp/
+/build/

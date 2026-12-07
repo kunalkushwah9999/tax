@@ -1,0 +1,277 @@
+{
+  "what": "Paired runs of the previous 5.4.0 JAR and the 5.5.0 JAR on the same machine on 22 November 2026: three runs of each with 5.4.0 first, then three of each with 5.5.0 first. Sign-up and sign-in CPU and static-file throughput, same probe functions, a fresh server per run. The medians over all six runs of each JAR are in combined_median.",
+  "forward_order_5_4_0_first": {
+    "what": "paired runs, alternating 5.4.0 and 5.5.0 JARs on the same machine; three runs each; medians below",
+    "runs": [
+      {
+        "jar": "5.4.0",
+        "jar_sha256": "e55481b2df1cbda86c77d43868e9841896d7878f7ae202e68123f08dcce2027f",
+        "sign_up_cpu_ms": 194.3,
+        "sign_up_p50_ms": 182.36,
+        "sign_in_1_cpu_ms": 175.2,
+        "sign_in_4_cpu_ms": 170.2,
+        "sign_in_4_per_second": 11.4,
+        "sign_in_4_p50_ms": 329.78,
+        "static_16_keepalive_rps": 2996.3,
+        "static_16_keepalive_cpu_ms": 0.499,
+        "static_16_conn_per_request_rps": 2061.6,
+        "static_16_conn_per_request_cpu_ms": 0.679
+      },
+      {
+        "jar": "5.5.0",
+        "jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31",
+        "sign_up_cpu_ms": 200.8,
+        "sign_up_p50_ms": 184.67,
+        "sign_in_1_cpu_ms": 180.0,
+        "sign_in_4_cpu_ms": 168.7,
+        "sign_in_4_per_second": 11.6,
+        "sign_in_4_p50_ms": 320.98,
+        "static_16_keepalive_rps": 3164.6,
+        "static_16_keepalive_cpu_ms": 0.476,
+        "static_16_conn_per_request_rps": 2461.2,
+        "static_16_conn_per_request_cpu_ms": 0.606
+      },
+      {
+        "jar": "5.4.0",
+        "jar_sha256": "e55481b2df1cbda86c77d43868e9841896d7878f7ae202e68123f08dcce2027f",
+        "sign_up_cpu_ms": 193.0,
+        "sign_up_p50_ms": 183.93,
+        "sign_in_1_cpu_ms": 179.7,
+        "sign_in_4_cpu_ms": 175.5,
+        "sign_in_4_per_second": 11.1,
+        "sign_in_4_p50_ms": 342.05,
+        "static_16_keepalive_rps": 3124.1,
+        "static_16_keepalive_cpu_ms": 0.477,
+        "static_16_conn_per_request_rps": 2348.0,
+        "static_16_conn_per_request_cpu_ms": 0.615
+      },
+      {
+        "jar": "5.5.0",
+        "jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31",
+        "sign_up_cpu_ms": 195.8,
+        "sign_up_p50_ms": 188.22,
+        "sign_in_1_cpu_ms": 178.3,
+        "sign_in_4_cpu_ms": 178.7,
+        "sign_in_4_per_second": 10.9,
+        "sign_in_4_p50_ms": 353.72,
+        "static_16_keepalive_rps": 2593.8,
+        "static_16_keepalive_cpu_ms": 0.573,
+        "static_16_conn_per_request_rps": 1963.2,
+        "static_16_conn_per_request_cpu_ms": 0.722
+      },
+      {
+        "jar": "5.4.0",
+        "jar_sha256": "e55481b2df1cbda86c77d43868e9841896d7878f7ae202e68123f08dcce2027f",
+        "sign_up_cpu_ms": 200.2,
+        "sign_up_p50_ms": 183.66,
+        "sign_in_1_cpu_ms": 175.2,
+        "sign_in_4_cpu_ms": 170.8,
+        "sign_in_4_per_second": 11.4,
+        "sign_in_4_p50_ms": 336.03,
+        "static_16_keepalive_rps": 3166.4,
+        "static_16_keepalive_cpu_ms": 0.477,
+        "static_16_conn_per_request_rps": 2300.9,
+        "static_16_conn_per_request_cpu_ms": 0.626
+      },
+      {
+        "jar": "5.5.0",
+        "jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31",
+        "sign_up_cpu_ms": 211.2,
+        "sign_up_p50_ms": 194.07,
+        "sign_in_1_cpu_ms": 179.3,
+        "sign_in_4_cpu_ms": 167.7,
+        "sign_in_4_per_second": 11.6,
+        "sign_in_4_p50_ms": 332.02,
+        "static_16_keepalive_rps": 3017.5,
+        "static_16_keepalive_cpu_ms": 0.502,
+        "static_16_conn_per_request_rps": 2348.0,
+        "static_16_conn_per_request_cpu_ms": 0.622
+      }
+    ],
+    "median": {
+      "5.4.0": {
+        "sign_up_cpu_ms": 194.3,
+        "sign_up_p50_ms": 183.66,
+        "sign_in_1_cpu_ms": 175.2,
+        "sign_in_4_cpu_ms": 170.8,
+        "sign_in_4_per_second": 11.4,
+        "sign_in_4_p50_ms": 336.03,
+        "static_16_keepalive_rps": 3124.1,
+        "static_16_keepalive_cpu_ms": 0.477,
+        "static_16_conn_per_request_rps": 2300.9,
+        "static_16_conn_per_request_cpu_ms": 0.626
+      },
+      "5.5.0": {
+        "sign_up_cpu_ms": 200.8,
+        "sign_up_p50_ms": 188.22,
+        "sign_in_1_cpu_ms": 179.3,
+        "sign_in_4_cpu_ms": 168.7,
+        "sign_in_4_per_second": 11.6,
+        "sign_in_4_p50_ms": 332.02,
+        "static_16_keepalive_rps": 3017.5,
+        "static_16_keepalive_cpu_ms": 0.502,
+        "static_16_conn_per_request_rps": 2348.0,
+        "static_16_conn_per_request_cpu_ms": 0.622
+      }
+    },
+    "claims": {
+      "capacity_for_100000_users": false,
+      "production_capacity": false,
+      "security_test": false,
+      "tax_approval": false
+    }
+  },
+  "reverse_order_5_5_0_first": {
+    "what": "paired runs, alternating 5.4.0 and 5.5.0 JARs on the same machine; three runs each; medians below",
+    "runs": [
+      {
+        "jar": "5.5.0",
+        "jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31",
+        "sign_up_cpu_ms": 201.5,
+        "sign_up_p50_ms": 189.36,
+        "sign_in_1_cpu_ms": 178.7,
+        "sign_in_4_cpu_ms": 176.8,
+        "sign_in_4_per_second": 11.0,
+        "sign_in_4_p50_ms": 344.29,
+        "static_16_keepalive_rps": 3015.0,
+        "static_16_keepalive_cpu_ms": 0.491,
+        "static_16_conn_per_request_rps": 2281.5,
+        "static_16_conn_per_request_cpu_ms": 0.631
+      },
+      {
+        "jar": "5.4.0",
+        "jar_sha256": "e55481b2df1cbda86c77d43868e9841896d7878f7ae202e68123f08dcce2027f",
+        "sign_up_cpu_ms": 188.8,
+        "sign_up_p50_ms": 177.58,
+        "sign_in_1_cpu_ms": 177.8,
+        "sign_in_4_cpu_ms": 168.8,
+        "sign_in_4_per_second": 11.6,
+        "sign_in_4_p50_ms": 336.95,
+        "static_16_keepalive_rps": 3187.5,
+        "static_16_keepalive_cpu_ms": 0.474,
+        "static_16_conn_per_request_rps": 2370.9,
+        "static_16_conn_per_request_cpu_ms": 0.602
+      },
+      {
+        "jar": "5.5.0",
+        "jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31",
+        "sign_up_cpu_ms": 196.0,
+        "sign_up_p50_ms": 184.83,
+        "sign_in_1_cpu_ms": 176.3,
+        "sign_in_4_cpu_ms": 171.5,
+        "sign_in_4_per_second": 11.4,
+        "sign_in_4_p50_ms": 334.97,
+        "static_16_keepalive_rps": 3040.6,
+        "static_16_keepalive_cpu_ms": 0.483,
+        "static_16_conn_per_request_rps": 2150.5,
+        "static_16_conn_per_request_cpu_ms": 0.652
+      },
+      {
+        "jar": "5.4.0",
+        "jar_sha256": "e55481b2df1cbda86c77d43868e9841896d7878f7ae202e68123f08dcce2027f",
+        "sign_up_cpu_ms": 198.3,
+        "sign_up_p50_ms": 179.82,
+        "sign_in_1_cpu_ms": 177.3,
+        "sign_in_4_cpu_ms": 170.7,
+        "sign_in_4_per_second": 11.3,
+        "sign_in_4_p50_ms": 331.45,
+        "static_16_keepalive_rps": 3073.6,
+        "static_16_keepalive_cpu_ms": 0.486,
+        "static_16_conn_per_request_rps": 2019.8,
+        "static_16_conn_per_request_cpu_ms": 0.677
+      },
+      {
+        "jar": "5.5.0",
+        "jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31",
+        "sign_up_cpu_ms": 190.2,
+        "sign_up_p50_ms": 179.52,
+        "sign_in_1_cpu_ms": 174.8,
+        "sign_in_4_cpu_ms": 170.5,
+        "sign_in_4_per_second": 11.4,
+        "sign_in_4_p50_ms": 329.91,
+        "static_16_keepalive_rps": 3268.7,
+        "static_16_keepalive_cpu_ms": 0.453,
+        "static_16_conn_per_request_rps": 2495.3,
+        "static_16_conn_per_request_cpu_ms": 0.591
+      },
+      {
+        "jar": "5.4.0",
+        "jar_sha256": "e55481b2df1cbda86c77d43868e9841896d7878f7ae202e68123f08dcce2027f",
+        "sign_up_cpu_ms": 183.3,
+        "sign_up_p50_ms": 177.97,
+        "sign_in_1_cpu_ms": 173.8,
+        "sign_in_4_cpu_ms": 169.7,
+        "sign_in_4_per_second": 11.4,
+        "sign_in_4_p50_ms": 328.71,
+        "static_16_keepalive_rps": 3048.4,
+        "static_16_keepalive_cpu_ms": 0.493,
+        "static_16_conn_per_request_rps": 2539.0,
+        "static_16_conn_per_request_cpu_ms": 0.569
+      }
+    ],
+    "median": {
+      "5.4.0": {
+        "sign_up_cpu_ms": 188.8,
+        "sign_up_p50_ms": 177.97,
+        "sign_in_1_cpu_ms": 177.3,
+        "sign_in_4_cpu_ms": 169.7,
+        "sign_in_4_per_second": 11.4,
+        "sign_in_4_p50_ms": 331.45,
+        "static_16_keepalive_rps": 3073.6,
+        "static_16_keepalive_cpu_ms": 0.486,
+        "static_16_conn_per_request_rps": 2370.9,
+        "static_16_conn_per_request_cpu_ms": 0.602
+      },
+      "5.5.0": {
+        "sign_up_cpu_ms": 196.0,
+        "sign_up_p50_ms": 184.83,
+        "sign_in_1_cpu_ms": 176.3,
+        "sign_in_4_cpu_ms": 171.5,
+        "sign_in_4_per_second": 11.4,
+        "sign_in_4_p50_ms": 334.97,
+        "static_16_keepalive_rps": 3040.6,
+        "static_16_keepalive_cpu_ms": 0.483,
+        "static_16_conn_per_request_rps": 2281.5,
+        "static_16_conn_per_request_cpu_ms": 0.631
+      }
+    },
+    "claims": {
+      "capacity_for_100000_users": false,
+      "production_capacity": false,
+      "security_test": false,
+      "tax_approval": false
+    }
+  },
+  "combined_median": {
+    "5.4.0": {
+      "sign_up_cpu_ms": 193.65,
+      "sign_up_p50_ms": 181.09,
+      "sign_in_1_cpu_ms": 176.25,
+      "sign_in_4_cpu_ms": 170.45,
+      "sign_in_4_per_second": 11.4,
+      "sign_in_4_p50_ms": 333.74,
+      "static_16_keepalive_rps": 3098.85,
+      "static_16_keepalive_cpu_ms": 0.48,
+      "static_16_conn_per_request_rps": 2324.45,
+      "static_16_conn_per_request_cpu_ms": 0.62
+    },
+    "5.5.0": {
+      "sign_up_cpu_ms": 198.4,
+      "sign_up_p50_ms": 186.53,
+      "sign_in_1_cpu_ms": 178.5,
+      "sign_in_4_cpu_ms": 171.0,
+      "sign_in_4_per_second": 11.4,
+      "sign_in_4_p50_ms": 333.5,
+      "static_16_keepalive_rps": 3029.05,
+      "static_16_keepalive_cpu_ms": 0.49,
+      "static_16_conn_per_request_rps": 2314.75,
+      "static_16_conn_per_request_cpu_ms": 0.63
+    }
+  },
+  "claims": {
+    "capacity_for_100000_users": false,
+    "production_capacity": false,
+    "security_test": false,
+    "tax_approval": false
+  }
+}

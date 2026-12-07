@@ -1,0 +1,126 @@
+{
+  "schema": "taxdesk-capacity-probe-1",
+  "generated_at": "2026-11-22T02:14:36+00:00",
+  "application_version": "5.5.0",
+  "environment": {
+    "cpu_count": 2,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "memory_mb": 8024,
+    "python": "3.13.18",
+    "java": "openjdk version \"21.0.12.1\" 2026-08-18",
+    "java_options": "-Xmx256m",
+    "kernel": "6.18.44-fc-v726",
+    "jar": "tax-platform-startup-5.5.0.jar",
+    "jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31",
+    "load_generator_shares_the_machine": true,
+    "tls": false,
+    "network": "loopback",
+    "storage_profile": "local files, one JVM"
+  },
+  "model": {
+    "user_levels": [],
+    "per_user_requests_per_second": 2.0,
+    "seconds_per_step": 8.0,
+    "note": "Simulated users each have their own address and session; every API request counts against the 180/minute per-session limit.",
+    "connection_patterns": {
+      "connection_per_request": "A new connection for every request, closed by the client afterwards. This is what the shipped Nginx configuration does (no upstream pool).",
+      "keep_alive": "One connection per user kept open between requests: a browser talking to the server directly, or a proxy with an upstream keep-alive pool."
+    },
+    "stale_connection_retries": "A reused connection that the server closed while idle is retried once on a fresh connection, as browsers do; the retries are counted per step."
+  },
+  "claims": {
+    "capacity_for_100000_users": false,
+    "production_capacity": false,
+    "security_test": false,
+    "tax_approval": false
+  },
+  "store_growth": {
+    "40": {
+      "seconds": 7.98,
+      "requests": 64,
+      "requests_per_second": 8.0,
+      "status": {
+        "200": 64
+      },
+      "transport_errors": {},
+      "client_connections_opened": 128,
+      "stale_connection_retries": 0,
+      "latency_of_successful_requests": {
+        "count": 64,
+        "mean_ms": 27.37,
+        "p50_ms": 25.76,
+        "p90_ms": 37.98,
+        "p95_ms": 40.54,
+        "p99_ms": 49.18,
+        "max_ms": 49.18
+      },
+      "server_cpu_seconds": 1.64,
+      "server_cores_busy": 0.21,
+      "server_cpu_ms_per_request": 25.625,
+      "load_generator_cores_busy": 0.01,
+      "server_rss_mb": 141.7,
+      "server_threads": 27,
+      "cases_stored": 40,
+      "vault_file_bytes": 120299,
+      "seconds_spent_raising_the_store": 0.4
+    },
+    "200": {
+      "seconds": 8.02,
+      "requests": 64,
+      "requests_per_second": 8.0,
+      "status": {
+        "200": 64
+      },
+      "transport_errors": {},
+      "client_connections_opened": 128,
+      "stale_connection_retries": 0,
+      "latency_of_successful_requests": {
+        "count": 64,
+        "mean_ms": 81.05,
+        "p50_ms": 71.78,
+        "p90_ms": 114.97,
+        "p95_ms": 150.52,
+        "p99_ms": 158.32,
+        "max_ms": 158.32
+      },
+      "server_cpu_seconds": 3.96,
+      "server_cores_busy": 0.49,
+      "server_cpu_ms_per_request": 61.875,
+      "load_generator_cores_busy": 0.01,
+      "server_rss_mb": 201.1,
+      "server_threads": 27,
+      "cases_stored": 200,
+      "vault_file_bytes": 406007,
+      "seconds_spent_raising_the_store": 4.0
+    },
+    "600": {
+      "seconds": 9.32,
+      "requests": 64,
+      "requests_per_second": 6.9,
+      "status": {
+        "200": 64
+      },
+      "transport_errors": {},
+      "client_connections_opened": 128,
+      "stale_connection_retries": 0,
+      "latency_of_successful_requests": {
+        "count": 64,
+        "mean_ms": 841.81,
+        "p50_ms": 749.61,
+        "p90_ms": 1491.56,
+        "p95_ms": 1546.19,
+        "p99_ms": 2018.37,
+        "max_ms": 2018.37
+      },
+      "server_cpu_seconds": 9.5,
+      "server_cores_busy": 1.02,
+      "server_cpu_ms_per_request": 148.438,
+      "load_generator_cores_busy": 0.01,
+      "server_rss_mb": 363.2,
+      "server_threads": 27,
+      "cases_stored": 600,
+      "vault_file_bytes": 1077764,
+      "seconds_spent_raising_the_store": 22.7
+    }
+  }
+}

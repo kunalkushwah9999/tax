@@ -1,0 +1,14 @@
+{
+  "application": "local-synthetic-preparation",
+  "version": "0.4.0",
+  "http_scenario_groups": 79,
+  "failures": 0,
+  "errors": 0,
+  "jar_sha256": "3d1e18e306cac75647a1e3df8475354f02fe13ce393fd32186f982cafa1d8d4a",
+  "core_jar_sha256": "e548be344cd72519b78e37e72b1e2a704f18cbc06b528836984b08e9da21387f",
+  "engine_jar_sha256": "289dcaa6a2a09c66a5088555dbf27fed76c3d16e49c02fbbd7fb84629dc493bf",
+  "uses_real_loopback_http": true,
+  "browser_ui_tested": false,
+  "tax_correctness_validated": false,
+  "production_ready": false
+}

@@ -1,0 +1,15 @@
+{
+  "security_http_groups": 25,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 1,
+  "storage_profile": "local",
+  "independent_python_totp": true,
+  "two_process_sql_tested": false,
+  "jar_sha256": "407f8329c050c827765259a6b5e2507ef854f7d85228c60e10d41e2814ab38fe",
+  "source_inputs": {
+    "test_security.py": "d8c0a62cf927ebb0e13ae70b0c51d908a705db951e0fdef2b56d86a380a0adf1"
+  },
+  "conformance_certification": false,
+  "production_ready": false
+}

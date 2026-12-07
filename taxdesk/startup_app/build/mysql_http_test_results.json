@@ -1,0 +1,11 @@
+{
+  "startup_http_groups": 49,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 1,
+  "jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf",
+  "real_http": true,
+  "mysql_profile_exercised": true,
+  "restart_recovery_exercised": true,
+  "production_ready": false
+}

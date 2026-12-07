@@ -1,0 +1,48 @@
+{
+  "compiled_variants": 8,
+  "behaviorally_detected": 8,
+  "source_preserved": true,
+  "variants": [
+    {
+      "mutation": "remove_salary_cap",
+      "compiled": true,
+      "behavioral_failure": true
+    },
+    {
+      "mutation": "deduct_standard_per_employer",
+      "compiled": true,
+      "behavioral_failure": true
+    },
+    {
+      "mutation": "include_fd_in_80tta",
+      "compiled": true,
+      "behavioral_failure": true
+    },
+    {
+      "mutation": "omit_new_marginal_relief",
+      "compiled": true,
+      "behavioral_failure": true
+    },
+    {
+      "mutation": "invent_old_marginal_relief",
+      "compiled": true,
+      "behavioral_failure": true
+    },
+    {
+      "mutation": "round_paise_instead_of_ignoring",
+      "compiled": true,
+      "behavioral_failure": true
+    },
+    {
+      "mutation": "use_review_date_age",
+      "compiled": true,
+      "behavioral_failure": true
+    },
+    {
+      "mutation": "compare_final_tax_only",
+      "compiled": true,
+      "behavioral_failure": true
+    }
+  ],
+  "meaning": "selected engineering defects only, not tax-law approval or exhaustive mutation coverage"
+}

@@ -1,0 +1,10 @@
+{
+  "request_limit_unit_groups": 22,
+  "shipped": {
+    "page_request_identities": 8192,
+    "sign_in_address_identities": 16384,
+    "sign_in_name_identities": 16384,
+    "receipt_identities": 4096
+  },
+  "tax_approval": false
+}

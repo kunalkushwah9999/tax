@@ -1,0 +1,24 @@
+test_client_address.py (unchanged apart from the JAR path it hashes) run against the 5.3.0 JAR, 15 November 2026.
+Real server processes, direct and behind --public-origin. Expected: the tests that depend on the new behaviour fail.
+
+ok   test_01_direct_mode_ignores_the_header_so_a_browser_cannot_pick_its_own_bucket
+ok   test_02_direct_mode_still_separates_different_peers
+ok   test_03_direct_mode_anonymous_requests_ignore_both_proxy_headers
+FAIL test_04_behind_the_proxy_each_visitor_has_a_login_bucket_of_their_own
+FAIL test_05_behind_the_proxy_ipv6_visitors_share_a_bucket_per_64_and_mapped_ipv4_is_the_ipv4_visitor
+FAIL test_06_behind_the_proxy_a_missing_malformed_or_repeated_header_falls_back_to_one_shared_bucket
+FAIL test_07_behind_the_proxy_anonymous_requests_are_counted_per_visitor
+FAIL test_08_the_header_changes_neither_host_origin_nor_csrf_rules
+
+FAIL: test_04_behind_the_proxy_each_visitor_has_a_login_bucket_of_their_own
+AssertionError: Lists differ: [429, 429, 429, 429, 429, 429, 429, 429, 42[102 chars] 429] != [400, 400, 400, 400, 400, 400, 400, 400, 40[102 chars] 400]
+FAIL: test_05_behind_the_proxy_ipv6_visitors_share_a_bucket_per_64_and_mapped_ipv4_is_the_ipv4_visitor
+AssertionError: Lists differ: [429, 429, 429, 429, 429, 429, 429, 429, 42[102 chars] 429] != [400, 400, 400, 400, 400, 400, 400, 400, 40[102 chars] 400]
+FAIL: test_06_behind_the_proxy_a_missing_malformed_or_repeated_header_falls_back_to_one_shared_bucket
+AssertionError: Lists differ: [429] != [400]
+FAIL: test_07_behind_the_proxy_anonymous_requests_are_counted_per_visitor
+AssertionError: 429 != 200
+FAIL: test_08_the_header_changes_neither_host_origin_nor_csrf_rules
+AssertionError: '5.3.0' != '5.3.1'
+Ran 8 tests in 1.020s
+FAILED (failures=5)

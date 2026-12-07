@@ -1,0 +1,23 @@
+{
+  "application": "local-preparation-and-arithmetic-readiness",
+  "version": "0.4.0",
+  "engineering_completed_on": "2026-11-01",
+  "private_arithmetic_implemented": true,
+  "public_tax_values_enabled": false,
+  "browser_visual_click_keyboard_tested": false,
+  "preview_environment_issue": "managed preview Java runtime could not load libjli.so",
+  "production_hosted": false,
+  "original_spring_mysql_integration": false,
+  "tax_law_independently_validated": false,
+  "golden_approved_outputs": 0,
+  "unchanged_guard_core": "0.1.4",
+  "guard_core_jar_sha256": "e548be344cd72519b78e37e72b1e2a704f18cbc06b528836984b08e9da21387f",
+  "normalized_sample_comparison_implemented": true,
+  "native_statement_parser": false,
+  "source_authenticity_verified": false,
+  "source_proposals_implemented": true,
+  "source_proposals_auto_confirmed": false,
+  "source_proposals_coverage_authenticated": false,
+  "comparison_receipt_limit": 512,
+  "income_edit_receipt_limit": 100
+}

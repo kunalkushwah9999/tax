@@ -1,0 +1,119 @@
+test_01_more_addresses_than_the_page_request_table_holds_are_all_answered (__main__.RequestLimitsHttp.test_01_more_addresses_than_the_page_request_table_holds_are_all_answered) ... FAIL
+test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more (__main__.RequestLimitsHttp.test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more) ... FAIL
+test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out (__main__.RequestLimitsHttp.test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out) ... FAIL
+test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places (__main__.RequestLimitsHttp.test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places) ... FAIL
+test_05_one_user_name_is_still_stopped_at_10_attempts (__main__.RequestLimitsHttp.test_05_one_user_name_is_still_stopped_at_10_attempts) ... FAIL
+test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data (__main__.RequestLimitsHttp.test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data) ... FAIL
+test_07_the_running_build_is_this_release (__main__.RequestLimitsHttp.test_07_the_running_build_is_this_release) ... ERROR
+test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops (__main__.RequestLimitsHttp.test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops)
+The timer reports once a minute; the last period before a stop (a deploy, a restart) must not be lost. The test starts right after ... FAIL
+
+======================================================================
+ERROR: test_07_the_running_build_is_this_release (__main__.RequestLimitsHttp.test_07_the_running_build_is_this_release)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/cmp540/startup_app/test_request_limits.py", line 235, in test_07_the_running_build_is_this_release
+    self.assertEqual((status, data['version'], data['production_ready']), (200, VERSION, False))
+                              ~~~~^^^^^^^^^^^
+KeyError: 'version'
+
+======================================================================
+FAIL: test_01_more_addresses_than_the_page_request_table_holds_are_all_answered (__main__.RequestLimitsHttp.test_01_more_addresses_than_the_page_request_table_holds_are_all_answered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/cmp540/startup_app/test_request_limits.py", line 145, in test_01_more_addresses_than_the_page_request_table_holds_are_all_answered
+    self.assertEqual(sorted(set(statuses)), [200], 'every page request was answered; none got 429 for lack of room in the table')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [200, 429] != [200]
+
+First list contains 1 additional elements.
+First extra element 1:
+429
+
+- [200, 429]
++ [200] : every page request was answered; none got 429 for lack of room in the table
+
+======================================================================
+FAIL: test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more (__main__.RequestLimitsHttp.test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/cmp540/startup_app/test_request_limits.py", line 153, in test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more
+    self.assertEqual([status for status, _ in results[:180]], [200] * 180)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [429, 429, 429, 429, 429, 429, 429, 429, 4[853 chars] 429] != [200, 200, 200, 200, 200, 200, 200, 200, 2[853 chars] 200]
+
+First differing element 0:
+429
+200
+
+Diff is 2880 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out (__main__.RequestLimitsHttp.test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/cmp540/startup_app/test_request_limits.py", line 167, in test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out
+    self.assertEqual(sorted(set(results)), [('login', 400)], 'every attempt was answered as an invalid name; none was refused for lack of room')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [('visit', 429)] != [('login', 400)]
+
+First differing element 0:
+('visit', 429)
+('login', 400)
+
+- [('visit', 429)]
++ [('login', 400)] : every attempt was answered as an invalid name; none was refused for lack of room
+
+======================================================================
+FAIL: test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places (__main__.RequestLimitsHttp.test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/cmp540/startup_app/test_request_limits.py", line 182, in test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places
+    self.assertEqual(sorted(set(results)), [('receipt', 404, 'ERASURE_RECEIPT_NOT_FOUND')], 'every receipt check was answered; none was refused')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [('visit', 429)] != [('receipt', 404, 'ERASURE_RECEIPT_NOT_FOUND')]
+
+First differing element 0:
+('visit', 429)
+('receipt', 404, 'ERASURE_RECEIPT_NOT_FOUND')
+
+- [('visit', 429)]
++ [('receipt', 404, 'ERASURE_RECEIPT_NOT_FOUND')] : every receipt check was answered; none was refused
+
+======================================================================
+FAIL: test_05_one_user_name_is_still_stopped_at_10_attempts (__main__.RequestLimitsHttp.test_05_one_user_name_is_still_stopped_at_10_attempts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/cmp540/startup_app/test_request_limits.py", line 189, in test_05_one_user_name_is_still_stopped_at_10_attempts
+    self.assertEqual(status, 200)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: 429 != 200
+
+======================================================================
+FAIL: test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data (__main__.RequestLimitsHttp.test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/cmp540/startup_app/test_request_limits.py", line 201, in test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data
+    self.assertEqual(len(limits), 1, 'the limits line is written once, after the start-up banner')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1 : the limits line is written once, after the start-up banner
+
+======================================================================
+FAIL: test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops (__main__.RequestLimitsHttp.test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops)
+The timer reports once a minute; the last period before a stop (a deploy, a restart) must not be lost. The test starts right after
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/cmp540/startup_app/test_request_limits.py", line 259, in test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops
+    refuse_one(1)
+    ~~~~~~~~~~^^^
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/cmp540/startup_app/test_request_limits.py", line 251, in refuse_one
+    self.assertEqual(status, 200)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: 429 != 200
+
+----------------------------------------------------------------------
+Ran 8 tests in 11.376s
+
+FAILED (failures=7, errors=1)
+{"request_limit_http_groups": 8, "failures": 7, "errors": 1, "skipped": 0, "jar_sha256": "e55481b2df1cbda86c77d43868e9841896d7878f7ae202e68123f08dcce2027f", "storage_profile": "local", "real_http": true, "shipped_table_sizes": {"general": 8192, "sign_in_address": 16384, "sign_in_account": 16384, "receipts": 4096}, "distinct_source_addresses": {"page_requests": 9000, "sign_ins": 17000, "receipt_checks": 4200}, "synthetic_data_only": true, "production_capacity_measured": false, "tax_approval": false, "source_inputs": {"test_request_limits.py": "e44c1b82cf0edba38f9ce16f78bea084ddc35e6a8ceee458a091a4dc81a2503f"}}
+elapsed: 13 s

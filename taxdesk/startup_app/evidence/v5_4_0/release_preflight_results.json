@@ -1,0 +1,108 @@
+{
+  "version": "5.4.0",
+  "mode": "engineering",
+  "engineering_checks_ok": true,
+  "engineering_issues": [],
+  "current_jar_sha256": "e55481b2df1cbda86c77d43868e9841896d7878f7ae202e68123f08dcce2027f",
+  "independent_approved_tax_outputs": 0,
+  "itr_form_reviewer_cases": 12,
+  "independent_approved_itr_form_cases": 0,
+  "browser_native_checks_executed": false,
+  "backend_evidence": {
+    "current_for_this_jar": false,
+    "mysql_evidence_current_for_this_jar": false,
+    "native_evidence_current_for_this_jar": false,
+    "stale_or_missing": [
+      {
+        "file": "native_http_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      },
+      {
+        "file": "operations_mysql_http_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      },
+      {
+        "file": "operations_concurrent_mysql_http_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      },
+      {
+        "file": "mysql_http_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      },
+      {
+        "file": "mysql_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": null
+      },
+      {
+        "file": "mysql_restore_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      },
+      {
+        "file": "concurrent_mysql_http_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      },
+      {
+        "file": "concurrent_mysql_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": null
+      },
+      {
+        "file": "concurrent_restore_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": null
+      },
+      {
+        "file": "workbench_mysql_http_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      },
+      {
+        "file": "workbench_mysql_concurrent_http_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      },
+      {
+        "file": "security_mysql_http_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      },
+      {
+        "file": "security_mysql_concurrent_http_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      },
+      {
+        "file": "privacy_mysql_http_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      },
+      {
+        "file": "privacy_mysql_concurrent_http_test_results.json",
+        "reason": "DESCRIBES_OTHER_JAR",
+        "evidence_jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf"
+      }
+    ],
+    "note": "MySQL and native-worker evidence needs a real MySQL server or the pinned native prerequisites. Stale evidence does not verify this JAR on that backend."
+  },
+  "production_gates": {
+    "independent_tax_rule_release": false,
+    "independent_itr_form_rule_review": false,
+    "full_itr_gst_capital_gains_coverage": false,
+    "authorized_live_filing": false,
+    "live_payment_commercial_release": false,
+    "verified_real_ca_service": false,
+    "production_infrastructure_and_security": false,
+    "measured_100000_user_capacity": false,
+    "production_restore_promotion": false
+  },
+  "production_ready": false,
+  "tax_or_filing_authority_created": false,
+  "synthetic_data_only": true
+}

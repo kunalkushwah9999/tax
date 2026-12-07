@@ -1,0 +1,60 @@
+The final test_request_limits.py (SHA-256 e44c1b82cf0edba38f9ce16f78bea084ddc35e6a8ceee458a091a4dc81a2503f) against the 5.5.0 JAR (37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31): three consecutive runs, each OK.
+The Java option variable was emptied for these runs (JAVA_TOOL_OPTIONS=). The stored result file (build/request_limit_local_http_test_results.json)
+was byte-identical after each of the three runs (compared), and contains no timing: how long a run took is printed, not stored.
+Run 6 ran on 24 November. Run 7 was started the same day, but the machine was restarted while it was inside group 8 and it wrote no
+result; it was repeated from its start on 25 November together with run 8. The three runs below are complete runs, in order, of the same
+file and the same JAR (the hash is in each result); the interrupted attempt is not shown, it is not a test outcome.
+
+===== run 1 of 3 =====
+test_01_more_addresses_than_the_page_request_table_holds_are_all_answered (__main__.RequestLimitsHttp.test_01_more_addresses_than_the_page_request_table_holds_are_all_answered) ... ok
+test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more (__main__.RequestLimitsHttp.test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more) ... ok
+test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out (__main__.RequestLimitsHttp.test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out) ... ok
+test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places (__main__.RequestLimitsHttp.test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places) ... ok
+test_05_one_user_name_is_still_stopped_at_10_attempts (__main__.RequestLimitsHttp.test_05_one_user_name_is_still_stopped_at_10_attempts) ... ok
+test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data (__main__.RequestLimitsHttp.test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data) ... ok
+test_07_the_running_build_is_this_release (__main__.RequestLimitsHttp.test_07_the_running_build_is_this_release) ... ok
+test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops (__main__.RequestLimitsHttp.test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops)
+The timer reports once a minute; the last period before a stop (a deploy, a restart) must not be lost. The test starts right after ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 120.678s
+
+OK
+{"request_limit_http_groups": 8, "failures": 0, "errors": 0, "skipped": 0, "jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31", "storage_profile": "local", "real_http": true, "shipped_table_sizes": {"general": 8192, "sign_in_address": 16384, "sign_in_account": 16384, "receipts": 4096}, "distinct_source_addresses": {"page_requests": 9000, "sign_ins": 17000, "receipt_checks": 4200}, "synthetic_data_only": true, "production_capacity_measured": false, "tax_approval": false, "source_inputs": {"test_request_limits.py": "e44c1b82cf0edba38f9ce16f78bea084ddc35e6a8ceee458a091a4dc81a2503f"}}
+elapsed: 123 s
+
+===== run 2 of 3 =====
+test_01_more_addresses_than_the_page_request_table_holds_are_all_answered (__main__.RequestLimitsHttp.test_01_more_addresses_than_the_page_request_table_holds_are_all_answered) ... ok
+test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more (__main__.RequestLimitsHttp.test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more) ... ok
+test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out (__main__.RequestLimitsHttp.test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out) ... ok
+test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places (__main__.RequestLimitsHttp.test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places) ... ok
+test_05_one_user_name_is_still_stopped_at_10_attempts (__main__.RequestLimitsHttp.test_05_one_user_name_is_still_stopped_at_10_attempts) ... ok
+test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data (__main__.RequestLimitsHttp.test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data) ... ok
+test_07_the_running_build_is_this_release (__main__.RequestLimitsHttp.test_07_the_running_build_is_this_release) ... ok
+test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops (__main__.RequestLimitsHttp.test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops)
+The timer reports once a minute; the last period before a stop (a deploy, a restart) must not be lost. The test starts right after ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 120.470s
+
+OK
+{"request_limit_http_groups": 8, "failures": 0, "errors": 0, "skipped": 0, "jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31", "storage_profile": "local", "real_http": true, "shipped_table_sizes": {"general": 8192, "sign_in_address": 16384, "sign_in_account": 16384, "receipts": 4096}, "distinct_source_addresses": {"page_requests": 9000, "sign_ins": 17000, "receipt_checks": 4200}, "synthetic_data_only": true, "production_capacity_measured": false, "tax_approval": false, "source_inputs": {"test_request_limits.py": "e44c1b82cf0edba38f9ce16f78bea084ddc35e6a8ceee458a091a4dc81a2503f"}}
+elapsed: 123 s
+
+===== run 3 of 3 =====
+test_01_more_addresses_than_the_page_request_table_holds_are_all_answered (__main__.RequestLimitsHttp.test_01_more_addresses_than_the_page_request_table_holds_are_all_answered) ... ok
+test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more (__main__.RequestLimitsHttp.test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more) ... ok
+test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out (__main__.RequestLimitsHttp.test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out) ... ok
+test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places (__main__.RequestLimitsHttp.test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places) ... ok
+test_05_one_user_name_is_still_stopped_at_10_attempts (__main__.RequestLimitsHttp.test_05_one_user_name_is_still_stopped_at_10_attempts) ... ok
+test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data (__main__.RequestLimitsHttp.test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data) ... ok
+test_07_the_running_build_is_this_release (__main__.RequestLimitsHttp.test_07_the_running_build_is_this_release) ... ok
+test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops (__main__.RequestLimitsHttp.test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops)
+The timer reports once a minute; the last period before a stop (a deploy, a restart) must not be lost. The test starts right after ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 120.705s
+
+OK
+{"request_limit_http_groups": 8, "failures": 0, "errors": 0, "skipped": 0, "jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31", "storage_profile": "local", "real_http": true, "shipped_table_sizes": {"general": 8192, "sign_in_address": 16384, "sign_in_account": 16384, "receipts": 4096}, "distinct_source_addresses": {"page_requests": 9000, "sign_ins": 17000, "receipt_checks": 4200}, "synthetic_data_only": true, "production_capacity_measured": false, "tax_approval": false, "source_inputs": {"test_request_limits.py": "e44c1b82cf0edba38f9ce16f78bea084ddc35e6a8ceee458a091a4dc81a2503f"}}
+elapsed: 122 s

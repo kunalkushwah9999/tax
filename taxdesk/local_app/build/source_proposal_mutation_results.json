@@ -1,0 +1,58 @@
+{
+  "source_proposal_variants_compiled": 6,
+  "source_proposal_variants_detected": 6,
+  "source_preserved": true,
+  "inputs": {
+    "src/main/java/com/taxplatform/localdemo/ComparisonWorkspace.java": "30ae932ee4f373401f3f853a6ae279a667ecbbee9f71674f5ee1933fdb444e29",
+    "src/main/java/com/taxplatform/localdemo/DemoServer.java": "a1eb519460d501f36b57d16902737e85af7037b79a187a28fe87be1d124bce34",
+    "src/main/java/com/taxplatform/localdemo/DemoSigner.java": "aff68aa107590b29843b6a195ff469f8143535f3ef40b32d2274e44bcfe4d651",
+    "src/main/java/com/taxplatform/localdemo/Json.java": "43b265680ea8e942bb4045daf69bd51067741449669daa8cabe925f2a9413108",
+    "src/main/java/com/taxplatform/localdemo/PlannerEndpoint.java": "bd1f1280b70a7301cdbea8083e9bc1a966efb92ea551f51acdd3f27be7c84a8e",
+    "src/main/java/com/taxplatform/localdemo/SourceProposalPolicy.java": "4120c9e9d52c27596c345bf7af3ee0ead1f1b5907fb67bc86f4a3503ca5dd273",
+    "src/main/java/com/taxplatform/localdemo/StatementComparison.java": "3ed278f1aac5c1ae869f137afe884d1e006b969bfa47f50794f204547be55919",
+    "src/main/java/com/taxplatform/localdemo/StrictForm.java": "7b3a71bf7f09203263819fe101b95fdb716e658876c5f501314e7656217fb8d6",
+    "src/test/java/com/taxplatform/localdemo/ComparisonTests.java": "712a0ff3efac6fbf3225293f14bc24a164e6d31dea1d9b813013996895769dbd",
+    "src/test/java/com/taxplatform/localdemo/SourceProposalTests.java": "d363cc68daccce659c4e63e83038c11c88582cd58c868f8722ce7c33cd8770b4"
+  },
+  "http_suite_sha256": "cffb2073eecb616ffede9007719ee77405d2304dd2dba79c312c7dbbfac813a1",
+  "variants": [
+    {
+      "name": "transaction_allowed_as_annual",
+      "compiled": true,
+      "behavioral_failure": true,
+      "test_layer": "policy_unit"
+    },
+    {
+      "name": "second_category_group_ignored",
+      "compiled": true,
+      "behavioral_failure": true,
+      "test_layer": "policy_unit"
+    },
+    {
+      "name": "tds_transferred_instead_of_gross",
+      "compiled": true,
+      "behavioral_failure": true,
+      "test_layer": "policy_unit"
+    },
+    {
+      "name": "source_automatically_confirms",
+      "compiled": true,
+      "behavioral_failure": true,
+      "test_layer": "policy_unit"
+    },
+    {
+      "name": "source_retry_restores_lineage",
+      "compiled": true,
+      "behavioral_failure": true,
+      "test_layer": "actual_loopback_http"
+    },
+    {
+      "name": "manual_retry_erases_new_lineage",
+      "compiled": true,
+      "behavioral_failure": true,
+      "test_layer": "actual_loopback_http"
+    }
+  ],
+  "tax_validation": false,
+  "production_release": false
+}

@@ -1,0 +1,436 @@
+{
+  "schema": "reference-check-report.v1",
+  "cases_checked": 30,
+  "matched_review_assertions": 0,
+  "pending_or_failed": 30,
+  "cases": [
+    {
+      "case_id": "G01",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G02",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G03",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G04",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G05",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G06",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G07",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G08",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G09",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G10",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G11",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G12",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G13",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G14",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G15",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G16",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G17",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G18",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G19",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G20",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G21",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G22",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G23",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G24",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G25",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G26",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G27",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G28",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G29",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED"
+      ]
+    },
+    {
+      "case_id": "G30",
+      "status": "PENDING_OR_FAILED",
+      "issues": [
+        "INDEPENDENT_REVIEW_PENDING",
+        "REVIEW_METADATA_REVIEWER",
+        "REVIEW_METADATA_METHOD",
+        "REVIEW_METADATA_EVIDENCE_ID",
+        "REVIEW_METADATA_REFERENCE_VERSION",
+        "EVIDENCE_DIGEST_REQUIRED",
+        "REVIEW_DATE_REQUIRED",
+        "NEW:EXPECTED_STATUS_REQUIRED",
+        "OLD:EXPECTED_STATUS_REQUIRED"
+      ]
+    }
+  ],
+  "ready_for_human_release_review": false,
+  "reviewer_identity_and_independence_authenticated": false,
+  "evidence_bytes_independently_validated": false,
+  "release_approved": false,
+  "warning": "Matching asserted references does not authenticate a CA, validate evidence bytes or publish rules. Never use this report as release authority.",
+  "engine_jar_sha256": "289dcaa6a2a09c66a5088555dbf27fed76c3d16e49c02fbbd7fb84629dc493bf",
+  "corpus_sha256": "5b1c722b8771ae2a20f9dbc28a44af6a8a7c63f747baa80542e6036e6aab3d9c"
+}

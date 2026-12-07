@@ -1,0 +1,20 @@
+{
+  "app_version": "0.4.0",
+  "extracted_launcher_started": true,
+  "package_manifest_checksums_verified": true,
+  "only_current_app_jar_packaged": true,
+  "actual_packaged_http_groups": 6,
+  "failures": 0,
+  "errors": 0,
+  "tests": [
+    "test_static_page_and_assets_have_explicit_security_headers",
+    "test_source_proposal_replaces_confirmed_amount_resets_reviews_and_needs_confirmation",
+    "test_source_retry_after_later_edits_and_import_does_not_restore_amount_or_lineage",
+    "test_source_exact_zero_is_a_proposal_and_unknown_is_not_zero",
+    "test_source_link_is_cleared_by_manual_same_value_and_clear",
+    "test_concurrent_source_retries_apply_one_income_edit"
+  ],
+  "browser_ui_tested": false,
+  "tax_reference_approval": false,
+  "tested_app_jar_sha256": "3d1e18e306cac75647a1e3df8475354f02fe13ce393fd32186f982cafa1d8d4a"
+}

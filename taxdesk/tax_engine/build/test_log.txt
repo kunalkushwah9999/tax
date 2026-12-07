@@ -1,0 +1,65 @@
+PASS zero salary has no standard deduction or invented tax
+PASS low salary standard deduction is capped to salary
+PASS no salary does not deduct salary allowance from interest
+PASS two employers receive standard deduction once
+PASS old salary deduction differs from new
+PASS new twelve lakh threshold rebate
+PASS income rounding below threshold step
+PASS income rounding at threshold step and marginal relief
+PASS new 1200010 is relief not an old rebate cliff
+PASS marginal relief applied before cess
+PASS relief upper edge pair
+PASS old five lakh threshold and cliff are separate
+PASS old under60 ten lakh slab
+PASS old senior ten lakh slab
+PASS old super senior ten lakh slab
+PASS 80TTA includes savings and excludes FD
+PASS 80TTA whole eligible interest below limit
+PASS 80TTB includes savings and eligible deposit only
+PASS nonqualifying interest never receives 80TTB
+PASS new regime excludes listed old deductions
+PASS April1 sixty birthday qualifies previous FY
+PASS April2 sixty birthday does not qualify previous FY
+PASS April1 eighty birthday qualifies previous FY
+PASS April2 eighty birthday remains senior previous FY
+PASS 60 birthday in FY switches interest deduction
+PASS eligible 80C and NPS ceilings are separate
+PASS 80D over aggregate maximum unsupported rather than silently allowed
+PASS aggregate deduction cannot exceed gross total income
+PASS cap checked after deductions and income rounding not on gross salary
+PASS income above cap is unsupported
+PASS rounded cap last paise boundary
+PASS cap status can differ by requested regime
+PASS RNOR and NR do not inherit ROR benefits
+PASS unknown residency asks for facts
+PASS new Act period cannot reuse old Act rules
+PASS every excluded screening fact blocks starter
+PASS every unknown screening fact remains unknown
+PASS unknown monetary values carry no fallback zeros
+PASS estimated amounts require confirmation
+PASS income inventory is independent of monetary confirmation
+PASS unfinished old deductions permit only new private workings
+PASS DOB requires explicit confirmation
+PASS unknown DOB does not infer adulthood
+PASS minor during FY and future DOB outside starter
+PASS invalid ISO date and negative money rejected
+PASS unbounded employers rejected
+PASS salary collection defensively copied
+PASS forms reject unknown authority fields and duplicates
+PASS strict form percent and UTF8 decoding
+PASS form body and field count bounded
+PASS 288A ignores paise before rounding to ten
+PASS 288B illustration has separate rounding not pre-cess rounding
+PASS agreement never approves rules references or filing
+PASS all twenty altered stages are detected
+PASS mismatch review output suppresses numeric workings
+PASS break even first weak paise and strict no win
+PASS break even existing tie gives weak zero
+PASS break even capacity is eligible allowance not invented spending
+PASS domain strings redact monetary values and DOB
+PASS private arithmetic comparison reports an actual tie
+PASS partial or single regime never produces a complete comparison
+PASS extreme bounded employer inputs fail supported cap without overflow
+PASS age band disagreement is independently detected
+PASS generated dual implementation comparisons
+{"altered_stage_fields_detected":20,"generated_cases":4096,"independent_golden_approved":false,"named_groups_passed":64}

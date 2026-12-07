@@ -1,0 +1,7 @@
+{
+  "format": "tax-platform/signed-candidate/v1",
+  "synthetic_fixture_only": true,
+  "byte_length": 650,
+  "sha256": "58e24d1387ec2ffd911c93a78f8a96b16129925e0f3bddb123c796c9428d6c21",
+  "canonical_bytes_match_across_two_jvms": true
+}

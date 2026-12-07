@@ -1,0 +1,40 @@
+The first run of a test_request_limits.py whose group 8 compared the whole event dictionary of the line written at shutdown with
+{request_limit_receipts: 1}. It failed: on the shared server the earlier groups had left the receipt table and the anonymous-session
+table full, so the one new address also pushed out one receipt identity and one anonymous session, and the line correctly said so.
+The server was right; the expectation was wrong. Group 8 now requires the refusal count, the response histogram and that nothing
+but at most one pushed-out entry per table is in the line; the three runs in request_limit_http_suite_three_consecutive_runs.txt
+are of the corrected file.
+
+test_01_more_addresses_than_the_page_request_table_holds_are_all_answered (__main__.RequestLimitsHttp.test_01_more_addresses_than_the_page_request_table_holds_are_all_answered) ... ok
+test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more (__main__.RequestLimitsHttp.test_02_one_address_still_gets_180_page_requests_a_minute_and_no_more) ... ok
+test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out (__main__.RequestLimitsHttp.test_03_more_addresses_and_user_names_than_the_sign_in_tables_hold_do_not_lock_anybody_out) ... ok
+test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places (__main__.RequestLimitsHttp.test_04_receipt_checks_from_many_addresses_do_not_use_up_sign_in_places) ... ok
+test_05_one_user_name_is_still_stopped_at_10_attempts (__main__.RequestLimitsHttp.test_05_one_user_name_is_still_stopped_at_10_attempts) ... ok
+test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data (__main__.RequestLimitsHttp.test_06_the_server_log_carries_the_limits_and_the_table_pressure_and_no_personal_data) ... ok
+test_07_the_running_build_is_this_release (__main__.RequestLimitsHttp.test_07_the_running_build_is_this_release) ... ok
+test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops (__main__.RequestLimitsHttp.test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops)
+The timer reports once a minute; the last period before a stop (a deploy, a restart) must not be lost. The test starts right after ... FAIL
+
+======================================================================
+FAIL: test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops (__main__.RequestLimitsHttp.test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops)
+The timer reports once a minute; the last period before a stop (a deploy, a restart) must not be lost. The test starts right after
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/claude/work/proj/startup_app/test_request_limits.py", line 274, in test_08_what_has_not_been_reported_yet_is_written_when_the_server_stops
+    self.assertEqual(last['events'], {'request_limit_receipts': 1})
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'req[18 chars]s': 1, 'limit_entries_evicted_receipts': 1, 'a[25 chars]': 1} != {'req[18 chars]s': 1}
+- {'anonymous_sessions_dropped': 1,
+-  'limit_entries_evicted_receipts': 1,
+-  'request_limit_receipts': 1}
+? ^
+
++ {'request_limit_receipts': 1}
+? ^
+
+
+----------------------------------------------------------------------
+Ran 8 tests in 120.817s
+
+FAILED (failures=1)
+{"request_limit_http_groups": 8, "failures": 1, "errors": 0, "skipped": 0, "jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31", "storage_profile": "local", "real_http": true, "shipped_table_sizes": {"general": 8192, "sign_in_address": 16384, "sign_in_account": 16384, "receipts": 4096}, "distinct_source_addresses": {"page_requests": 9000, "sign_ins": 17000, "receipt_checks": 4200}, "seconds": 122, "synthetic_data_only": true, "production_capacity_measured": false, "tax_approval": false, "source_inputs": {"test_request_limits.py": "c4494781978a2c6866a149f4400faa36fe7f79c1a9ef461e390ffd1aea173002"}}

@@ -1,0 +1,232 @@
+{
+  "schema": "taxdesk-capacity-probe-1",
+  "generated_at": "2026-11-18T11:39:09+00:00",
+  "application_version": "5.4.0",
+  "environment": {
+    "cpu_count": 2,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "memory_mb": 8024,
+    "python": "3.13.18",
+    "java": "Picked up JAVA_TOOL_OPTIONS: ",
+    "java_options": "default heap",
+    "kernel": "6.18.44-fc-v595",
+    "jar": "tax-platform-startup-5.4.0.jar",
+    "jar_sha256": "e9c9ef81f0745b61623291d58ccdd72247cd9c7d8fa9bcef531f584bfa1eb112",
+    "load_generator_shares_the_machine": true,
+    "tls": false,
+    "network": "loopback",
+    "storage_profile": "local files, one JVM"
+  },
+  "model": {
+    "user_levels": [],
+    "per_user_requests_per_second": 2.0,
+    "seconds_per_step": 8.0,
+    "note": "Simulated users each have their own address and session; every API request counts against the 180/minute per-session limit.",
+    "connection_patterns": {
+      "connection_per_request": "A new connection for every request, closed by the client afterwards. This is what the shipped Nginx configuration does (no upstream pool).",
+      "keep_alive": "One connection per user kept open between requests: a browser talking to the server directly, or a proxy with an upstream keep-alive pool."
+    },
+    "stale_connection_retries": "A reused connection that the server closed while idle is retried once on a fresh connection, as browsers do; the retries are counted per step."
+  },
+  "claims": {
+    "capacity_for_100000_users": false,
+    "production_capacity": false,
+    "security_test": false,
+    "tax_approval": false
+  },
+  "ceilings": {
+    "one_shared_address": {
+      "attempts": 45,
+      "succeeded": 30,
+      "first_rejected_attempt": 31,
+      "statuses": {
+        "200": 30,
+        "429": 15
+      }
+    },
+    "trusted_proxy_with_client_address_header": {
+      "attempts": 45,
+      "succeeded": 45,
+      "first_rejected_attempt": null,
+      "statuses": {
+        "200": 45
+      }
+    },
+    "trusted_proxy_one_visitor_address": {
+      "attempts": 45,
+      "succeeded": 30,
+      "first_rejected_attempt": 31,
+      "statuses": {
+        "200": 30,
+        "429": 15
+      }
+    },
+    "direct_listener_ignores_client_address_header": {
+      "attempts": 45,
+      "succeeded": 30,
+      "first_rejected_attempt": 31,
+      "statuses": {
+        "200": 30,
+        "429": 15
+      }
+    },
+    "anonymous_crowd": {
+      "page_views": 1100,
+      "status": {
+        "200": 999,
+        "503": 101
+      },
+      "sessions_still_working": 999,
+      "oldest_working_page_view": 0,
+      "newest_working_page_view": 998,
+      "signed_in_person_from_before_the_crowd_still_works": false,
+      "page_view_latency_first_100": {
+        "count": 100,
+        "mean_ms": 2.03,
+        "p50_ms": 1.58,
+        "p90_ms": 3.8,
+        "p95_ms": 4.72,
+        "p99_ms": 6.36,
+        "max_ms": 6.49
+      },
+      "page_view_latency_last_100": {
+        "count": 100,
+        "mean_ms": 0.87,
+        "p50_ms": 0.61,
+        "p90_ms": 1.12,
+        "p95_ms": 2.41,
+        "p99_ms": 5.39,
+        "max_ms": 8.2
+      }
+    },
+    "signed_in_fill": {
+      "sign_ups": 1000,
+      "seconds": 106.5,
+      "status": {
+        "200": 1000
+      },
+      "admitted": 1000,
+      "sign_up_latency": {
+        "count": 1000,
+        "mean_ms": 422.41,
+        "p50_ms": 411.32,
+        "p90_ms": 507.73,
+        "p95_ms": 533.56,
+        "p99_ms": 625.91,
+        "max_ms": 1011.49
+      },
+      "server_cpu_ms_per_sign_up": 208.8,
+      "the_1001st_sign_up": {
+        "status": 401,
+        "code": "SESSION_REQUIRED"
+      },
+      "an_existing_account_signing_in": {
+        "status": 401,
+        "code": "SESSION_REQUIRED"
+      },
+      "a_new_anonymous_page_view": 503,
+      "after_one_sign_out_a_new_sign_up": {
+        "status": 409,
+        "code": "LOCAL_ACCOUNT_LIMIT"
+      },
+      "after_one_sign_out_an_existing_account_signing_in": 401,
+      "vault_file_bytes": 569145,
+      "rss_mb": 262.0
+    },
+    "request_limit_table": {
+      "distinct_addresses_each_sending_one_request": 2300,
+      "seconds_to_send_them": 1.0,
+      "answered": 2047,
+      "refused_429": 253,
+      "other": 0,
+      "a_new_visitor_just_after": {
+        "status": 429,
+        "code": "REQUEST_LIMIT"
+      },
+      "seconds_until_a_new_visitor_is_served_again": 60.0,
+      "status_when_polling_stopped": 200
+    },
+    "idle_keep_alive_connections": {
+      "150": {
+        "idle_connections_held": 150,
+        "later_requests_on_one_reused_connection": [
+          200,
+          200,
+          200,
+          200
+        ],
+        "held_connections_closed_by_the_server": 0
+      },
+      "250": {
+        "idle_connections_held": 250,
+        "later_requests_on_one_reused_connection": [
+          200,
+          0,
+          200,
+          0
+        ],
+        "held_connections_closed_by_the_server": 50
+      }
+    },
+    "overload_250_clients": {
+      "connection_per_request": {
+        "seconds": 6.84,
+        "requests": 15357,
+        "requests_per_second": 2244.3,
+        "status": {
+          "0": 5503,
+          "200": 9854
+        },
+        "transport_errors": {
+          "ConnectionResetError": 5503
+        },
+        "client_connections_opened": 15357,
+        "stale_connection_retries": 0,
+        "latency_of_successful_requests": {
+          "count": 9854,
+          "mean_ms": 117.29,
+          "p50_ms": 40.59,
+          "p90_ms": 183.68,
+          "p95_ms": 1029.0,
+          "p99_ms": 1162.93,
+          "max_ms": 2192.75
+        },
+        "server_cpu_seconds": 7.93,
+        "server_cores_busy": 1.16,
+        "server_cpu_ms_per_request": 0.516,
+        "load_generator_cores_busy": 0.6,
+        "server_rss_mb": 417.1,
+        "server_threads": 26
+      },
+      "keep_alive": {
+        "seconds": 7.2,
+        "requests": 18760,
+        "requests_per_second": 2605.3,
+        "status": {
+          "0": 9144,
+          "200": 9616
+        },
+        "transport_errors": {
+          "ConnectionResetError": 9144
+        },
+        "client_connections_opened": 9391,
+        "stale_connection_retries": 0,
+        "latency_of_successful_requests": {
+          "count": 9616,
+          "mean_ms": 115.29,
+          "p50_ms": 62.59,
+          "p90_ms": 148.06,
+          "p95_ms": 223.02,
+          "p99_ms": 1270.55,
+          "max_ms": 2190.24
+        },
+        "server_cpu_seconds": 7.96,
+        "server_cores_busy": 1.11,
+        "server_cpu_ms_per_request": 0.424,
+        "load_generator_cores_busy": 0.59,
+        "server_rss_mb": 403.8,
+        "server_threads": 26
+      }
+    }
+  }
+}

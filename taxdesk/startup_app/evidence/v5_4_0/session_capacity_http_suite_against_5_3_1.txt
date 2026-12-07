@@ -1,0 +1,79 @@
+test_01_nobody_is_refused_while_the_anonymous_table_overflows (__main__.SessionCapacityHttp.test_01_nobody_is_refused_while_the_anonymous_table_overflows) ... FAIL
+test_02_exactly_the_newest_500_anonymous_sessions_are_kept (__main__.SessionCapacityHttp.test_02_exactly_the_newest_500_anonymous_sessions_are_kept) ... FAIL
+test_03_people_who_signed_in_before_the_crowd_are_untouched (__main__.SessionCapacityHttp.test_03_people_who_signed_in_before_the_crowd_are_untouched) ... ok
+test_04_a_visitor_whose_page_was_dropped_reloads_and_signs_up_in_the_middle_of_the_crowd (__main__.SessionCapacityHttp.test_04_a_visitor_whose_page_was_dropped_reloads_and_signs_up_in_the_middle_of_the_crowd) ... FAIL
+test_05_the_running_build_is_this_release (__main__.SessionCapacityHttp.test_05_the_running_build_is_this_release) ... FAIL
+
+======================================================================
+FAIL: test_01_nobody_is_refused_while_the_anonymous_table_overflows (__main__.SessionCapacityHttp.test_01_nobody_is_refused_while_the_anonymous_table_overflows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/proj/startup_app/test_session_capacity.py", line 135, in test_01_nobody_is_refused_while_the_anonymous_table_overflows
+    self.assertEqual(sorted(set(self.statuses)), [200], 'every page view was answered; none got 503 SESSION_CAPACITY')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [200, 503] != [200]
+
+First list contains 1 additional elements.
+First extra element 1:
+503
+
+- [200, 503]
++ [200] : every page view was answered; none got 503 SESSION_CAPACITY
+
+======================================================================
+FAIL: test_02_exactly_the_newest_500_anonymous_sessions_are_kept (__main__.SessionCapacityHttp.test_02_exactly_the_newest_500_anonymous_sessions_are_kept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/proj/startup_app/test_session_capacity.py", line 141, in test_02_exactly_the_newest_500_anonymous_sessions_are_kept
+    self.assertEqual((len(kept), kept[:1], kept[-1:]), (ANONYMOUS_LIMIT, [FLOOD - ANONYMOUS_LIMIT], [FLOOD - 1]), 'sessions kept: count, first, last')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (997, [0], [996]) != (500, [600], [1099])
+
+First differing element 0:
+997
+500
+
+- (997, [0], [996])
++ (500, [600], [1099]) : sessions kept: count, first, last
+
+======================================================================
+FAIL: test_04_a_visitor_whose_page_was_dropped_reloads_and_signs_up_in_the_middle_of_the_crowd (__main__.SessionCapacityHttp.test_04_a_visitor_whose_page_was_dropped_reloads_and_signs_up_in_the_middle_of_the_crowd)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/proj/startup_app/test_session_capacity.py", line 152, in test_04_a_visitor_whose_page_was_dropped_reloads_and_signs_up_in_the_middle_of_the_crowd
+    self.assertEqual((status, data['status']), (401, 'SESSION_REQUIRED'), 'the old page is told to reload')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (401, 'LOGIN_FAILED') != (401, 'SESSION_REQUIRED')
+
+First differing element 1:
+'LOGIN_FAILED'
+'SESSION_REQUIRED'
+
+- (401, 'LOGIN_FAILED')
++ (401, 'SESSION_REQUIRED') : the old page is told to reload
+
+======================================================================
+FAIL: test_05_the_running_build_is_this_release (__main__.SessionCapacityHttp.test_05_the_running_build_is_this_release)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/bd86570c-e254-5fce-87a0-61ab9ac1667b/scratchpad/proj/startup_app/test_session_capacity.py", line 166, in test_05_the_running_build_is_this_release
+    self.assertEqual((status, data['version'], data['production_ready']), (200, '5.4.0', False))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (200, '5.3.1', False) != (200, '5.4.0', False)
+
+First differing element 1:
+'5.3.1'
+'5.4.0'
+
+- (200, '5.3.1', False)
+?          ^ ^
+
++ (200, '5.4.0', False)
+?          ^ ^
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.246s
+
+FAILED (failures=4)
+{"session_capacity_http_groups": 5, "failures": 4, "errors": 0, "skipped": 0, "jar_sha256": "e9c9ef81f0745b61623291d58ccdd72247cd9c7d8fa9bcef531f584bfa1eb112", "storage_profile": "local", "real_http": true, "default_limits": {"anonymous": 500, "signed_in": 1000}, "page_views_sent": 1100, "distinct_source_addresses": 10, "signed_in_limit_reached_over_http": false, "synthetic_data_only": true, "production_capacity_measured": false, "tax_approval": false, "source_inputs": {"test_session_capacity.py": "0f8a314981507c4dcf96443f27a43f3a9efe09c638a0592be2ba604fb33c4592"}}

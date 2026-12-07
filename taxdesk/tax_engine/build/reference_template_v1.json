@@ -1,0 +1,1116 @@
+{
+  "schema": "independent-planner-reference.v1",
+  "stage_contract": "planner-stages.v1",
+  "instruction": "Fill independently from official utility or qualified workings; do not copy this engine output. This file grants no release authority.",
+  "cases": [
+    {
+      "case_id": "G01",
+      "input_sha256": "616c624332e5d4cd35e1bf7eebd1d8d6de3155f73c8b65f3ce5ae247198faa75",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G02",
+      "input_sha256": "c17b6ca434651a092c7dc81b260708db0bf773088f30835f0ea7c5d1c3f45961",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G03",
+      "input_sha256": "380e55ccd8c2cc0263685c3941cc432878f9f290ae9f728b7e7fdd09aabfd820",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G04",
+      "input_sha256": "b30210da03799bbc4624904492a0f3821fa2a43536ff3d8474a7452ed55ff811",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G05",
+      "input_sha256": "dbd5ed70fbacf423a71592991db8dbc9dbf5ee6597e8f57b73a5fd0ef17ac165",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G06",
+      "input_sha256": "8bef2af078262e1e9531430208e0b12035dbd4038369e868cbcd6cc3bee69618",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G07",
+      "input_sha256": "562655aefe25c8290bdc3785e668d4bb50377cbe58950e0afec0cc2e7b628cfe",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G08",
+      "input_sha256": "fc766f408fc8d5bf36b57f64f88879706ed9741f9ff14f708314895477d62f15",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G09",
+      "input_sha256": "10e78426df03b54267330a61fd69097c99a6e3a81289d8f47c9cadbf3cba9fed",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G10",
+      "input_sha256": "03adcdb42399d42ea7f8deccbc32cfc2f600eb32f518509b850881701d7af7d6",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G11",
+      "input_sha256": "226d7456524bce9d95aa6e35b2f3e4545583ee5893ab14ce2cfa93552316b467",
+      "expected": {
+        "OLD": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G12",
+      "input_sha256": "a3696501705a527333e6923f592e023acd1651254a43a414b208e150eb605f5e",
+      "expected": {
+        "OLD": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G13",
+      "input_sha256": "448718a4b0c1646aaa1e6e701350e42a72bc69064ad1d04f24147675999de96c",
+      "expected": {
+        "OLD": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G14",
+      "input_sha256": "64ac7c3e55e9b6e0e41b2e42dea67f0add91f822a5b2dd274aeeda91ba88bf94",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G15",
+      "input_sha256": "2d84a360b23cae12838eda02723fca1f93fd2a14dd7ea7dfd3e010fa14430f5a",
+      "expected": {
+        "OLD": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G16",
+      "input_sha256": "8bfa6429618309093f6c363b50b8826a20b3e90228dba56426a9e5e41cc03fdd",
+      "expected": {
+        "OLD": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G17",
+      "input_sha256": "b0a6df2849ac759d0b3a2c83df71bdeac30db26fda5b1bfa29ac1ea01e2b09f7",
+      "expected": {
+        "OLD": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G18",
+      "input_sha256": "21c6539a13c6453a1fa7d096f498126c43d775d7459bac3cf483f1cdb533fdde",
+      "expected": {
+        "OLD": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G19",
+      "input_sha256": "b514ee810334ea83dc60bd94073ec9ff8e81f27aa9e5167fa819c0b35aebb987",
+      "expected": {
+        "OLD": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G20",
+      "input_sha256": "e81084cbfb7a6eab2595e8d21998d6722019e74503165b7af01ef744edb78d96",
+      "expected": {
+        "OLD": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G21",
+      "input_sha256": "699bc5ed5c68b115243086500cf1442285a6ba7a7232c2660c5567d4aa998cc8",
+      "expected": {
+        "OLD": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G22",
+      "input_sha256": "ebe2cc92c61adf61585d3d05a4227185516b7af3c5bafd3d07bcb730b38b31c0",
+      "expected": {
+        "OLD": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G23",
+      "input_sha256": "7e45a97623eb4f0ac9f33e668c29ed3a00f9949663dfc9d83500d058f96e3664",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G24",
+      "input_sha256": "ab6178ad010339bca6c9ed53f1d31d88d65ef287d621f7bbe36b57b2144c6587",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {
+            "gross_salary": null,
+            "standard_deduction": null,
+            "taxable_salary": null,
+            "total_interest": null,
+            "gross_total_income": null,
+            "limited_80c_claim": null,
+            "limited_80d_claim": null,
+            "limited_nps_1b_claim": null,
+            "limited_80tta_claim": null,
+            "limited_80ttb_claim": null,
+            "total_deduction_allowed": null,
+            "total_income_before_rounding": null,
+            "rounded_total_income": null,
+            "slab_tax": null,
+            "rebate": null,
+            "marginal_relief": null,
+            "tax_after_relief": null,
+            "cess": null,
+            "annual_tax_before_credits": null,
+            "zero_credit_rounded_working": null
+          }
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G25",
+      "input_sha256": "0376b5204d7aefb22420d3dadddb82df8610e60ecb5f8b263fd5d1d7300b0137",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {}
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G26",
+      "input_sha256": "831ea13a935b88734e345c1004a9dbf2ffad9b7888946cd4d54c828163dee393",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {}
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G27",
+      "input_sha256": "f067418076cfa13234bf2bac8bd32f979a13f44976ed493fc0910cab2092d3df",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {}
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G28",
+      "input_sha256": "297e6770fdeb82f5e26d7e7a21f8d3c9fcdbdb0494063489a247da00f3df6232",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {}
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G29",
+      "input_sha256": "b9aab51ed9ddaa7513a3cb32dd93ab7f2edca570889b7118f31da0f384cd333a",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {}
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    },
+    {
+      "case_id": "G30",
+      "input_sha256": "8e230d26efb7d2cb18d69f114b88f6b37f0e734aea27e175ded6a7db84a46209",
+      "expected": {
+        "NEW": {
+          "status": null,
+          "stages": {}
+        },
+        "OLD": {
+          "status": null,
+          "stages": {}
+        }
+      },
+      "review": {
+        "decision": "PENDING",
+        "reviewer": null,
+        "method": null,
+        "evidence_id": null,
+        "evidence_sha256": null,
+        "reference_version": null,
+        "reviewed_on": null,
+        "independent_of_this_engine": null
+      }
+    }
+  ],
+  "release_approved": false
+}

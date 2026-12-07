@@ -1,0 +1,12 @@
+{
+  "https_proxy_groups": 13,
+  "failures": 0,
+  "errors": 0,
+  "actual_tls_and_authenticated_http": true,
+  "secure_host_cookie": true,
+  "client_uses_explicit_disposable_ca": true,
+  "nginx_runtime_tested": false,
+  "browser_transaction_flow_tested": false,
+  "jar_sha256": "e55481b2df1cbda86c77d43868e9841896d7878f7ae202e68123f08dcce2027f",
+  "production_deployed": false
+}

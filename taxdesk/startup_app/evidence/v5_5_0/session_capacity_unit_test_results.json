@@ -1,0 +1,8 @@
+{
+  "session_capacity_unit_groups": 6,
+  "default_limits": {
+    "anonymous": 500,
+    "signed_in": 1000
+  },
+  "tax_approval": false
+}

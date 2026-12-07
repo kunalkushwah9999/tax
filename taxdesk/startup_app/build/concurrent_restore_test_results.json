@@ -1,0 +1,1 @@
+{"actual_mysql":true,"production_recovery_approved":false,"restore_stays_isolated":true,"restored_full_state_equal":true,"framed_backup_larger_than_16mib":true,"concurrent_restore_groups":10}

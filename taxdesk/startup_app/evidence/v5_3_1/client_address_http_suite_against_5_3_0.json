@@ -1,0 +1,19 @@
+{
+  "client_address_http_groups": 8,
+  "failures": 5,
+  "errors": 0,
+  "skipped": 0,
+  "jar_sha256": "407f8329c050c827765259a6b5e2507ef854f7d85228c60e10d41e2814ab38fe",
+  "storage_profile": "local",
+  "real_http": true,
+  "both_modes_tested": [
+    "direct_loopback",
+    "trusted_proxy_public_origin"
+  ],
+  "synthetic_data_only": true,
+  "production_capacity_measured": false,
+  "tax_approval": false,
+  "source_inputs": {
+    "test_client_address.py": "83f29511bf6ac2cec1cf7ed6c25b4ad1fa1ad689462d2c65202c10f9129eecf4"
+  }
+}

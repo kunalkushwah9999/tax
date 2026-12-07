@@ -1,0 +1,384 @@
+{
+  "scope": "Selected delivery, proof, parser, guidance, edit and professional-review mutations; not exhaustive coverage or tax validation.",
+  "mutations_checked": 30,
+  "mutations_detected": 30,
+  "original_source_preserved": true,
+  "results": [
+    {
+      "mutation": "allow_pending_independent_references",
+      "source_file": "ResultSafetyPolicy.java",
+      "test_suite": "SafetyTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 3,
+      "example_failures": [
+        "pending independent references block every amount: AssertionError",
+        "rejected independent references block every amount: AssertionError",
+        "2048 combined guard states preserve no-leak invariant: AssertionError"
+      ]
+    },
+    {
+      "mutation": "allow_unconfirmed_income",
+      "source_file": "ResultSafetyPolicy.java",
+      "test_suite": "SafetyTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 6,
+      "example_failures": [
+        "unknown salary cannot become zero: AssertionError",
+        "unknown bank interest cannot become zero: AssertionError",
+        "estimated income needs confirmation: AssertionError",
+        "conflicting interest blocks numbers: AssertionError",
+        "an unconfirmed income inventory blocks complete result: AssertionError",
+        "2048 combined guard states preserve no-leak invariant: AssertionError"
+      ]
+    },
+    {
+      "mutation": "allow_stale_calculation_identity",
+      "source_file": "ResultSafetyPolicy.java",
+      "test_suite": "SafetyTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 3,
+      "example_failures": [
+        "snapshot change invalidates cached result: AssertionError",
+        "validation release change invalidates cached result: AssertionError",
+        "2048 combined guard states preserve no-leak invariant: AssertionError"
+      ]
+    },
+    {
+      "mutation": "allow_unavailable_regime",
+      "source_file": "ResultSafetyPolicy.java",
+      "test_suite": "SafetyTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 3,
+      "example_failures": [
+        "unavailable old option is never recommended or exposed as actionable: AssertionError",
+        "unknown option availability prevents definitive comparison: AssertionError",
+        "no available regime exposes no taxes: AssertionError"
+      ]
+    },
+    {
+      "mutation": "skip_early_mismatch_quarantine",
+      "source_file": "SafeResultService.java",
+      "test_suite": "SafetyTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 3,
+      "example_failures": [
+        "service records mismatch quarantine and hides older matching cache: AssertionError",
+        "mismatch quarantine is not skipped while independent references are pending: AssertionError",
+        "quarantine write failure does not leak a fallback answer: AssertionError"
+      ]
+    },
+    {
+      "mutation": "accept_forged_signature",
+      "source_file": "CandidateProofVerifier.java",
+      "test_suite": "ProofTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 9,
+      "example_failures": [
+        "every calculation identity field is signed: AssertionError",
+        "all four monetary fields bind states and all represented values: AssertionError",
+        "inventory and per-regime deduction states and values are signed: AssertionError",
+        "scope amount verifier state and missing regime cannot be changed: AssertionError",
+        "proof header key identity and nanosecond timestamps are signed: AssertionError",
+        "another private key cannot forge producer signature: AssertionError"
+      ]
+    },
+    {
+      "mutation": "ignore_revoked_key",
+      "source_file": "CandidateProofVerifier.java",
+      "test_suite": "ProofTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 2,
+      "example_failures": [
+        "revoked key and approval-only key cannot sign calculations: AssertionError",
+        "key revocation is reloaded for repeated delivery of cached result: AssertionError"
+      ]
+    },
+    {
+      "mutation": "ignore_proof_expiry",
+      "source_file": "CandidateProofVerifier.java",
+      "test_suite": "ProofTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "expired and exact expiry proofs are rejected: AssertionError"
+      ]
+    },
+    {
+      "mutation": "auto_confirm_human_amount",
+      "source_file": "HumanMoneyParser.java",
+      "test_suite": "MoneyParserTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 13,
+      "example_failures": [
+        "numeric zero is explicit and still unconfirmed: AssertionError",
+        "bare numbers require an explicit unit choice: AssertionError",
+        "rupee currency prefixes are supported without floating point: AssertionError",
+        "English lakh crore and thousand vocabulary is exact: AssertionError",
+        "Hindi units and Devanagari digits are parsed exactly: AssertionError",
+        "Indian and western comma grouping is checked: AssertionError"
+      ]
+    },
+    {
+      "mutation": "ignore_conflicting_magnitude",
+      "source_file": "HumanMoneyParser.java",
+      "test_suite": "MoneyParserTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "selected and written magnitudes must agree: AssertionError"
+      ]
+    },
+    {
+      "mutation": "reveal_guidance_for_blocked_result",
+      "source_file": "GuidedResultService.java",
+      "test_suite": "GuidanceTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 4,
+      "example_failures": [
+        "blocked and denied result journeys have no private checklist or preparation note: AssertionError",
+        "tampered signed result cannot unlock a detailed guide or quarantine write: AssertionError",
+        "stale saved result explains recalculation while omitting private facts: AssertionError",
+        "both guidance services reload revoked access on every call: AssertionError"
+      ]
+    },
+    {
+      "mutation": "grant_filing_from_guidance",
+      "source_file": "GuidedResultService.java",
+      "test_suite": "GuidanceTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 2,
+      "example_failures": [
+        "complete input checklist does not imply regime availability or filing readiness: AssertionError",
+        "approved draft inputs may request calculation but never expose numerical result or filing capability: AssertionError"
+      ]
+    },
+    {
+      "mutation": "ask_reviewed_field_instead_of_missing_field",
+      "source_file": "GuidedResultService.java",
+      "test_suite": "GuidanceTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 9,
+      "example_failures": [
+        "unknown savings asks one focused question without tax payload: AssertionError",
+        "estimated parser value needs confirmation rather than re-entry or silent acceptance: AssertionError",
+        "conflicts require resolution and never pick an amount: AssertionError",
+        "scope screening stays first before monetary intake: AssertionError",
+        "false unknown estimated and conflicting inventory cannot count as complete: AssertionError",
+        "unfinished old deduction review preserves only the guarded new amount: AssertionError"
+      ]
+    },
+    {
+      "mutation": "accept_stale_intake_snapshot",
+      "source_file": "IntakeGuideService.java",
+      "test_suite": "GuidanceTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "intake rejects stale snapshot and missing producer trust: AssertionError"
+      ]
+    },
+    {
+      "mutation": "accept_numerical_candidate_as_input_draft",
+      "source_file": "IntakeGuideService.java",
+      "test_suite": "GuidanceTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "input-only endpoint refuses numerical candidates without revealing their data: AssertionError"
+      ]
+    },
+    {
+      "mutation": "ignore_input_producer_proof",
+      "source_file": "IntakeGuideService.java",
+      "test_suite": "GuidanceTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 2,
+      "example_failures": [
+        "draft signature tampering cannot expose private input review states: AssertionError",
+        "intake rejects stale snapshot and missing producer trust: AssertionError"
+      ]
+    },
+    {
+      "mutation": "ignore_edit_snapshot_identity",
+      "source_file": "EphemeralFactLedger.java",
+      "test_suite": "FactEditTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 3,
+      "example_failures": [
+        "a stale tab cannot overwrite a newer input snapshot: AssertionError",
+        "a changed validation identity is rejected even if the resource and snapshot IDs match: AssertionError",
+        "32 real-thread competing edit rounds accept exactly one writer per expected snapshot: AssertionError"
+      ]
+    },
+    {
+      "mutation": "ignore_changed_retry_body",
+      "source_file": "EphemeralFactLedger.java",
+      "test_suite": "FactEditTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "request ID reuse with changed body operation unit field or expected identity is rejected: AssertionError"
+      ]
+    },
+    {
+      "mutation": "accept_wrong_confirmation_value",
+      "source_file": "FactEditReducer.java",
+      "test_suite": "FactEditTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "confirmation cannot accept a different displayed amount: AssertionError"
+      ]
+    },
+    {
+      "mutation": "auto_confirm_ledger_proposal",
+      "source_file": "FactEditReducer.java",
+      "test_suite": "FactEditTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 4,
+      "example_failures": [
+        "a human amount proposal remains estimated and invalidates all dependent reviews: AssertionError",
+        "explicit confirmation binds the displayed amount and advances snapshot identity: AssertionError",
+        "confirmation cannot accept a different displayed amount: AssertionError",
+        "generated field state and magnitude proposals keep estimates and dependent review resets: AssertionError"
+      ]
+    },
+    {
+      "mutation": "preserve_reviews_after_amount_change",
+      "source_file": "FactEditReducer.java",
+      "test_suite": "FactEditTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 7,
+      "example_failures": [
+        "a human amount proposal remains estimated and invalidates all dependent reviews: AssertionError",
+        "explicit confirmation binds the displayed amount and advances snapshot identity: AssertionError",
+        "conflict resolution accepts only an offered value with explicit user intent: AssertionError",
+        "clearing confirmed zero creates unknown rather than another numeric zero: AssertionError",
+        "proposal confirmation and ordered reviews drive the real intake guide: AssertionError",
+        "generated field state and magnitude proposals keep estimates and dependent review resets: AssertionError"
+      ]
+    },
+    {
+      "mutation": "allow_foreign_owner_edit",
+      "source_file": "EphemeralFactLedger.java",
+      "test_suite": "FactEditTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "owner checks precede edits and replay for other principals and tenants: AssertionError"
+      ]
+    },
+    {
+      "mutation": "publish_edit_before_commit_probe",
+      "source_file": "EphemeralFactLedger.java",
+      "test_suite": "FactEditTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "failure before publication leaves facts snapshot receipt and history unchanged: AssertionError"
+      ]
+    },
+    {
+      "mutation": "allow_edit_to_escape_quarantine",
+      "source_file": "EphemeralFactLedger.java",
+      "test_suite": "FactEditTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "quarantine cannot be cleared by editing retrying or reading a current draft: AssertionError"
+      ]
+    },
+    {
+      "mutation": "ignore_professional_grant_expiry",
+      "source_file": "ProfessionalQueueService.java",
+      "test_suite": "ProfessionalQueueTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "revoked expired exact-boundary and future grants cannot reveal evidence: AssertionError"
+      ]
+    },
+    {
+      "mutation": "ignore_professional_credential_state",
+      "source_file": "ProfessionalQueueService.java",
+      "test_suite": "ProfessionalQueueTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "professional credentials and assignment are checked rather than inferred from a paid plan: AssertionError"
+      ]
+    },
+    {
+      "mutation": "show_evidence_for_blocked_result",
+      "source_file": "ProfessionalQueueService.java",
+      "test_suite": "ProfessionalQueueTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 2,
+      "example_failures": [
+        "unapproved references block professional result readiness and private evidence details: AssertionError",
+        "tampered producer payload blocks evidence and review readiness: AssertionError"
+      ]
+    },
+    {
+      "mutation": "treat_submitted_evidence_as_reviewed",
+      "source_file": "ProfessionalQueueService.java",
+      "test_suite": "ProfessionalQueueTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 2,
+      "example_failures": [
+        "submitted documents are not automatically reviewed evidence: AssertionError",
+        "all 1296 evidence-state combinations preserve reviewed versus submitted distinctions: AssertionError"
+      ]
+    },
+    {
+      "mutation": "hide_required_professional_action",
+      "source_file": "ProfessionalQueueService.java",
+      "test_suite": "ProfessionalQueueTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "professional and specialist actions remain explicit even with complete routine calculation data: AssertionError"
+      ]
+    },
+    {
+      "mutation": "grant_queue_bulk_approval",
+      "source_file": "ProfessionalQueue.java",
+      "test_suite": "ProfessionalQueueTests",
+      "compiled": true,
+      "behavioral_failure_detected": true,
+      "named_scenarios_failed": 1,
+      "example_failures": [
+        "queue capabilities grant no bulk approval filing or ITR export: AssertionError"
+      ]
+    }
+  ]
+}

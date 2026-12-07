@@ -1,0 +1,20 @@
+{
+  "form_differential_groups": 14,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "valid_inputs_compared": 52385,
+  "invalid_inputs_compared": 269,
+  "jar_sha256": "7dd67df7b3d3b2ad8a97be77e4f64263f4ff9bcd879777d2ef76cd33c63a9893",
+  "independent_tax_approval": false,
+  "reviewer_cases_approved": 0,
+  "synthetic_data_only": true,
+  "test_sources": {
+    "../itr_forms/verifier.py": "85c21e004f1ab0b8dd819a213d85f878e839f3d62a40092386661f82d28187e9",
+    "../itr_forms/review_forms.py": "e961f3e140bb907c45f520a8b7c58195f3f6f657c2e36fa65e6653a703b69130",
+    "../itr_forms/test_forms.py": "bec27460adcff12dd3b3f653bf74db4fe467f40ace1cc7044d53426d2c0e12ba",
+    "../itr_forms/reviewer_cases_v1.json": "fcf83e3c504bcde196987b5a2465a033ce48bd0f3953018019c571bce7c38c65",
+    "src/main/java/com/taxplatform/startup/FormEligibility.java": "6610f15b2aa65e94a0a77a413e644fa5f3b72d05f5cf78c52e3b6915c7e3cc3c",
+    "src/test/java/com/taxplatform/startup/FormEligibilityCli.java": "7c90040a9ca063372e7c9e12eb9ac03d7a0a26016780ba3a8f64692cf9883804"
+  }
+}

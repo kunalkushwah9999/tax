@@ -1,0 +1,14 @@
+{
+  "workbench_http_groups": 24,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "jar_sha256": "e55481b2df1cbda86c77d43868e9841896d7878f7ae202e68123f08dcce2027f",
+  "storage_profile": "local",
+  "real_http": true,
+  "synthetic_data_only": true,
+  "independent_tax_approval": false,
+  "source_inputs": {
+    "test_workbench.py": "745b9c022714a0364f9a114cfd2fa5ceb6cc81368925d26ad06dc3d46f468a66"
+  }
+}

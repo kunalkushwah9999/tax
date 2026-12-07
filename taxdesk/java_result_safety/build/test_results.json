@@ -1,0 +1,70 @@
+{
+  "module": "tax-result-safety",
+  "version": "0.1.4",
+  "java_runtime": "openjdk version \"17.0.20\" 2026-07-21\nOpenJDK Runtime Environment (build 17.0.20+8-1-24.04-Ubuntu)\nOpenJDK 64-Bit Server VM (build 17.0.20+8-1-24.04-Ubuntu, mixed mode, sharing)",
+  "named_scenarios_passed": 205,
+  "named_scenarios_failed": 0,
+  "generated_gate_combinations": 2048,
+  "generated_parser_cases": 4096,
+  "signed_field_bindings": 66,
+  "generated_guidance_cases": 256,
+  "generated_edit_transitions": 64,
+  "concurrent_ledger_rounds": 48,
+  "concurrent_ledger_requests": 192,
+  "generated_professional_review_combinations": 1296,
+  "suites": {
+    "SafetyTests": {
+      "named_passed": 57,
+      "named_failed": 0
+    },
+    "ProofTests": {
+      "named_passed": 31,
+      "named_failed": 0,
+      "signed_field_bindings": 66
+    },
+    "MoneyParserTests": {
+      "named_passed": 21,
+      "named_failed": 0,
+      "generated_parser_cases": 4096
+    },
+    "GuidanceTests": {
+      "named_passed": 28,
+      "named_failed": 0,
+      "generated_guidance_cases": 256
+    },
+    "FactEditTests": {
+      "named_passed": 42,
+      "named_failed": 0,
+      "generated_edit_transitions": 64,
+      "concurrent_ledger_rounds": 48,
+      "concurrent_ledger_requests": 192
+    },
+    "ProfessionalQueueTests": {
+      "named_passed": 26,
+      "named_failed": 0,
+      "generated_review_combinations": 1296
+    }
+  },
+  "compiler_flags": [
+    "--release 17",
+    "-encoding UTF-8",
+    "-proc:none",
+    "-Xlint:all",
+    "-Werror"
+  ],
+  "example_json_parsed": 6,
+  "guided_example_json_parsed": 6,
+  "edit_example_json_parsed": 5,
+  "professional_example_json_parsed": 4,
+  "professional_projection_bytes_match_across_two_jvms": true,
+  "edit_projection_bytes_match_across_two_jvms": true,
+  "guided_projection_bytes_match_across_two_jvms": true,
+  "projection_bytes_match_across_two_jvms": true,
+  "canonical_signing_bytes_match_across_two_jvms": true,
+  "jar_sha256": "e548be344cd72519b78e37e72b1e2a704f18cbc06b528836984b08e9da21387f",
+  "external_dependencies": [],
+  "tax_correctness_validated": false,
+  "production_integration_validated": false,
+  "sql_integration_validated": false,
+  "durable_session_storage": false
+}

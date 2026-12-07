@@ -1,0 +1,15 @@
+{
+  "privacy_http_groups": 13,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 1,
+  "storage_profile": "local",
+  "actual_http": true,
+  "two_process_sql_tested": false,
+  "jar_sha256": "e55481b2df1cbda86c77d43868e9841896d7878f7ae202e68123f08dcce2027f",
+  "test_sources": {
+    "test_privacy.py": "aa860b533dc9cee0a149111bcb476423d50d87433ad4164279bedf3d2a8822d0"
+  },
+  "production_privacy_approved": false,
+  "production_ready": false
+}

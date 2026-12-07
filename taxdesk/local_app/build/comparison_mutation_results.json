@@ -1,0 +1,28 @@
+{
+  "comparison_variants_compiled": 4,
+  "comparison_variants_detected": 4,
+  "source_preserved": true,
+  "variants": [
+    {
+      "name": "unknown_amount_becomes_zero",
+      "compiled": true,
+      "behavioral_failure": true
+    },
+    {
+      "name": "ignore_income_category_when_grouping",
+      "compiled": true,
+      "behavioral_failure": true
+    },
+    {
+      "name": "ignore_stale_review_token",
+      "compiled": true,
+      "behavioral_failure": true
+    },
+    {
+      "name": "ignore_selected_observation_id",
+      "compiled": true,
+      "behavioral_failure": true
+    }
+  ],
+  "production_release": false
+}

@@ -1,0 +1,63 @@
+Why the 5.3.1 JAR shows "signed_in_person_from_before_the_crowd_still_works": false in 5_3_1_jar_new_ceilings_18_nov.json
+==========================================================================================================================
+
+Short answer: the signed-in session was NOT dropped. The request was refused with 429 REQUEST_LIMIT because the request-limit
+identity table (2,048 identities, fail closed, see CAPACITY_BASELINE.md) was full. The probe asks the signed-in person for the
+first time only AFTER the crowd, so that person's identity was new to a full table. The 5.3.1 JAR has no session eviction at all:
+one shared limit of 1,000 sessions, new visitors beyond it get 503.
+
+Three replays on the 5.3.1 JAR, 18 November 2026 (scratch scripts using the probe's own Server and Client classes; synthetic data,
+loopback, a throw-away data folder each time).
+
+Replay 1: the signed-in person asks once right after signing up, then 1,600 more page views arrive in steps
+------------------------------------------------------------------------------------------------------------
+register 200 None
+security right after sign-up 200
+after 10 more page views: statuses [200] veteran /api/security 200 None
+after 100 more page views: statuses [200] veteran /api/security 200 None
+after 500 more page views: statuses [200] veteran /api/security 200 None
+after 990 more page views: statuses [200, 503] veteran /api/security 200 None
+
+Replay 2: the probe's order (1,100 page views, then one form-guide request from each), with one extra question for the signed-in
+person right after the page views
+-----------------------------------------------------------------------------------------------------------------------------
+register 200
+page views {200: 999, 503: 101}
+veteran right after the page views (before any form-guide POST): 200 None
+form-guide statuses {400: 944, 401: 101, 429: 55}
+veteran after the form-guide POSTs: 200 None
+veteran 62 s later: 200 None
+
+Replay 3: exactly the probe's order (the signed-in person asks for the first time after the crowd)
+--------------------------------------------------------------------------------------------------
+form-guide statuses {400: 945, 401: 101, 429: 54}
+veteran asks for the first time after the crowd: 429 REQUEST_LIMIT
+veteran 62 s later: 200 None
+
+Reading: 999 sessions were accepted and 101 page views got 503 (the shared limit), so nobody lost a session. The 54 to 55 answers of 429
+among the form-guide requests are the identity table filling up: about 1,100 client addresses plus about 945 sessions make 2,048
+identities. In 5.4.0 only 500 anonymous sessions exist, so the same crowd needs about 1,600 identities and the check reads true.
+The probe's field name is therefore best read as "a signed-in person who has not made a request since the crowd started can still
+make one"; it is not a pure session test. The session tests are SessionCapacityTests (Java, with small injected limits) and
+test_session_capacity.py (real HTTP, shipped limits), which ask the signed-in people while their identities already exist.
+
+Script of replay 3 (replays 1 and 2 differ only in the extra calls shown above):
+------------------------------------------------------------------------------------------------------------------------------
+import sys, uuid, time
+sys.path.insert(0, 'tools')
+import load_probe as lp
+server = lp.Server().start()
+try:
+    veteran = lp.Client(server, source_ip=lp.address(11, 1), keep_alive=False)
+    st, data, _ = veteran.register('veteran_%s' % uuid.uuid4().hex[:6])
+    crowd = [lp.Client(server, source_ip=lp.address(12, i), keep_alive=False) for i in range(1100)]
+    outcomes = [c.bootstrap()[0] for c in crowd]
+    working = [c.request('POST', '/api/form-guide', {})[0] for c in crowd]
+    print('form-guide statuses', {k: working.count(k) for k in sorted(set(working))})
+    sec = veteran.request('GET', '/api/security')
+    print('veteran asks for the first time after the crowd:', sec[0], (sec[1] or {}).get('status') if isinstance(sec[1], dict) else None)
+    time.sleep(62)
+    sec = veteran.request('GET', '/api/security')
+    print('veteran 62 s later:', sec[0], (sec[1] or {}).get('status') if isinstance(sec[1], dict) else None)
+finally:
+    server.stop()

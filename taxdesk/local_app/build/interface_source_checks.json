@@ -1,0 +1,13 @@
+{
+  "app_version": "0.4.0",
+  "javascript_syntax_checked": true,
+  "literal_html_ids_present": true,
+  "duplicate_html_ids": false,
+  "csv_sample_matches_ui": true,
+  "browser_tested": false,
+  "assets": {
+    "index.html": "d8a8c735a796f3df58a5ce2c2bff6c36dc8abd36c70f793ac803640db88f52bc",
+    "styles.css": "4be3012d871ad82ef9e0577c35ca8231915f1216c52d7f877d3776532b9b887f",
+    "app.js": "ca330c2c3353683b3cff7632bd24b48b89912fb7c15816d70232dbfd9213e0a6"
+  }
+}

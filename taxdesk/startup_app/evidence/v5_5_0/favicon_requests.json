@@ -1,0 +1,45 @@
+[
+ {
+  "jar": "tax-platform-startup-5.4.0.jar",
+  "declares_an_icon": {
+   "/": false,
+   "/deletion.html": false
+  },
+  "browser": "153.0.8010.12",
+  "paths_the_browser_asked_the_server_for": [
+   "/",
+   "/styles.css",
+   "/forms.js",
+   "/workbench.js",
+   "/security.js",
+   "/privacy.js",
+   "/app.js",
+   "/favicon.ico",
+   "/deletion.html",
+   "/styles.css",
+   "/deletion-status.js"
+  ],
+  "asked_for_favicon_ico": true
+ },
+ {
+  "jar": "tax-platform-startup-5.5.0.jar",
+  "declares_an_icon": {
+   "/": true,
+   "/deletion.html": true
+  },
+  "browser": "153.0.8010.12",
+  "paths_the_browser_asked_the_server_for": [
+   "/",
+   "/workbench.js",
+   "/styles.css",
+   "/forms.js",
+   "/security.js",
+   "/app.js",
+   "/privacy.js",
+   "/deletion.html",
+   "/styles.css",
+   "/deletion-status.js"
+  ],
+  "asked_for_favicon_ico": false
+ }
+]

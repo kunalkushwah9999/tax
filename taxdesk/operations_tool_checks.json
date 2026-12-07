@@ -1,0 +1,15 @@
+{
+  "operations_tool_groups": 13,
+  "failures": 0,
+  "errors": 0,
+  "actual_tls_java_probes": true,
+  "actual_android_sdk_build": false,
+  "actual_cloud_deployment": false,
+  "production_ready": false,
+  "runtime_jar_sha256": "37ce6c3f4effe80876635795fdd81531596489dfb866de54ebb936f170c18c31",
+  "sources": {
+    "verify_site.py": "ba362fdee3116eaa4f3fada7db07ea6c6c71807435e3b80f6c9d36a5b2c42c14",
+    "android_build.py": "1a5663ac734d39287574f10ec05c199783bd2f743faa4188afccf6b26f27351a",
+    "test_operations.py": "43e156ad52fbae4208f470e559f9a56a3a54f02649a47e6a7bd3180ce766563d"
+  }
+}

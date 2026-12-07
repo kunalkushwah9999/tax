@@ -1,0 +1,22 @@
+{
+  "session_capacity_http_groups": 5,
+  "failures": 4,
+  "errors": 0,
+  "skipped": 0,
+  "jar_sha256": "e9c9ef81f0745b61623291d58ccdd72247cd9c7d8fa9bcef531f584bfa1eb112",
+  "storage_profile": "local",
+  "real_http": true,
+  "default_limits": {
+    "anonymous": 500,
+    "signed_in": 1000
+  },
+  "page_views_sent": 1100,
+  "distinct_source_addresses": 10,
+  "signed_in_limit_reached_over_http": false,
+  "synthetic_data_only": true,
+  "production_capacity_measured": false,
+  "tax_approval": false,
+  "source_inputs": {
+    "test_session_capacity.py": "0f8a314981507c4dcf96443f27a43f3a9efe09c638a0592be2ba604fb33c4592"
+  }
+}

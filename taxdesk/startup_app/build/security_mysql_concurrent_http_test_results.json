@@ -1,0 +1,15 @@
+{
+  "security_http_groups": 25,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "storage_profile": "mysql-concurrent",
+  "independent_python_totp": true,
+  "two_process_sql_tested": true,
+  "jar_sha256": "2149851f938c3f3c643208a6403b2d7fa93b2769421642f9490f5c00463de8cf",
+  "source_inputs": {
+    "test_security.py": "17f3fab67ee1b672b45b1179506e3b2fd3829a8da5f95823d5ddc85a32688386"
+  },
+  "conformance_certification": false,
+  "production_ready": false
+}
