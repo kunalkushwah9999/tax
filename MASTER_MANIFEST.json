@@ -1,0 +1,46 @@
+{
+  "accepted_deliverables": [],
+  "baseline": {
+    "delivery": "tax_platform_startup_v1_8.zip",
+    "delivery_sha256": "82b8d5da2650b484a4a7f2c1ac6df7bafe567d2d2e43307d23dab55f6873658b",
+    "files": 740,
+    "location": "taxdesk/",
+    "note": "byte-identical to the delivery zip (diff -r against the extracted zip printed nothing); sealed",
+    "tree_sha256": "c4433cd505210485364bb3cb81137aa91dd86a9f4c4a42f74f14da811d3d5c67",
+    "tree_sha256_method": "sha256 of the sorted sha256sum listing of every file under taxdesk/ (paths as ./relative, sorted with LC_ALL=C)",
+    "version": "5.5.0"
+  },
+  "built_by": "Team Lead (the Team Lead writes no project code)",
+  "built_on": "2026-12-08",
+  "claims": {
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "independent_approvals": {
+    "golden_cases": "0/30",
+    "itr_form_cases": "0/12"
+  },
+  "known_defects": [
+    "F-1: the MySQL evidence gate cannot open for a new JAR (fix planned in 5.6.0)",
+    "F-2: the application sets the record-key folder to mode 700 (fix planned in 5.6.0)"
+  ],
+  "legacy": {
+    "files": 12,
+    "location": "legacy/",
+    "note": "11 files byte-identical to commit c596276 (standalone statutory_review module, unapproved, not connected to the application) plus legacy/README.md",
+    "source_commit": "c596276"
+  },
+  "master_id": "TAXDESK_MASTER_20261208_r0",
+  "not_in_this_round": [
+    "CA workbook builder/importer kit (built in an earlier session but never delivered; to be rebuilt by developers in Sprint 2)",
+    "real-stack (MySQL + Nginx TLS) capacity kit (same; no capacity result on a real machine exists)",
+    "any developer deliverable"
+  ],
+  "notes": [
+    "r0 = sealed baseline + legacy reference + root documents + team summary; no developer deliverable has been merged yet.",
+    "Independent approvals: 0/30 golden cases, 0/12 ITR-form reviewer cases."
+  ]
+}
