@@ -1,0 +1,39 @@
+{
+  "claims": {
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "created_on": "2026-12-08",
+  "depends_on_contracts": [],
+  "kind": "SPEC",
+  "milestone": "M1",
+  "owner": "DEV-04",
+  "pack_id": "ICI_0_1",
+  "period": {
+    "act": "ITA_1961",
+    "assessment_year": "2026-27",
+    "income_fy": "2025-26",
+    "tax_year": null
+  },
+  "scope_in": [
+    "Document shape for a resident-or-other individual under one regime (single) or both regimes (dual)",
+    "Money, period, age-category, bucket, set-off and deduction consistency rules",
+    "A pure validator and compute() envelope"
+  ],
+  "scope_out": [
+    "Computing any income head, deduction or tax",
+    "Inter-head set-off arithmetic (open question Q-001)",
+    "Taxpayers other than INDIVIDUAL",
+    "Any claim of legal correctness"
+  ],
+  "status": "DRAFT_UNAPPROVED",
+  "tested_with": {
+    "command": "python3 -m unittest -v",
+    "python": "3.12"
+  },
+  "title": "Income Components Interface 0.1 - the contract between income packs and the liability pack",
+  "version": "0.1.0"
+}

@@ -1,0 +1,313 @@
+{
+  "invalid": [
+    {
+      "expect": "INVALID",
+      "expected_error_code": "MISSING_KEY",
+      "expected_field": "heads",
+      "file": "examples/invalid/I01_missing_heads.json",
+      "id": "I01",
+      "reason": "Required top-level key 'heads' is absent (R-ICI-03)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "BAD_MONEY",
+      "expected_field": "heads.salary.net",
+      "file": "examples/invalid/I02_float_money.json",
+      "id": "I02",
+      "reason": "Money given as a JSON number (float); money must be a string (R-ICI-04)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "BAD_MONEY",
+      "expected_field": "heads.salary.net",
+      "file": "examples/invalid/I03_one_decimal_money.json",
+      "id": "I03",
+      "reason": "Money must have exactly two decimals (R-ICI-04)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "NEGATIVE_NOT_ALLOWED",
+      "expected_field": "heads.salary.net",
+      "file": "examples/invalid/I04_negative_salary.json",
+      "id": "I04",
+      "reason": "Salary may not be negative; only house-property and business fields may carry a loss (R-ICI-05)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "UNKNOWN_KEY",
+      "expected_field": "heads.salary.gross",
+      "file": "examples/invalid/I05_unknown_key.json",
+      "id": "I05",
+      "reason": "Unknown key inside heads.salary (R-ICI-03); ICI has no 'gross' field."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "BAD_ENUM",
+      "expected_field": "regime",
+      "file": "examples/invalid/I06_bad_regime_enum.json",
+      "id": "I06",
+      "reason": "A single document must be NEW or OLD; both regimes belong in a dual document with by_regime (R-ICI-02)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "AGE_CATEGORY_MISMATCH",
+      "expected_field": "taxpayer.age_category",
+      "file": "examples/invalid/I07_age_category_mismatch.json",
+      "id": "I07",
+      "reason": "Born 1960-01-01 is SENIOR for FY 2025-26, not BELOW_60 (R-ICI-07)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "BAD_PERIOD",
+      "expected_field": "period.assessment_year",
+      "file": "examples/invalid/I08_assessment_year_not_next_year.json",
+      "id": "I08",
+      "reason": "Assessment year must start one year after the income year (R-ICI-06)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "DUPLICATE_BUCKET",
+      "expected_field": "heads.capital_gains.special",
+      "file": "examples/invalid/I09_duplicate_bucket.json",
+      "id": "I09",
+      "reason": "The same bucket appears twice; amounts must be summed by the producer (R-ICI-08)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "BAD_BUCKET",
+      "expected_field": "heads.other_sources.special[0].bucket",
+      "file": "examples/invalid/I10_bucket_in_wrong_head.json",
+      "id": "I10",
+      "reason": "STCG_111A belongs to capital_gains, not other_sources (R-ICI-08)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "REGIME_CONFLICT",
+      "expected_field": "regime",
+      "file": "examples/invalid/I11_both_regime_keys.json",
+      "id": "I11",
+      "reason": "Both 'regime' and 'by_regime' are present (R-ICI-02)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "MISSING_KEY",
+      "expected_field": "by_regime.OLD",
+      "file": "examples/invalid/I12_dual_missing_old.json",
+      "id": "I12",
+      "reason": "A dual document must carry both regimes (R-ICI-12)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "SET_OFF_AMBIGUOUS",
+      "expected_field": "set_off.applied",
+      "file": "examples/invalid/I13_set_off_ambiguous.json",
+      "id": "I13",
+      "reason": "A head is still negative although set-off was recorded as applied (R-ICI-09)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "DOB_AFTER_PERIOD_END",
+      "expected_field": "taxpayer.dob",
+      "file": "examples/invalid/I14_dob_after_period_end.json",
+      "id": "I14",
+      "reason": "Born after the last day of the period 2026-03-31 (R-ICI-07)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "BAD_VERSION",
+      "expected_field": "ici_version",
+      "file": "examples/invalid/I15_wrong_version.json",
+      "id": "I15",
+      "reason": "This contract accepts only ici_version 0.1 (R-ICI-01)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "CHAPTER_VIA_EXCEEDS_SECTIONS",
+      "expected_field": "deductions.chapter_via_allowed",
+      "file": "examples/invalid/I16_chapter_via_exceeds_sections.json",
+      "id": "I16",
+      "reason": "Allowed total 200000.00 exceeds the sections' sum 150000.00 (R-ICI-10)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "BAD_DATE",
+      "expected_field": "taxpayer.dob",
+      "file": "examples/invalid/I17_dob_wrong_format.json",
+      "id": "I17",
+      "reason": "Dates are YYYY-MM-DD (STANDARDS section 2, R-ICI-07)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "NEGATIVE_NOT_ALLOWED",
+      "expected_field": "credits.tds",
+      "file": "examples/invalid/I18_negative_credit.json",
+      "id": "I18",
+      "reason": "Credits are non-negative (R-ICI-11)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "BAD_PERIOD",
+      "expected_field": "period.tax_year",
+      "file": "examples/invalid/I19_ita1961_with_tax_year.json",
+      "id": "I19",
+      "reason": "Under ITA_1961 the tax_year must be null (R-ICI-06)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "NEGATIVE_NOT_ALLOWED",
+      "expected_field": "heads.capital_gains.special[0].amount",
+      "file": "examples/invalid/I20_negative_special_amount.json",
+      "id": "I20",
+      "reason": "Bucket amounts are non-negative after intra-head set-off (R-ICI-05)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "MISSING_KEY",
+      "expected_field": "heads.salary.net",
+      "file": "examples/invalid/I21_missing_salary_net.json",
+      "id": "I21",
+      "reason": "heads.salary requires 'net'; an absent value is not zero (R-ICI-03)."
+    },
+    {
+      "expect": "INVALID",
+      "expected_error_code": "BAD_MONEY",
+      "expected_field": "exempt_income_for_rate.agricultural",
+      "file": "examples/invalid/I22_boolean_money.json",
+      "id": "I22",
+      "reason": "A JSON boolean is not money (R-ICI-04)."
+    }
+  ],
+  "note": "Every invalid example has exactly one defect; the test requires the set of ERROR codes to equal {expected_error_code}.",
+  "pack_id": "ICI_0_1",
+  "pack_version": "0.1.0",
+  "valid": [
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V01_standards_section5_skeleton.json",
+      "id": "V01",
+      "purpose": "The skeleton printed in STANDARDS section 5, completed only with the enum value BELOW_60 and the same field values; must validate unchanged."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V02_single_new_salary_12_lakh.json",
+      "id": "V02",
+      "purpose": "Salary-like normal income at the new-regime rebate edge; plain single document."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V03_single_old_senior_80ttb.json",
+      "id": "V03",
+      "purpose": "Senior citizen, old regime, interest with a Chapter VI-A deduction."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V04_single_old_super_senior_boundary.json",
+      "id": "V04",
+      "purpose": "DOB 1 April 1946 attains 80 on 31 March 2026 (preceding-day rule) so SUPER_SENIOR for FY 2025-26."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V05_single_old_below_60_boundary.json",
+      "id": "V05",
+      "purpose": "DOB 2 April 1966 attains 60 on 1 April 2026, after the period end, so BELOW_60."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V06_single_old_senior_boundary.json",
+      "id": "V06",
+      "purpose": "DOB 1 April 1966 attains 60 on 31 March 2026, the last day of the period, so SENIOR."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V07_single_new_all_special_buckets.json",
+      "id": "V07",
+      "purpose": "Every initial special-rate bucket once, plus slab-rate capital gains and winnings."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [
+        "SET_OFF_PENDING"
+      ],
+      "file": "examples/valid/V08_single_old_house_loss_set_off_pending.json",
+      "id": "V08",
+      "purpose": "House-property loss before inter-head set-off: valid, but consumers without set-off must SCOPE_BLOCK."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V09_single_old_set_off_applied.json",
+      "id": "V09",
+      "purpose": "Post-set-off document: heads non-negative and the set-off that was applied is recorded."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V10_dual_both_regimes.json",
+      "id": "V10",
+      "purpose": "Dual document, the input shape of LIABILITY_FY2526; deductions differ by regime, credits shared."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V11_dual_agricultural_income.json",
+      "id": "V11",
+      "purpose": "Agricultural income that only affects the rate (partial integration), supplied in both regime blocks."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V12_single_dob_on_period_end.json",
+      "id": "V12",
+      "purpose": "Born on the last day of the period: dob equal to the period end is allowed."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V13_single_old_chapter_via_equals_sections.json",
+      "id": "V13",
+      "purpose": "chapter_via_allowed exactly equal to the sum of by_section is valid."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [
+        "CHAPTER_VIA_BELOW_SECTIONS"
+      ],
+      "file": "examples/valid/V14_single_old_chapter_via_below_sections.json",
+      "id": "V14",
+      "purpose": "chapter_via_allowed below the sum of by_section (an overall limit applied) is valid but flagged for audit."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "file": "examples/valid/V15_single_ita2025_shape.json",
+      "id": "V15",
+      "purpose": "Structural support for the 2025 Act period shape (tax year). Sprint 1 packs still build only ITA_1961."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [
+        "SET_OFF_PENDING",
+        "SET_OFF_PENDING"
+      ],
+      "file": "examples/valid/V16_single_new_business_losses_pending.json",
+      "id": "V16",
+      "purpose": "Business and speculative losses before set-off: two pending warnings."
+    },
+    {
+      "expect": "VALID",
+      "expected_warning_codes": [
+        "NEW_REGIME_SECTION_NOT_IN_ALLOWED_LIST"
+      ],
+      "file": "examples/valid/V17_single_new_unusual_section_warning.json",
+      "id": "V17",
+      "purpose": "Structurally valid, but a non-zero section outside the new-regime allowed list raises a warning."
+    }
+  ]
+}

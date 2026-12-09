@@ -1,0 +1,65 @@
+[
+  {
+    "checked_on": "2026-12-08",
+    "citation": "TAXDESK ENGINEERING STANDARDS v1.0, section 2 (conventions)",
+    "id": "S-STANDARDS-V1-SEC2",
+    "kind": "STANDARD",
+    "note": "Read in full this session.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": "drive:AI-DEVELOPMENT-TEAM/01-CONTROL-CENTER/STANDARDS_v1"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "TAXDESK ENGINEERING STANDARDS v1.0, section 5 (ICI v0.1 skeleton and bucket names)",
+    "id": "S-STANDARDS-V1-SEC5",
+    "kind": "STANDARD",
+    "note": "The contract is a hand-written elaboration of this skeleton.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": "drive:AI-DEVELOPMENT-TEAM/01-CONTROL-CENTER/STANDARDS_v1"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act, 1961: definitions of senior citizen (age 60 or more) and very senior citizen (age 80 or more) at any time during the previous year, as used in the First Schedule to the Finance Act",
+    "id": "S-AGE-DEFINITIONS",
+    "kind": "STATUTE",
+    "note": "Section numbers deliberately not cited because they were not checked. Rule status NEEDS_VERIFICATION.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Rule that a person attains an age on the day preceding the birthday (relied on by the Team Lead's golden cases G19-G22)",
+    "id": "S-AGE-ATTAINMENT",
+    "kind": "OTHER",
+    "note": "Team Lead's stated understanding only; the legal authority was not read. Rule status NEEDS_VERIFICATION.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "drive:AI-DEVELOPMENT-TEAM/08-DEVELOPERS/DEV-04/ASSIGNED-TASKS/LEAD-TASK_DEV-04_1_golden_inputs.json"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act, 1961, section 115BAC: Chapter VI-A deductions still allowed under the new regime (80CCD(2), 80CCH(2), 80JJAA as remembered)",
+    "id": "S-115BAC-NEW-REGIME-DEDUCTIONS",
+    "kind": "STATUTE",
+    "note": "Used only for a warning, never to compute a number. Rule status NEEDS_VERIFICATION.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "DEV-04 design decision recorded in CHANGELOG 0.1.0 (not a legal source)",
+    "id": "S-DEV04-DESIGN",
+    "kind": "OTHER",
+    "note": "Naming patterns chosen by the contract owner.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "DEV-04 sanity bound (not a legal source)",
+    "id": "S-DEV04-SANITY",
+    "kind": "OTHER",
+    "note": "Implausible-dob warning bound.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  }
+]

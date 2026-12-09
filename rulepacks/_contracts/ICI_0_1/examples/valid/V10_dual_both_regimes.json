@@ -1,0 +1,94 @@
+{
+  "by_regime": {
+    "NEW": {
+      "deductions": {
+        "by_section": {
+          "80CCD_2": "50000.00"
+        },
+        "chapter_via_allowed": "50000.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "1450000.00"
+        }
+      },
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      }
+    },
+    "OLD": {
+      "deductions": {
+        "by_section": {
+          "80C": "150000.00",
+          "80D": "25000.00"
+        },
+        "chapter_via_allowed": "175000.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "1450000.00"
+        }
+      },
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      }
+    }
+  },
+  "credits": {
+    "advance_tax": "0.00",
+    "self_assessment_tax": "0.00",
+    "tcs": "0.00",
+    "tds": "120000.00"
+  },
+  "ici_version": "0.1",
+  "period": {
+    "act": "ITA_1961",
+    "assessment_year": "2026-27",
+    "income_fy": "2025-26",
+    "tax_year": null
+  },
+  "taxpayer": {
+    "age_category": "BELOW_60",
+    "dob": "1990-01-31",
+    "residency": "ROR",
+    "type": "INDIVIDUAL"
+  }
+}

@@ -1,0 +1,664 @@
+{
+  "$defs": {
+    "act": {
+      "enum": [
+        "ITA_1961",
+        "ITA_2025"
+      ]
+    },
+    "age_category": {
+      "enum": [
+        "BELOW_60",
+        "SENIOR",
+        "SUPER_SENIOR"
+      ]
+    },
+    "bucket_capital_gains": {
+      "enum": [
+        "STCG_111A",
+        "LTCG_112A",
+        "LTCG_112_NO_INDEX",
+        "LTCG_112_INDEXED_OPTION",
+        "VDA_115BBH"
+      ]
+    },
+    "bucket_other_sources": {
+      "enum": [
+        "WINNINGS_115BB"
+      ]
+    },
+    "credits": {
+      "additionalProperties": false,
+      "properties": {
+        "advance_tax": {
+          "$ref": "#/$defs/money_nonnegative"
+        },
+        "self_assessment_tax": {
+          "$ref": "#/$defs/money_nonnegative"
+        },
+        "tcs": {
+          "$ref": "#/$defs/money_nonnegative"
+        },
+        "tds": {
+          "$ref": "#/$defs/money_nonnegative"
+        }
+      },
+      "required": [
+        "advance_tax",
+        "self_assessment_tax",
+        "tcs",
+        "tds"
+      ],
+      "type": "object"
+    },
+    "deductions": {
+      "additionalProperties": false,
+      "properties": {
+        "by_section": {
+          "additionalProperties": {
+            "$ref": "#/$defs/money_nonnegative"
+          },
+          "propertyNames": {
+            "pattern": "^80[0-9A-Z]*(_[0-9A-Z]+)*$"
+          },
+          "type": "object"
+        },
+        "chapter_via_allowed": {
+          "$ref": "#/$defs/money_nonnegative"
+        }
+      },
+      "required": [
+        "by_section",
+        "chapter_via_allowed"
+      ],
+      "type": "object"
+    },
+    "exempt_income_for_rate": {
+      "additionalProperties": false,
+      "properties": {
+        "agricultural": {
+          "$ref": "#/$defs/money_nonnegative"
+        }
+      },
+      "required": [
+        "agricultural"
+      ],
+      "type": "object"
+    },
+    "heads": {
+      "additionalProperties": false,
+      "properties": {
+        "business_profession": {
+          "additionalProperties": false,
+          "properties": {
+            "net": {
+              "$ref": "#/$defs/money_signed"
+            },
+            "speculative_net": {
+              "$ref": "#/$defs/money_signed"
+            }
+          },
+          "required": [
+            "net",
+            "speculative_net"
+          ],
+          "type": "object"
+        },
+        "capital_gains": {
+          "additionalProperties": false,
+          "properties": {
+            "normal_rate": {
+              "$ref": "#/$defs/money_nonnegative"
+            },
+            "special": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "$ref": "#/$defs/money_nonnegative"
+                  },
+                  "bucket": {
+                    "$ref": "#/$defs/bucket_capital_gains"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "bucket"
+                ],
+                "type": "object"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "normal_rate",
+            "special"
+          ],
+          "type": "object"
+        },
+        "house_property": {
+          "additionalProperties": false,
+          "properties": {
+            "net": {
+              "$ref": "#/$defs/money_signed"
+            }
+          },
+          "required": [
+            "net"
+          ],
+          "type": "object"
+        },
+        "other_sources": {
+          "additionalProperties": false,
+          "properties": {
+            "normal_rate": {
+              "$ref": "#/$defs/money_nonnegative"
+            },
+            "special": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "$ref": "#/$defs/money_nonnegative"
+                  },
+                  "bucket": {
+                    "$ref": "#/$defs/bucket_other_sources"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "bucket"
+                ],
+                "type": "object"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "normal_rate",
+            "special"
+          ],
+          "type": "object"
+        },
+        "salary": {
+          "additionalProperties": false,
+          "properties": {
+            "net": {
+              "$ref": "#/$defs/money_nonnegative"
+            }
+          },
+          "required": [
+            "net"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "business_profession",
+        "capital_gains",
+        "house_property",
+        "other_sources",
+        "salary"
+      ],
+      "type": "object"
+    },
+    "ici_dual": {
+      "additionalProperties": false,
+      "description": "Input shape of LIABILITY_FY2526: the same taxpayer under both regimes. Regime-specific parts live under by_regime; period, taxpayer and credits are shared. R-ICI-12.",
+      "properties": {
+        "by_regime": {
+          "additionalProperties": false,
+          "properties": {
+            "NEW": {
+              "$ref": "#/$defs/regime_block"
+            },
+            "OLD": {
+              "$ref": "#/$defs/regime_block"
+            }
+          },
+          "required": [
+            "NEW",
+            "OLD"
+          ],
+          "type": "object"
+        },
+        "credits": {
+          "$ref": "#/$defs/credits"
+        },
+        "ici_version": {
+          "const": "0.1"
+        },
+        "period": {
+          "$ref": "#/$defs/period"
+        },
+        "taxpayer": {
+          "$ref": "#/$defs/taxpayer"
+        }
+      },
+      "required": [
+        "by_regime",
+        "credits",
+        "ici_version",
+        "period",
+        "taxpayer"
+      ],
+      "type": "object"
+    },
+    "ici_single": {
+      "additionalProperties": false,
+      "properties": {
+        "credits": {
+          "$ref": "#/$defs/credits"
+        },
+        "deductions": {
+          "$ref": "#/$defs/deductions"
+        },
+        "exempt_income_for_rate": {
+          "$ref": "#/$defs/exempt_income_for_rate"
+        },
+        "heads": {
+          "$ref": "#/$defs/heads"
+        },
+        "ici_version": {
+          "const": "0.1"
+        },
+        "period": {
+          "$ref": "#/$defs/period"
+        },
+        "regime": {
+          "$ref": "#/$defs/regime"
+        },
+        "set_off": {
+          "$ref": "#/$defs/set_off"
+        },
+        "taxpayer": {
+          "$ref": "#/$defs/taxpayer"
+        }
+      },
+      "required": [
+        "credits",
+        "deductions",
+        "exempt_income_for_rate",
+        "heads",
+        "ici_version",
+        "period",
+        "regime",
+        "set_off",
+        "taxpayer"
+      ],
+      "type": "object"
+    },
+    "money_nonnegative": {
+      "description": "Rupees as a string with exactly two decimals. R-ICI-04, R-ICI-05.",
+      "pattern": "^(0|[1-9][0-9]{0,14})\\.[0-9]{2}$",
+      "type": "string"
+    },
+    "money_signed": {
+      "description": "Signed rupees; only the fields listed in x-parameters.signed_money_fields may be negative (a loss). R-ICI-04, R-ICI-05.",
+      "not": {
+        "const": "-0.00"
+      },
+      "pattern": "^-?(0|[1-9][0-9]{0,14})\\.[0-9]{2}$",
+      "type": "string"
+    },
+    "period": {
+      "additionalProperties": false,
+      "properties": {
+        "act": {
+          "$ref": "#/$defs/act"
+        },
+        "assessment_year": {
+          "pattern": "^[0-9]{4}-[0-9]{2}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "income_fy": {
+          "pattern": "^[0-9]{4}-[0-9]{2}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tax_year": {
+          "pattern": "^[0-9]{4}-[0-9]{2}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "act",
+        "assessment_year",
+        "income_fy",
+        "tax_year"
+      ],
+      "type": "object"
+    },
+    "regime": {
+      "enum": [
+        "NEW",
+        "OLD"
+      ]
+    },
+    "regime_block": {
+      "additionalProperties": false,
+      "properties": {
+        "deductions": {
+          "$ref": "#/$defs/deductions"
+        },
+        "exempt_income_for_rate": {
+          "$ref": "#/$defs/exempt_income_for_rate"
+        },
+        "heads": {
+          "$ref": "#/$defs/heads"
+        },
+        "set_off": {
+          "$ref": "#/$defs/set_off"
+        }
+      },
+      "required": [
+        "deductions",
+        "exempt_income_for_rate",
+        "heads",
+        "set_off"
+      ],
+      "type": "object"
+    },
+    "residency": {
+      "enum": [
+        "ROR",
+        "RNOR",
+        "NON_RESIDENT"
+      ]
+    },
+    "set_off": {
+      "additionalProperties": false,
+      "properties": {
+        "applied": {
+          "additionalProperties": {
+            "$ref": "#/$defs/money_nonnegative"
+          },
+          "propertyNames": {
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          },
+          "type": "object"
+        },
+        "carry_forward_out": {
+          "additionalProperties": {
+            "$ref": "#/$defs/money_nonnegative"
+          },
+          "propertyNames": {
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "applied",
+        "carry_forward_out"
+      ],
+      "type": "object"
+    },
+    "taxpayer": {
+      "additionalProperties": false,
+      "properties": {
+        "age_category": {
+          "$ref": "#/$defs/age_category"
+        },
+        "dob": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "type": "string"
+        },
+        "residency": {
+          "$ref": "#/$defs/residency"
+        },
+        "type": {
+          "$ref": "#/$defs/taxpayer_type"
+        }
+      },
+      "required": [
+        "age_category",
+        "dob",
+        "residency",
+        "type"
+      ],
+      "type": "object"
+    },
+    "taxpayer_type": {
+      "enum": [
+        "INDIVIDUAL"
+      ]
+    }
+  },
+  "$id": "taxdesk:ici/0.1/ici.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Hand-written JSON-Schema-style definition of ICI 0.1 (STANDARDS v1.0 section 5). Structure is expressed here; the cross-field rules listed in x-semantic-rules are implemented by reference_model.py. Status DRAFT_UNAPPROVED; no claim of approval or verification.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ici_single"
+    },
+    {
+      "$ref": "#/$defs/ici_dual"
+    }
+  ],
+  "title": "TaxDesk Income Components Interface (ICI) 0.1",
+  "x-pack": {
+    "owner": "DEV-04",
+    "pack_id": "ICI_0_1",
+    "status": "DRAFT_UNAPPROVED",
+    "version": "0.1.0"
+  },
+  "x-parameters": {
+    "acts": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "source": "S-STANDARDS-V1-SEC2",
+      "value": [
+        "ITA_1961",
+        "ITA_2025"
+      ]
+    },
+    "age_attained_on_preceding_day": {
+      "effective_from": "2025-04-01",
+      "effective_to": null,
+      "note": "Lead's understanding from golden cases G19-G22: a person attains an age on the day before the birthday.",
+      "source": "S-AGE-ATTAINMENT",
+      "status": "NEEDS_VERIFICATION",
+      "value": true
+    },
+    "age_categories": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "source": "S-STANDARDS-V1-SEC5",
+      "value": [
+        "BELOW_60",
+        "SENIOR",
+        "SUPER_SENIOR"
+      ]
+    },
+    "age_threshold_senior": {
+      "effective_from": "2025-04-01",
+      "effective_to": null,
+      "source": "S-AGE-DEFINITIONS",
+      "status": "NEEDS_VERIFICATION",
+      "unit": "years",
+      "value": 60
+    },
+    "age_threshold_super_senior": {
+      "effective_from": "2025-04-01",
+      "effective_to": null,
+      "source": "S-AGE-DEFINITIONS",
+      "status": "NEEDS_VERIFICATION",
+      "unit": "years",
+      "value": 80
+    },
+    "earliest_plausible_dob": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "note": "Sanity bound only; not a legal rule.",
+      "source": "S-DEV04-SANITY",
+      "value": "1900-01-01"
+    },
+    "ici_version": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "source": "S-STANDARDS-V1-SEC5",
+      "value": "0.1"
+    },
+    "money_pattern": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "source": "S-STANDARDS-V1-SEC2",
+      "value": "^-?(0|[1-9][0-9]{0,14})\\.[0-9]{2}$"
+    },
+    "new_regime_allowed_sections": {
+      "effective_from": "2025-04-01",
+      "effective_to": null,
+      "note": "Warning-only guard; not used to compute anything.",
+      "source": "S-115BAC-NEW-REGIME-DEDUCTIONS",
+      "status": "NEEDS_VERIFICATION",
+      "value": [
+        "80CCD_2",
+        "80CCH_2",
+        "80JJAA"
+      ]
+    },
+    "regimes": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "source": "S-STANDARDS-V1-SEC5",
+      "value": [
+        "NEW",
+        "OLD"
+      ]
+    },
+    "residencies": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "source": "S-STANDARDS-V1-SEC5",
+      "value": [
+        "ROR",
+        "RNOR",
+        "NON_RESIDENT"
+      ]
+    },
+    "section_key_pattern": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "source": "S-DEV04-DESIGN",
+      "value": "^80[0-9A-Z]*(_[0-9A-Z]+)*$"
+    },
+    "set_off_key_pattern": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "source": "S-DEV04-DESIGN",
+      "value": "^[A-Z][A-Z0-9_]*$"
+    },
+    "signed_money_fields": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "note": "Losses are meaningful only here (R-ICI-05).",
+      "source": "S-STANDARDS-V1-SEC2",
+      "value": [
+        "heads.house_property.net",
+        "heads.business_profession.net",
+        "heads.business_profession.speculative_net"
+      ]
+    },
+    "special_buckets_capital_gains": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "source": "S-STANDARDS-V1-SEC5",
+      "value": [
+        "STCG_111A",
+        "LTCG_112A",
+        "LTCG_112_NO_INDEX",
+        "LTCG_112_INDEXED_OPTION",
+        "VDA_115BBH"
+      ]
+    },
+    "special_buckets_other_sources": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "source": "S-STANDARDS-V1-SEC5",
+      "value": [
+        "WINNINGS_115BB"
+      ]
+    },
+    "taxpayer_types": {
+      "effective_from": "2026-12-06",
+      "effective_to": null,
+      "source": "S-STANDARDS-V1-SEC5",
+      "value": [
+        "INDIVIDUAL"
+      ]
+    }
+  },
+  "x-semantic-rules": [
+    {
+      "code": "BAD_VERSION",
+      "rule_id": "R-ICI-01",
+      "text": "ici_version must be exactly the version string of this contract."
+    },
+    {
+      "code": "REGIME_CONFLICT",
+      "rule_id": "R-ICI-02",
+      "text": "Exactly one of 'regime' (single document) or 'by_regime' (dual document)."
+    },
+    {
+      "code": "MISSING_KEY / UNKNOWN_KEY / WRONG_TYPE",
+      "rule_id": "R-ICI-03",
+      "text": "Every object has exactly the keys defined here; nothing else."
+    },
+    {
+      "code": "BAD_MONEY",
+      "rule_id": "R-ICI-04",
+      "text": "Money is a JSON string, two decimals, no float, no exponent, no thousands separator, no '-0.00'."
+    },
+    {
+      "code": "NEGATIVE_NOT_ALLOWED",
+      "rule_id": "R-ICI-05",
+      "text": "Only the fields in x-parameters.signed_money_fields may be negative."
+    },
+    {
+      "code": "BAD_PERIOD",
+      "rule_id": "R-ICI-06",
+      "text": "Period shape and consistency per Act: ITA_1961 needs income_fy and assessment_year (AY = FY start year + 1) and tax_year null; ITA_2025 needs tax_year and the other two null."
+    },
+    {
+      "code": "AGE_CATEGORY_MISMATCH / DOB_AFTER_PERIOD_END / BAD_DATE",
+      "rule_id": "R-ICI-07",
+      "text": "age_category must equal the category derived from dob and the last day of the period, using the preceding-day attainment rule."
+    },
+    {
+      "code": "BAD_BUCKET / DUPLICATE_BUCKET",
+      "rule_id": "R-ICI-08",
+      "text": "special[] buckets must belong to that head's bucket list and appear at most once."
+    },
+    {
+      "code": "SET_OFF_AMBIGUOUS (error) / SET_OFF_PENDING (warning)",
+      "rule_id": "R-ICI-09",
+      "text": "A negative signed head means set-off has not been applied. If set_off.applied is also non-empty the document is ambiguous (error); otherwise it is valid but consumers without set-off logic must return SCOPE_BLOCKED."
+    },
+    {
+      "code": "CHAPTER_VIA_EXCEEDS_SECTIONS (error) / CHAPTER_VIA_BELOW_SECTIONS, NEW_REGIME_SECTION_NOT_IN_ALLOWED_LIST (warnings) / BAD_KEY_NAME",
+      "rule_id": "R-ICI-10",
+      "text": "chapter_via_allowed may not exceed the sum of by_section; section keys follow the pattern; non-zero amounts under the new regime outside the allowed list raise a warning."
+    },
+    {
+      "code": "BAD_MONEY / NEGATIVE_NOT_ALLOWED",
+      "rule_id": "R-ICI-11",
+      "text": "exempt_income_for_rate and credits are non-negative money."
+    },
+    {
+      "code": "MISSING_KEY / UNKNOWN_KEY",
+      "rule_id": "R-ICI-12",
+      "text": "A dual document has by_regime with exactly NEW and OLD; each block has heads, set_off, deductions, exempt_income_for_rate."
+    }
+  ]
+}
