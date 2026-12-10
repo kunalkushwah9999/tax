@@ -4,7 +4,7 @@
 
 - `taxdesk/` — v1_8 exactly as delivered (740 files, byte-identical to the zip),
 - `legacy/` — the 11 `statutory_review` files that only the old repository had, plus a short README,
-- `rulepacks/`, `contrib/`, `team/` — the places where the developers' accepted work and the team summary will live,
+- `rulepacks/`, `contrib/`, `team/` — the places where the developers' accepted work and the team summary live; the first accepted developer work is already in: `rulepacks/_contracts/ICI_0_1/` (the Income Components Interface 0.1.0 by DEV-04),
 - the new root documents: `README.md`, `HANDOFF.md`, `GITHUB_PUSH_GUIDE.md`, `INTEGRATION_LOG.md`, `MASTER_MANIFEST.json`, `.gitattributes`, `.gitignore`.
 
 The old flat 3.0.0 files stay in git history (nothing is lost; `git log` still shows them).
@@ -15,7 +15,7 @@ You need: Git installed (Windows: "Git for Windows", which includes **Git Bash**
 
 ## Method A — bundle (recommended: one command, keeps history)
 
-You downloaded **`taxdesk_github_update.bundle`** from the chat. Put it in your Downloads folder.
+You downloaded **`taxdesk_github_update_r1.bundle`** from the chat. Put it in your Downloads folder.
 
 **Git Bash / macOS / Linux terminal**
 
@@ -23,8 +23,8 @@ You downloaded **`taxdesk_github_update.bundle`** from the chat. Put it in your 
 cd ~/Documents                      # any folder where you keep projects
 git clone https://github.com/kunalkushwah9999/tax.git
 cd tax
-git bundle verify ~/Downloads/taxdesk_github_update.bundle
-git pull --ff-only ~/Downloads/taxdesk_github_update.bundle main
+git bundle verify ~/Downloads/taxdesk_github_update_r1.bundle
+git pull --ff-only ~/Downloads/taxdesk_github_update_r1.bundle main
 git log --oneline -6
 git status
 git push origin main
@@ -36,33 +36,35 @@ git push origin main
 cd $HOME\Documents
 git clone https://github.com/kunalkushwah9999/tax.git
 cd tax
-git bundle verify "$HOME\Downloads\taxdesk_github_update.bundle"
-git pull --ff-only "$HOME\Downloads\taxdesk_github_update.bundle" main
+git bundle verify "$HOME\Downloads\taxdesk_github_update_r1.bundle"
+git pull --ff-only "$HOME\Downloads\taxdesk_github_update_r1.bundle" main
 git log --oneline -6
 git status
 git push origin main
 ```
 
+If you already applied an earlier bundle (last commit `ed08301`), skip the `git clone` and run the `git bundle verify`, `git pull --ff-only` and `git push` lines inside your existing `tax` folder; the result is the same.
+
 What you should see:
 
 - `git bundle verify` prints a line ending in "is okay" and says the bundle requires commit `c596276…` (which is what your fresh clone has).
 - `git pull` lists the new folders (`taxdesk/`, `legacy/`, `team/` …) and ends without conflicts.
-- `git log --oneline -6` shows **three new commits** authored "Claude (team lead)" on top of `c596276`. The newest one starts with the commit id that the Team Lead gave you in the chat — compare the first 7 characters.
-- `git status` says "Your branch is ahead of 'origin/main' by 3 commits" and "nothing to commit, working tree clean".
+- `git log --oneline -6` shows **five new commits** authored "Claude (team lead)" on top of `c596276`. The newest one starts with the commit id that the Team Lead gave you in the chat — compare the first 7 characters.
+- `git status` says "Your branch is ahead of 'origin/main' by 5 commits" and "nothing to commit, working tree clean".
 - `git push` ends with `main -> main`. Then open https://github.com/kunalkushwah9999/tax and check that `taxdesk`, `legacy`, `team` and `README.md` are there.
 
 ## Method B — if Method A fails (replace the tree with one new commit)
 
-Use the zip **`TAXDESK_MASTER_20261208_r0.zip`**. Unzip it somewhere, then:
+Use the zip **`TAXDESK_MASTER_20261210_r1.zip`** (the Team Lead keeps it on Drive and gives it to you only if Method A fails). Unzip it somewhere, then:
 
 ```sh
 git clone https://github.com/kunalkushwah9999/tax.git
 cd tax
 git rm -r -q .                                   # empties the working tree; keeps .git
-cp -a /PATH/TO/UNZIPPED/TAXDESK_MASTER_20261208_r0/. .      # Windows: copy the folder's contents, including the hidden .gitattributes
+cp -a /PATH/TO/UNZIPPED/TAXDESK_MASTER_20261210_r1/. .      # Windows: copy the folder's contents, including the hidden .gitattributes
 git config user.name "Your Name"; git config user.email "you@example.com"
 git add -A -f                       # -f is REQUIRED: the sealed package has a folder with its own .gitignore that would otherwise drop 8 files
-git ls-files | wc -l                # must print 763 for this round; if it prints 755 you forgot -f
+git ls-files | wc -l                # must print 816 for this round; if it prints 808 you forgot -f
 git commit -m "TaxDesk 5.5.0 baseline, legacy reference, team documents"
 git push origin main
 ```

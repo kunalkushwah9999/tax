@@ -1,5 +1,18 @@
 {
-  "accepted_deliverables": [],
+  "accepted_deliverables": [
+    {
+      "developer": "DEV-04",
+      "files": 52,
+      "location": "rulepacks/_contracts/ICI_0_1/",
+      "milestone": "M1 (part 1)",
+      "pack_id": "ICI_0_1",
+      "status": "DRAFT_UNAPPROVED",
+      "verdict": "ACCEPT_WITH_CHANGES (0.1.0 frozen; 0.1.1 changes requested)",
+      "version": "0.1.0",
+      "zip": "DEV-04_ICI_0_1_M1_r1.zip",
+      "zip_sha256": "13b7a3f8f6277c61b50c4fd0b0bc56dc258fe608e37bcf6dd1d4be752f62134e"
+    }
+  ],
   "baseline": {
     "delivery": "tax_platform_startup_v1_8.zip",
     "delivery_sha256": "82b8d5da2650b484a4a7f2c1ac6df7bafe567d2d2e43307d23dab55f6873658b",
@@ -11,7 +24,7 @@
     "version": "5.5.0"
   },
   "built_by": "Team Lead (the Team Lead writes no project code)",
-  "built_on": "2026-12-08",
+  "built_on": "2026-12-10",
   "claims": {
     "filing_ready": false,
     "independent_ca_approved": false,
@@ -33,14 +46,14 @@
     "note": "11 files byte-identical to commit c596276 (standalone statutory_review module, unapproved, not connected to the application) plus legacy/README.md",
     "source_commit": "c596276"
   },
-  "master_id": "TAXDESK_MASTER_20261208_r0",
+  "master_id": "TAXDESK_MASTER_20261210_r1",
   "not_in_this_round": [
     "CA workbook builder/importer kit (built in an earlier session but never delivered; to be rebuilt by developers in Sprint 2)",
     "real-stack (MySQL + Nginx TLS) capacity kit (same; no capacity result on a real machine exists)",
-    "any developer deliverable"
+    "any rule pack (only the ICI contract has been accepted so far)"
   ],
   "notes": [
-    "r0 = sealed baseline + legacy reference + root documents + team summary; no developer deliverable has been merged yet.",
+    "r1 = r0 (sealed baseline + legacy reference + root documents + team summary) + the accepted ICI_0_1 contract + ADR-012.",
     "Independent approvals: 0/30 golden cases, 0/12 ITR-form reviewer cases."
   ]
 }

@@ -33,7 +33,8 @@ Review pairs (maker ↔ checker): DEV-01 ↔ DEV-02, DEV-03 ↔ DEV-04, DEV-05 �
 - **Money** is a string with two decimals, computed with `Decimal`. **No legal constant in code:** every parameter is stored by period with a citation under both the 1961 Act and the 2025 Act.
 - **Status vocabulary:** `DRAFT_UNAPPROVED`, `CALCULATED_UNAPPROVED`, `SCOPE_BLOCKED`. All claim flags (filing-ready, independently approved, official-utility verified, scale measured, public release) stay **false**.
 - **Result envelope:** `pack_id`, `pack_version`, `status`, `results`, `workings`, `warnings`, `scope_blocked`.
-- **ICI v0.1** (the shared bucket contract) is owned by DEV-04. Buckets: `STCG_111A`, `LTCG_112A`, `LTCG_112_NO_INDEX`, `LTCG_112_INDEXED_OPTION`, `VDA_115BBH`, `WINNINGS_115BB`.
+- **ICI 0.1.0 — the Income Components Interface** (`rulepacks/_contracts/ICI_0_1/`, owned by DEV-04) is accepted and frozen (2026-12-09). It carries amounts, never tax. Buckets: `STCG_111A`, `LTCG_112A`, `LTCG_112_NO_INDEX`, `LTCG_112_INDEXED_OPTION`, `VDA_115BBH`, `WINNINGS_115BB`.
+- **[ADR-012](ADR-012_set-off-ownership.md):** who sets off what — head packs net their own head, CG owns all capital-loss handling, SETOFF_FY2526 owns set-off between heads and carry-forward, LIABILITY refuses negative heads.
 - **[ADR-011](ADR-011_order-dependent-results.md):** where the law is silent, the ordering is a declared parameter with a stated default; if the alternative changes tax the result says so (`ORDER_DEPENDENT`), and the CA gets a question with both numbers.
 
 ## Review loop

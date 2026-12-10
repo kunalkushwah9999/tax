@@ -1,5 +1,12 @@
 # INTEGRATION LOG (Team Lead)
 
+## r1 — 2026-12-10 — first accepted developer work (DEV-04 ICI_0_1) + ADR-012
+- **Merged:** `rulepacks/_contracts/ICI_0_1/` — the Income Components Interface 0.1.0 from `DEV-04_ICI_0_1_M1_r1.zip` (75,975 bytes, sha256 `13b7a3f8f6277c61b50c4fd0b0bc56dc258fe608e37bcf6dd1d4be752f62134e`), pack folder only, byte-identical to the delivered folder (52 files). Verdict ACCEPT_WITH_CHANGES: 0.1.0 is accepted and frozen; four small changes ride with 0.1.1 (source for the age rule, an age-boundary warning under ADR-011, two documentation lines).
+- **Checks run by the Team Lead:** zip integrity and safe-entry check; root manifest (53 lines) and pack manifest (51 lines) all OK; 51 tests pass; 28 of 28 planted defects killed, hashes equal to the delivered result file; adversarial probes of the validator (malformed money strings, Unicode digits, type confusion, non-object input) all rejected.
+- **Added:** `team/ADR-012_set-off-ownership.md` (who sets off what), documentation updates.
+- **Not done and not claimed:** the peer check by DEV-03 (has not started); no approval of any kind; status of the contract stays `DRAFT_UNAPPROVED`.
+- **Waiting for review at the time of building:** DEV-05 `DOCCHK_FY2526` M1 r1 (on Drive); work in progress from DEV-07 and DEV-09.
+
 ## r0 — 2026-12-08 — sealed baseline + legacy reference + documents
 - **Merged:** sealed TaxDesk 5.5.0 in `taxdesk/` (delivery v1_8, SHA-256 `82b8d5da…658b`, 740 files); `legacy/` (the standalone `statutory_review` module from the old repository main, 11 files, plus a README); root `README.md`, `HANDOFF.md`, `GITHUB_PUSH_GUIDE.md`, `MASTER_MANIFEST.json`, this log; placeholders `rulepacks/README.md` and `contrib/README.md`; `team/` (summary README and ADR-011).
 - **Developer deliverables merged:** none.

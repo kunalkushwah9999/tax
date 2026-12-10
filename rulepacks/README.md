@@ -1,6 +1,6 @@
 # rulepacks/
 
-Each accepted rule pack lives in its own folder, `rulepacks/<PACK_ID>/` (for example `HPOS_FY2526`). One developer owns a pack; nobody edits another developer's pack except through that owner's review. Empty until the first review round is merged.
+Each accepted rule pack lives in its own folder, `rulepacks/<PACK_ID>/` (for example `HPOS_FY2526`). One developer owns a pack; nobody edits another developer's pack except through that owner's review. Contracts that several packs depend on live in `rulepacks/_contracts/<ID>/`; the first one is `ICI_0_1` (the Income Components Interface 0.1.0, owned by DEV-04, accepted and frozen on 2026-12-09, status `DRAFT_UNAPPROVED`). Rule packs are merged here as the Team Lead accepts them.
 
 A pack carries (summary — the full contract is in the team documents):
 
