@@ -1,0 +1,701 @@
+{
+ "pack_id": "QA_VERIFY_DELIVERY",
+ "tool": "qa/verify_delivery.py",
+ "command": "python3 -I -B qa/check_mutations.py",
+ "python": "3.12.3",
+ "baseline_tests_run": 170,
+ "baseline_failures": 0,
+ "mutants_planted": 97,
+ "mutants_killed": 97,
+ "survivors": [],
+ "invalid_mutants": [],
+ "mutants": [
+  {
+   "id": "M01",
+   "file": "vd_archive.py",
+   "what": "path traversal check disabled",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M02",
+   "file": "vd_archive.py",
+   "what": "leading slash no longer absolute",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M03",
+   "file": "vd_archive.py",
+   "what": "drive letter no longer absolute",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M04",
+   "file": "vd_archive.py",
+   "what": "backslash names allowed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M05",
+   "file": "vd_archive.py",
+   "what": "symlinks allowed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M06",
+   "file": "vd_archive.py",
+   "what": "device/pipe entries allowed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M07",
+   "file": "vd_archive.py",
+   "what": "encrypted entries allowed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M08",
+   "file": "vd_archive.py",
+   "what": "duplicate entries allowed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M09",
+   "file": "vd_archive.py",
+   "what": "duplicate check is case sensitive",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M10",
+   "file": "vd_archive.py",
+   "what": "archive extensions allowed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M11",
+   "file": "vd_archive.py",
+   "what": "archive magic bytes ignored",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M12",
+   "file": "vd_archive.py",
+   "what": "office files refused as nested zips",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M13",
+   "file": "vd_archive.py",
+   "what": "file count limit 10x too high",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M14",
+   "file": "vd_archive.py",
+   "what": "both size guards 1000x too high",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M15",
+   "file": "vd_archive.py",
+   "what": "compression ratio note never fires",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M16",
+   "file": "vd_archive.py",
+   "what": "Windows device names allowed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M17",
+   "file": "vd_checks.py",
+   "what": "unlisted files not reported",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M18",
+   "file": "vd_checks.py",
+   "what": "manifest hash never compared",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M19",
+   "file": "vd_checks.py",
+   "what": "manifest size never compared",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M20",
+   "file": "vd_checks.py",
+   "what": "'..' allowed in manifest paths",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M21",
+   "file": "vd_checks.py",
+   "what": "taxdesk guard is case sensitive",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M22",
+   "file": "vd_checks.py",
+   "what": "legacy envelope not recognised",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M23",
+   "file": "vd_checks.py",
+   "what": "namespace never enforced",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M24",
+   "file": "vd_checks.py",
+   "what": "wrapper folder not detected",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M25",
+   "file": "vd_checks.py",
+   "what": "report/handoff never required",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M26",
+   "file": "vd_checks.py",
+   "what": "sealed tree never compared",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M27",
+   "file": "vd_checks.py",
+   "what": "repo-mode unlisted file is a blocker",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M28",
+   "file": "vd_checks.py",
+   "what": "tree hash ignores git's folder ordering",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M29",
+   "file": "vd_scan.py",
+   "what": "PAN holder-type letter not checked",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M30",
+   "file": "vd_scan.py",
+   "what": "Aadhaar check digit not used",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M31",
+   "file": "vd_scan.py",
+   "what": "reserved e-mail domains flagged",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M32",
+   "file": "vd_scan.py",
+   "what": "Docs links not detected",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M33",
+   "file": "vd_scan.py",
+   "what": "private key block pattern broken",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M34",
+   "file": "vd_scan.py",
+   "what": "AWS key length wrong",
+   "status": "KILLED",
+   "by": "full suite (targeted test did not notice)"
+  },
+  {
+   "id": "M35",
+   "file": "vd_scan.py",
+   "what": "duplicate JSON keys ignored",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M36",
+   "file": "vd_scan.py",
+   "what": "NaN/Infinity constants not recorded",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M37",
+   "file": "vd_scan.py",
+   "what": "float money never flagged",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M38",
+   "file": "vd_scan.py",
+   "what": "filing_ready not a claim flag",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M39",
+   "file": "vd_scan.py",
+   "what": "status APPROVED allowed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M40",
+   "file": "vd_scan.py",
+   "what": "negation never recognised",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M41",
+   "file": "vd_scan.py",
+   "what": "everything counts as negated",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M42",
+   "file": "vd_scan.py",
+   "what": "integer legal-literal threshold too high",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M43",
+   "file": "vd_scan.py",
+   "what": "Decimal literals never flagged",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M44",
+   "file": "vd_scan.py",
+   "what": "float literals not flagged",
+   "status": "KILLED",
+   "by": "full suite (targeted test did not notice)"
+  },
+  {
+   "id": "M45",
+   "file": "vd_scan.py",
+   "what": "third-party imports allowed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M46",
+   "file": "vd_scan.py",
+   "what": "placeholder secrets flagged",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M47",
+   "file": "vd_scan.py",
+   "what": "no cap on findings per file",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M48",
+   "file": "vd_scan.py",
+   "what": "e-mail scan never stops early",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M49",
+   "file": "vd_core.py",
+   "what": "S1 no longer rejects",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M50",
+   "file": "vd_core.py",
+   "what": "S2 no longer needs fixes",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M51",
+   "file": "vd_core.py",
+   "what": "non-waivable codes can be waived",
+   "status": "KILLED",
+   "by": "full suite (targeted test did not notice)"
+  },
+  {
+   "id": "M52",
+   "file": "vd_core.py",
+   "what": "waiver for every path allowed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M53",
+   "file": "vd_core.py",
+   "what": "waiver without a real reason allowed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M54",
+   "file": "vd_core.py",
+   "what": "expiry reversed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M55",
+   "file": "vd_core.py",
+   "what": "line_contains ignored",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M56",
+   "file": "vd_core.py",
+   "what": "waived findings still count",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M57",
+   "file": "vd_core.py",
+   "what": "hostile names printed raw",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M58",
+   "file": "vd_run.py",
+   "what": "test failures ignored",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M59",
+   "file": "vd_run.py",
+   "what": "test timeouts ignored",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M60",
+   "file": "vd_run.py",
+   "what": "delivered tests see the CI environment",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M61",
+   "file": "vd_run.py",
+   "what": "only the parent process is killed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M62",
+   "file": "vd_run.py",
+   "what": "inflated mutation claims accepted",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M63",
+   "file": "vd_run.py",
+   "what": "stale-result check reversed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M64",
+   "file": "vd_run.py",
+   "what": "fewer than 25 mutants accepted",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M65",
+   "file": "vd_run.py",
+   "what": "surviving mutants accepted",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M66",
+   "file": "vd_run.py",
+   "what": "tests that write into the pack accepted",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M67",
+   "file": "verify_delivery.py",
+   "what": "code from an unsafe archive is run",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M68",
+   "file": "verify_delivery.py",
+   "what": "skipped tests do not count",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M69",
+   "file": "verify_delivery.py",
+   "what": "trusted waivers never applied",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M70",
+   "file": "verify_delivery.py",
+   "what": "changes to the gate's own config not flagged",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M71",
+   "file": "verify_delivery.py",
+   "what": "REJECT exits like ACCEPT_WITH_FIXES",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M72",
+   "file": "verify_delivery.py",
+   "what": "--fail-on reject ignored",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M73",
+   "file": "verify_delivery.py",
+   "what": "pack.json not required",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M74",
+   "file": "verify_delivery.py",
+   "what": "pack code without tests accepted",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M75",
+   "file": "verify_delivery.py",
+   "what": "pack without mutation check accepted",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M76",
+   "file": "verify_delivery.py",
+   "what": "committed zips not scanned inside",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M77",
+   "file": "verify_delivery.py",
+   "what": "duplicate committed zips not noticed",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M78",
+   "file": "verify_delivery.py",
+   "what": "sealed baseline overlaid in the work copy",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M79",
+   "file": "vd_run.py",
+   "what": "--out style mutation scripts called wrongly",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M80",
+   "file": "vd_scan.py",
+   "what": "hostile/invalid file names not recognised",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M81",
+   "file": "vd_scan.py",
+   "what": "FORBIDDEN_WORDS-style names not seen as negation",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M82",
+   "file": "vd_scan.py",
+   "what": "images are a minor finding instead of a note",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M83",
+   "file": "vd_scan.py",
+   "what": "REPLACE_ME placeholders flagged as secrets",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M84",
+   "file": "vd_scan.py",
+   "what": "JSON money findings carry no context for waivers",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M85",
+   "file": "verify_delivery.py",
+   "what": "a bug in the tool escapes as a traceback (exit 1)",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M86",
+   "file": "verify_delivery.py",
+   "what": "old Python not refused",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M87",
+   "file": "verify_delivery.py",
+   "what": "summary mixed into JSON on stdout",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M88",
+   "file": "verify_delivery.py",
+   "what": "no warning before running delivered code",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M89",
+   "file": "vd_scan.py",
+   "what": "joined tokens such as 'caapproved' count as wording",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M90",
+   "file": "vd_scan.py",
+   "what": "isolate controls (U+2066..2069) not detected",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M91",
+   "file": "vd_scan.py",
+   "what": "a leading byte-order mark is flagged",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M92",
+   "file": "vd_scan.py",
+   "what": "credential-like file names ignored",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M93",
+   "file": "vd_scan.py",
+   "what": ".env.sample / .env.template flagged",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M94",
+   "file": "vd_scan.py",
+   "what": "hidden characters never scanned",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M95",
+   "file": "vd_archive.py",
+   "what": "ELF binaries not recognised",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M96",
+   "file": "vd_archive.py",
+   "what": "executable extensions ignored",
+   "status": "KILLED",
+   "by": "targeted test"
+  },
+  {
+   "id": "M97",
+   "file": "vd_archive.py",
+   "what": "any MZ text is treated as a Windows program",
+   "status": "KILLED",
+   "by": "targeted test"
+  }
+ ],
+ "file_hashes": {
+  "vd_archive.py": "d5f56640823562426558715f9db68b22a58ac6762fddc98511e423f2969402ba",
+  "vd_checks.py": "9f8fc546213babac991b93f1e7742bc6fa6e2923f49acb3db15332096c0a6f04",
+  "vd_core.py": "d57d1aacbaec311bea1cd27c97b0f54d9eb209cb29c42ac7a48372e4b65d0710",
+  "vd_run.py": "b3dc73ffb4e958c375f17c41f6469569dbb9335c74d53b2005e2654bcca5aba9",
+  "vd_scan.py": "b0c55cf766a918c2f3ed4767ae3e747f63ad8170e8090bfe0312d3b1a6473e51",
+  "verify_delivery.py": "7e6734eb7ba920908a85311860e9c0daa362e7e504fdd71bb12fa68e8d42133c"
+ }
+}

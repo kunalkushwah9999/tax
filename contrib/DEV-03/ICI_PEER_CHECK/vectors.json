@@ -1,0 +1,105 @@
+{
+  "vectors_version": "0.1.0",
+  "basis": "COMMON RULES FACTS for ICI 0.1.0; SPEC.md not read (repo unreachable). Numbers hand-derived; check_peer_vectors.py recomputes them.",
+  "vectors": [
+    {"id": "V-PC-01", "finding": "PC-01", "calc": "BUSINESS_PRODUCERS", "severity": "HIGH",
+     "inputs": {"turnover_digital": "10000000.00", "books_net": "-200000.00", "salary": "500000.00"},
+     "readings": {
+       "A_MERGED_BY_SETOFF": {"bp_net": "400000.00", "gti": "900000.00", "cf_business": "0.00", "silently_lost": "0.00"},
+       "B_LAST_WRITER_PRES": {"bp_net": "600000.00", "gti": "1100000.00", "cf_business": "0.00", "silently_lost": "200000.00"},
+       "C_LAST_WRITER_BOOKS": {"bp_net": "-200000.00", "gti": "500000.00", "cf_business": "200000.00", "silently_lost": "600000.00"}},
+     "expected_behaviour": "Only A is correct (s.70(1) intra-head netting). B and C are what last-writer-wins produces today."},
+    {"id": "V-PC-02", "finding": "PC-02", "calc": "SPEC_SEMANTICS", "severity": "HIGH",
+     "inputs": {"true_non_spec_net": "-80000.00", "true_spec_net": "50000.00"},
+     "readings": {
+       "A_NET_EXCLUSIVE": {"head_income": "0.00", "cf_business": "30000.00"},
+       "B_NET_INCLUSIVE_MISREAD": {"head_income": "20000.00", "cf_business": "0.00"}},
+     "expected_behaviour": "A is correct. B: producer wrote net inclusive (-30000.00), consumer read it as exclusive: 50000.00 swing."},
+    {"id": "V-PC-03", "finding": "PC-03", "calc": "CAPLOSS_PASSTHROUGH", "severity": "HIGH",
+     "inputs": {"STCL": "50000.00", "LTCL": "30000.00"},
+     "readings": {
+       "A_FIELD_IN_DOCUMENT": {"cf_STCL": "50000.00", "cf_LTCL": "30000.00", "lost": "0.00"},
+       "B_DOCUMENT_ONLY_0_1_0": {"cf_STCL": "0.00", "cf_LTCL": "0.00", "lost": "80000.00"}},
+     "expected_behaviour": "SETOFF consumes ICI documents; CG loss_remaining sits in the CG envelope, so a document-only pipeline drops it."},
+    {"id": "V-PC-04", "finding": "PC-04", "calc": "S80_CARRY_FORWARD", "severity": "HIGH",
+     "inputs": {"business_loss_unabsorbed": "300000.00", "hp_loss_unabsorbed": "50000.00"},
+     "readings": {
+       "A_RETURN_BY_DUE_DATE": {"cf_business": "300000.00", "cf_hp": "50000.00"},
+       "B_BELATED_139_4": {"cf_business": "0.00", "cf_hp": "50000.00"}},
+     "expected_behaviour": "Without filing context SETOFF cannot tell A from B; it must warn (CARRY_FORWARD_NEEDS_TIMELY_RETURN)."},
+    {"id": "V-PC-05", "finding": "PC-05", "calc": "REGIME_AVAILABILITY", "severity": "HIGH",
+     "inputs": {"gross_salary": "1200000.00", "old_regime_deductions_allowed": "175000.00"},
+     "readings": {
+       "A_BOTH_REGIMES_AVAILABLE": {"taxable_old": "975000.00", "taxable_new": "1125000.00", "income_difference": "150000.00"},
+       "B_OLD_NOT_AVAILABLE_BELATED": {"taxable_new": "1125000.00"}},
+     "expected_behaviour": "In B the assembler must show 'old regime not available for this filing (NEEDS_VERIFICATION)' and no saving."},
+    {"id": "V-PC-06", "finding": "PC-06", "calc": "NORMAL_STCG", "severity": "MEDIUM",
+     "inputs": {"stcg_normal_rate": "100000.00", "salary": "600000.00"},
+     "readings": {
+       "A_NEW_BUCKET_STCG_NORMAL": {"normal_rate_income": "700000.00", "special_rate_income": "0.00"},
+       "B_MISFILED_AS_STCG_111A": {"normal_rate_income": "600000.00", "special_rate_income": "100000.00"},
+       "C_DROPPED": {"normal_rate_income": "600000.00", "special_rate_income": "0.00", "understated": "100000.00"}},
+     "expected_behaviour": "Only A is correct; B taxes at the s.111A rate, C under-reports."},
+    {"id": "V-PC-07", "finding": "PC-07", "calc": "VDA_ISOLATION", "severity": "MEDIUM",
+     "inputs": {"vda_business_profit": "300000.00", "other_business_net": "-100000.00"},
+     "readings": {
+       "A_VDA_ISOLATED": {"vda_income": "300000.00", "business_net": "0.00", "cf_business": "100000.00", "gti": "300000.00"},
+       "B_NETTED_IN_BP_HEAD": {"vda_income": "0.00", "business_net": "200000.00", "cf_business": "0.00", "gti": "200000.00"}},
+     "expected_behaviour": "A is correct as we read s.115BBH(2): no loss may be set off against VDA income."},
+    {"id": "V-PC-08", "finding": "PC-08", "calc": "ONLINE_GAMES", "severity": "MEDIUM",
+     "inputs": {"online_games_net_winnings": "50000.00", "business_net": "-50000.00"},
+     "readings": {
+       "A_SEPARATE_NO_SETOFF_BUCKET": {"gti": "50000.00", "cf_business": "50000.00"},
+       "B_LUMPED_IN_OTHER_SOURCES_NORMAL": {"gti": "0.00", "cf_business": "0.00"}},
+     "expected_behaviour": "A is correct if s.115BBJ bars set-off (NEEDS_VERIFICATION)."},
+    {"id": "V-PC-09", "finding": "PC-09", "calc": "PRES_TURNOVER", "severity": "MEDIUM",
+     "inputs": {"turnover_digital": "7000000.00", "turnover_other": "1000000.00", "gst_turnover_in_ais": "8500000.00"},
+     "readings": {
+       "A_TURNOVER_CARRIED": {"deemed_profit": "500000.00", "turnover_total": "8000000.00", "ais_gap": "500000.00"},
+       "B_NET_ONLY": {"deemed_profit": "500000.00"}},
+     "expected_behaviour": "In B the AIS gap (a common notice trigger) cannot be detected and ITR-4 turnover rows cannot be filled."},
+    {"id": "V-PC-10", "finding": "PC-10", "calc": "ORDER_COMPOSITION", "severity": "MEDIUM",
+     "inputs": {"business_loss": "100000.00", "other_sources_normal": "100000.00", "stcg_111a": "100000.00"},
+     "readings": {
+       "A_NORMAL_RATE_FIRST": {"gti": "100000.00", "normal_rate_income": "0.00", "special_rate_income": "100000.00", "cf_business": "0.00"},
+       "B_SPECIAL_RATE_FIRST": {"gti": "100000.00", "normal_rate_income": "100000.00", "special_rate_income": "0.00", "cf_business": "0.00"}},
+     "expected_behaviour": "Same total, different composition, different tax: one alternative_total number cannot carry this."},
+    {"id": "V-PC-11", "finding": "PC-11", "calc": "HP_CAP_SPLIT", "severity": "MEDIUM",
+     "inputs": {"hp_net": "-250000.00", "salary": "900000.00"},
+     "readings": {
+       "A_ANY_PROVENANCE": {"setoff": "200000.00", "cf_hp": "50000.00", "salary_after": "700000.00"}},
+     "expected_behaviour": "Explanation must cite the HP pack workings ref and the SETOFF workings ref; 0.1.0 has no place for either."},
+    {"id": "V-PC-12", "finding": "PC-12", "calc": "NONE", "severity": "MEDIUM",
+     "inputs": {"house_property.net": "-250000.00", "receiving_pack": "LIABILITY"},
+     "readings": {},
+     "expected_behaviour": "status INPUT_REJECTED, results.error.code SET_OFF_REQUIRED, results.error.path house_property.net; ASSEMBLER stops with that code."},
+    {"id": "V-PC-13", "finding": "PC-13", "calc": "NONE", "severity": "LOW",
+     "inputs": {"period": "TY2026-27", "act": "IT_ACT_2025", "receiving_pack": "SETOFF_FY2526"},
+     "readings": {},
+     "expected_behaviour": "status INPUT_REJECTED, results.error.code PERIOD_MISMATCH; never computed."},
+    {"id": "V-PC-14", "finding": "PC-14", "calc": "REGIME_INVARIANT", "severity": "LOW",
+     "inputs": {"new_bp": "600000.00", "old_bp": "600500.00"},
+     "readings": {
+       "A_RULE_PRESENT": {"false_difference_shown": "0.00"},
+       "B_NO_RULE": {"false_difference_shown": "500.00"}},
+     "expected_behaviour": "A: document rejected (REGIME_INVARIANT_MISMATCH) before any comparison is shown."},
+    {"id": "V-PC-15", "finding": "PC-15", "calc": "PRES_ROUNDING", "severity": "LOW",
+     "inputs": {"turnover_digital": "1234567.89"},
+     "readings": {
+       "A_CEILING": {"deemed": "74074.08"},
+       "B_HALF_UP": {"deemed": "74074.07"}},
+     "expected_behaviour": "Exact value 74074.0734: HALF_UP lands below the statutory floor; CEILING does not."},
+    {"id": "V-PC-16", "finding": "PC-16", "calc": "OS_LOSS", "severity": "LOW",
+     "inputs": {"os_net": "-20000.00", "salary": "500000.00"},
+     "readings": {
+       "A_SIGNED_OS": {"gti": "480000.00"},
+       "B_FORCED_ZERO": {"gti": "500000.00"}},
+     "expected_behaviour": "A if other_sources may be signed; else the OS pack must SCOPE_BLOCK."},
+    {"id": "V-PC-17", "finding": "PC-17", "calc": "SPECIFIED_BUSINESS", "severity": "LOW",
+     "inputs": {"specified_business_net": "-100000.00", "other_sources_normal": "100000.00"},
+     "readings": {
+       "A_MARKER_PRESENT": {"gti": "100000.00", "cf_specified_business": "100000.00"},
+       "B_NO_MARKER": {"gti": "0.00", "cf_specified_business": "0.00", "cf_business": "0.00"}},
+     "expected_behaviour": "A as we read s.73A (MEMORY_ONLY); without a marker SETOFF cannot know."}
+  ]
+}

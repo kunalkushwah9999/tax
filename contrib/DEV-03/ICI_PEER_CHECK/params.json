@@ -1,0 +1,54 @@
+{
+  "params_id": "DEV03_ICI_PEER_CHECK_PARAMS",
+  "params_version": "0.1.0",
+  "period": "FY2025-26",
+  "assessed_under": "IT_ACT_1961",
+  "status": "DRAFT_UNAPPROVED",
+  "legal": {
+    "PRES_44AD_RATE_DIGITAL": {
+      "value": "0.06",
+      "unit": "fraction_of_turnover",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.44AD(1), proviso (turnover received by prescribed electronic modes)", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "PRES_44AD_RATE_OTHER": {
+      "value": "0.08",
+      "unit": "fraction_of_turnover",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.44AD(1)", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "HP_INTER_HEAD_CAP": {
+      "value": "200000.00",
+      "unit": "INR",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.71(3A)", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "STD_DEDUCTION_SALARY": {
+      "value": {"OLD": "50000.00", "NEW": "75000.00"},
+      "unit": "INR_by_regime",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.16(ia) and its proviso for income under s.115BAC(1A)", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "CF_REQUIRES_TIMELY_RETURN": {
+      "value": {"BUSINESS_LOSS": true, "SPECULATIVE_LOSS": true, "STCL": true, "LTCL": true, "HP_LOSS": false},
+      "unit": "bool_by_loss_kind",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.80 read with s.139(3); s.71B is not listed in s.80", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    }
+  },
+  "policy": {
+    "MONEY_QUANTUM": {"value": "0.01", "kind": "PRODUCT_POLICY"},
+    "PROPOSED_FLOOR_ROUNDING": {"value": "ROUND_CEILING", "kind": "PRODUCT_POLICY", "note": "proposal in PC-15, pending CA"},
+    "COMMON_ROUNDING": {"value": "ROUND_HALF_UP", "kind": "PRODUCT_POLICY"}
+  }
+}

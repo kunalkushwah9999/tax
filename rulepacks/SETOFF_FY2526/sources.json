@@ -1,0 +1,24 @@
+{
+  "pack_id": "SETOFF_FY2526",
+  "sources_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "note": "No primary text was read for this pack. Every statutory reference below is from memory and must be checked by a CA or against the primary text before any parameter is trusted.",
+  "sources": [
+    {"id": "SRC-01", "kind": "STATUTE", "title": "Income-tax Act 1961: s.70, s.71 (incl. 71(2A), 71(3A)), s.71B, s.72, s.73, s.74, s.80",
+     "reading_level": "MEMORY_ONLY", "used_for": ["LOSS_TARGETS", "HP_INTER_HEAD_CAP", "HP_LOSS_CF_ALLOWED", "NON_SPEC_LOSS_AGAINST_SPEC_PROFIT", "CF_MAX_YEARS", "CF_REQUIRES_TIMELY_RETURN"]},
+    {"id": "SRC-02", "kind": "STATUTE", "title": "Income-tax Act 1961: s.115BAC (new regime), including the bar on setting house-property loss off against other heads",
+     "reading_level": "MEMORY_ONLY", "used_for": ["HP_INTER_HEAD_ALLOWED"]},
+    {"id": "SRC-03", "kind": "STATUTE", "title": "Income-tax Act 1961: s.115BBH (VDA), s.58(4) with s.115BB (winnings); the set-off bar for winnings is itself unverified",
+     "reading_level": "NEEDS_VERIFICATION", "used_for": ["NO_SETOFF_POOLS"]},
+    {"id": "SRC-04", "kind": "STATUTE", "title": "Income-tax Act 1961: s.111A, s.112, s.112A (special-rate capital-gain buckets)",
+     "reading_level": "MEMORY_ONLY", "used_for": ["RATE_CLASS_POOLS"]},
+    {"id": "SRC-05", "kind": "STATUTE", "title": "Income-tax Act 2025 (in force from 1 April 2026): corresponding provisions on set-off and carry-forward of loss",
+     "reading_level": "NEEDS_VERIFICATION", "used_for": ["every legal parameter: 2025 citation slot"], "note": "No section number is given anywhere because none was verified."},
+    {"id": "SRC-06", "kind": "PROJECT_FACTS", "title": "COMMON RULES: ICI 0.1.0, ADR-011, ADR-012 as summarised for developers",
+     "reading_level": "SECONDARY_SOURCE", "used_for": ["document shape (assumption A6)", "pipeline position", "envelope", "ADR-011 behaviour"]},
+    {"id": "SRC-07", "kind": "MARKET_NOTES", "title": "Competitor behaviour (ClearTax, Tax2win, Quicko, TaxBuddy, myITreturn, Winman, CompuTax, portal) as summarised in COMMON RULES and from memory",
+     "reading_level": "SECONDARY_SOURCE", "used_for": ["DESIGN.md context only; no behaviour of this pack depends on it"]},
+    {"id": "SRC-08", "kind": "ILLUSTRATION", "title": "Slab and special-rate figures used in OPEN_QUESTIONS.md examples E1 and E2",
+     "reading_level": "MEMORY_ONLY", "used_for": ["illustration only; never read by code"]}
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "how_to": "A waiver lets one documented false positive pass. Only the lead edits this file. Needs code, path (a pattern, never just *), reason (10+ characters), approved_by; optional expires (YYYY-MM-DD) and line_contains. Safety, claim-flag, manifest-hash, sealed-tree and test-failure findings can never be waived.",
+  "waivers": [
+    {
+      "code": "PY_LEGAL_LITERAL",
+      "path": "rulepacks/_contracts/ICI_0_1/reference_model.py",
+      "line_contains": "1900 <= start <= 2200",
+      "reason": "plausibility range for the start year of a tax-year span such as 2025-26; it is not a legal rate, limit or date",
+      "approved_by": "PROPOSED by DEV-09 on 2026-12-12; Team Lead has not confirmed yet"
+    },
+    {
+      "code": "PY_LEGAL_LITERAL",
+      "path": "rulepacks/LIABILITY_FY2526/ici_check.py",
+      "line_contains": "1900 <= start <= 2200",
+      "reason": "copy of the ICI plausibility range for the start year of a tax-year span; it is not a legal rate, limit or date",
+      "approved_by": "PROPOSED by DEV-09 on 2026-12-12; Team Lead has not confirmed yet"
+    },
+    {
+      "code": "MONEY_FLOAT",
+      "path": "rulepacks/LIABILITY_FY2526/vectors.json",
+      "line_contains": "'net' = 1200000.0",
+      "reason": "hostile-input vector 'Float money is rejected' carries a float on purpose",
+      "approved_by": "PROPOSED by DEV-09 on 2026-12-12; Team Lead has not confirmed yet"
+    },
+    {
+      "code": "MONEY_FLOAT",
+      "path": "rulepacks/LIABILITY_FY2526/ici_examples.json",
+      "line_contains": "'net' = 1200000.0",
+      "reason": "invalid ICI example 'Float money is rejected' carries a float on purpose",
+      "approved_by": "PROPOSED by DEV-09 on 2026-12-12; Team Lead has not confirmed yet"
+    }
+  ]
+}

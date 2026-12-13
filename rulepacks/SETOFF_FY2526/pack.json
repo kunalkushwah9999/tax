@@ -1,0 +1,165 @@
+{
+  "pack_id": "SETOFF_FY2526",
+  "pack_version": "0.1.0",
+  "period": "FY2025-26",
+  "assessed_under": "IT_ACT_1961",
+  "ici_version": "0.1.0",
+  "contract_shape_status": "ASSUMED_UNCONFIRMED (assumption A6; SPEC.md unreadable at build time)",
+  "status": "DRAFT_UNAPPROVED",
+  "claims": {"approved": false, "filing_ready": false, "ca_reviewed": false, "production_ready": false},
+  "real_pack_pending": false,
+  "interface": {
+    "entrypoint": "reference_model.py",
+    "function": "run",
+    "function_json": "run_json",
+    "input": "request {ici, cg_loss_remaining?, options?}",
+    "output": "envelope {pack_id, pack_version, status, results, workings, warnings, scope_blocked}",
+    "pipeline_position": "after head packs, before DEDVIA (ADR-012)"
+  },
+  "legal_parameters": {
+    "HP_INTER_HEAD_ALLOWED": {
+      "value": {"OLD": true, "NEW": false},
+      "unit": "bool_by_regime",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.71(1) and s.71(3A); new regime: s.115BAC(2)(ii)(b)", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "HP_INTER_HEAD_CAP": {
+      "value": "200000.00",
+      "unit": "INR",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.71(3A)", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "HP_LOSS_CF_ALLOWED": {
+      "value": {"OLD": true, "NEW": true},
+      "unit": "bool_by_regime",
+      "adr011": {"regime": "NEW", "warning": "HP_LOSS_CF_NEW_REGIME_READING"},
+      "note": "ADR-011: default = the unabsorbed new-regime house-property loss may be carried forward (s.71B reading); alternative = it lapses.",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.71B read with s.115BAC(2)(ii)(b)", "reading_level": "NEEDS_VERIFICATION"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "NON_SPEC_LOSS_AGAINST_SPEC_PROFIT": {
+      "value": true,
+      "unit": "bool",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.70(1) read with s.73(1)", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "LOSS_TARGETS": {
+      "value": {
+        "BUSINESS_LOSS": [
+          "house_property.net", "other_sources.normal",
+          "capital_gains.STCG_111A", "capital_gains.LTCG_112_INDEXED_OPTION",
+          "capital_gains.LTCG_112_NO_INDEX", "capital_gains.LTCG_112A"
+        ],
+        "HP_LOSS": [
+          "salary.net", "business_profession.net", "business_profession.speculative_net", "other_sources.normal",
+          "capital_gains.STCG_111A", "capital_gains.LTCG_112_INDEXED_OPTION",
+          "capital_gains.LTCG_112_NO_INDEX", "capital_gains.LTCG_112A"
+        ]
+      },
+      "unit": "eligible_target_pools_by_loss_kind",
+      "note": "Business loss is not eligible against salary. Speculative loss is never a source (carry-forward only).",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.71(1), s.71(2A), s.71(3A), s.73(1)", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "NO_SETOFF_POOLS": {
+      "value": ["capital_gains.VDA_115BBH", "other_sources.special.WINNINGS_115BB"],
+      "unit": "pools_that_never_absorb_a_loss",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.115BBH(2) for VDA; s.58(4) with s.115BB for winnings (set-off bar itself to be verified)", "reading_level": "NEEDS_VERIFICATION"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "RATE_CLASS_POOLS": {
+      "value": {
+        "NORMAL": [
+          "salary.net", "house_property.net", "business_profession.net",
+          "business_profession.speculative_net", "other_sources.normal"
+        ],
+        "SPECIAL": [
+          "capital_gains.STCG_111A", "capital_gains.LTCG_112_INDEXED_OPTION",
+          "capital_gains.LTCG_112_NO_INDEX", "capital_gains.LTCG_112A"
+        ]
+      },
+      "unit": "classification_for_totals_only",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.111A, s.112, s.112A (special-rate buckets)", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "CF_MAX_YEARS": {
+      "value": {"HP_LOSS": 8, "BUSINESS_LOSS": 8, "SPECULATIVE_LOSS": 4, "STCL": 8, "LTCL": 8},
+      "unit": "assessment_years_by_loss_kind",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.71B (8), s.72(3) (8), s.73(4) (4), s.74(1) (8)", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    },
+    "CF_REQUIRES_TIMELY_RETURN": {
+      "value": {"HP_LOSS": false, "BUSINESS_LOSS": true, "SPECULATIVE_LOSS": true, "STCL": true, "LTCL": true},
+      "unit": "bool_by_loss_kind",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.80 read with s.139(3); s.71B is not in the s.80 list", "reading_level": "MEMORY_ONLY"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    }
+  },
+  "reading_parameters": {
+    "ABSORPTION_ORDER": {
+      "adr": "ADR-011",
+      "warning": "ORDER_DEPENDENT",
+      "default": "NORMAL_RATE_FIRST",
+      "alternative": "SPECIAL_RATE_FIRST",
+      "loss_source_order": ["BUSINESS_LOSS", "HP_LOSS"],
+      "orders": {
+        "NORMAL_RATE_FIRST": {
+          "BUSINESS_LOSS": [
+            "house_property.net", "other_sources.normal",
+            "capital_gains.STCG_111A", "capital_gains.LTCG_112_INDEXED_OPTION",
+            "capital_gains.LTCG_112_NO_INDEX", "capital_gains.LTCG_112A"
+          ],
+          "HP_LOSS": [
+            "salary.net", "business_profession.net", "business_profession.speculative_net", "other_sources.normal",
+            "capital_gains.STCG_111A", "capital_gains.LTCG_112_INDEXED_OPTION",
+            "capital_gains.LTCG_112_NO_INDEX", "capital_gains.LTCG_112A"
+          ]
+        },
+        "SPECIAL_RATE_FIRST": {
+          "BUSINESS_LOSS": [
+            "capital_gains.STCG_111A", "capital_gains.LTCG_112_INDEXED_OPTION",
+            "capital_gains.LTCG_112_NO_INDEX", "capital_gains.LTCG_112A",
+            "house_property.net", "other_sources.normal"
+          ],
+          "HP_LOSS": [
+            "capital_gains.STCG_111A", "capital_gains.LTCG_112_INDEXED_OPTION",
+            "capital_gains.LTCG_112_NO_INDEX", "capital_gains.LTCG_112A",
+            "salary.net", "business_profession.net", "business_profession.speculative_net", "other_sources.normal"
+          ]
+        }
+      },
+      "note": "The law names no order in which heads absorb a loss. Same total either way; the split between slab-rate and special-rate income differs, so tax can differ. Most-restricted loss first keeps current-year set-off at its maximum under both readings.",
+      "citations": {
+        "IT_ACT_1961": {"ref": "s.71 names no absorption order", "reading_level": "NEEDS_VERIFICATION"},
+        "IT_ACT_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"}
+      }
+    }
+  },
+  "policy_parameters": {
+    "MONEY_QUANTUM": {"value": "0.01", "kind": "PRODUCT_POLICY"},
+    "MONEY_ROUNDING": {"value": "ROUND_HALF_UP", "kind": "PRODUCT_POLICY", "note": "declared; set-off only adds and subtracts two-decimal amounts, so no rounding is applied"},
+    "MAX_INPUT_BYTES": {"value": 1048576, "kind": "PRODUCT_POLICY"},
+    "MAX_JSON_DEPTH": {"value": 12, "kind": "PRODUCT_POLICY"},
+    "MAX_LIST_ITEMS": {"value": 1000, "kind": "PRODUCT_POLICY"},
+    "MAX_ABS_AMOUNT": {"value": "999999999999.99", "kind": "PRODUCT_POLICY"},
+    "CF_KIND_ORDER": {"value": ["HP_LOSS", "BUSINESS_LOSS", "SPECULATIVE_LOSS", "STCL", "LTCL"], "kind": "PRODUCT_POLICY"}
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "source": "team/README.md Sprint 1 table (2026-12-09) and the DEV-09 brief. Pack ids marked NEEDS_VERIFICATION are guesses; the lead confirms them.",
+  "legacy_envelope_files": ["MANIFEST.sha256", "REPORT.md"],
+  "protected": ["taxdesk/", ".git/"],
+  "known_roots": ["rulepacks", "contrib", "qa", ".github", "app", "team", "legacy", "taxdesk", "incoming-zips"],
+  "developers": {
+    "DEV-01": ["rulepacks/HPOS_FY2526/", "rulepacks/DEDVIA_FY2526/", "rulepacks/SALEXEMP_FY2526/", "contrib/DEV-01/"],
+    "DEV-02": ["rulepacks/CG_FY2526/", "rulepacks/VDA*", "rulepacks/ESOP*", "contrib/DEV-02/"],
+    "DEV-03": ["rulepacks/PRES_FY2526/", "rulepacks/TRADER_FY2526/", "rulepacks/SETOFF_FY2526/", "contrib/DEV-03/"],
+    "DEV-04": ["rulepacks/_contracts/ICI_*", "rulepacks/LIABILITY_FY2526/", "rulepacks/COMPLIANCE_FY2526/", "contrib/DEV-04/"],
+    "DEV-05": ["rulepacks/DOCCHK_FY2526/", "rulepacks/DOCS_CANON/", "rulepacks/RECON_AIS/", "contrib/DEV-05/"],
+    "DEV-06": ["rulepacks/CA_DOMAIN/", "rulepacks/NOTICES/", "app/", "contrib/DEV-06/"],
+    "DEV-07": ["rulepacks/PRIVACY_DPDP/", "rulepacks/SEC_TESTS/", "rulepacks/IDENTITY_SPEC/", "contrib/DEV-07/"],
+    "DEV-08": ["rulepacks/PAY_ADAPTER/", "rulepacks/ITR_JSON/", "rulepacks/ERI_ADAPTER/", "contrib/DEV-08/"],
+    "DEV-09": ["qa/", ".github/workflows/", "contrib/DEV-09/"]
+  }
+}
