@@ -1,0 +1,179 @@
+{
+  "schema": "taxdesk-source-claims/1",
+  "purpose": "Pattern hints for reading the sealed 5.5.0 source. A match is a pointer to the line a person must read, not proof of a control. Run: python3 -I docs/security/tools/verify_source_claims.py --repo .",
+  "repo_commit_expected": "21635dd",
+  "limits": {"max_file_bytes": 5000000, "max_files_per_claim": 2000, "max_evidence_lines": 5},
+  "claims": [
+    {
+      "id": "CL-01",
+      "control": "C02",
+      "file": "AccountSecurity.java",
+      "statement": "Passwords are hashed with a slow, salted function (read the iteration count or cost by eye).",
+      "must_match": ["PBKDF2WithHmacSHA(256|512)|scrypt|bcrypt|[Aa]rgon2"],
+      "must_not_match": ["\"MD5\"|\"SHA-?1\""],
+      "review_if_match": []
+    },
+    {
+      "id": "CL-02",
+      "control": "C03",
+      "file": "AccountSecurity.java",
+      "statement": "Failed attempts are counted or locked out (weak signal: read the logic).",
+      "must_match": ["(?i)(failed|attempt|lockout|locked|backoff)"],
+      "must_not_match": [],
+      "review_if_match": []
+    },
+    {
+      "id": "CL-03",
+      "control": "C09",
+      "file": "RecordCrypto.java",
+      "statement": "Records use an authenticated cipher mode; no default AES (ECB) transformation.",
+      "must_match": ["AES/GCM/NoPadding|ChaCha20-Poly1305"],
+      "must_not_match": ["Cipher\\.getInstance\\(\"AES\"\\)|AES/ECB|AES/CBC/NoPadding"],
+      "review_if_match": []
+    },
+    {
+      "id": "CL-04",
+      "control": "C09",
+      "file": "RecordCrypto.java",
+      "statement": "Nonces or IVs come from a secure random source.",
+      "must_match": ["SecureRandom"],
+      "must_not_match": ["new Random\\("],
+      "review_if_match": []
+    },
+    {
+      "id": "CL-05",
+      "control": "C05",
+      "file": "Totp.java",
+      "statement": "TOTP codes are compared in constant time.",
+      "must_match": ["MessageDigest\\.isEqual|constantTime|ConstantTime"],
+      "must_not_match": [],
+      "review_if_match": []
+    },
+    {
+      "id": "CL-06",
+      "control": "C05",
+      "file": "Totp.java",
+      "statement": "An accepted TOTP code cannot be replayed (weak signal: read the logic).",
+      "must_match": ["(?i)(lastUsed|usedStep|replay|lastStep|lastCounter)"],
+      "must_not_match": [],
+      "review_if_match": []
+    },
+    {
+      "id": "CL-07",
+      "control": "C07",
+      "file": "RequestLimiter.java",
+      "statement": "Which client address the limiter keys on. A forwarding header is only safe when read from the trusted proxy hop.",
+      "must_match": [],
+      "must_not_match": [],
+      "review_if_match": ["(?i)(x-forwarded-for|x-real-ip|forwarded)", "getRemoteAddress|getAddress|getHostAddress"]
+    },
+    {
+      "id": "CL-08",
+      "control": "C07",
+      "file": "RequestLimiter.java",
+      "statement": "Limiter memory is bounded (eviction, expiry or a cap) (weak signal).",
+      "must_match": ["(?i)(evict|expire|cleanup|prune|removeIf|maxEntries|MAX_)"],
+      "must_not_match": [],
+      "review_if_match": []
+    },
+    {
+      "id": "CL-09",
+      "control": "C10",
+      "file": "FramedBackup.java",
+      "statement": "Backup frames are authenticated, not only encrypted.",
+      "must_match": ["GCM|HmacSHA256|Poly1305"],
+      "must_not_match": ["AES/ECB"],
+      "review_if_match": []
+    },
+    {
+      "id": "CL-10",
+      "control": "C19",
+      "file": "*",
+      "ext": [".java"],
+      "statement": "Security headers are set somewhere in the server source.",
+      "must_match": ["Content-Security-Policy", "X-Content-Type-Options", "Strict-Transport-Security", "Referrer-Policy"],
+      "must_not_match": [],
+      "review_if_match": []
+    },
+    {
+      "id": "CL-11",
+      "control": "C19",
+      "file": "*",
+      "ext": [".java"],
+      "statement": "Session cookie flags are set.",
+      "must_match": ["HttpOnly", "Secure", "SameSite"],
+      "must_not_match": [],
+      "review_if_match": []
+    },
+    {
+      "id": "CL-12",
+      "control": "C22",
+      "file": "*",
+      "ext": [".java"],
+      "statement": "SQL uses prepared statements and is not built by string concatenation.",
+      "must_match": ["PreparedStatement"],
+      "must_not_match": ["execute(Query|Update)?\\([^)]*\"\\s*\\+"],
+      "review_if_match": ["createStatement\\(\\)"]
+    },
+    {
+      "id": "CL-13",
+      "control": "C32",
+      "file": "*",
+      "ext": [".java"],
+      "statement": "Look for logging of identifiers and stack traces (read each hit).",
+      "must_match": [],
+      "must_not_match": [],
+      "review_if_match": ["printStackTrace", "(?i)log[^;]*\\b(pan|aadhaar|password|token)\\b"]
+    },
+    {
+      "id": "CL-14",
+      "control": "C33",
+      "file": "*",
+      "ext": [".js", ".html"],
+      "statement": "HTML-string sinks in the UI (read each hit: dynamic data must use textContent).",
+      "must_match": [],
+      "must_not_match": [],
+      "review_if_match": ["innerHTML|outerHTML|insertAdjacentHTML|document\\.write"]
+    },
+    {
+      "id": "CL-15",
+      "control": "C21",
+      "file": "*",
+      "ext": [".java"],
+      "statement": "Subprocess use (argument array, fixed path, no user text in arguments).",
+      "must_match": [],
+      "must_not_match": [],
+      "review_if_match": ["ProcessBuilder|Runtime\\.getRuntime\\(\\)\\.exec"]
+    },
+    {
+      "id": "CL-17",
+      "control": "C23",
+      "file": "*",
+      "ext": [".java"],
+      "statement": "Key-folder permission handling (known issue F-2: mode 700). Read what is enforced and what happens on mismatch.",
+      "must_match": [],
+      "must_not_match": [],
+      "review_if_match": ["PosixFilePermission|rwx------|\\b700\\b"]
+    },
+    {
+      "id": "CL-18",
+      "control": "C24",
+      "file": "*",
+      "ext": [".java"],
+      "statement": "MySQL evidence gate (known issue F-1). Read what the gate checks and when it refuses.",
+      "must_match": [],
+      "must_not_match": [],
+      "review_if_match": ["(?i)evidence"]
+    },
+    {
+      "id": "CL-19",
+      "control": "C17",
+      "file": "*",
+      "ext": [".java"],
+      "statement": "Audit trail code exists (weak signal; tamper-evidence needs a read).",
+      "must_match": ["(?i)audit"],
+      "must_not_match": [],
+      "review_if_match": []
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+# sha256  size_bytes  path (relative to the repo root); DEV-07 S1; the manifest does not list itself
+bcac751aa5cee0ddec3f6aa10c70a256013e663f95d18be5c64111732762d0c5  7045  contrib/DEV-07/DECISIONS.md
+fbb8fcd59bf46660d50611af1bdb597b8b2aaf05700fd854ee75e1af4fe32b99  3492  contrib/DEV-07/THREAT_MODEL_S1_HANDOFF.md
+f8852b0ca9c284fbf57cd0d5308fc876f088695a17d2976a74ecbbafc3c25c29  12038  contrib/DEV-07/THREAT_MODEL_S1_REPORT.md
+9efa7e690616e78837748be1f892c4a8eacdb58300678a157551613281c92c91  5014  docs/security/DESIGN.md
+a294a6835bc181418f170218145685d75a62078f073c99be910acbf86c021281  7616  docs/security/GAPS.md
+19ca32e79d44d314cdf28e7fd672a05aabc64e2f714fa8747e9fba68b3e5c56e  2654  docs/security/README.md
+949649e55aac72a9f7db5d7fa121ddc7b2a0c269ed2da90887aec086a9b31bf8  90154  docs/security/THREAT_MODEL.md
+dee5343cb16eb84c326d097a1b9fb6ea764d01365998077d17055fe89304797e  6257  docs/security/claims.json
+e97aad680a805997f691d36769077775bb063c353f6367a6fdd4d669009e482d  30395  docs/security/tests/check_mutations.py
+f3e216c402c5bd64d988ab814c3590e9c898520728d5d33cf6a6782d5c1f5833  13528  docs/security/tests/docgen.py
+356cffbc41c147b16c0d6304d432a9d783c22fc539f8b1d69c674e53337ce5b1  3626  docs/security/tests/run_all.py
+320e903ed0c15f85f5532e921fe6531fecf5a2f4313c51fc26342ff056ec29ed  43856  docs/security/tests/test_checker.py
+d5b8d9dca49c2665e142db5c66858519d8607dae75650e2023c6ca3087a61836  19384  docs/security/tests/test_repo.py
+f9652d1b970440daaf92ec66b95f6126212e70306ab53e8d6e003e56bd36f269  27311  docs/security/tests/test_verifier.py
+ede0dcd5e65052f3531307ed2b516ee425b702ed9f17e303802413685bbe7423  40849  docs/security/tools/check_threat_model.py
+4de6dfdc298ae29b9fc2f5db1f0b6c5ace647e9602703306dbfeb7d6df3651d1  6247  docs/security/tools/make_manifest.py
+b920f269a068bd22c5097eebb5d9203bd805849be4b7f6a298cfe2c5f7d9735f  14651  docs/security/tools/verify_source_claims.py
