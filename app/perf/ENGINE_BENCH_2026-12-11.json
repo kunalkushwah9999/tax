@@ -1,0 +1,343 @@
+{
+  "schema": "taxdesk.perf.engine_bench/1",
+  "representative": false,
+  "label": "NOT_REPRESENTATIVE",
+  "date": "2026-12-11",
+  "purpose": "ADR-013 engine hosting decision input; NOT a capacity claim",
+  "workload": "BENCH_REF stand-in pack, invented parameters (BENCH_ONLY_NOT_LAW); weight = inner repeat count",
+  "method": "30 closed-loop client threads, zero think time, JVM -> in-process port OR JVM-supervised python3 -I worker pool over framed stdin/stdout pipes; latency measured by the caller incl. queue wait; median of 3 runs",
+  "machine": {
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "logical_cpus": 1,
+    "arch": "x86_64",
+    "python": "3.12.3",
+    "jdk": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "target_vm": "NOT this machine (Ampere A1, 2 OCPU / 12 GB is the target)"
+  },
+  "pbkdf2_sample": {
+    "mode": "pbkdf2",
+    "algorithm": "PBKDF2WithHmacSHA256",
+    "iterations": 600000,
+    "reps": 7,
+    "median_ms": 120.7,
+    "min_ms": 110.9,
+    "max_ms": 186.2
+  },
+  "runs": [
+    {
+      "hosting": "inproc",
+      "workers_or_permits": 0,
+      "weight": "light",
+      "repeat": 1,
+      "threads": 30,
+      "calls_per_run": 60000,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 0.002,
+        "p95_ms": 0.003,
+        "p99_ms": 0.006,
+        "mean_ms": 0.024,
+        "throughput_rps": 358604.4
+      },
+      "raw_p95_ms": [
+        0.003,
+        0.003,
+        0.003
+      ]
+    },
+    {
+      "hosting": "sidecar",
+      "workers_or_permits": 1,
+      "weight": "light",
+      "repeat": 1,
+      "threads": 30,
+      "calls_per_run": 3000,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 0.024,
+        "p95_ms": 7.315,
+        "p99_ms": 26.834,
+        "mean_ms": 1.209,
+        "throughput_rps": 19798.7
+      },
+      "raw_p95_ms": [
+        7.315,
+        7.757,
+        6.404
+      ]
+    },
+    {
+      "hosting": "sidecar",
+      "workers_or_permits": 2,
+      "weight": "light",
+      "repeat": 1,
+      "threads": 30,
+      "calls_per_run": 3000,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 0.05,
+        "p95_ms": 1.561,
+        "p99_ms": 37.656,
+        "mean_ms": 1.173,
+        "throughput_rps": 19794.1
+      },
+      "raw_p95_ms": [
+        2.124,
+        1.561,
+        1.263
+      ]
+    },
+    {
+      "hosting": "inproc",
+      "workers_or_permits": 0,
+      "weight": "medium",
+      "repeat": 200,
+      "threads": 30,
+      "calls_per_run": 6000,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 0.096,
+        "p95_ms": 0.198,
+        "p99_ms": 77.633,
+        "mean_ms": 2.262,
+        "throughput_rps": 9232.3
+      },
+      "raw_p95_ms": [
+        0.192,
+        0.218,
+        0.198
+      ]
+    },
+    {
+      "hosting": "sidecar",
+      "workers_or_permits": 1,
+      "weight": "medium",
+      "repeat": 200,
+      "threads": 30,
+      "calls_per_run": 900,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 0.998,
+        "p95_ms": 127.573,
+        "p99_ms": 187.136,
+        "mean_ms": 25.106,
+        "throughput_rps": 1066.9
+      },
+      "raw_p95_ms": [
+        125.903,
+        131.129,
+        127.573
+      ]
+    },
+    {
+      "hosting": "sidecar",
+      "workers_or_permits": 2,
+      "weight": "medium",
+      "repeat": 200,
+      "threads": 30,
+      "calls_per_run": 900,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 1.974,
+        "p95_ms": 175.714,
+        "p99_ms": 315.038,
+        "mean_ms": 22.992,
+        "throughput_rps": 1025.0
+      },
+      "raw_p95_ms": [
+        175.714,
+        171.835,
+        177.408
+      ]
+    },
+    {
+      "hosting": "inproc-gated",
+      "workers_or_permits": 1,
+      "weight": "medium",
+      "repeat": 200,
+      "threads": 30,
+      "calls_per_run": 6000,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 3.417,
+        "p95_ms": 5.172,
+        "p99_ms": 8.864,
+        "mean_ms": 3.618,
+        "throughput_rps": 8125.0
+      },
+      "raw_p95_ms": [
+        5.172,
+        5.026,
+        5.539
+      ]
+    },
+    {
+      "hosting": "sidecar-fair",
+      "workers_or_permits": 1,
+      "weight": "medium",
+      "repeat": 200,
+      "threads": 30,
+      "calls_per_run": 900,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 28.725,
+        "p95_ms": 33.255,
+        "p99_ms": 36.511,
+        "mean_ms": 28.794,
+        "throughput_rps": 1018.9
+      },
+      "raw_p95_ms": [
+        35.296,
+        33.255,
+        32.986
+      ]
+    },
+    {
+      "hosting": "sidecar-fair",
+      "workers_or_permits": 2,
+      "weight": "medium",
+      "repeat": 200,
+      "threads": 30,
+      "calls_per_run": 900,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 27.901,
+        "p95_ms": 32.105,
+        "p99_ms": 33.37,
+        "mean_ms": 27.55,
+        "throughput_rps": 1056.7
+      },
+      "raw_p95_ms": [
+        31.815,
+        32.114,
+        32.105
+      ]
+    },
+    {
+      "hosting": "inproc",
+      "workers_or_permits": 0,
+      "weight": "heavy",
+      "repeat": 2000,
+      "threads": 30,
+      "calls_per_run": 900,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 1.265,
+        "p95_ms": 177.358,
+        "p99_ms": 344.067,
+        "mean_ms": 23.123,
+        "throughput_rps": 876.0
+      },
+      "raw_p95_ms": [
+        191.963,
+        177.358,
+        142.531
+      ]
+    },
+    {
+      "hosting": "sidecar",
+      "workers_or_permits": 1,
+      "weight": "heavy",
+      "repeat": 2000,
+      "threads": 30,
+      "calls_per_run": 300,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 8.128,
+        "p95_ms": 769.879,
+        "p99_ms": 1167.425,
+        "mean_ms": 164.405,
+        "throughput_rps": 141.7
+      },
+      "raw_p95_ms": [
+        769.879,
+        813.497,
+        758.609
+      ]
+    },
+    {
+      "hosting": "sidecar",
+      "workers_or_permits": 2,
+      "weight": "heavy",
+      "repeat": 2000,
+      "threads": 30,
+      "calls_per_run": 300,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 15.995,
+        "p95_ms": 870.992,
+        "p99_ms": 1375.124,
+        "mean_ms": 146.286,
+        "throughput_rps": 139.3
+      },
+      "raw_p95_ms": [
+        870.992,
+        901.436,
+        822.703
+      ]
+    },
+    {
+      "hosting": "inproc-gated",
+      "workers_or_permits": 1,
+      "weight": "heavy",
+      "repeat": 2000,
+      "threads": 30,
+      "calls_per_run": 900,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 31.369,
+        "p95_ms": 35.808,
+        "p99_ms": 38.221,
+        "mean_ms": 30.21,
+        "throughput_rps": 933.9
+      },
+      "raw_p95_ms": [
+        35.808,
+        34.365,
+        38.216
+      ]
+    },
+    {
+      "hosting": "sidecar-fair",
+      "workers_or_permits": 1,
+      "weight": "heavy",
+      "repeat": 2000,
+      "threads": 30,
+      "calls_per_run": 300,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 210.408,
+        "p95_ms": 227.798,
+        "p99_ms": 238.328,
+        "mean_ms": 199.986,
+        "throughput_rps": 141.1
+      },
+      "raw_p95_ms": [
+        227.798,
+        227.379,
+        234.678
+      ]
+    },
+    {
+      "hosting": "sidecar-fair",
+      "workers_or_permits": 2,
+      "weight": "heavy",
+      "repeat": 2000,
+      "threads": 30,
+      "calls_per_run": 300,
+      "errors": 0,
+      "median_of_3": {
+        "p50_ms": 200.408,
+        "p95_ms": 219.063,
+        "p99_ms": 224.112,
+        "mean_ms": 186.503,
+        "throughput_rps": 146.0
+      },
+      "raw_p95_ms": [
+        219.063,
+        217.12,
+        220.57
+      ]
+    }
+  ]
+}

@@ -1,0 +1,352 @@
+{
+ "note": "Hand-derived BEFORE the code was run; each derivation is arithmetic anyone can redo. tol = absolute tolerance.",
+ "vectors": [
+  {
+   "fn": "little_residence_ms",
+   "args": [
+    30,
+    10,
+    2
+   ],
+   "expect": 150.0,
+   "tol": 1e-09,
+   "derivation": "30*10/2"
+  },
+  {
+   "fn": "little_residence_ms",
+   "args": [
+    30,
+    20,
+    2
+   ],
+   "expect": 300.0,
+   "tol": 1e-09,
+   "derivation": "30*20/2 = the p95 target exactly"
+  },
+  {
+   "fn": "little_residence_ms",
+   "args": [
+    30,
+    5,
+    2
+   ],
+   "expect": 75.0,
+   "tol": 1e-09,
+   "derivation": "30*5/2"
+  },
+  {
+   "fn": "little_residence_ms",
+   "args": [
+    1,
+    10,
+    2
+   ],
+   "expect": 10.0,
+   "tol": 1e-09,
+   "derivation": "one client: no queue, R = S"
+  },
+  {
+   "fn": "little_residence_ms",
+   "args": [
+    2,
+    10,
+    2
+   ],
+   "expect": 10.0,
+   "tol": 1e-09,
+   "derivation": "N = c: still R = S"
+  },
+  {
+   "fn": "little_residence_ms",
+   "args": [
+    3,
+    10,
+    2
+   ],
+   "expect": 15.0,
+   "tol": 1e-09,
+   "derivation": "3*10/2"
+  },
+  {
+   "fn": "max_service_ms",
+   "args": [
+    300,
+    30,
+    2,
+    1.0
+   ],
+   "expect": 20.0,
+   "tol": 1e-09,
+   "derivation": "300*2/30"
+  },
+  {
+   "fn": "max_service_ms",
+   "args": [
+    300,
+    30,
+    2,
+    1.5
+   ],
+   "expect": 13.3333333,
+   "tol": 1e-06,
+   "derivation": "300*2/(30*1.5) = 40/3"
+  },
+  {
+   "fn": "max_service_ms",
+   "args": [
+    300,
+    2,
+    2,
+    1.0
+   ],
+   "expect": 300.0,
+   "tol": 1e-09,
+   "derivation": "N <= c: S may use the whole target"
+  },
+  {
+   "fn": "max_service_ms",
+   "args": [
+    300,
+    30,
+    2,
+    1.2
+   ],
+   "expect": 16.6666667,
+   "tol": 1e-06,
+   "derivation": "300*2/(30*1.2) = 50/3"
+  },
+  {
+   "fn": "session_rps",
+   "args": [
+    30,
+    10,
+    0
+   ],
+   "expect": 3.0,
+   "tol": 1e-09,
+   "derivation": "30/10"
+  },
+  {
+   "fn": "session_rps",
+   "args": [
+    30,
+    9.9,
+    0.1
+   ],
+   "expect": 3.0,
+   "tol": 1e-09,
+   "derivation": "30/10"
+  },
+  {
+   "fn": "session_rps",
+   "args": [
+    30,
+    0,
+    0.3
+   ],
+   "expect": 100.0,
+   "tol": 1e-09,
+   "derivation": "closed loop: X = N/R = 30/0.3"
+  },
+  {
+   "fn": "peak_rps",
+   "args": [
+    30,
+    8,
+    0,
+    3
+   ],
+   "expect": 11.25,
+   "tol": 1e-09,
+   "derivation": "30/8 = 3.75, times 3"
+  },
+  {
+   "fn": "db_size_gib",
+   "args": [
+    100000,
+    107.0,
+    1.5
+   ],
+   "expect": 15.30647,
+   "tol": 0.0001,
+   "derivation": "100000*107*1.5 = 16,050,000 KiB; /1,048,576"
+  },
+  {
+   "fn": "db_size_gib",
+   "args": [
+    0,
+    107.0,
+    1.5
+   ],
+   "expect": 0.0,
+   "tol": 1e-12,
+   "derivation": "no users, no data"
+  },
+  {
+   "fn": "retained_db_gib",
+   "args": [
+    100000,
+    0.5,
+    8,
+    107.0,
+    1.5
+   ],
+   "expect": 61.2259,
+   "tol": 0.0001,
+   "derivation": "100000*0.5*8 = 400,000 user-seasons; *107*1.5 = 64,200,000 KiB; /1,048,576"
+  },
+  {
+   "fn": "retained_db_gib",
+   "args": [
+    100000,
+    0.5,
+    10,
+    107.0,
+    1.5
+   ],
+   "expect": 76.53238,
+   "tol": 0.0001,
+   "derivation": "80,250,000 KiB / 1,048,576"
+  },
+  {
+   "fn": "memory_headroom_gib",
+   "args": [
+    12,
+    {
+     "os": 1.0,
+     "nginx": 0.1,
+     "heap": 2.0,
+     "jvm_other": 0.7,
+     "py": 0.2,
+     "pool": 4.0,
+     "mysql_other": 0.8
+    }
+   ],
+   "expect": 3.2,
+   "tol": 1e-09,
+   "derivation": "12 - 8.8"
+  },
+  {
+   "fn": "memory_total_gib",
+   "args": [
+    {
+     "a": 1.5,
+     "b": 2.5
+    }
+   ],
+   "expect": 4.0,
+   "tol": 1e-12,
+   "derivation": "1.5 + 2.5"
+  },
+  {
+   "fn": "pbkdf2_cost_ms",
+   "args": [
+    600000,
+    0.5
+   ],
+   "expect": 300.0,
+   "tol": 1e-09,
+   "derivation": "600000*0.5 us = 300,000 us"
+  },
+  {
+   "fn": "pbkdf2_cost_ms",
+   "args": [
+    600000,
+    0.25
+   ],
+   "expect": 150.0,
+   "tol": 1e-09,
+   "derivation": "half the per-iteration cost"
+  },
+  {
+   "fn": "login_capacity_per_s",
+   "args": [
+    1,
+    300
+   ],
+   "expect": 3.3333333,
+   "tol": 1e-06,
+   "derivation": "1000/300"
+  },
+  {
+   "fn": "login_capacity_per_s",
+   "args": [
+    2,
+    300
+   ],
+   "expect": 6.6666667,
+   "tol": 1e-06,
+   "derivation": "2000/300"
+  },
+  {
+   "fn": "pool_size",
+   "args": [
+    11.25,
+    20,
+    4,
+    4
+   ],
+   "expect": 4,
+   "tol": 0,
+   "derivation": "ceil(11.25*0.02*4 = 0.9) = 1, floor of 4 applies"
+  },
+  {
+   "fn": "pool_size",
+   "args": [
+    200,
+    50,
+    2,
+    4
+   ],
+   "expect": 20,
+   "tol": 0,
+   "derivation": "200*0.05*2"
+  },
+  {
+   "fn": "queue_wait_ms",
+   "args": [
+    16,
+    20,
+    2
+   ],
+   "expect": 160.0,
+   "tol": 1e-09,
+   "derivation": "16*20/2"
+  },
+  {
+   "fn": "queue_wait_ms",
+   "args": [
+    16,
+    10,
+    2
+   ],
+   "expect": 80.0,
+   "tol": 1e-09,
+   "derivation": "16*10/2"
+  },
+  {
+   "fn": "max_service_ms",
+   "args": [
+    300,
+    1,
+    2,
+    1.0
+   ],
+   "expect": 300.0,
+   "tol": 1e-09,
+   "derivation": "one caller, two servers: S may use the whole target"
+  },
+  {
+   "fn": "pool_size",
+   "args": [
+    15,
+    20,
+    4,
+    1
+   ],
+   "expect": 2,
+   "tol": 0,
+   "derivation": "15*0.02*4 = 1.2, rounded UP to 2"
+  }
+ ]
+}

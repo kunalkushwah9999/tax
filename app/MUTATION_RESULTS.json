@@ -1,0 +1,898 @@
+{
+ "note": "planted bugs in copies of app/; KILLED = a targeted test failed; SURVIVED are listed honestly; INVALID mutants are not counted",
+ "planted": 127,
+ "killed": 127,
+ "survived": 0,
+ "invalid": 0,
+ "mutants": [
+  {
+   "id": "B01",
+   "group": "bench",
+   "desc": "money regex uses match instead of fullmatch",
+   "status": "KILLED",
+   "detail": "T-BEN-41"
+  },
+  {
+   "id": "B02",
+   "group": "bench",
+   "desc": "rounding to ten uses half-even",
+   "status": "KILLED",
+   "detail": "T-BEN-06"
+  },
+  {
+   "id": "B03",
+   "group": "bench",
+   "desc": "cess percent changed",
+   "status": "KILLED",
+   "detail": "T-BEN-44"
+  },
+  {
+   "id": "B04",
+   "group": "bench",
+   "desc": "standard deduction forgotten",
+   "status": "KILLED",
+   "detail": "T-BEN-44"
+  },
+  {
+   "id": "B05",
+   "group": "bench",
+   "desc": "money regex allows leading zeros",
+   "status": "KILLED",
+   "detail": "T-BEN-21"
+  },
+  {
+   "id": "B06",
+   "group": "bench",
+   "desc": "worker no longer converts exceptions into error frames",
+   "status": "KILLED",
+   "detail": "T-BEN-44"
+  },
+  {
+   "id": "B07",
+   "group": "bench",
+   "desc": "Java port: cess percent changed",
+   "status": "KILLED",
+   "detail": "T-BEN-43"
+  },
+  {
+   "id": "B08",
+   "group": "bench",
+   "desc": "Java port: rounding to ten uses half-even",
+   "status": "KILLED",
+   "detail": "T-BEN-43"
+  },
+  {
+   "id": "B09",
+   "group": "bench",
+   "desc": "benchmark file claims to be representative",
+   "status": "KILLED",
+   "detail": "T-BEN-50"
+  },
+  {
+   "id": "B10",
+   "group": "bench",
+   "desc": "benchmark file hides errors",
+   "status": "KILLED",
+   "detail": "T-BEN-51"
+  },
+  {
+   "id": "C01",
+   "group": "spec",
+   "desc": "JVM heap raised to 6 GiB",
+   "status": "KILLED",
+   "detail": "T-CAP-41"
+  },
+  {
+   "id": "C02",
+   "group": "spec",
+   "desc": "buffer pool raised to 8 GiB",
+   "status": "KILLED",
+   "detail": "T-CAP-41"
+  },
+  {
+   "id": "C03",
+   "group": "spec",
+   "desc": "two hash slots on two cores",
+   "status": "KILLED",
+   "detail": "T-CAP-42"
+  },
+  {
+   "id": "C04",
+   "group": "spec",
+   "desc": "four compute slots on two cores",
+   "status": "KILLED",
+   "detail": "T-CAP-42"
+  },
+  {
+   "id": "C05",
+   "group": "spec",
+   "desc": "PBKDF2 iterations cut to 100,000",
+   "status": "KILLED",
+   "detail": "T-CAP-47"
+  },
+  {
+   "id": "C06",
+   "group": "spec",
+   "desc": "DB pool of 39 on 40 connections",
+   "status": "KILLED",
+   "detail": "T-CAP-42"
+  },
+  {
+   "id": "C07",
+   "group": "spec",
+   "desc": "compute queue grown to 64",
+   "status": "KILLED",
+   "detail": "T-CAP-44"
+  },
+  {
+   "id": "C08",
+   "group": "spec",
+   "desc": "target sessions raised to 300",
+   "status": "KILLED",
+   "detail": "T-CAP-43"
+  },
+  {
+   "id": "C09",
+   "group": "spec",
+   "desc": "alternative retention grown to 30 years",
+   "status": "KILLED",
+   "detail": "T-CAP-46"
+  },
+  {
+   "id": "C10",
+   "group": "spec",
+   "desc": "closed-loop residence loses the max(S, ...) floor",
+   "status": "KILLED",
+   "detail": "T-CAP-04"
+  },
+  {
+   "id": "C11",
+   "group": "spec",
+   "desc": "GiB computed with 1000",
+   "status": "KILLED",
+   "detail": "T-CAP-46"
+  },
+  {
+   "id": "C12",
+   "group": "spec",
+   "desc": "max_service_ms loses the N <= c branch",
+   "status": "KILLED",
+   "detail": "T-CAP-29"
+  },
+  {
+   "id": "C13",
+   "group": "spec",
+   "desc": "PBKDF2 cost off by 10",
+   "status": "KILLED",
+   "detail": "T-CAP-47"
+  },
+  {
+   "id": "C14",
+   "group": "spec",
+   "desc": "login capacity off by 10",
+   "status": "KILLED",
+   "detail": "T-CAP-47"
+  },
+  {
+   "id": "C15",
+   "group": "spec",
+   "desc": "pool size rounds down",
+   "status": "KILLED",
+   "detail": "T-CAP-30"
+  },
+  {
+   "id": "C16",
+   "group": "spec",
+   "desc": "input validation accepts zero",
+   "status": "KILLED",
+   "detail": "T-CAP-48"
+  },
+  {
+   "id": "D01",
+   "group": "spec",
+   "desc": "a table loses ENGINE=InnoDB",
+   "status": "KILLED",
+   "detail": "T-DDL-01"
+  },
+  {
+   "id": "D02",
+   "group": "spec",
+   "desc": "a size column becomes DOUBLE",
+   "status": "KILLED",
+   "detail": "T-DDL-04"
+  },
+  {
+   "id": "D03",
+   "group": "spec",
+   "desc": "clients no longer starts with tenant_id",
+   "status": "KILLED",
+   "detail": "T-DDL-02"
+  },
+  {
+   "id": "D04",
+   "group": "spec",
+   "desc": "documents foreign key becomes single-column",
+   "status": "KILLED",
+   "detail": "T-DDL-03"
+  },
+  {
+   "id": "D05",
+   "group": "spec",
+   "desc": "hot index on returns by client dropped",
+   "status": "KILLED",
+   "detail": "T-DDL-05"
+  },
+  {
+   "id": "D06",
+   "group": "spec",
+   "desc": "a table switches to latin1",
+   "status": "KILLED",
+   "detail": "T-DDL-01"
+  },
+  {
+   "id": "D07",
+   "group": "spec",
+   "desc": "a FLOAT column appears",
+   "status": "KILLED",
+   "detail": "T-DDL-04"
+  },
+  {
+   "id": "D08",
+   "group": "spec",
+   "desc": "a table loses its primary key",
+   "status": "KILLED",
+   "detail": "T-DDL-01"
+  },
+  {
+   "id": "D09",
+   "group": "spec",
+   "desc": "return status CHECK accepts APPROVED",
+   "status": "KILLED",
+   "detail": "T-DDL-06"
+  },
+  {
+   "id": "D10",
+   "group": "spec",
+   "desc": "cascade delete on income inputs",
+   "status": "KILLED",
+   "detail": "T-DDL-07"
+  },
+  {
+   "id": "D11",
+   "group": "spec",
+   "desc": "client PAN uniqueness spans tenants",
+   "status": "KILLED",
+   "detail": "T-DDL-12"
+  },
+  {
+   "id": "D12",
+   "group": "spec",
+   "desc": "a timestamp column becomes TIMESTAMP",
+   "status": "KILLED",
+   "detail": "T-DDL-04"
+  },
+  {
+   "id": "D13",
+   "group": "spec",
+   "desc": "audit_events gains an updated_at column",
+   "status": "KILLED",
+   "detail": "T-DDL-08"
+  },
+  {
+   "id": "D14",
+   "group": "spec",
+   "desc": "verify script expects the wrong table count",
+   "status": "KILLED",
+   "detail": "T-DDL-10"
+  },
+  {
+   "id": "D15",
+   "group": "spec",
+   "desc": "schema header stops saying UNTESTED_ON_MYSQL",
+   "status": "KILLED",
+   "detail": "T-DDL-11"
+  },
+  {
+   "id": "D16",
+   "group": "spec",
+   "desc": "tenant kind CHECK loses PLATFORM",
+   "status": "KILLED",
+   "detail": "T-DDL-06"
+  },
+  {
+   "id": "D17",
+   "group": "spec",
+   "desc": "sessions role CHECK removed",
+   "status": "KILLED",
+   "detail": "T-DDL-06"
+  },
+  {
+   "id": "D18",
+   "group": "spec",
+   "desc": "audit id uniqueness spans tenants",
+   "status": "KILLED",
+   "detail": "T-DDL-12"
+  },
+  {
+   "id": "D19",
+   "group": "spec",
+   "desc": "a reserved word used as a column name",
+   "status": "KILLED",
+   "detail": "T-DDL-01"
+  },
+  {
+   "id": "H01",
+   "group": "spec",
+   "desc": "unmeasured capacity claim in DESIGN.md",
+   "status": "KILLED",
+   "detail": "T-HYG-01"
+  },
+  {
+   "id": "H02",
+   "group": "spec",
+   "desc": "a PAN-shaped string in a document",
+   "status": "KILLED",
+   "detail": "T-HYG-02"
+  },
+  {
+   "id": "H03",
+   "group": "spec",
+   "desc": "a Drive link in a document",
+   "status": "KILLED",
+   "detail": "T-HYG-02"
+  },
+  {
+   "id": "H04",
+   "group": "spec",
+   "desc": "DESIGN cites a test that does not exist",
+   "status": "KILLED",
+   "detail": "T-HYG-05"
+  },
+  {
+   "id": "H05",
+   "group": "spec",
+   "desc": "a document loses its status line",
+   "status": "KILLED",
+   "detail": "T-HYG-06"
+  },
+  {
+   "id": "H06",
+   "group": "spec",
+   "desc": "matrix table in the doc drifts from the JSON",
+   "status": "KILLED",
+   "detail": "T-PRM-08"
+  },
+  {
+   "id": "H07",
+   "group": "spec",
+   "desc": "capacity document quotes a stale size",
+   "status": "KILLED",
+   "detail": "T-CAP-50"
+  },
+  {
+   "id": "H08",
+   "group": "spec",
+   "desc": "ADR quotes a number the benchmark file does not have",
+   "status": "KILLED",
+   "detail": "T-BEN-55"
+  },
+  {
+   "id": "H09",
+   "group": "spec",
+   "desc": "DESIGN.md grows past two pages",
+   "status": "KILLED",
+   "detail": "T-HYG-07"
+  },
+  {
+   "id": "H10",
+   "group": "spec",
+   "desc": "an error code row is missing from the docs",
+   "status": "KILLED",
+   "detail": "T-HYG-13"
+  },
+  {
+   "id": "H11",
+   "group": "spec",
+   "desc": "PROVENANCE claims copies exist",
+   "status": "KILLED",
+   "detail": "T-HYG-10"
+  },
+  {
+   "id": "H12",
+   "group": "spec",
+   "desc": "a true claim flag in a document",
+   "status": "KILLED",
+   "detail": "T-HYG-12"
+  },
+  {
+   "id": "J01",
+   "group": "java",
+   "desc": "get() searches every tenant and visible() forgets the tenant check",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J02",
+   "group": "java",
+   "desc": "update ignores a stale If-Match",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J03",
+   "group": "java",
+   "desc": "update does not bump the version",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J04",
+   "group": "java",
+   "desc": "lists oldest first",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J05",
+   "group": "java",
+   "desc": "page boundary repeats the last row",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J06",
+   "group": "java",
+   "desc": "STAFF sees unassigned clients",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J07",
+   "group": "java",
+   "desc": "unknown roles see tenant data",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J08",
+   "group": "java",
+   "desc": "soft-deleted rows stay visible",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J09",
+   "group": "java",
+   "desc": "cursor signature never checked",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J10",
+   "group": "java",
+   "desc": "cursor not bound to the tenant",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J11",
+   "group": "java",
+   "desc": "cursor not bound to the route",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J12",
+   "group": "java",
+   "desc": "cursor not bound to the filter",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J13",
+   "group": "java",
+   "desc": "mass-assignment guard removed",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J14",
+   "group": "java",
+   "desc": "purge wipes every tenant",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J15",
+   "group": "java",
+   "desc": "PLATFORM_OPS may create records",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J16",
+   "group": "java",
+   "desc": "limit 0 accepted",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J17",
+   "group": "java",
+   "desc": "STAFF may create under an unassigned client",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J18",
+   "group": "java",
+   "desc": "idempotency ignores a different request body",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J19",
+   "group": "java",
+   "desc": "idempotency TTL off by one",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J20",
+   "group": "java",
+   "desc": "5xx responses are stored",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J21",
+   "group": "java",
+   "desc": "in-flight timeout off by one",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J22",
+   "group": "java",
+   "desc": "idempotency scope forgets the tenant",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J23",
+   "group": "java",
+   "desc": "audit chain: field boundaries not length-prefixed",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J24",
+   "group": "java",
+   "desc": "audit verify ignores sequence gaps",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J25",
+   "group": "java",
+   "desc": "audit verify ignores the external anchor",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J26",
+   "group": "java",
+   "desc": "audit hash drops the previous hash",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J27",
+   "group": "java",
+   "desc": "retention boundary flipped",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J28",
+   "group": "java",
+   "desc": "retention one year short",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J29",
+   "group": "java",
+   "desc": "retention accepts 0 years",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J30",
+   "group": "java",
+   "desc": "ids not monotonic inside one millisecond",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J31",
+   "group": "java",
+   "desc": "id validator accepts any first character",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "J32",
+   "group": "java",
+   "desc": "id validator accepts letters outside the alphabet",
+   "status": "KILLED",
+   "detail": "T-STO-00"
+  },
+  {
+   "id": "O01",
+   "group": "spec",
+   "desc": "protected op marked public (security: [])",
+   "status": "KILLED",
+   "detail": "T-OAS-04"
+  },
+  {
+   "id": "O02",
+   "group": "spec",
+   "desc": "creating POST loses its idempotency requirement",
+   "status": "KILLED",
+   "detail": "T-OAS-05"
+  },
+  {
+   "id": "O03",
+   "group": "spec",
+   "desc": "Money pattern allows 3 decimals",
+   "status": "KILLED",
+   "detail": "T-OAS-08"
+  },
+  {
+   "id": "O04",
+   "group": "spec",
+   "desc": "a JSON number type sneaks in",
+   "status": "KILLED",
+   "detail": "T-OAS-08"
+  },
+  {
+   "id": "O05",
+   "group": "spec",
+   "desc": "tenant_id accepted in a request body",
+   "status": "KILLED",
+   "detail": "T-OAS-09"
+  },
+  {
+   "id": "O06",
+   "group": "spec",
+   "desc": "request schema opened (mass assignment)",
+   "status": "KILLED",
+   "detail": "T-OAS-09"
+  },
+  {
+   "id": "O07",
+   "group": "spec",
+   "desc": "401 removed from an authenticated list",
+   "status": "KILLED",
+   "detail": "T-OAS-07"
+  },
+  {
+   "id": "O08",
+   "group": "spec",
+   "desc": "cursor parameter removed from a list",
+   "status": "KILLED",
+   "detail": "T-OAS-06"
+  },
+  {
+   "id": "O09",
+   "group": "spec",
+   "desc": "APPROVED added to the return status enum",
+   "status": "KILLED",
+   "detail": "T-DDL-06"
+  },
+  {
+   "id": "O10",
+   "group": "spec",
+   "desc": "claims.approved may be true",
+   "status": "KILLED",
+   "detail": "T-OAS-10"
+  },
+  {
+   "id": "O11",
+   "group": "spec",
+   "desc": "duplicate operationId",
+   "status": "KILLED",
+   "detail": "T-OAS-03"
+  },
+  {
+   "id": "O12",
+   "group": "spec",
+   "desc": "dangling $ref",
+   "status": "KILLED",
+   "detail": "T-OAS-02"
+  },
+  {
+   "id": "O13",
+   "group": "spec",
+   "desc": "a path leaves /api/v1",
+   "status": "KILLED",
+   "detail": "T-OAS-03"
+  },
+  {
+   "id": "O14",
+   "group": "spec",
+   "desc": "operation without x-permission",
+   "status": "KILLED",
+   "detail": "T-OAS-04"
+  },
+  {
+   "id": "O15",
+   "group": "spec",
+   "desc": "pack_version no longer required in the envelope",
+   "status": "KILLED",
+   "detail": "T-OAS-10"
+  },
+  {
+   "id": "O16",
+   "group": "spec",
+   "desc": "PATCH loses If-Match",
+   "status": "KILLED",
+   "detail": "T-OAS-05"
+  },
+  {
+   "id": "O17",
+   "group": "spec",
+   "desc": "GET loses its ETag header",
+   "status": "KILLED",
+   "detail": "T-OAS-05"
+  },
+  {
+   "id": "O18",
+   "group": "spec",
+   "desc": "413 removed from a body operation",
+   "status": "KILLED",
+   "detail": "T-OAS-07"
+  },
+  {
+   "id": "O19",
+   "group": "spec",
+   "desc": "OVERLOADED missing from the Problem.code enum",
+   "status": "KILLED",
+   "detail": "T-OAS-11"
+  },
+  {
+   "id": "O20",
+   "group": "spec",
+   "desc": "tenant_id query parameter appears",
+   "status": "KILLED",
+   "detail": "T-OAS-13"
+  },
+  {
+   "id": "O21",
+   "group": "spec",
+   "desc": "login password no longer write-only",
+   "status": "KILLED",
+   "detail": "T-OAS-15"
+  },
+  {
+   "id": "O22",
+   "group": "spec",
+   "desc": "return id pattern accepts lower case",
+   "status": "KILLED",
+   "detail": "T-OAS-12"
+  },
+  {
+   "id": "O23",
+   "group": "spec",
+   "desc": "Idempotency-Key pattern differs from the Java store",
+   "status": "KILLED",
+   "detail": "T-OAS-14"
+  },
+  {
+   "id": "O24",
+   "group": "spec",
+   "desc": "page limit maximum raised to 1000",
+   "status": "KILLED",
+   "detail": "T-OAS-06"
+  },
+  {
+   "id": "O25",
+   "group": "spec",
+   "desc": "unpaginated list loses its justification",
+   "status": "KILLED",
+   "detail": "T-OAS-06"
+  },
+  {
+   "id": "O26",
+   "group": "spec",
+   "desc": "info claims approved: true",
+   "status": "KILLED",
+   "detail": "T-OAS-01"
+  },
+  {
+   "id": "O27",
+   "group": "spec",
+   "desc": "absolute server URL",
+   "status": "KILLED",
+   "detail": "T-OAS-01"
+  },
+  {
+   "id": "O28",
+   "group": "spec",
+   "desc": "Return no longer requires claims",
+   "status": "KILLED",
+   "detail": "T-OAS-10"
+  },
+  {
+   "id": "P01",
+   "group": "spec",
+   "desc": "STAFF may read every return of the tenant",
+   "status": "KILLED",
+   "detail": "T-PRM-04"
+  },
+  {
+   "id": "P02",
+   "group": "spec",
+   "desc": "PLATFORM_OPS gets global document access",
+   "status": "KILLED",
+   "detail": "T-PRM-05"
+  },
+  {
+   "id": "P03",
+   "group": "spec",
+   "desc": "a matrix row loses a role cell",
+   "status": "KILLED",
+   "detail": "T-PRM-01"
+  },
+  {
+   "id": "P04",
+   "group": "spec",
+   "desc": "audit:write becomes reachable",
+   "status": "KILLED",
+   "detail": "T-PRM-02"
+  },
+  {
+   "id": "P05",
+   "group": "spec",
+   "desc": "ANON may create returns",
+   "status": "KILLED",
+   "detail": "T-OAS-04"
+  },
+  {
+   "id": "P06",
+   "group": "spec",
+   "desc": "STAFF lists every client",
+   "status": "KILLED",
+   "detail": "T-PRM-04"
+  },
+  {
+   "id": "P07",
+   "group": "spec",
+   "desc": "INDIVIDUAL may invite staff",
+   "status": "KILLED",
+   "detail": "T-PRM-07"
+  },
+  {
+   "id": "P08",
+   "group": "spec",
+   "desc": "FIRM_ADMIN may rename the firm but OWNER may not",
+   "status": "KILLED",
+   "detail": "T-PRM-06"
+  },
+  {
+   "id": "P09",
+   "group": "spec",
+   "desc": "STAFF may change staff roles",
+   "status": "KILLED",
+   "detail": "T-PRM-04"
+  },
+  {
+   "id": "P10",
+   "group": "spec",
+   "desc": "constraint text removed for staff:update",
+   "status": "KILLED",
+   "detail": "T-PRM-09"
+  }
+ ]
+}
