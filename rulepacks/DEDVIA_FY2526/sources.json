@@ -1,0 +1,241 @@
+{
+  "sources_version": "0.1.0",
+  "pack_id": "DEDVIA_FY2526",
+  "retrieved": "2026-12-11",
+  "reading_levels": ["PRIMARY_TEXT_READ", "EXCERPT", "SECONDARY_SOURCE", "MEMORY_ONLY", "NEEDS_VERIFICATION"],
+  "note": "No primary text (the Act itself) was opened in this session. EXCERPT = a statutory text excerpt seen on the Income Tax Department site through a search snippet; SECONDARY_SOURCE = a tax publisher or insurer page; NEEDS_VERIFICATION = not confirmed, must be checked before any claim. FY2025-26 / AY2026-27 is assessed under the Income-tax Act 1961; the 2025 Act (in force from 1 April 2026) is cited for the 2027 season.",
+  "sources": {
+    "SRC_TAXGURU_MAP": {
+      "title": "Chapter VI-A Deductions Reorganised Under Chapter VIII of Income-tax Act, 2025 (TaxGuru)",
+      "url": "https://taxguru.in/income-tax/chapter-vi-a-deductions-reorganised-chapter-viii-income-tax-act-2025.html",
+      "retrieved": "2026-12-10 11:38 UTC (stored copy)",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "old-section to 2025-Act section map (80C 123, 80CCD 124, 80CCH 125, 80D 126, 80DD 127, 80DDB 128, 80E 129, 80G 133, 80GG 134, 80GGC 137, 80TTA/80TTB 153, 80U 154, 80JJAA 146, 115BAC 202)"
+    },
+    "SRC_TAXMANN_DEDUCTIONS": {
+      "title": "Income Tax Deductions - Chapter VI-A (80C to 80U) | Limits | Old vs New Regime | Income-tax Act 2025 (Taxmann)",
+      "url": "https://www.taxmann.com/post/blog/deductions-under-income-tax-act",
+      "retrieved": "2026-12-11 15:16 UTC (stored copy)",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "limits of 80C, 80CCD(1), (1B), (2), 80D, 80DD, 80DDB, 80E, 80G, 80GG, 80GGC, 80TTA, 80TTB, 80U; regimes; overall limit; special-rate income; Chapter VIII = ss.122 to 154"
+    },
+    "SRC_ITD_80D_2": {
+      "title": "Income Tax Department - section 80D, sub-section (2) text",
+      "url": "https://www.incometaxindia.gov.in/w/section-80d-60",
+      "retrieved": "2026-12-11 (search snippet only; page not opened)",
+      "reading_level": "EXCERPT",
+      "used_for": "Rs 25,000 aggregate for self/family and for parents"
+    },
+    "SRC_ITD_80D_2A": {
+      "title": "Income Tax Department - section 80D, sub-section (2A) text",
+      "url": "https://www.incometaxindia.gov.in/w/section-80d-59",
+      "retrieved": "2026-12-11 (search snippet only; page not opened)",
+      "reading_level": "EXCERPT",
+      "used_for": "preventive health check-up capped at Rs 5,000 'in the aggregate' for the amounts under clauses (a) and (b)"
+    },
+    "SRC_ITD_80G": {
+      "title": "Income Tax Department - section 80G pages (several page numbers, e.g. section-80g-15, -27, -35, -43, -46, schedule_80g)",
+      "url": "https://www.incometaxindia.gov.in/w/schedule_80g",
+      "retrieved": "2026-12-11 (search snippets only; the page that carried the 80G(4) wording was not recorded)",
+      "reading_level": "EXCERPT",
+      "used_for": "qualifying limit: ten per cent of gross total income reduced by income on which tax is not payable and by deductions under other provisions of Chapter VI-A"
+    },
+    "SRC_ABSLI_80D": {
+      "title": "Aditya Birla Sun Life Insurance - deduction under section 80D",
+      "url": "https://lifeinsurance.adityabirlacapital.com/articles/income-tax/deduction-under-section-80d/",
+      "retrieved": "2026-12-11 (search snippet)",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "the Rs 5,000 check-up limit is aggregate; parents' limit is not per parent"
+    },
+    "SRC_FINNOVATE_80D": {
+      "title": "Finnovate - section 80D for parents and senior citizens",
+      "url": "https://www.finnovate.in/learn/blog/section-80d-for-parents-and-senior-citizens",
+      "retrieved": "2026-12-11 (search snippet)",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "one senior parent lifts the parents' limit"
+    },
+    "SRC_NPS_SECONDARY": {
+      "title": "NPS tax benefit pages (Protean, Bajaj Finserv, BusinessToday old-vs-new regime FY2025-26)",
+      "url": "https://www.proteantech.in/articles/tax-benefits-in-nps-old-and-new-regime/",
+      "retrieved": "2026-12-11 (search snippets)",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "80CCD(1) 10% of salary / 20% of gross total income; 80CCD(1B) Rs 50,000; 80CCD(2) 10%, 14% for government employers and for all employees in the new regime"
+    },
+    "SRC_CBDT_28_2016": {
+      "title": "CBDT Circular 28/2016 (age attained on the preceding day) - as quoted in the founder brief",
+      "url": "",
+      "retrieved": "2026-12-12 (founder brief, FACTS block)",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "ICI age categories BELOW_60 / SENIOR / SUPER_SENIOR"
+    },
+    "SRC_FOUNDER_BRIEF": {
+      "title": "COMMON RULES and ROLE block for DEV-01 (founder brief)",
+      "url": "",
+      "retrieved": "2026-12-12",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "ICI 0.1.0 vocabulary, ADR-011, ADR-012, which sections to model"
+    }
+  },
+  "citations": {
+    "CIT_80A2": {
+      "topic": "Total Chapter VI-A deductions cannot exceed gross total income",
+      "act_1961": {"ref": "s.80A(2)", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.122 (sub-section NEEDS_VERIFICATION)", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"],
+      "note": "Statute text of 80A(2) itself not opened."
+    },
+    "CIT_SPECIAL_RATE": {
+      "topic": "No Chapter VI-A deduction against income taxed at special rates",
+      "act_1961": {"ref": "provisos to ss.111A, 112, 112A; s.115BB; s.115BBH(2) (exact sub-sections NEEDS_VERIFICATION)", "reading_level": "NEEDS_VERIFICATION"},
+      "act_2025": {"ref": "NEEDS_VERIFICATION (2025-Act equivalents of ss.111A, 112, 112A, 115BB, 115BBH)", "reading_level": "NEEDS_VERIFICATION"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS"],
+      "note": "Secondary source names 111A, 112, 112A and 115BB; s.115BBH (virtual digital assets) is not named, hence reading RD-01."
+    },
+    "CIT_80C": {
+      "topic": "80C investments and payments, cap Rs 1,50,000",
+      "act_1961": {"ref": "s.80C(1),(2)", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.123 read with Schedule XV", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"],
+      "note": "The list of qualifying items is not encoded; the user picks an item type."
+    },
+    "CIT_80CCC": {
+      "topic": "80CCC annuity / pension plan of an insurer",
+      "act_1961": {"ref": "s.80CCC(1)", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.123 (grouped with 80C and 80CCE in the secondary map)", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80CCE": {
+      "topic": "Combined cap for 80C, 80CCC and 80CCD(1)",
+      "act_1961": {"ref": "s.80CCE", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.123", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80CCD1": {
+      "topic": "80CCD(1) own NPS contribution: 10% of salary, 20% of gross total income if not an employee",
+      "act_1961": {"ref": "s.80CCD(1)", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.124 (sub-section NEEDS_VERIFICATION)", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_NPS_SECONDARY", "SRC_TAXGURU_MAP"],
+      "note": "Salary = basic + dearness allowance is MEMORY_ONLY."
+    },
+    "CIT_80CCD1B": {
+      "topic": "80CCD(1B) additional Rs 50,000 own NPS contribution, old regime",
+      "act_1961": {"ref": "s.80CCD(1B)", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.124 (sub-section NEEDS_VERIFICATION)", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_NPS_SECONDARY", "SRC_TAXGURU_MAP"],
+      "note": "That one rupee cannot be claimed under both (1) and (1B) is MEMORY_ONLY; reported as an INFO note, not enforced."
+    },
+    "CIT_80CCD2": {
+      "topic": "80CCD(2) employer NPS contribution; allowed in both regimes",
+      "act_1961": {"ref": "s.80CCD(2); s.115BAC(2)", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.124 (sub-section NEEDS_VERIFICATION)", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_NPS_SECONDARY", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80D": {
+      "topic": "80D health insurance, preventive check-up, medical expenditure of seniors",
+      "act_1961": {"ref": "s.80D(2),(2A),(3)", "reading_level": "EXCERPT"},
+      "act_2025": {"ref": "s.126 (sub-sections NEEDS_VERIFICATION)", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_ITD_80D_2", "SRC_ITD_80D_2A", "SRC_TAXMANN_DEDUCTIONS", "SRC_ABSLI_80D", "SRC_FINNOVATE_80D", "SRC_TAXGURU_MAP"],
+      "note": "Premium must not be in cash is MEMORY_ONLY; 'family' = self, spouse, dependent children is MEMORY_ONLY."
+    },
+    "CIT_80DD": {
+      "topic": "80DD dependant with disability, flat amounts",
+      "act_1961": {"ref": "s.80DD", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.127", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"],
+      "note": "Not allowed if the dependant claims 80U; certificate and expenditure conditions are MEMORY_ONLY."
+    },
+    "CIT_80DDB": {
+      "topic": "80DDB specified diseases",
+      "act_1961": {"ref": "s.80DDB", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.128", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"],
+      "note": "Net of reimbursement and the prescription condition are MEMORY_ONLY."
+    },
+    "CIT_80E": {
+      "topic": "80E education loan interest, eight assessment years",
+      "act_1961": {"ref": "s.80E", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.129", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80G": {
+      "topic": "80G donations: 100% / 50%, with or without the 10% qualifying limit; cash above Rs 2,000 not allowed",
+      "act_1961": {"ref": "s.80G(1),(2),(4),(5D)", "reading_level": "EXCERPT"},
+      "act_2025": {"ref": "s.133 (sub-sections NEEDS_VERIFICATION)", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_ITD_80G", "SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"],
+      "note": "Which donee falls in which class is not checked (the user states the class)."
+    },
+    "CIT_80GG": {
+      "topic": "80GG rent paid, no HRA: least of Rs 5,000 a month, 25% of adjusted total income, rent minus 10%",
+      "act_1961": {"ref": "s.80GG", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.134", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"],
+      "note": "The four conditions (no HRA, no owned residence at the place, no other self-occupied house, declaration) are MEMORY_ONLY."
+    },
+    "CIT_80GGC": {
+      "topic": "80GGC contributions to political parties, not in cash",
+      "act_1961": {"ref": "s.80GGC", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.137", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80TTA": {
+      "topic": "80TTA savings account interest up to Rs 10,000, not for senior citizens",
+      "act_1961": {"ref": "s.80TTA", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.153", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80TTB": {
+      "topic": "80TTB deposit interest up to Rs 50,000 for senior citizens",
+      "act_1961": {"ref": "s.80TTB", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.153", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80U": {
+      "topic": "80U taxpayer with disability, flat amounts",
+      "act_1961": {"ref": "s.80U", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.154", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_REGIME_NEW": {
+      "topic": "New regime allows only 80CCD(2), 80CCH(2), 80JJAA among Chapter VI-A deductions",
+      "act_1961": {"ref": "s.115BAC(1A),(2)", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.202", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_AGE_CATEGORY": {
+      "topic": "Age category (age attained on the preceding day) used for 80D, 80TTA, 80TTB",
+      "act_1961": {"ref": "CBDT Circular 28/2016; statutory definition of senior / super senior citizen NEEDS_VERIFICATION", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "NEEDS_VERIFICATION", "reading_level": "NEEDS_VERIFICATION"},
+      "sources": ["SRC_CBDT_28_2016", "SRC_FOUNDER_BRIEF"]
+    },
+    "CIT_80CCH": {
+      "topic": "80CCH(2) Agniveer Corpus Fund (not modelled in M1)",
+      "act_1961": {"ref": "s.80CCH(2)", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.125", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80JJAA": {
+      "topic": "80JJAA additional employees (not modelled in M1)",
+      "act_1961": {"ref": "s.80JJAA", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.146", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80EE": {
+      "topic": "80EE, 80EEA, 80EEB housing and electric-vehicle loan interest (not modelled in M1)",
+      "act_1961": {"ref": "ss.80EE, 80EEA, 80EEB", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "ss.130, 131, 132", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80GGA": {
+      "topic": "80GGA scientific research and rural development donations (not modelled in M1)",
+      "act_1961": {"ref": "s.80GGA", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "s.135", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80QQB": {
+      "topic": "80QQB and 80RRB royalty deductions (not modelled in M1)",
+      "act_1961": {"ref": "ss.80QQB, 80RRB", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "ss.151, 152", "reading_level": "SECONDARY_SOURCE"},
+      "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    }
+  }
+}

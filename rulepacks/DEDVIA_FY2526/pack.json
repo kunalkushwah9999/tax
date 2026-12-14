@@ -1,0 +1,303 @@
+{
+  "pack_id": "DEDVIA_FY2526",
+  "pack_version": "0.1.0",
+  "milestone": "M1",
+  "status": "DRAFT_UNAPPROVED",
+  "claim_flags": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "performance_measured": false
+  },
+  "ici_version": "0.1.0",
+  "ici_paths_status": "ASSUMED_PENDING_SPEC",
+  "period": {
+    "financial_year": "2025-26",
+    "assessment_year": "2026-27",
+    "governing_act": "INCOME_TAX_ACT_1961",
+    "act_2025_first_tax_year": "2026-27"
+  },
+  "envelope_keys": ["pack_id", "pack_version", "status", "results", "workings", "warnings", "scope_blocked"],
+  "result_statuses": ["CALCULATED_UNAPPROVED", "SCOPE_BLOCKED"],
+
+  "parameters": {
+    "legal": {
+      "L_80C_CAP": {"kind": "money", "value": "150000.00", "unit": "INR", "citations": ["CIT_80C"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80CCC_CAP": {"kind": "money", "value": "150000.00", "unit": "INR", "citations": ["CIT_80CCC"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80CCE_COMBINED_CAP": {"kind": "money", "value": "150000.00", "unit": "INR", "citations": ["CIT_80CCE"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80CCD1_EMPLOYEE_RATE": {"kind": "rate", "value": "0.10", "unit": "share of salary (basic + DA)", "citations": ["CIT_80CCD1"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80CCD1_SELF_EMPLOYED_RATE": {"kind": "rate", "value": "0.20", "unit": "share of gross total income", "citations": ["CIT_80CCD1"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80CCD1B_CAP": {"kind": "money", "value": "50000.00", "unit": "INR", "citations": ["CIT_80CCD1B"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80CCD2_RATE_OLD_OTHER": {"kind": "rate", "value": "0.10", "unit": "share of salary (basic + DA)", "citations": ["CIT_80CCD2"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80CCD2_RATE_OLD_GOVT": {"kind": "rate", "value": "0.14", "unit": "share of salary (basic + DA)", "citations": ["CIT_80CCD2"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80CCD2_RATE_NEW_ALL": {"kind": "rate", "value": "0.14", "unit": "share of salary (basic + DA)", "citations": ["CIT_80CCD2", "CIT_REGIME_NEW"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80D_SELF_FAMILY_BASE": {"kind": "money", "value": "25000.00", "unit": "INR", "citations": ["CIT_80D"], "reading_level": "EXCERPT"},
+      "L_80D_SELF_FAMILY_SENIOR": {"kind": "money", "value": "50000.00", "unit": "INR", "citations": ["CIT_80D"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80D_PARENTS_BASE": {"kind": "money", "value": "25000.00", "unit": "INR", "citations": ["CIT_80D"], "reading_level": "EXCERPT"},
+      "L_80D_PARENTS_SENIOR": {"kind": "money", "value": "50000.00", "unit": "INR", "citations": ["CIT_80D"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80D_PREVENTIVE_AGGREGATE": {"kind": "money", "value": "5000.00", "unit": "INR", "citations": ["CIT_80D"], "reading_level": "EXCERPT"},
+      "L_80DD_NORMAL": {"kind": "money", "value": "75000.00", "unit": "INR flat", "citations": ["CIT_80DD"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80DD_SEVERE": {"kind": "money", "value": "125000.00", "unit": "INR flat", "citations": ["CIT_80DD"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80DDB_BELOW_SENIOR": {"kind": "money", "value": "40000.00", "unit": "INR", "citations": ["CIT_80DDB"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80DDB_SENIOR": {"kind": "money", "value": "100000.00", "unit": "INR", "citations": ["CIT_80DDB"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80U_NORMAL": {"kind": "money", "value": "75000.00", "unit": "INR flat", "citations": ["CIT_80U"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80U_SEVERE": {"kind": "money", "value": "125000.00", "unit": "INR flat", "citations": ["CIT_80U"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80E_MAX_ASSESSMENT_YEARS": {"kind": "int", "value": "8", "unit": "assessment years incl. the first", "citations": ["CIT_80E"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80G_QUALIFYING_RATE": {"kind": "rate", "value": "0.10", "unit": "share of adjusted gross total income", "citations": ["CIT_80G"], "reading_level": "EXCERPT"},
+      "L_80G_CASH_LIMIT": {"kind": "money", "value": "2000.00", "unit": "INR; cash above this is not eligible", "citations": ["CIT_80G"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80G_RATE_FULL": {"kind": "rate", "value": "1.00", "unit": "share of eligible donation", "citations": ["CIT_80G"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80G_RATE_HALF": {"kind": "rate", "value": "0.50", "unit": "share of eligible donation", "citations": ["CIT_80G"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80GGC_CASH_LIMIT": {"kind": "money", "value": "0.00", "unit": "INR; cash above this is not eligible", "citations": ["CIT_80GGC"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80GG_MONTHLY_CAP": {"kind": "money", "value": "5000.00", "unit": "INR per month of rent", "citations": ["CIT_80GG"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80GG_RATE_OF_ADJ_INCOME": {"kind": "rate", "value": "0.25", "unit": "share of adjusted total income", "citations": ["CIT_80GG"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80GG_RENT_LESS_RATE": {"kind": "rate", "value": "0.10", "unit": "share of adjusted total income deducted from rent", "citations": ["CIT_80GG"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80GG_MAX_MONTHS": {"kind": "int", "value": "12", "unit": "months in the previous year", "citations": ["CIT_80GG"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80TTA_CAP": {"kind": "money", "value": "10000.00", "unit": "INR", "citations": ["CIT_80TTA"], "reading_level": "SECONDARY_SOURCE"},
+      "L_80TTB_CAP": {"kind": "money", "value": "50000.00", "unit": "INR", "citations": ["CIT_80TTB"], "reading_level": "SECONDARY_SOURCE"}
+    },
+    "reading": {
+      "RD-01": {
+        "name": "VDA_IN_DEDUCTION_BASE",
+        "values": ["VDA_EXCLUDED", "VDA_IN_BASE"],
+        "default": "VDA_EXCLUDED",
+        "alternative": "VDA_IN_BASE",
+        "warning_code": "SPECIAL_RATE_BASE_READING",
+        "affected_buckets": ["VDA_115BBH"],
+        "citations": ["CIT_80A2", "CIT_SPECIAL_RATE"],
+        "reading_level": "NEEDS_VERIFICATION",
+        "question": "Can Chapter VI-A deductions be claimed against income from virtual digital assets taxed at the special rate (s.115BBH)? Default: no (conservative)."
+      },
+      "RD-02": {
+        "name": "ORDER_80G_80GG",
+        "values": ["80GG_FIRST", "80G_FIRST"],
+        "default": "80GG_FIRST",
+        "alternative": "80G_FIRST",
+        "warning_code": "ORDER_DEPENDENT",
+        "citations": ["CIT_80G", "CIT_80GG"],
+        "reading_level": "NEEDS_VERIFICATION",
+        "question": "80G limits itself on income reduced by all other Chapter VI-A deductions (including 80GG) and 80GG limits itself on total income before 80GG (after other deductions, including 80G): which is computed first? Default: 80GG first."
+      },
+      "RD-03": {
+        "name": "ALLOCATION_80G_QUALIFYING_LIMIT",
+        "values": ["HUNDRED_FIRST", "FIFTY_FIRST"],
+        "default": "HUNDRED_FIRST",
+        "alternative": "FIFTY_FIRST",
+        "warning_code": "ORDER_DEPENDENT",
+        "citations": ["CIT_80G"],
+        "reading_level": "NEEDS_VERIFICATION",
+        "question": "When 100% and 50% donations both sit under the 10% qualifying limit and together exceed it, which class absorbs the limit first? Default: the 100% class (taxpayer-favourable)."
+      },
+      "RD-04": {
+        "name": "ALLOCATION_80D_PREVENTIVE_AGGREGATE",
+        "values": ["OPTIMAL", "SELF_FAMILY_FIRST", "PARENTS_FIRST"],
+        "default": "OPTIMAL",
+        "alternative": "SELF_FAMILY_FIRST",
+        "warning_code": "ORDER_DEPENDENT",
+        "citations": ["CIT_80D"],
+        "reading_level": "NEEDS_VERIFICATION",
+        "question": "The preventive health check-up cap applies in aggregate to self-family and parents; when claims in both buckets exceed it, which bucket loses the excess? Default: the allocation that costs the taxpayer least."
+      },
+      "RD-05": {
+        "name": "BASE_80CCD1_NOT_EMPLOYEE",
+        "values": ["GTI", "DEDUCTION_BASE"],
+        "default": "GTI",
+        "alternative": "DEDUCTION_BASE",
+        "warning_code": "SELF_EMPLOYED_BASE_READING",
+        "citations": ["CIT_80CCD1"],
+        "reading_level": "NEEDS_VERIFICATION",
+        "question": "For a person who is not an employee, is the 20% limit taken on gross total income including special-rate income (default) or on gross total income reduced by special-rate income?"
+      }
+    },
+    "product_policy": {
+      "PP_ROUNDING_MODE": {"value": "ROUND_DOWN", "note": "Never give more than the exact legal limit; alternatives: ROUND_HALF_UP, ROUND_UP, ROUND_HALF_EVEN, ROUND_DOWN."},
+      "PP_MONEY_PLACES": {"value": 2},
+      "PP_DECIMAL_PRECISION": {"value": 60},
+      "PP_MAX_INPUT_BYTES": {"value": 1048576},
+      "PP_MAX_MONEY_INT_DIGITS": {"value": 16},
+      "PP_MAX_LIST_ITEMS": {"value": 200},
+      "PP_MAX_STRING_LENGTH": {"value": 64},
+      "PP_MAX_SMALL_INT": {"value": 100},
+      "PP_MAX_REPORTED_ERRORS": {"value": 25}
+    }
+  },
+
+  "legal_lists": {
+    "SPECIAL_RATE_BUCKETS_EXCLUDED": {
+      "value": ["STCG_111A", "LTCG_112A", "LTCG_112_NO_INDEX", "LTCG_112_INDEXED_OPTION", "WINNINGS_115BB"],
+      "citations": ["CIT_80A2", "CIT_SPECIAL_RATE"],
+      "reading_level": "SECONDARY_SOURCE"
+    },
+    "AGE_RULES": {
+      "80TTA": {"allowed_age_categories": ["BELOW_60"], "citations": ["CIT_80TTA", "CIT_AGE_CATEGORY"]},
+      "80TTB": {"allowed_age_categories": ["SENIOR", "SUPER_SENIOR"], "citations": ["CIT_80TTB", "CIT_AGE_CATEGORY"]}
+    }
+  },
+
+  "regimes": {
+    "OLD": {
+      "label": "Old regime",
+      "allowed_sections": ["80C", "80CCC", "80CCD_1", "80CCD_1B", "80CCD_2", "80D", "80DD", "80DDB", "80E", "80G", "80GG", "80GGC", "80TTA", "80TTB", "80U", "80CCH_2", "80JJAA", "80EE", "80EEA", "80EEB", "80GGA", "80QQB", "80RRB", "OTHER_CHAPTER_VIA"],
+      "rate_80CCD2": {"CENTRAL_STATE_GOVT": "L_80CCD2_RATE_OLD_GOVT", "OTHER": "L_80CCD2_RATE_OLD_OTHER"},
+      "citations": ["CIT_REGIME_NEW"]
+    },
+    "NEW": {
+      "label": "New regime (default)",
+      "allowed_sections": ["80CCD_2", "80CCH_2", "80JJAA", "OTHER_CHAPTER_VIA"],
+      "rate_80CCD2": {"CENTRAL_STATE_GOVT": "L_80CCD2_RATE_NEW_ALL", "OTHER": "L_80CCD2_RATE_NEW_ALL"},
+      "citations": ["CIT_REGIME_NEW"]
+    }
+  },
+
+  "item_types": {
+    "LIFE_INSURANCE_PREMIUM": "Insurer premium receipt / certificate (policy number, sum assured, issue date).",
+    "ULIP": "Insurer premium certificate for the ULIP.",
+    "PPF": "PPF passbook or bank statement showing the financial-year deposits.",
+    "EPF_EMPLOYEE": "Form 16 / salary slips or EPFO passbook (employee share only).",
+    "VPF": "EPFO passbook or payslips showing the voluntary contribution.",
+    "ELSS": "Mutual-fund account statement showing the ELSS purchases (3-year lock-in).",
+    "NSC": "NSC certificate or post-office statement.",
+    "TAX_SAVER_FD_5Y": "Bank receipt for the 5-year tax-saver fixed deposit.",
+    "SCSS": "Senior Citizens' Savings Scheme passbook or deposit receipt.",
+    "SUKANYA_SAMRIDDHI": "Sukanya Samriddhi account passbook or deposit receipt.",
+    "HOME_LOAN_PRINCIPAL": "Lender's repayment certificate (principal part only).",
+    "TUITION_FEES": "School / college fee receipts (tuition fee only, for up to two children).",
+    "STAMP_DUTY_REGISTRATION": "Stamp-duty and registration receipts of the residential house.",
+    "OTHER_80C": "Document proving the qualifying item (NEEDS_VERIFICATION which item)."
+  },
+
+  "donation_classes": {
+    "NO_LIMIT_100": {"rate_param": "L_80G_RATE_FULL", "limited": false},
+    "NO_LIMIT_50": {"rate_param": "L_80G_RATE_HALF", "limited": false},
+    "LIMIT_100": {"rate_param": "L_80G_RATE_FULL", "limited": true},
+    "LIMIT_50": {"rate_param": "L_80G_RATE_HALF", "limited": true}
+  },
+
+  "formats": {
+    "pan": "[A-Z]{5}[0-9]{4}[A-Z]",
+    "ifsc": "[A-Z]{4}0[A-Z0-9]{6}"
+  },
+
+  "sections": [
+    {"id": "80C", "claim_key": "80C", "label": "Section 80C (investments and payments)", "citations": ["CIT_80C"], "proof_hint": "Per item type: receipts, passbooks or statements for the financial year."},
+    {"id": "80CCC", "claim_key": "80CCC", "label": "Section 80CCC (annuity / pension plan of an insurer)", "citations": ["CIT_80CCC"], "proof_hint": "Insurer's annuity or pension plan premium receipt and statement for the financial year."},
+    {"id": "80CCD_1", "claim_key": "80CCD_1", "label": "Section 80CCD(1) (own NPS contribution)", "citations": ["CIT_80CCD1", "CIT_80CCE"], "proof_hint": "NPS Tier-I contribution statement (CRA / eNPS) for the financial year; salary slips showing basic + DA."},
+    {"id": "80CCD_1B", "claim_key": "80CCD_1B", "label": "Section 80CCD(1B) (additional own NPS contribution)", "citations": ["CIT_80CCD1B"], "proof_hint": "NPS Tier-I statement showing your own contribution beyond the amount claimed under 80CCD(1)."},
+    {"id": "80CCD_2", "claim_key": "80CCD_2", "label": "Section 80CCD(2) (employer NPS contribution)", "citations": ["CIT_80CCD2"], "proof_hint": "Form 16 / salary slips showing the employer's NPS contribution (it must also be included in salary)."},
+    {"id": "80D_SELF_FAMILY", "claim_key": "80D", "label": "Section 80D - self, spouse, dependent children", "citations": ["CIT_80D", "CIT_AGE_CATEGORY"], "proof_hint": "Insurer's premium receipt or health-insurance certificate (policy number, period, non-cash payment); preventive check-up bill; medical bills and doctor's advice for an uninsured senior citizen."},
+    {"id": "80D_PARENTS", "claim_key": "80D", "label": "Section 80D - parents", "citations": ["CIT_80D", "CIT_AGE_CATEGORY"], "proof_hint": "Insurer's premium receipt for the parents' policy (non-cash payment), proof of a parent's age if senior, preventive check-up bill, medical bills for an uninsured senior parent."},
+    {"id": "80DD", "claim_key": "80DD", "label": "Section 80DD (dependant with disability)", "citations": ["CIT_80DD"], "proof_hint": "Disability certificate from the prescribed medical authority (Form 10-IA, MEMORY_ONLY), proof of the dependant's relationship and of the expenditure or deposit."},
+    {"id": "80DDB", "claim_key": "80DDB", "label": "Section 80DDB (specified diseases)", "citations": ["CIT_80DDB"], "proof_hint": "Specialist's prescription for a specified disease (Form 10-I, MEMORY_ONLY), medical bills, insurer / employer reimbursement statement."},
+    {"id": "80E", "claim_key": "80E", "label": "Section 80E (education loan interest)", "citations": ["CIT_80E"], "proof_hint": "Lender's interest certificate for the financial year (interest part only, not principal)."},
+    {"id": "80GGC", "claim_key": "80GGC", "label": "Section 80GGC (political contributions)", "citations": ["CIT_80GGC"], "proof_hint": "Receipt from the registered political party or electoral trust and bank / UPI proof (cash is not allowed); party name and PAN for the return."},
+    {"id": "80TTA", "claim_key": "80TTA", "label": "Section 80TTA (savings account interest)", "citations": ["CIT_80TTA", "CIT_AGE_CATEGORY"], "proof_hint": "Bank / post-office savings interest certificate; AIS / Form 26AS interest entries."},
+    {"id": "80TTB", "claim_key": "80TTB", "label": "Section 80TTB (deposit interest, senior citizen)", "citations": ["CIT_80TTB", "CIT_AGE_CATEGORY"], "proof_hint": "Bank / post-office interest certificate for deposits (savings, fixed, recurring); AIS / Form 26AS interest entries."},
+    {"id": "80U", "claim_key": "80U", "label": "Section 80U (taxpayer with disability)", "citations": ["CIT_80U"], "proof_hint": "Disability certificate from the prescribed medical authority (Form 10-IA, MEMORY_ONLY)."},
+    {"id": "80GG", "claim_key": "80GG", "label": "Section 80GG (rent paid, no HRA)", "citations": ["CIT_80GG"], "proof_hint": "Rent receipts or agreement, landlord name (and PAN where required), Form 10BA declaration; Form 16 showing no HRA."},
+    {"id": "80G", "claim_key": "80G", "label": "Section 80G (donations)", "citations": ["CIT_80G"], "proof_hint": "Donation receipt with the donee's 80G registration details (Form 10BE, MEMORY_ONLY); bank / UPI proof for non-cash payment; donee PAN, transaction reference and IFSC for the return."}
+  ],
+
+  "unsupported_sections": {
+    "80CCH_2": {"label": "Section 80CCH(2) (Agniveer Corpus Fund)", "citations": ["CIT_80CCH"]},
+    "80JJAA": {"label": "Section 80JJAA (additional employees)", "citations": ["CIT_80JJAA"]},
+    "80EE": {"label": "Section 80EE (first-home loan interest)", "citations": ["CIT_80EE"]},
+    "80EEA": {"label": "Section 80EEA (affordable housing loan interest)", "citations": ["CIT_80EE"]},
+    "80EEB": {"label": "Section 80EEB (electric vehicle loan interest)", "citations": ["CIT_80EE"]},
+    "80GGA": {"label": "Section 80GGA (scientific research / rural development)", "citations": ["CIT_80GGA"]},
+    "80QQB": {"label": "Section 80QQB (royalty of authors)", "citations": ["CIT_80QQB"]},
+    "80RRB": {"label": "Section 80RRB (royalty on patents)", "citations": ["CIT_80QQB"]},
+    "OTHER_CHAPTER_VIA": {"label": "Any other Chapter VI-A section", "citations": ["CIT_80A2"]}
+  },
+
+  "vocab": {
+    "reason_codes": {
+      "REGIME_NOT_ALLOWED": "Not allowed in this tax regime.",
+      "SECTION_CAP_80C": "Section 80C is capped at its limit.",
+      "SECTION_CAP_80CCC": "Section 80CCC is capped at its limit.",
+      "RATE_OF_SALARY_80CCD1": "Own NPS contribution is limited to a share of salary (basic + DA).",
+      "RATE_OF_GTI_80CCD1": "For a person who is not an employee the limit is a share of gross total income.",
+      "COMBINED_CAP_80CCE": "80C + 80CCC + 80CCD(1) together are capped; this is what was left of the combined limit.",
+      "SECTION_CAP_80CCD1B": "The additional NPS deduction is capped.",
+      "RATE_OF_SALARY_80CCD2": "Employer NPS contribution is limited to a share of salary (basic + DA).",
+      "CASH_PREMIUM_NOT_ALLOWED_80D": "Health-insurance premium paid in cash is not allowed.",
+      "MEDICAL_EXPENDITURE_NEEDS_SENIOR_80D": "Medical expenditure without insurance is allowed only for a senior citizen.",
+      "PREVENTIVE_AGGREGATE_CAP_80D": "Preventive health check-up is capped in aggregate for self, family and parents.",
+      "BUCKET_CAP_80D_SELF_FAMILY": "80D limit for self, spouse and dependent children (higher if a senior citizen).",
+      "BUCKET_CAP_80D_PARENTS": "80D limit for parents (higher if a parent is a senior citizen).",
+      "NOT_ELIGIBLE_CERTIFICATE": "A disability certificate from the prescribed authority is required.",
+      "NOT_ELIGIBLE_DEPENDANT_CLAIMS_80U": "80DD is not allowed if the dependant claims 80U.",
+      "NOT_ELIGIBLE_NO_EXPENDITURE": "80DD needs expenditure on the dependant (or a qualifying deposit).",
+      "NOT_ELIGIBLE_NOT_SPECIFIED_DISEASE": "80DDB covers only specified diseases.",
+      "NOT_ELIGIBLE_NO_PRESCRIPTION": "80DDB needs a specialist's prescription.",
+      "NET_OF_REIMBURSEMENT_80DDB": "Amounts reimbursed by an insurer or employer are deducted.",
+      "CAP_80DDB": "80DDB is capped (higher for a senior citizen).",
+      "NOT_ELIGIBLE_LENDER": "80E needs a loan from a bank, financial institution or approved charitable institution.",
+      "NOT_ELIGIBLE_NOT_HIGHER_EDUCATION": "80E needs a loan taken for higher education.",
+      "WINDOW_EXPIRED_80E": "80E interest is allowed only for the first eight assessment years.",
+      "CASH_ABOVE_LIMIT_80G": "Cash donations above the limit are not allowed.",
+      "QUALIFYING_LIMIT_80G": "Donations with a qualifying limit are capped at a share of adjusted gross total income.",
+      "RATE_HALF_80G": "For 50% donations only half of the eligible amount is deductible.",
+      "CASH_NOT_ALLOWED_80GGC": "Contributions to political parties must not be paid in cash.",
+      "NOT_ELIGIBLE_HRA_RECEIVED": "80GG is not allowed if you receive HRA.",
+      "NOT_ELIGIBLE_OWNS_RESIDENCE": "80GG is not allowed if you, your spouse or minor child own a residence at the place.",
+      "NOT_ELIGIBLE_OTHER_HOUSE_SELF_OCCUPIED": "80GG is not allowed if another house is treated as self-occupied.",
+      "NOT_ELIGIBLE_FORM_10BA_MISSING": "80GG needs a rent declaration (Form 10BA).",
+      "CAP_80GG_MONTHLY": "80GG monthly limit applied.",
+      "CAP_80GG_RATE_OF_ADJ_INCOME": "80GG limit of a share of adjusted total income applied.",
+      "CAP_80GG_RENT_LESS_RATE": "80GG limit (rent paid minus a share of adjusted total income) applied.",
+      "NOT_ELIGIBLE_AGE_80TTA": "80TTA is not for senior citizens (80TTB applies).",
+      "NOT_ELIGIBLE_AGE_80TTB": "80TTB is only for senior citizens.",
+      "CAP_80TTA": "80TTA is capped.",
+      "CAP_80TTB": "80TTB is capped."
+    },
+    "warning_codes": {
+      "ORDER_DEPENDENT": {"severity": "WARN", "message": "The law is silent on the order of two limits; the result depends on the reading used. See workings.alternatives and OPEN_QUESTIONS.md."},
+      "SPECIAL_RATE_BASE_READING": {"severity": "WARN", "message": "Whether deductions can be claimed against virtual-digital-asset income is not settled; default excludes it."},
+      "SELF_EMPLOYED_BASE_READING": {"severity": "WARN", "message": "The base for the 80CCD(1) limit of a person who is not an employee depends on the reading used."},
+      "OVERALL_LIMIT_BINDING": {"severity": "WARN", "message": "Total Chapter VI-A deductions cannot exceed income left after special-rate income; the total was reduced."},
+      "REGIME_CLAIMS_NOT_ALLOWED": {"severity": "WARN", "message": "Claims were entered for sections this regime does not allow."},
+      "PROOF_MISSING": {"severity": "WARN", "message": "You said the proof is missing; this line is not supportable yet."},
+      "PROOF_UNKNOWN": {"severity": "INFO", "message": "Proof status not recorded; this line is not counted as supportable."},
+      "DONATION_DETAILS_MISSING": {"severity": "WARN", "message": "Details the return form asks for are missing or malformed."},
+      "NPS_SAME_RUPEE_CHECK": {"severity": "INFO", "message": "80CCD(1) and 80CCD(1B) are both claimed: the same rupee cannot be claimed under both."},
+      "LIFE_INSURANCE_RULE_NOT_CHECKED": {"severity": "INFO", "message": "The premium-to-sum-assured test for life insurance is not checked in M1."},
+      "TUITION_FEES_RULE_NOT_CHECKED": {"severity": "INFO", "message": "The two-children and tuition-only conditions for fees are not checked in M1."},
+      "DONEE_ELIGIBILITY_NOT_CHECKED": {"severity": "INFO", "message": "The donee's eligibility and donation class are taken as stated, not checked."},
+      "MEDICAL_EXPENDITURE_INSURANCE_CHECK": {"severity": "INFO", "message": "Medical expenditure is allowed only for a senior citizen who has no health insurance."},
+      "RESIDENCY_ASSUMED_RESIDENT": {"severity": "INFO", "message": "Residency not stated in the document; resident individual assumed (M1 scope)."},
+      "KIND_ASSUMED_INDIVIDUAL": {"severity": "INFO", "message": "Taxpayer kind not stated in the document; individual assumed (M1 scope)."}
+    },
+    "scope_codes": {
+      "INPUT_TOO_LARGE": "Input is larger than the allowed size.",
+      "INPUT_BAD_JSON": "Input is not valid JSON.",
+      "INPUT_DUPLICATE_KEY": "A JSON object has a duplicate key.",
+      "INPUT_NONFINITE_NUMBER": "NaN or Infinity is not allowed.",
+      "INPUT_FLOAT_NOT_ALLOWED": "JSON numbers with a fraction or exponent are not allowed; money is a string.",
+      "INPUT_TOO_DEEP": "Input is nested too deeply.",
+      "INPUT_NOT_OBJECT": "Expected a JSON object.",
+      "INPUT_TYPE": "Wrong type for this field.",
+      "INPUT_ENUM": "Value is not one of the allowed values.",
+      "INPUT_MISSING_FIELD": "A required field is missing.",
+      "INPUT_UNKNOWN_FIELD": "Unknown field (never silently ignored).",
+      "INPUT_CONFLICTING_FIELDS": "Fields that do not belong to this document type are present.",
+      "INPUT_LIST_TOO_LONG": "Too many list entries.",
+      "INPUT_INT_RANGE": "Integer is out of range.",
+      "INPUT_STRING_INVALID": "String is empty-looking, too long or has control characters.",
+      "INPUT_MONEY_NOT_STRING": "Money must be a JSON string such as \"1234.00\".",
+      "INPUT_MONEY_FORMAT": "Money must have exactly two decimals, no sign other than a leading minus, no leading zeros, no exponent, no spaces.",
+      "INPUT_MONEY_NEGATIVE_ZERO": "Negative zero is not allowed.",
+      "INPUT_MONEY_NEGATIVE": "Negative money is not allowed here.",
+      "INPUT_MONEY_TOO_LARGE": "Money has too many digits.",
+      "ICI_VERSION_UNSUPPORTED": "Only ICI 0.1.0 is supported.",
+      "PERIOD_MISMATCH": "This pack handles assessment year 2026-27 only.",
+      "ICI_UNKNOWN_CAPITAL_GAIN_BUCKET": "Unknown capital-gain bucket; it cannot be classified as ordinary or special-rate income.",
+      "ICI_UNKNOWN_SPECIAL_RATE_ITEM": "Unknown special-rate item under other_sources.special.",
+      "SET_OFF_REQUIRED": "A head is negative: run SETOFF before DEDVIA.",
+      "SECTION_NOT_SUPPORTED_M1": "A claimed Chapter VI-A section is not modelled in milestone 1.",
+      "NON_RESIDENT_UNSUPPORTED": "Only resident individuals are supported in M1.",
+      "NON_INDIVIDUAL_UNSUPPORTED": "Only individuals (not HUF or firms) are supported in M1.",
+      "INTERNAL_ERROR": "Unexpected internal error; no figures are given."
+    }
+  }
+}

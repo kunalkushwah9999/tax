@@ -1,0 +1,156 @@
+{
+ "ici_version": "0.1.0",
+ "document_type": "SINGLE",
+ "assessment_year": "2026-27",
+ "regime": "OLD",
+ "taxpayer": {
+  "age_category": "SENIOR",
+  "residency": "RESIDENT",
+  "kind": "INDIVIDUAL"
+ },
+ "salary": {
+  "net": "1500000.00"
+ },
+ "house_property": {
+  "net": "0.00"
+ },
+ "business_profession": {
+  "net": "0.00",
+  "speculative_net": "0.00"
+ },
+ "capital_gains": {
+  "STCG_111A": "0.00",
+  "LTCG_112A": "0.00",
+  "LTCG_112_NO_INDEX": "0.00",
+  "LTCG_112_INDEXED_OPTION": "0.00",
+  "VDA_115BBH": "0.00"
+ },
+ "other_sources": {
+  "ordinary": "200000.00",
+  "special": {
+   "WINNINGS_115BB": "0.00"
+  }
+ },
+ "chapter_via": {
+  "claims": {
+   "80C": {
+    "items": [
+     {
+      "type": "PPF",
+      "amount": "100000.00"
+     },
+     {
+      "type": "ELSS",
+      "amount": "80000.00"
+     }
+    ],
+    "proof": "HAVE"
+   },
+   "80CCD_1B": {
+    "amount": "50000.00",
+    "proof": "HAVE"
+   },
+   "80CCD_2": {
+    "amount": "30000.00",
+    "proof": "HAVE"
+   },
+   "80D": {
+    "self_family": {
+     "premium": "40000.00",
+     "premium_cash": "0.00",
+     "preventive_checkup": "0.00",
+     "medical_expenditure": "0.00",
+     "spouse_senior": false,
+     "proof": "HAVE"
+    },
+    "parents": {
+     "premium": "50000.00",
+     "premium_cash": "0.00",
+     "preventive_checkup": "5000.00",
+     "medical_expenditure": "0.00",
+     "any_parent_senior": true,
+     "proof": "HAVE"
+    }
+   },
+   "80DD": {
+    "disability": "NORMAL",
+    "certificate_held": true,
+    "dependant_claims_80U": false,
+    "expenditure_incurred": true,
+    "proof": "HAVE"
+   },
+   "80DDB": {
+    "expenditure": "90000.00",
+    "reimbursement": "10000.00",
+    "patient_senior": true,
+    "specified_disease": true,
+    "prescription_held": true,
+    "proof": "HAVE"
+   },
+   "80E": {
+    "interest_paid": "60000.00",
+    "deduction_year_index": 3,
+    "lender_eligible": true,
+    "higher_education": true,
+    "proof": "HAVE"
+   },
+   "80GGC": {
+    "contributions": [
+     {
+      "amount": "10000.00",
+      "mode": "NON_CASH",
+      "proof": "HAVE",
+      "party_name": "Synthetic Party",
+      "party_pan": "AAAAA0000A",
+      "transaction_ref": "TXN000002",
+      "ifsc": "TEST0123456"
+     }
+    ]
+   },
+   "80TTB": {
+    "interest_income": "70000.00",
+    "proof": "HAVE"
+   },
+   "80U": {
+    "disability": "SEVERE",
+    "certificate_held": true,
+    "proof": "HAVE"
+   },
+   "80GG": {
+    "rent_paid": "120000.00",
+    "months_rented": 12,
+    "hra_received": true,
+    "owns_residence_at_place": false,
+    "other_house_self_occupied": false,
+    "form_10ba_filed": true,
+    "proof": "HAVE"
+   },
+   "80G": {
+    "donations": [
+     {
+      "cls": "NO_LIMIT_100",
+      "amount": "20000.00",
+      "mode": "NON_CASH",
+      "proof": "HAVE",
+      "donee_pan": "AAAAA0000A",
+      "transaction_ref": "TXN000001",
+      "ifsc": "TEST0123456"
+     },
+     {
+      "cls": "LIMIT_50",
+      "amount": "100000.00",
+      "mode": "NON_CASH",
+      "proof": "HAVE",
+      "donee_pan": "AAAAA0000A",
+      "transaction_ref": "TXN000001",
+      "ifsc": "TEST0123456"
+     }
+    ]
+   }
+  },
+  "context": {
+   "salary_basic_da": "800000.00",
+   "employer_type": "OTHER"
+  }
+ }
+}

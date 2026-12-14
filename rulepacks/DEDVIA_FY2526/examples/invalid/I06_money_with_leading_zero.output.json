@@ -1,0 +1,15 @@
+{
+ "pack_id": "DEDVIA_FY2526",
+ "pack_version": "0.1.0",
+ "status": "SCOPE_BLOCKED",
+ "results": null,
+ "workings": {},
+ "warnings": [],
+ "scope_blocked": [
+  {
+   "code": "INPUT_MONEY_FORMAT",
+   "path": "$.salary.net",
+   "message": "Money must have exactly two decimals, no sign other than a leading minus, no leading zeros, no exponent, no spaces."
+  }
+ ]
+}

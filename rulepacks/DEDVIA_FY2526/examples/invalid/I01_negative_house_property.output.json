@@ -1,0 +1,15 @@
+{
+ "pack_id": "DEDVIA_FY2526",
+ "pack_version": "0.1.0",
+ "status": "SCOPE_BLOCKED",
+ "results": null,
+ "workings": {},
+ "warnings": [],
+ "scope_blocked": [
+  {
+   "code": "SET_OFF_REQUIRED",
+   "path": "$.house_property.net",
+   "message": "A head is negative: run SETOFF before DEDVIA."
+  }
+ ]
+}

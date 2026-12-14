@@ -1,0 +1,83 @@
+{
+ "ici_version": "0.1.0",
+ "document_type": "DUAL",
+ "assessment_year": "2026-27",
+ "taxpayer": {
+  "age_category": "BELOW_60",
+  "residency": "RESIDENT",
+  "kind": "INDIVIDUAL"
+ },
+ "by_regime": {
+  "NEW": {
+   "salary": {
+    "net": "1100000.00"
+   },
+   "house_property": {
+    "net": "0.00"
+   },
+   "business_profession": {
+    "net": "0.00",
+    "speculative_net": "0.00"
+   },
+   "capital_gains": {
+    "STCG_111A": "0.00",
+    "LTCG_112A": "0.00",
+    "LTCG_112_NO_INDEX": "0.00",
+    "LTCG_112_INDEXED_OPTION": "0.00",
+    "VDA_115BBH": "0.00"
+   },
+   "other_sources": {
+    "ordinary": "0.00",
+    "special": {
+     "WINNINGS_115BB": "0.00"
+    }
+   }
+  },
+  "OLD": {
+   "salary": {
+    "net": "1150000.00"
+   },
+   "house_property": {
+    "net": "0.00"
+   },
+   "business_profession": {
+    "net": "0.00",
+    "speculative_net": "0.00"
+   },
+   "capital_gains": {
+    "STCG_111A": "0.00",
+    "LTCG_112A": "0.00",
+    "LTCG_112_NO_INDEX": "0.00",
+    "LTCG_112_INDEXED_OPTION": "0.00",
+    "VDA_115BBH": "0.00"
+   },
+   "other_sources": {
+    "ordinary": "0.00",
+    "special": {
+     "WINNINGS_115BB": "0.00"
+    }
+   }
+  }
+ },
+ "chapter_via": {
+  "claims": {
+   "80C": {
+    "items": [
+     {
+      "type": "PPF",
+      "amount": "150000.00"
+     }
+    ],
+    "proof": "HAVE"
+   },
+   "80CCD_2": {
+    "amount": "50000.00",
+    "proof": "HAVE"
+   }
+  },
+  "context": {
+   "salary_basic_da": "600000.00",
+   "employer_type": "OTHER"
+  }
+ }
+}

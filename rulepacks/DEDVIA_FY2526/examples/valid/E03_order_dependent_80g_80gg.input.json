@@ -1,0 +1,61 @@
+{
+ "ici_version": "0.1.0",
+ "document_type": "SINGLE",
+ "assessment_year": "2026-27",
+ "regime": "OLD",
+ "taxpayer": {
+  "age_category": "BELOW_60",
+  "residency": "RESIDENT",
+  "kind": "INDIVIDUAL"
+ },
+ "salary": {
+  "net": "400000.00"
+ },
+ "house_property": {
+  "net": "0.00"
+ },
+ "business_profession": {
+  "net": "0.00",
+  "speculative_net": "0.00"
+ },
+ "capital_gains": {
+  "STCG_111A": "0.00",
+  "LTCG_112A": "0.00",
+  "LTCG_112_NO_INDEX": "0.00",
+  "LTCG_112_INDEXED_OPTION": "0.00",
+  "VDA_115BBH": "0.00"
+ },
+ "other_sources": {
+  "ordinary": "0.00",
+  "special": {
+   "WINNINGS_115BB": "0.00"
+  }
+ },
+ "chapter_via": {
+  "claims": {
+   "80GG": {
+    "rent_paid": "120000.00",
+    "months_rented": 12,
+    "hra_received": false,
+    "owns_residence_at_place": false,
+    "other_house_self_occupied": false,
+    "form_10ba_filed": true,
+    "proof": "HAVE"
+   },
+   "80G": {
+    "donations": [
+     {
+      "cls": "LIMIT_100",
+      "amount": "50000.00",
+      "mode": "NON_CASH",
+      "proof": "HAVE",
+      "donee_pan": "AAAAA0000A",
+      "transaction_ref": "TXN000001",
+      "ifsc": "TEST0123456"
+     }
+    ]
+   }
+  },
+  "context": {}
+ }
+}
