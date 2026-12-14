@@ -1,6 +1,6 @@
 # PROGRESS - DEV-11 (Gemini 4 Neon)
 
-Updated: 2026-12-15 05:25 IST   Mode: A   Branch: neon/work   Base: origin/main 220c374
+Updated: 2026-12-15 05:30 IST   Mode: A   Branch: neon/work   Base: origin/main 220c374
 
 ## Seal
 
@@ -23,7 +23,7 @@ Updated: 2026-12-15 05:25 IST   Mode: A   Branch: neon/work   Base: origin/main 
 
 Scope follows `ADDENDUM` (in scope: `S0`, `S1.0..S1.5`, `S2`, `S3.5`, `S4`, `S5.1..S5.5`, `S8`; out of scope: `DEV-01..05`, `DEV-07`, `DEV-08`, `DEV-10`).
 
-- [x] `S0` — Orientation, baseline, state files (2026-12-15, commit pending, 5 files added in `contrib/DEV-11/`, baseline suites + `check_threat_model.py` mutations recorded)
+- [x] `S0` — Orientation, baseline, state files (2026-12-15, commit `d1dc9ba` pushed to `origin/neon/work`, 5 files added in `contrib/DEV-11/`, baseline suites + `check_threat_model.py` mutations recorded)
 - [ ] `S1.0` — Schema & contract rules + glossary (`contrib/DEV-11/specs/SCHEMA_CONTRACT_RULES.md`, `docs/GLOSSARY.md`)
 - [ ] `S1.1` — `ICI_0_1_1` contract (`rulepacks/_contracts/ICI_0_1_1/`) incorporating `ICI_0_1/OPEN_QUESTIONS.md` & `DEV-03/ICI_PEER_CHECK`
 - [ ] `S1.2` — `COMPUTE_RESULT_V1` contract (`rulepacks/_contracts/COMPUTE_RESULT_V1/`)
@@ -42,7 +42,7 @@ Scope follows `ADDENDUM` (in scope: `S0`, `S1.0..S1.5`, `S2`, `S3.5`, `S4`, `S5.
 
 ## READY_FOR_REVIEW
 
-none (updating with pushed commit SHA immediately upon S0 push)
+S0 after commit `d1dc9ba` (pushed to `origin/neon/work`)
 
 ## Decisions
 
