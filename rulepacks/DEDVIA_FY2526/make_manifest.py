@@ -1,16 +1,16 @@
-"""Writes MANIFEST.sha256 for this slice.  Run from anywhere:  python3 -I make_manifest.py
-One line per file: "<sha256> <size in bytes> <path relative to the repo root>", sorted by path, UTF-8, LF.
-Covers every file of rulepacks/DEDVIA_FY2526/ (except MANIFEST.sha256 itself and __pycache__) plus
-contrib/DEV-01/DEDVIA_FY2526_M1_REPORT.md and contrib/DEV-01/DEDVIA_FY2526_M1_HANDOFF.md.
-The line format was assumed (the ICI_0_1 template was not readable); change the format string below if the lead's differs.
-Recompute after the last edit of any file.
+"""Writers and checkers for MANIFEST.sha256 of rulepacks/DEDVIA_FY2526/.
+
+Run:
+  python3 -I make_manifest.py          # write MANIFEST.sha256
+  python3 -I make_manifest.py --check  # verify MANIFEST.sha256
 """
 import hashlib
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-EXTRA = ["contrib/DEV-01/DEDVIA_FY2526_M1_REPORT.md", "contrib/DEV-01/DEDVIA_FY2526_M1_HANDOFF.md"]
+EXTRA = []
 
 
 def collect():
@@ -25,7 +25,42 @@ def collect():
     return sorted(found)
 
 
-def main():
+def check():
+    mpath = os.path.join(HERE, "MANIFEST.sha256")
+    if not os.path.exists(mpath):
+        print("manifest missing:", mpath)
+        return 1
+    listed = {}
+    with open(mpath, encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                parts = line.rstrip("\n").split(" ", 2)
+                if len(parts) != 3:
+                    print("malformed manifest line:", line)
+                    return 1
+                digest, size, rel = parts
+                listed[rel] = (digest, int(size))
+    actual = collect()
+    if sorted(listed) != actual:
+        missing = sorted(set(actual) - set(listed))
+        extra = sorted(set(listed) - set(actual))
+        print("manifest file mismatch; missing=%s extra=%s" % (missing, extra))
+        return 1
+    for rel in actual:
+        with open(os.path.join(ROOT, rel), "rb") as fh:
+            data = fh.read()
+        want_digest, want_size = listed[rel]
+        if len(data) != want_size or hashlib.sha256(data).hexdigest() != want_digest:
+            print("manifest hash/size mismatch:", rel)
+            return 1
+    print("manifest OK: %d file(s)" % len(actual))
+    return 0
+
+
+def main(argv=None):
+    args = argv if argv is not None else sys.argv[1:]
+    if "--check" in args:
+        return check()
     lines = []
     for rel in collect():
         with open(os.path.join(ROOT, rel), "rb") as fh:
@@ -34,7 +69,8 @@ def main():
     with open(os.path.join(HERE, "MANIFEST.sha256"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines) + "\n")
     print("manifest: %d files" % len(lines))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

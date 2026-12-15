@@ -12,7 +12,7 @@ Z = "0.00"
 PAN = "AAAAA0000A"
 IFSC = "TEST0123456"
 LINE_ORDER = ["80C", "80CCC", "80CCD_1", "80CCD_1B", "80CCD_2", "80D_SELF_FAMILY", "80D_PARENTS", "80DD", "80DDB",
-              "80E", "80GGC", "80TTA", "80TTB", "80U", "80GG", "80G"]
+              "80E", "80GGC", "80TTA", "80TTB", "80U", "80GG", "80G", "80EEB"]
 
 
 # ------------------------------------------------------------------ document builders
@@ -86,6 +86,11 @@ def ddb(exp, reimb=Z, senior=False, disease=True, rx=True, proof="HAVE"):
 def e80(interest, index=1, lender=True, edu=True, proof="HAVE"):
     return {"80E": {"interest_paid": interest, "deduction_year_index": index, "lender_eligible": lender,
                     "higher_education": edu, "proof": proof}}
+
+
+def eeb(interest, sanction="2022-01-15", lender=True, ev=True, proof="HAVE"):
+    return {"80EEB": {"interest_paid": interest, "loan_sanction_date": sanction, "lender_eligible": lender,
+                      "electric_vehicle": ev, "proof": proof}}
 
 
 def tt(key, amount, proof="HAVE"):
@@ -952,6 +957,101 @@ add("DV-IN-12", "SINGLE document must not carry by_regime",
 add("DV-IN-13", "DUAL document must not carry a single regime",
     dict(dual({"salary": BIG}, {"salary": BIG}), regime="OLD"),
     blocked([["INPUT_CONFLICTING_FIELDS", "$.regime"]]), "wrong shape.")
+add("DV-IN-14", "80EEB non-leap Feb 29 sanction date is rejected with INPUT_DATE_FORMAT",
+    single(claims=eeb("60000.00", sanction="2022-02-29"), **SAL),
+    blocked([["INPUT_DATE_FORMAT", "$.chapter_via.claims.80EEB.loan_sanction_date"]]),
+    "2022 is not a leap year; invalid calendar date.")
+
+# ================================================================== M2: F-DED-04 80D preventive_kept after bucket cap
+add("DV-D80-21", "80D preventive_kept reflects bucket cap truncation when premium+prev > 25000",
+    single(claims=d80(sf=bucket(premium="23000.00", prev="5000.00")), **SAL),
+    ok({"OLD": R("25000.00", {"80D_SELF_FAMILY": ln("28000.00", "25000.00", "CAPPED", "BUCKET_CAP_80D_SELF_FAMILY",
+                                                   "25000.00",
+                                                   workings={"bucket_limit": "25000.00",
+                                                             "senior_limit_applies": False,
+                                                             "preventive_kept": "2000.00"})})}),
+    "premium 23000 + preventive 5000 = 28000 -> capped at 25000; only 2000 of preventive survives bucket cap.")
+add("DV-D80-22", "80D preventive_kept is 0.00 when senior premium alone saturates 50000 bucket limit",
+    single(age="SENIOR", claims=d80(sf=bucket(premium="50000.00", prev="5000.00")), **SAL),
+    ok({"OLD": R("50000.00", {"80D_SELF_FAMILY": ln("55000.00", "50000.00", "CAPPED", "BUCKET_CAP_80D_SELF_FAMILY",
+                                                   "50000.00",
+                                                   workings={"bucket_limit": "50000.00",
+                                                             "senior_limit_applies": True,
+                                                             "preventive_kept": Z})})}),
+    "premium 50000 fills the 50000 bucket limit; preventive_kept = 0.00.")
+
+# ================================================================== M2: Section 80EEB (electric vehicle loan interest)
+add("DV-EEB-01", "80EEB sanction lower boundary 2019-04-01 at exact 150000.00 cap",
+    single(claims=eeb("150000.00", sanction="2019-04-01"), **SAL),
+    ok({"OLD": R("150000.00", {"80EEB": ln("150000.00", "150000.00", "ALLOWED",
+                                          workings={"loan_sanction_date": "2019-04-01",
+                                                    "lender_eligible": True, "electric_vehicle": True})})}),
+    "Sanction date 2019-04-01 inclusive lower bound; interest 150000.00 <= 150000.00 -> 150000.00.")
+add("DV-EEB-02", "80EEB sanction upper boundary 2023-03-31 capped one paisa above 150000.00",
+    single(claims=eeb("150000.01", sanction="2023-03-31"), **SAL),
+    ok({"OLD": R("150000.00", {"80EEB": ln("150000.01", "150000.00", "CAPPED", "CAP_80EEB", "150000.00",
+                                          steps=[["CAP_80EEB", "150000.00", "150000.01", "150000.00"]])})}),
+    "Sanction date 2023-03-31 inclusive upper bound; 150000.01 -> capped to 150000.00.")
+add("DV-EEB-03", "80EEB loan sanctioned one day before window (2019-03-31): zero allowed",
+    single(claims=eeb("80000.00", sanction="2019-03-31"), **SAL),
+    ok({"OLD": R(Z, {"80EEB": ln("80000.00", Z, "NOT_ALLOWED", "SANCTION_OUTSIDE_WINDOW_80EEB", Z,
+                                 steps=[["SANCTION_OUTSIDE_WINDOW_80EEB", Z, "80000.00", Z]])})}),
+    "2019-03-31 < 2019-04-01 -> disallowed.")
+add("DV-EEB-04", "80EEB loan sanctioned one day after window (2023-04-01): zero allowed",
+    single(claims=eeb("80000.00", sanction="2023-04-01"), **SAL),
+    ok({"OLD": R(Z, {"80EEB": ln("80000.00", Z, "NOT_ALLOWED", "SANCTION_OUTSIDE_WINDOW_80EEB", Z)})}),
+    "2023-04-01 > 2023-03-31 -> disallowed.")
+add("DV-EEB-05", "80EEB non-electric vehicle (hybrid/ICE): zero allowed",
+    single(claims=eeb("95000.00", sanction="2021-06-15", ev=False), **SAL),
+    ok({"OLD": R(Z, {"80EEB": ln("95000.00", Z, "NOT_ALLOWED", "NOT_ELIGIBLE_NOT_ELECTRIC_VEHICLE_80EEB", Z,
+                                 steps=[["NOT_ELIGIBLE_NOT_ELECTRIC_VEHICLE_80EEB", Z, "95000.00", Z]])})}),
+    "electric_vehicle=False -> 0.00.")
+add("DV-EEB-06", "80EEB ineligible lender (not bank/NBFC): zero allowed",
+    single(claims=eeb("95000.00", sanction="2021-06-15", lender=False), **SAL),
+    ok({"OLD": R(Z, {"80EEB": ln("95000.00", Z, "NOT_ALLOWED", "NOT_ELIGIBLE_LENDER_80EEB", Z,
+                                 steps=[["NOT_ELIGIBLE_LENDER_80EEB", Z, "95000.00", Z]])})}),
+    "lender_eligible=False -> 0.00.")
+add("DV-EEB-07", "80EEB is disallowed under the NEW tax regime",
+    single(regime="NEW", claims=eeb("120000.00", sanction="2021-08-01"), **SAL),
+    ok({"NEW": R(Z, {"80EEB": ln("120000.00", Z, "NOT_ALLOWED", "REGIME_NOT_ALLOWED", Z)})},
+       [["REGIME_CLAIMS_NOT_ALLOWED", "NEW"]]),
+    "80EEB allowed in OLD only.")
+add("DV-EEB-08", "80EEB DUAL regime alongside 80CCD(2)",
+    dual({"salary": "1000000.00"}, {"salary": "1000000.00"},
+         claims=merge(eeb("120000.00", sanction="2020-11-10"), amt("80CCD_2", "50000.00")),
+         context={"salary_basic_da": "1000000.00", "employer_type": "OTHER"}),
+    ok({"NEW": R("50000.00", {"80CCD_2": ln("50000.00", "50000.00", "ALLOWED"),
+                              "80EEB": ln("120000.00", Z, "NOT_ALLOWED", "REGIME_NOT_ALLOWED", Z)}),
+        "OLD": R("170000.00", {"80CCD_2": ln("50000.00", "50000.00", "ALLOWED"),
+                               "80EEB": ln("120000.00", "120000.00", "ALLOWED")})},
+       [["REGIME_CLAIMS_NOT_ALLOWED", "NEW"]], dtype="DUAL"),
+    "NEW: 50000 (80CCD_2 only); OLD: 50000 + 120000 = 170000.")
+add("DV-EEB-09", "80EEB with missing proof: allowed 100000.00, supportable 0.00",
+    single(claims=eeb("100000.00", sanction="2021-01-15", proof="MISSING"), **SAL),
+    ok({"OLD": R("100000.00", {"80EEB": ln("100000.00", "100000.00", "ALLOWED", sup=Z)}, sup=Z)},
+       [["PROOF_MISSING", "OLD"]]),
+    "Proof status affects supportable, not allowed.")
+add("DV-EEB-10", "80EEB does not share 80CCE cap but participates in s.80A(2) overall limit",
+    single(claims=merge(c80c(("PPF", "150000.00")), eeb("140000.00", sanction="2020-05-01")),
+           salary="200000.00"),
+    ok({"OLD": R("200000.00", {"80C": ln("150000.00", "150000.00", "ALLOWED"),
+                               "80EEB": ln("140000.00", "140000.00", "ALLOWED")},
+                 sumcaps="290000.00", red="90000.00", gti="200000.00", base="200000.00")},
+       [["OVERALL_LIMIT_BINDING", "OLD"]]),
+    "150000 + 140000 = 290000 > base 200000 -> reduced by 90000 to 200000.")
+add("DV-EEB-11", "80EEB reduces AGTI before 80G 10% qualifying limit",
+    single(claims=merge(eeb("100000.00", sanction="2021-03-01"),
+                        g80(don("LIMIT_100", "120000.00"))), salary="1100000.00"),
+    ok({"OLD": R("200000.00", {"80EEB": ln("100000.00", "100000.00", "ALLOWED"),
+                               "80G": ln("120000.00", "100000.00", "CAPPED", "QUALIFYING_LIMIT_80G", "100000.00",
+                                         workings={"adjusted_gross_total_income": "1000000.00",
+                                                   "qualifying_limit": "100000.00"})})},
+       [["DONEE_ELIGIBILITY_NOT_CHECKED", "OLD"]]),
+    "GTI 1100000 - 80EEB 100000 = AGTI 1000000; 10% = 100000 -> total 200000.")
+add("DV-EEB-12", "80EEB valid leap day 2020-02-29 inside sanction window",
+    single(claims=eeb("75000.00", sanction="2020-02-29"), **SAL),
+    ok({"OLD": R("75000.00", {"80EEB": ln("75000.00", "75000.00", "ALLOWED")})}),
+    "2020 is leap year -> 2020-02-29 accepted inside [2019-04-01, 2023-03-31].")
 
 
 def build():
@@ -961,6 +1061,6 @@ def build():
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "scenarios.json"), "w", encoding="utf-8") as fh:
-        json.dump({"scenarios_version": "0.1.0", "pack_id": "DEDVIA_FY2526", "scenarios": build()}, fh, indent=1)
+        json.dump({"scenarios_version": "0.2.0", "pack_id": "DEDVIA_FY2526", "scenarios": build()}, fh, indent=1)
         fh.write("\n")
     print("wrote %d scenarios" % len(SCEN))

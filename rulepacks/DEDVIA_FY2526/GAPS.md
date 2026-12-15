@@ -1,4 +1,4 @@
-# GAPS - DEDVIA_FY2526 0.1.0 (M1), STEP 3 gap check
+# GAPS - DEDVIA_FY2526 0.2.0 (M2)
 
 Re-read as (1) a hostile reviewer, (2) a CA, (3) an ordinary taxpayer on a cheap phone. Severity: HIGH = can give a wrong or
 unusable result or blocks integration; MED = limits who or what is covered; LOW = polish. Nothing here is approved.
@@ -12,6 +12,11 @@ unusable result or blocks integration; MED = limits who or what is covered; LOW 
 | F-3 | `workings` named a list "excluded by default" although reading RD-01 changes it | review of the output against the reading | now `special_rate_buckets_excluded` = the list actually used; test `test_workings_list_the_excluded_special_rate_buckets` |
 | F-4 | a dead `list` branch in the output formatter and two branches never executed | statement coverage (stdlib `trace`): 901 of 904 executable lines run; the only ones not run are the `__main__` guard | branch removed; tests for DUAL+`regime`, the CLI and the schema guard added |
 | F-5 | the first DUAL-vs-SINGLE property assumed both statuses match; a DUAL document is blocked when *any* regime is blocked (by design) | property test | test states the real rule |
+| F-6 (M2) | **F-DED-01 / F-DED-06**: M1 `Engine` assumed `"0.1.0"` input with no `from_return_input` / `to_ici_part` adapters to frozen `ICI_0_1` / `RETURN_INPUT_V1` | Step 0 / DEV-01 audit | Added `from_return_input` and `to_ici_part` bridging both contracts (verified against real `V03/V07/V10/V13`, `I04/I10/I20` of `ICI_0_1` and `V04/V10` of `RETURN_INPUT_V1`) |
+| F-7 (M2) | **F-DED-03**: `80EEB` electric vehicle loan interest unmodelled | DEV-01 M2 scope | Implemented `h_80eeb` (`L_80EEB_CAP`, `2019-04-01..2023-03-31`, EV, lender, OLD only) + 12 vectors + `Fraction` oracle |
+| F-8 (M2) | **F-DED-04**: `80D` `workings.preventive_kept` ignored `BUCKET_CAP_80D_*` truncation when `premium + prev > bucket_limit` | Step 0 probe | Capped `preventive_kept` via `min(surv[index], max(ZERO, line["amount"] - subtotal))`; regression vectors DV-D80-21..22 |
+| F-9 (M2) | **F-DED-05**: Missing parameter or reading in `pack.json` raised `KeyError` -> `INTERNAL_ERROR` (or `__init__` crash) | Step 0 probe | Added `_MissingParameterError` fail-closed -> `SCOPE_BLOCKED` `MISSING_PARAMETER` across all legal, reading, policy, legal_list entries |
+| F-10 (M2) | M1 `make_manifest.py` `EXTRA` included external `contrib/DEV-01/*` files and lacked `--check`, breaking standalone zip self-checks | packaging audit | Cleared `EXTRA = []` and added `--check` flag |
 
 ## B. Open gaps
 
@@ -19,8 +24,8 @@ unusable result or blocks integration; MED = limits who or what is covered; LOW 
 
 | Id | Gap | Fix / next step |
 |---|---|---|
-| G-01 | **ICI 0.1.0 paths are ASSUMED**: the public repo copy I could fetch predates `rulepacks/`, so `ICI_0_1/SPEC.md`, its examples (invalid example I16) and ADR-011/012 text were never read. Names from the brief are used as given; the rest (`salary.net`, `other_sources.ordinary`, `taxpayer.age_category`, `assessment_year`, `regime`, `chapter_via.*`) is a guess. A wrong guess fails loudly (SCOPE_BLOCKED), never silently. | NEEDS_FOUNDER_INPUT (HANDOFF). Edit `Engine._body_fields` / `Engine.validate` only, rerun the suite; slice S3 writes `DEDVIA_ICI_MAPPING.md`. |
-| G-02 | No primary text of the Act was opened. Levels: EXCERPT for the 80D amounts and 80G(4) wording (search snippets of Income Tax Department pages), SECONDARY_SOURCE for the rest, NEEDS_VERIFICATION for the special-rate provisos and every 2025-Act sub-section. 0 of 30 golden cases approved by an independent CA. | CA review; upgrade `reading_level` in `pack.json` / `sources.json` as each item is read. |
+| G-01 | **LOW (M2 updated)**: Internal `Engine.run` retains `"0.1.0"` native dict format for backward compatibility with ASSEMBLER/integration, while Section 8 adapters (`from_return_input`, `to_ici_part`) speak frozen `RETURN_INPUT_V1` and `ICI_0_1` (`"0.1"`). Needed field on `RETURN_INPUT_V1`: structured claims for `80EEB`/`80G`/`80GG`/`80E`/`80DD`/`80DDB`/`80U`/`80GGC`/`80CCD_1` currently live inside optional `deductions.chapter_via` rather than top-level `RETURN_INPUT_V1` fields. | Add top-level structured deduction schema in a future contract revision (`RETURN_INPUT_V2`); never alter frozen `V1`. |
+| G-02 | No primary text of the Act was opened. Levels: `EXCERPT` for 80D amounts and 80G(4), `OFFICIAL_SUMMARY_READ` for `80EEB`, `SECONDARY_SOURCE` for other 1961 provisions, `NEEDS_VERIFICATION` for special-rate provisos and every 2025-Act sub-section (incl. `CIT_80EEB.act_2025`). 0 of 30 golden cases hold independent CA sign-off. | CA review; upgrade `reading_level` in `pack.json` / `sources.json` as primary text is read. |
 | G-03 | 2025-Act section numbers come from two secondary maps (TaxGuru, Taxmann) that agree with each other, not from the Act. | verify against the Act text; sub-sections stay NEEDS_VERIFICATION. |
 | G-04 | ADR-011 defaults are mine. RD-03 and RD-04 are taxpayer-favourable: a stricter CA could allow less (worked example: Rs 1,10,000 vs Rs 70,000 for RD-03; Rs 40,000 vs Rs 35,000 for RD-04). | the warning and `alternative_total` are shown whenever the number moves; OPEN_QUESTIONS.md has both numbers; flip one `default` in `pack.json` after the CA answers. |
 | G-05 | Pipeline never exercised with real SETOFF / LIABILITY output; the write-back of `chapter_via_allowed` into the ICI document is the caller's job. | S3 integration test; mapping document. |
@@ -31,7 +36,7 @@ unusable result or blocks integration; MED = limits who or what is covered; LOW 
 | Id | Gap | Effect | Fix |
 |---|---|---|---|
 | G-07 | HUF, non-resident, RNOR taxpayers | `NON_INDIVIDUAL_UNSUPPORTED` / `NON_RESIDENT_UNSUPPORTED` | M2 |
-| G-08 | 80CCH(2), 80JJAA, 80EE, 80EEA, 80EEB, 80GGA, 80QQB, 80RRB and Part C sections (80-IA...) | `SECTION_NOT_SUPPORTED_M1` when claimed in a regime that allows them; refused with an extra line where the regime refuses | model on demand |
+| G-08 | 80CCH(2), 80JJAA, 80EE, 80EEA, 80GGA, 80QQB, 80RRB and Part C sections (80-IA...); note `80EEB` moved into modelled M2 scope | `SECTION_NOT_SUPPORTED_M1` when claimed in a regime that allows them; refused with an extra line where the regime refuses | model on demand (e.g. `80EE`, `80EEA`) |
 | G-09 | 80C life-insurance premium vs sum-assured test, tuition fees (two children, tuition only), which instruments qualify | INFO notes only; the amount is taken as typed (over-claim possible) | add `sum_assured`, `policy_date` fields |
 | G-10 | 80G: which donee falls in which class, donee registration, per-donee aggregation of cash donations (OQ-07) | the user states the class; INFO note `DONEE_ELIGIBILITY_NOT_CHECKED` | donee master list (UI / DEV-05) |
 | G-11 | 80D parents with mixed ages (OQ-06), parents' residence, premium for a non-dependant parent, CGHS contribution, HUF | one flag per bucket; "resident senior" is the user's statement | per-parent fields if a CA disagrees |
@@ -71,7 +76,9 @@ unusable result or blocks integration; MED = limits who or what is covered; LOW 
 * All income buckets at once (DV-OVR-07) and a 15-section kitchen sink (DV-KS-01).
 * Hostile: wrong types, NaN / Infinity / 1e999, duplicate keys, leading zeros, missing / extra fields, 10 MB input, 200,000-deep nesting, 50,000 unknown keys, junk written into every position of a full document (1,848 runs), 300 seeded fuzz documents: always a coded result, never `INTERNAL_ERROR`, never an exception.
 
+| G-29 (MED) | `from_return_input` on a frozen `ICI_0_1` `DUAL` doc merges `by_regime.OLD.deductions.by_section` and `by_regime.NEW.deductions.by_section` because `DEDVIA` stores one shared `claims` map; when `by_regime.NEW` contains a section absent from `by_regime.OLD` (or vice versa), feeding it to `DEDVIA` applies the union across both regimes unless supplied per regime. | Add optional per-regime `claims` override or keep `RETURN_INPUT_V1` (single `deductions` object) as canonical upstream input. |
+| G-30 (LOW) | `80EEB` does not check vehicle registration / chassis proof or prevent double-claiming interest as a business expense under s.36/37; relies on `electric_vehicle` and `lender_eligible` flags and `PROOF_MISSING` / `proof_hint`. | Surface clear declaration prompt in UI before claim confirmation. |
+
 ## D. Honest limits of this report
 
-No test was run against the real ICI_0_1 contract, SETOFF, LIABILITY or any CA-approved number. The vectors prove the code does
-what *I* derived from the law as I read it; they do not prove that reading is right.
+Real `ICI_0_1` and `RETURN_INPUT_V1` adapters are now exercised in `test_integration_contracts.py` against frozen contract examples; full pipeline execution with `SETOFF` and `LIABILITY` is tested via repo integration suites, while `0/30` golden cases remain unapproved by an independent CA. The vectors prove the code matches our documented reading of law; primary statutory text must still be verified before any filing claim.

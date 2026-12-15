@@ -1,4 +1,4 @@
-# SPEC - DEDVIA_FY2526 0.1.0 (Chapter VI-A deductions), milestone M1
+# SPEC - DEDVIA_FY2526 0.2.0 (Chapter VI-A deductions), milestone M2
 
 Status: **DRAFT_UNAPPROVED**. Every claim flag (`approved`, `filing_ready`, `ca_reviewed`, `production_ready`,
 `independent_ca_approved`, `performance_measured`) is `false` in `pack.json` and in every result. Not CA reviewed.
@@ -9,11 +9,11 @@ Honest wording: this pack computes a *draft* figure with its reasons; it is not 
 * Resident individual, financial year 2025-26 / assessment year 2026-27, assessed under the **Income-tax Act 1961**.
   Every section also carries its **Income-tax Act 2025** reference (in force from 1 April 2026) for the 2027 season.
 * Both regimes (`OLD`, `NEW`); a document is `SINGLE` (one regime) or `DUAL` (`by_regime.NEW` and `by_regime.OLD`).
-* Sections modelled: 80C, 80CCC, 80CCD(1), 80CCD(1B), 80CCD(2), 80D (self-family, parents), 80DD, 80DDB, 80E, 80G,
+* Sections modelled: 80C, 80CCC, 80CCD(1), 80CCD(1B), 80CCD(2), 80D (self-family, parents), 80DD, 80DDB, 80E, **80EEB** (electric vehicle loan interest, M2), 80G,
   80GG, 80GGC, 80TTA, 80TTB, 80U, the 80CCE combined cap and the 80A(2) overall limit.
-* **SCOPE_BLOCKED, never silently ignored**: HUF and non-residents, 80CCH(2), 80JJAA, 80EE, 80EEA, 80EEB, 80GGA, 80QQB,
+* **SCOPE_BLOCKED, never silently ignored**: HUF and non-residents, 80CCH(2), 80JJAA, 80EE, 80EEA, 80GGA, 80QQB,
   80RRB and any other Chapter VI-A section (`OTHER_CHAPTER_VIA`) claimed with an amount above zero in a regime that allows it;
-  unknown capital-gain buckets or special-rate items; negative heads (`SET_OFF_REQUIRED`); other ICI versions or years.
+  unknown capital-gain buckets or special-rate items; negative heads (`SET_OFF_REQUIRED`); other ICI versions or years; missing parameters (`MISSING_PARAMETER`).
 * Pipeline (ADR-012): head packs -> SETOFF -> **DEDVIA** -> LIABILITY. DEDVIA nets nothing between heads, has no
   loss or brought-forward logic (current year only) and computes no tax. It refuses negative heads like LIABILITY does.
 * Consistency with the frozen ICI rule (invalid example I16): `chapter_via_allowed` is at most the sum of the section
@@ -75,6 +75,7 @@ pack never raises (an unexpected exception becomes `INTERNAL_ERROR` with no figu
 | `80DD` | `disability` R (`NORMAL` 40-79%, `SEVERE` 80%+), `certificate_held`, `dependant_claims_80U`, `expenditure_incurred` R, `proof` |
 | `80DDB` | `expenditure` R, `reimbursement` o, `patient_senior`, `specified_disease`, `prescription_held` R, `proof` |
 | `80E` | `interest_paid` R, `deduction_year_index` R (1 = first assessment year of repayment), `lender_eligible`, `higher_education` R, `proof` |
+| `80EEB` | `interest_paid` R, `loan_sanction_date` R (`YYYY-MM-DD`, checked by `INPUT_DATE_FORMAT`), `lender_eligible` R, `electric_vehicle` R, `proof` |
 | `80G` | `donations` R list of `{cls R (NO_LIMIT_100, NO_LIMIT_50, LIMIT_100, LIMIT_50), amount R, mode R (CASH / NON_CASH), donee_pan o, transaction_ref o, ifsc o, proof}` |
 | `80GG` | `rent_paid`, `months_rented` (1..12), `hra_received`, `owns_residence_at_place`, `other_house_self_occupied`, `form_10ba_filed` R, `proof` |
 | `80GGC` | `contributions` R list of `{amount R, mode R, party_name o, party_pan o, transaction_ref o, ifsc o, proof}` |
@@ -103,6 +104,8 @@ the output, and a missing one never changes an amount (it is reported in `missin
    * 80DD / 80U: flat `L_80DD_*` / `L_80U_*` (the claimed amount is that flat amount), zero without certificate (80DD also: dependant claims 80U, no expenditure).
    * 80DDB: expenditure minus reimbursement (not below zero), capped by `L_80DDB_*`; needs a specified disease and a prescription.
    * 80E: whole interest when the lender is eligible, the loan is for higher education and `deduction_year_index <= L_80E_MAX_ASSESSMENT_YEARS`.
+   * 80EEB: Old regime only; requires `electric_vehicle = true`, `lender_eligible = true`, and `loan_sanction_date` between `L_80EEB_SANCTION_START_YYYYMMDD` (`20190401`) and `L_80EEB_SANCTION_END_YYYYMMDD` (`20230331`); capped at `L_80EEB_CAP` (`150000.00`).
+   * Section 8 adapters: `from_return_input(return_input, pack=None)` maps frozen `RETURN_INPUT_V1` (including `employer_type: "PRIVATE"` -> `"OTHER"` and CBDT Circular 28/2016 DOB -> `age_category`) and frozen `ICI_0_1` (`ici_version: "0.1"`) into internal input; `to_ici_part(result, template_ici=None)` returns frozen `ICI_0_1` `deductions` (merging `80D_SELF_FAMILY` + `80D_PARENTS` into `80D`). Needed fields on `RETURN_INPUT_V1`: structured `80EEB`, `80E`, `80G`, `80GG`, `80DD`, `80DDB`, `80U`, `80GGC`, `80CCD(1)` claims remain carried in `deductions.chapter_via.claims` until `RETURN_INPUT_V1` promotes them to first-class top-level fields (never editing the frozen contract).
    * 80GGC: non-cash contributions in full; cash above `L_80GGC_CASH_LIMIT` refused.
    * 80TTA / 80TTB: `min(interest, cap)`, only for the age categories in `legal_lists.AGE_RULES`.
 4. **80GG and 80G** are circular (each reduces the other's base): `RD-02` picks the order. 80GG: least of
@@ -127,7 +130,7 @@ the output, and a missing one never changes an amount (it is reported in `missin
 `claimed_total`, `sum_after_section_caps`, `overall_limit_reduction`, `chapter_via_allowed`,
 `supportable_sum_after_section_caps`, `supportable_overall_limit_reduction`, `supportable_chapter_via`.
 
-Each line (fixed order: 80C, 80CCC, 80CCD_1, 80CCD_1B, 80CCD_2, 80D_SELF_FAMILY, 80D_PARENTS, 80DD, 80DDB, 80E, 80GGC, 80TTA, 80TTB, 80U, 80GG, 80G;
+Each line (fixed order: 80C, 80CCC, 80CCD_1, 80CCD_1B, 80CCD_2, 80D_SELF_FAMILY, 80D_PARENTS, 80DD, 80DDB, 80E, 80GGC, 80TTA, 80TTB, 80U, 80GG, 80G, 80EEB;
 then a line for an unsupported section the regime refuses): `id`, `label`, `claimed`, `allowed`, `supportable`,
 `line_status` (`NOT_CLAIMED` / `ALLOWED` / `CAPPED` / `NOT_ALLOWED`), `cap_applied`, `cap_reason`, `cap_reason_text`,
 `cap_steps[]`, `proof_status` (`HAVE` / `MISSING` / `UNKNOWN` / `NOT_APPLICABLE`), `proof_hint` (which document), `missing_details`, `citation_ids`, `workings`.
@@ -162,6 +165,9 @@ parameters are ours and carry no citation. Readings are ADR-011 defaults. **No p
 | `L_80U_NORMAL` | 75000.00 | INR flat | CIT_80U | SECONDARY_SOURCE |
 | `L_80U_SEVERE` | 125000.00 | INR flat | CIT_80U | SECONDARY_SOURCE |
 | `L_80E_MAX_ASSESSMENT_YEARS` | 8 | assessment years incl. the first | CIT_80E | SECONDARY_SOURCE |
+| `L_80EEB_CAP` | 150000.00 | INR | CIT_80EEB | OFFICIAL_SUMMARY_READ |
+| `L_80EEB_SANCTION_START_YYYYMMDD` | 20190401 | inclusive lower bound | CIT_80EEB | OFFICIAL_SUMMARY_READ |
+| `L_80EEB_SANCTION_END_YYYYMMDD` | 20230331 | inclusive upper bound | CIT_80EEB | OFFICIAL_SUMMARY_READ |
 | `L_80G_QUALIFYING_RATE` | 0.10 | share of adjusted gross total income | CIT_80G | EXCERPT |
 | `L_80G_CASH_LIMIT` | 2000.00 | INR; cash above this is not eligible | CIT_80G | SECONDARY_SOURCE |
 | `L_80G_RATE_FULL` | 1.00 | share of eligible donation | CIT_80G | SECONDARY_SOURCE |
@@ -197,8 +203,17 @@ Product policy (ours, not law):
 | `PP_MAX_STRING_LENGTH` | 64 |
 | `PP_MAX_SMALL_INT` | 100 |
 | `PP_MAX_REPORTED_ERRORS` | 25 |
+| `PP_MONTH_FEB` | "02" |
+| `PP_FEB_NORMAL_DAYS` | 28 |
+| `PP_LEAP_MOD_4` | 4 |
+| `PP_LEAP_MOD_100` | 100 |
+| `PP_LEAP_MOD_400` | 400 |
+| `PP_FY_END_YEAR` | 2026 |
+| `PP_FY_CUTOFF_MONTH_DAY` | "04-01" |
+| `PP_AGE_SENIOR` | 60 |
+| `PP_AGE_SUPER_SENIOR` | 80 |
 
-Other legal tables: `legal_lists.SPECIAL_RATE_BUCKETS_EXCLUDED`, `legal_lists.AGE_RULES`, `regimes.<R>.allowed_sections`, `regimes.<R>.rate_80CCD2`.
+Other legal tables: `legal_lists.SPECIAL_RATE_BUCKETS_EXCLUDED`, `legal_lists.AGE_RULES`, `legal_lists.MONTH_MAX_DAYS`, `regimes.<R>.allowed_sections`, `regimes.<R>.rate_80CCD2`.
 
 ## 7. Vocabulary
 
@@ -244,6 +259,10 @@ Cap-step / reason codes (`cap_reason`, `cap_steps[].code`):
 | `NOT_ELIGIBLE_AGE_80TTB` | 80TTB is only for senior citizens. |
 | `CAP_80TTA` | 80TTA is capped. |
 | `CAP_80TTB` | 80TTB is capped. |
+| `NOT_ELIGIBLE_NOT_ELECTRIC_VEHICLE_80EEB` | 80EEB covers only loans taken for an electric vehicle. |
+| `NOT_ELIGIBLE_LENDER_80EEB` | 80EEB needs a loan from a bank or eligible NBFC / financial institution. |
+| `SANCTION_OUTSIDE_WINDOW_80EEB` | 80EEB requires the loan to be sanctioned between 2019-04-01 and 2023-03-31. |
+| `CAP_80EEB` | Section 80EEB is capped at its limit. |
 
 Warning codes:
 
@@ -283,6 +302,7 @@ Scope-blocked codes (`scope_blocked[].code`):
 | `INPUT_CONFLICTING_FIELDS` | Fields that do not belong to this document type are present. |
 | `INPUT_LIST_TOO_LONG` | Too many list entries. |
 | `INPUT_INT_RANGE` | Integer is out of range. |
+| `INPUT_DATE_FORMAT` | Date must be a real calendar date formatted as YYYY-MM-DD. |
 | `INPUT_STRING_INVALID` | String is empty-looking, too long or has control characters. |
 | `INPUT_MONEY_NOT_STRING` | Money must be a JSON string such as "1234.00". |
 | `INPUT_MONEY_FORMAT` | Money must have exactly two decimals, no sign other than a leading minus, no leading zeros, no exponent, no spaces. |
@@ -297,6 +317,7 @@ Scope-blocked codes (`scope_blocked[].code`):
 | `SECTION_NOT_SUPPORTED_M1` | A claimed Chapter VI-A section is not modelled in milestone 1. |
 | `NON_RESIDENT_UNSUPPORTED` | Only resident individuals are supported in M1. |
 | `NON_INDIVIDUAL_UNSUPPORTED` | Only individuals (not HUF or firms) are supported in M1. |
+| `MISSING_PARAMETER` | A required pack parameter or reading is missing (fail closed; F-DED-05). |
 | `INTERNAL_ERROR` | Unexpected internal error; no figures are given. |
 
 ## 8. Not claimed

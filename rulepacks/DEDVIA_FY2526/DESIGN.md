@@ -1,8 +1,6 @@
-# DESIGN - DEDVIA_FY2526 (Chapter VI-A), slice S1, DEV-01
+# DESIGN - DEDVIA_FY2526 (Chapter VI-A), M2 (DEV-01)
 
-Status: DRAFT_UNAPPROVED. Written before code (STEP 1). Repo note: `rulepacks/` and `ICI_0_1/` were NOT readable
-in this session (the public repo returned an old stored copy with no `rulepacks/`). All ICI field paths below are
-therefore ASSUMED (marked `*`) and isolated in one table in `reference_model.py`; HANDOFF lists the file I need.
+Status: DRAFT_UNAPPROVED. Built on S1 (M1) and extended in M2 after reading frozen `ICI_0_1` and `RETURN_INPUT_V1` specs/examples: added Section 8 adapters (`from_return_input`, `to_ici_part`) bridging both contracts cleanly while keeping internal assumed ICI `"0.1.0"` schema isolated inside `Engine` so existing pipeline callers stay compatible.
 
 ## 1. Who is hurt today, and how others handle it
 - **Taxpayer**: claims 80C / 80D above the cap or in the wrong regime, sees a smaller saving and no reason; claims
@@ -42,7 +40,8 @@ special-rate provisos, NEEDS_VERIFICATION) -> line handlers in fixed order -> 80
 consistent with invalid example I16) -> supportable re-run -> alternative re-runs -> envelope.
 Each reduction is a **cap step** {code, limit, before, after}; `cap_applied` / `cap_reason` are the last step.
 Money = 2-decimal strings, Decimal only, rounding mode is a PRODUCT_POLICY parameter (default ROUND_DOWN: never give more than the law).
-**Out of scope (M1, SCOPE_BLOCKED when claimed)**: HUF, non-resident, 80EE / 80EEA / 80EEB / 80GGA / 80QQB / 80RRB / 80LA /
+**M2 scope update**: Section `80EEB` (electric vehicle loan interest up to Rs 1,50,000, sanctioned 2019-04-01..2023-03-31) moved into modelled sections; `80D` `workings.preventive_kept` now reflects bucket-cap truncation (F-DED-04); missing parameters return `SCOPE_BLOCKED` (`MISSING_PARAMETER`) instead of `INTERNAL_ERROR` (F-DED-05).
+**Still out of scope (M2, SCOPE_BLOCKED when claimed)**: HUF, non-resident, 80EE / 80EEA / 80GGA / 80QQB / 80RRB / 80LA /
 80CCH(2) / 80JJAA; brought-forward items; LIC sum-assured test, tuition-fee two-child test, donee eligibility lists (warned,
 not checked); Java port; REST (this slice has no interface).
 
@@ -53,7 +52,7 @@ not checked); Java port; REST (this slice has no interface).
 | 80C + 80CCC + 80CCD(1) together above cap | combined cap 80CCE, fixed allocation order | DV-CCE-01..04 |
 | NPS: 10% / 20% / 14% limits, 1B extra, same rupee twice | 80CCD(1), (1B), (2) by regime x employer | DV-CCD-01..08, DV-REG-* |
 | 80D age, parents, check-up, cash premium | buckets, aggregate Rs 5,000, cash premium refused | DV-D80-01..12 |
-| Disability / disease / loan interest | flat 80DD / 80U, 80DDB net of reimbursement, 80E 8-year window | DV-DIS-01..08, DV-E80-01..04 |
+| Disability / disease / loan interest / EV loan | flat 80DD / 80U, 80DDB net of reimbursement, 80E 8-year window, 80EEB EV sanction window & cap | DV-DIS-01..08, DV-E80-01..04, DV-EEB-01..12 |
 | Donations: cash > Rs 2,000, 10% limit, party PAN | 80G classes, qualifying limit, 80GGC, `missing_details` | DV-G80-01..10 |
 | Rent without HRA | 80GG three-way minimum + 10BA flag | DV-GG-01..05 |
 | Savings interest, senior vs not | 80TTA / 80TTB by age category | DV-TT-01..06 |

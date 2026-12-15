@@ -22,9 +22,11 @@ ENGINE = MODEL.Engine(MODEL.load_pack(os.path.join(HERE, "pack.json")))
 
 VALID = [("E01_kitchen_sink_senior_old", "DV-KS-01"), ("E02_dual_new_vs_old", "DV-REG-02"),
          ("E03_order_dependent_80g_80gg", "DV-RDG-02-01"), ("E04_claimed_vs_supportable", "DV-SUP-01"),
-         ("E05_overall_limit_binding", "DV-OVR-01"), ("E06_new_regime_loses_80c", "DV-REG-01")]
+         ("E05_overall_limit_binding", "DV-OVR-01"), ("E06_new_regime_loses_80c", "DV-REG-01"),
+         ("E07_80eeb_ev_loan_boundary", "DV-EEB-01")]
 INVALID = [("I01_negative_house_property", "DV-IN-01"), ("I02_unknown_capital_gain_bucket", "DV-IN-04"),
-           ("I03_unsupported_section_old_regime", "DV-REG-05")]
+           ("I03_unsupported_section_old_regime", "DV-REG-05"),
+           ("I07_invalid_date_format", "DV-IN-14")]
 
 
 def write(folder, name, text):

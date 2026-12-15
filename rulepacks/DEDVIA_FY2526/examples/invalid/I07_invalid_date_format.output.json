@@ -1,0 +1,15 @@
+{
+ "pack_id": "DEDVIA_FY2526",
+ "pack_version": "0.2.0",
+ "status": "SCOPE_BLOCKED",
+ "results": null,
+ "workings": {},
+ "warnings": [],
+ "scope_blocked": [
+  {
+   "code": "INPUT_DATE_FORMAT",
+   "path": "$.chapter_via.claims.80EEB.loan_sanction_date",
+   "message": "Date must be a real calendar date formatted as YYYY-MM-DD."
+  }
+ ]
+}

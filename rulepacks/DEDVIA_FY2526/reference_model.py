@@ -68,28 +68,51 @@ def _bad_const(_name):
 # ----------------------------------------------------------------------------------------------
 # parameters
 # ----------------------------------------------------------------------------------------------
+class _MissingParameterError(Exception):
+    def __init__(self, param_id):
+        super().__init__(param_id)
+        self.param_id = param_id
+
+
 class Params(object):
     def __init__(self, pack, readings=None):
         self.pack = pack
-        self.legal = pack["parameters"]["legal"]
-        self.policy_tab = pack["parameters"]["product_policy"]
-        self.reading_tab = pack["parameters"]["reading"]
+        params = pack.get("parameters", {})
+        self.legal = params.get("legal", {})
+        self.policy_tab = params.get("product_policy", {})
+        self.reading_tab = params.get("reading", {})
+        self.legal_lists = pack.get("legal_lists", {})
         self.readings = dict(readings or {})
 
     def money(self, pid):
+        if pid not in self.legal:
+            raise _MissingParameterError(pid)
         return Decimal(self.legal[pid]["value"])
 
     def rate(self, pid):
+        if pid not in self.legal:
+            raise _MissingParameterError(pid)
         return Decimal(self.legal[pid]["value"])
 
     def integer(self, pid):
+        if pid not in self.legal:
+            raise _MissingParameterError(pid)
         return int(self.legal[pid]["value"])
 
     def policy(self, pid):
+        if pid not in self.policy_tab:
+            raise _MissingParameterError(pid)
         return self.policy_tab[pid]["value"]
 
     def reading(self, rid):
+        if rid not in self.reading_tab:
+            raise _MissingParameterError(rid)
         return self.readings.get(rid, self.reading_tab[rid]["default"])
+
+    def legal_list(self, lid):
+        if lid not in self.legal_lists:
+            raise _MissingParameterError(lid)
+        return self.legal_lists[lid]
 
 
 # ----------------------------------------------------------------------------------------------
@@ -113,6 +136,7 @@ def S_int(lo, source, pid):
 
 MONEY = ("money", False)
 MONEY_SIGNED = ("money", True)
+DATE_STR = ("date",)
 BOOL = ("bool",)
 STR = ("str",)
 
@@ -132,10 +156,20 @@ class Engine(object):
     def __init__(self, pack, readings=None):
         self.pack = pack
         self.P = Params(pack, readings)
-        places = self.P.policy("PP_MONEY_PLACES")
-        self.unit = Decimal(1).scaleb(-places)
-        self.rounding = getattr(decimal, self.P.policy("PP_ROUNDING_MODE"))
-        self.money_re = re.compile(r"-?(0|[1-9][0-9]*)\.[0-9]{%d}" % places)
+        self._init_missing_param = None
+        self.max_errors = 1
+        try:
+            places = self.P.policy("PP_MONEY_PLACES")
+            self.unit = Decimal(1).scaleb(-places)
+            self.rounding = getattr(decimal, self.P.policy("PP_ROUNDING_MODE"))
+            self.money_re = re.compile(r"-?(0|[1-9][0-9]*)\.[0-9]{%d}" % places)
+            self.max_errors = self.P.policy("PP_MAX_REPORTED_ERRORS")
+        except _MissingParameterError as exc:
+            self._init_missing_param = exc.param_id
+            self.unit = ZERO
+            self.rounding = decimal.ROUND_DOWN
+            self.money_re = re.compile(r"$^")
+        self.date_re = re.compile(pack.get("formats", {}).get("date", r"\A([0-9]{4})-([0-9]{2})-([0-9]{2})\Z"))
         self.vocab = pack["vocab"]
         self.order_ids = [s["id"] for s in pack["sections"]]
         self.section_index = dict((s["id"], s) for s in pack["sections"])
@@ -180,6 +214,8 @@ class Engine(object):
         kind = schema[0]
         if kind == "money":
             return self._v_money(value, schema[1], path, errs)
+        if kind == "date":
+            return self._v_date(value, path, errs)
         if kind == "bool":
             if value is True or value is False:
                 return value
@@ -242,6 +278,38 @@ class Engine(object):
             errs.append(("INPUT_MONEY_NEGATIVE", path))
             return None
         return number
+
+    @staticmethod
+    def _parse_date_yyyymmdd(value, date_re, P):
+        if not isinstance(value, str):
+            return None, "INPUT_TYPE"
+        match = date_re.fullmatch(value)
+        if match is None:
+            return None, "INPUT_DATE_FORMAT"
+        y_str, m_str, d_str = match.groups()
+        month_days = P.legal_list("MONTH_MAX_DAYS")
+        if m_str not in month_days:
+            return None, "INPUT_DATE_FORMAT"
+        year = int(y_str)
+        day = int(d_str)
+        max_day = month_days[m_str]
+        if m_str == P.policy("PP_MONTH_FEB"):
+            mod4 = P.policy("PP_LEAP_MOD_4")
+            mod100 = P.policy("PP_LEAP_MOD_100")
+            mod400 = P.policy("PP_LEAP_MOD_400")
+            is_leap = (year % mod4 == 0 and year % mod100 != 0) or (year % mod400 == 0)
+            if not is_leap:
+                max_day = P.policy("PP_FEB_NORMAL_DAYS")
+        if day < 1 or day > max_day:
+            return None, "INPUT_DATE_FORMAT"
+        return int(y_str + m_str + d_str), None
+
+    def _v_date(self, value, path, errs):
+        parsed, err_code = self._parse_date_yyyymmdd(value, self.date_re, self.P)
+        if parsed is None:
+            errs.append((err_code, path))
+            return None
+        return value
 
     def _v_obj(self, schema, value, path, errs):
         _tag, fields, extra, unknown_code = schema
@@ -319,6 +387,8 @@ class Engine(object):
             "80E": OPT(S_obj({"interest_paid": REQ(MONEY),
                               "deduction_year_index": REQ(S_int(1, "policy", "PP_MAX_SMALL_INT")),
                               "lender_eligible": REQ(BOOL), "higher_education": REQ(BOOL), "proof": PROOF})),
+            "80EEB": OPT(S_obj({"interest_paid": REQ(MONEY), "loan_sanction_date": REQ(DATE_STR),
+                                "lender_eligible": REQ(BOOL), "electric_vehicle": REQ(BOOL), "proof": PROOF})),
             "80G": OPT(S_obj({"donations": REQ(S_list(S_obj(donation)))})),
             "80GG": OPT(S_obj({"rent_paid": REQ(MONEY),
                                "months_rented": REQ(S_int(1, "legal", "L_80GG_MAX_MONTHS")),
@@ -622,21 +692,22 @@ class Engine(object):
                 line["flags"].append("MEDICAL_AND_PREMIUM")
             subtotal = b["premium"] + med
             rows.append((b["preventive_checkup"], subtotal, limit))
-            live.append((b, tag, limit, senior))
+            live.append((b, tag, limit, senior, subtotal))
         aggregate = self.q(self.P.money("L_80D_PREVENTIVE_AGGREGATE"))
         surv = self._preventive_survivors(self.P.reading("RD-04"), rows, aggregate)
         for index, (lid, key, tag, flag) in enumerate(buckets):
             info = live[index]
             if info is None:
                 continue
-            b, tag, limit, senior = info
+            b, tag, limit, senior, subtotal = info
             line = lines[lid]
             dropped = b["preventive_checkup"] - surv[index]
             if dropped > ZERO:
                 self.reduce(line, "PREVENTIVE_AGGREGATE_CAP_80D", line["amount"] - dropped, limit=aggregate)
             self.cap(line, "BUCKET_CAP_80D_" + tag, limit)
+            kept_prev = min(surv[index], max(ZERO, line["amount"] - subtotal))
             line["details"] = {"bucket_limit": limit, "senior_limit_applies": senior,
-                               "preventive_kept": surv[index]}
+                               "preventive_kept": kept_prev}
         return lines
 
     def h_80dd(self, c, env):
@@ -676,6 +747,27 @@ class Engine(object):
                 self.zero_out(line, "WINDOW_EXPIRED_80E")
         return line
 
+    def h_80eeb(self, c, env):
+        line = self.new_line("80EEB", c["interest_paid"], c["proof"])
+        if self.gate(line, "80EEB", env, self):
+            start_dt = self.P.integer("L_80EEB_SANCTION_START_YYYYMMDD")
+            end_dt = self.P.integer("L_80EEB_SANCTION_END_YYYYMMDD")
+            sanction_dt = int(c["loan_sanction_date"].replace("-", ""))
+            if not c["electric_vehicle"]:
+                self.zero_out(line, "NOT_ELIGIBLE_NOT_ELECTRIC_VEHICLE_80EEB")
+            elif not c["lender_eligible"]:
+                self.zero_out(line, "NOT_ELIGIBLE_LENDER_80EEB")
+            elif sanction_dt < start_dt or sanction_dt > end_dt:
+                self.zero_out(line, "SANCTION_OUTSIDE_WINDOW_80EEB")
+            else:
+                self.cap(line, "CAP_80EEB", self.P.money("L_80EEB_CAP"))
+            line["details"] = {
+                "loan_sanction_date": c["loan_sanction_date"],
+                "lender_eligible": c["lender_eligible"],
+                "electric_vehicle": c["electric_vehicle"],
+            }
+        return line
+
     def h_80ggc(self, c, env):
         entries = c["contributions"]
         claimed = self.total(e["amount"] for e in entries)
@@ -690,7 +782,7 @@ class Engine(object):
     def h_tt(self, key, c, env):
         line = self.new_line(key, c["interest_income"], c["proof"])
         if self.gate(line, key, env, self):
-            rule = self.pack["legal_lists"]["AGE_RULES"][key]
+            rule = self.P.legal_list("AGE_RULES")[key]
             if env["age"] not in rule["allowed_age_categories"]:
                 self.zero_out(line, "NOT_ELIGIBLE_AGE_" + key)
             else:
@@ -759,7 +851,7 @@ class Engine(object):
         P = self.P
         buckets = dict(body["cg"])
         buckets[WINNINGS_KEY] = body["win"]
-        excluded = set(self.pack["legal_lists"]["SPECIAL_RATE_BUCKETS_EXCLUDED"]["value"])
+        excluded = set(P.legal_list("SPECIAL_RATE_BUCKETS_EXCLUDED")["value"])
         if P.reading("RD-01") == "VDA_EXCLUDED":
             excluded |= set(P.reading_tab["RD-01"]["affected_buckets"])
         gti = (body["salary"] + body["hp"] + body["bp"] + body["bps"] + body["other_ord"]
@@ -781,7 +873,8 @@ class Engine(object):
         combined_limit = self.apply_combined_cap(lines)
         lines.update(self.h_80d(claims.get("80D"), env))
         for lid, fn in (("80DD", self.h_80dd), ("80DDB", self.h_80ddb), ("80E", self.h_80e),
-                        ("80GGC", self.h_80ggc), ("80TTA", lambda c, e: self.h_tt("80TTA", c, e)),
+                        ("80EEB", self.h_80eeb), ("80GGC", self.h_80ggc),
+                        ("80TTA", lambda c, e: self.h_tt("80TTA", c, e)),
                         ("80TTB", lambda c, e: self.h_tt("80TTB", c, e)), ("80U", self.h_80u)):
             c = claims.get(lid)
             lines[lid] = self.blank(lid) if c is None else fn(c, env)
@@ -969,16 +1062,20 @@ class Engine(object):
 
     def blocked(self, items):
         seen = sorted(set(items))
-        limit = self.P.policy("PP_MAX_REPORTED_ERRORS")
+        limit = self.max_errors
         out = [{"code": code, "path": path, "message": self.vocab["scope_codes"].get(code, "")}
                for code, path in seen[:limit]]
         return self.envelope("SCOPE_BLOCKED", None, {}, [], out)
 
     def run(self, doc):
+        if self._init_missing_param is not None:
+            return self.blocked([("MISSING_PARAMETER", "$params." + self._init_missing_param)])
         try:
             with decimal.localcontext() as ctx:
                 ctx.prec = self.P.policy("PP_DECIMAL_PRECISION")
                 return self._run(doc)
+        except _MissingParameterError as exc:
+            return self.blocked([("MISSING_PARAMETER", "$params." + exc.param_id)])
         except Exception:
             return self.blocked([("INTERNAL_ERROR", "$")])
 
@@ -1049,6 +1146,329 @@ class Engine(object):
 # ----------------------------------------------------------------------------------------------
 def run(doc, pack=None, readings=None):
     return Engine(pack or load_pack(), readings).run(doc)
+
+
+def _age_category_from_dob(dob, date_re, P):
+    dob_num, err = Engine._parse_date_yyyymmdd(dob, date_re, P)
+    if dob_num is None:
+        raise ValueError("Invalid dob (%s): %r" % (err, dob))
+    fy_end_year = P.policy("PP_FY_END_YEAR")
+    cutoff_md = P.policy("PP_FY_CUTOFF_MONTH_DAY")
+    super_cutoff = int(("%s-%s" % (fy_end_year - P.policy("PP_AGE_SUPER_SENIOR"), cutoff_md)).replace("-", ""))
+    senior_cutoff = int(("%s-%s" % (fy_end_year - P.policy("PP_AGE_SENIOR"), cutoff_md)).replace("-", ""))
+    if dob_num <= super_cutoff:
+        return "SUPER_SENIOR"
+    if dob_num <= senior_cutoff:
+        return "SENIOR"
+    return "BELOW_60"
+
+
+def _fmt_plain(value, unit, rounding):
+    d = Decimal(str(value)).quantize(unit, rounding=rounding)
+    if d == ZERO:
+        d = abs(d)
+    return format(d, "f")
+
+
+def _claims_from_by_section(by_sec, proof, age_cat, age_senior_needed):
+    claims = {}
+    for sec, amt_raw in by_sec.items():
+        if amt_raw is None:
+            continue
+        amt = str(amt_raw)
+        if Decimal(amt) == ZERO:
+            continue
+        if sec == "80C":
+            claims["80C"] = {"items": [{"type": "OTHER_80C", "amount": amt}], "proof": proof}
+        elif sec in ("80CCC", "80CCD_1B", "80CCD_2"):
+            claims[sec] = {"amount": amt, "proof": proof}
+        elif sec == "80CCD_1":
+            claims["80CCD_1"] = {"amount": amt, "basis": "EMPLOYEE", "proof": proof}
+        elif sec == "80D":
+            claims["80D"] = {"self_family": {"premium": amt, "spouse_senior": age_senior_needed, "proof": proof}}
+        elif sec == "80E":
+            claims["80E"] = {"interest_paid": amt, "deduction_year_index": 1, "lender_eligible": True,
+                             "higher_education": True, "proof": proof}
+        elif sec == "80G":
+            claims["80G"] = {"donations": [{"cls": "LIMIT_50", "amount": amt, "mode": "NON_CASH", "proof": proof}]}
+        elif sec == "80GGC":
+            claims["80GGC"] = {"contributions": [{"amount": amt, "mode": "NON_CASH", "proof": proof}]}
+        elif sec in ("80TTA", "80TTB"):
+            claims[sec] = {"interest_income": amt, "proof": proof}
+        else:
+            claims[sec] = {"amount": amt, "proof": proof}
+    return claims
+
+
+def _normalize_context(ctx_raw, default_sal):
+    ctx = json.loads(json.dumps(ctx_raw)) if isinstance(ctx_raw, dict) else {}
+    if "employer_type" in ctx and ctx["employer_type"] == "PRIVATE":
+        ctx["employer_type"] = "OTHER"
+    if "salary_basic_da" not in ctx and default_sal is not None:
+        ctx["salary_basic_da"] = default_sal
+    if "employer_type" not in ctx and "salary_basic_da" in ctx:
+        ctx["employer_type"] = "OTHER"
+    return ctx
+
+
+def _ici_block_to_body(block, unit, rounding, cg_buckets):
+    heads = block["heads"]
+    cg = dict((b, _fmt_plain(ZERO, unit, rounding)) for b in cg_buckets)
+    for entry in heads["capital_gains"]["special"]:
+        b = entry["bucket"]
+        amt = entry["amount"]
+        if b in cg:
+            cg[b] = _fmt_plain(Decimal(cg[b]) + Decimal(amt), unit, rounding)
+        else:
+            cg[b] = amt
+    ord_other = Decimal(heads["other_sources"]["normal_rate"]) + Decimal(heads["capital_gains"]["normal_rate"])
+    os_special = {WINNINGS_KEY: _fmt_plain(ZERO, unit, rounding)}
+    for entry in heads["other_sources"]["special"]:
+        b = entry["bucket"]
+        amt = entry["amount"]
+        if b in os_special:
+            os_special[b] = _fmt_plain(Decimal(os_special[b]) + Decimal(amt), unit, rounding)
+        else:
+            os_special[b] = amt
+    return {
+        "salary": {"net": heads["salary"]["net"]},
+        "house_property": {"net": heads["house_property"]["net"]},
+        "business_profession": dict(heads["business_profession"]),
+        "capital_gains": cg,
+        "other_sources": {"ordinary": _fmt_plain(ord_other, unit, rounding), "special": os_special},
+    }
+
+
+def _map_residency(val):
+    if val in ("ROR", "RNOR"):
+        return "RESIDENT"
+    if val == "NR":
+        return "NON_RESIDENT"
+    return val
+
+
+def _return_input_to_bodies_and_claims(doc, age_cat, eng, P):
+    unit = eng.unit
+    rounding = eng.rounding
+    sal_total = sum((Decimal(emp.get("gross_salary_before_standard_deduction") or "0.00")
+                     for emp in doc.get("salary_by_employer", [])), ZERO)
+    sal_str = _fmt_plain(sal_total, unit, rounding)
+    inter = doc.get("interest", {})
+    os_in = doc.get("other_sources", {})
+    sav = max(Decimal(inter.get("eligible_savings") or "0.00"), Decimal(os_in.get("interest_savings") or "0.00"))
+    dep_a = Decimal(inter.get("eligible_bank_fd") or "0.00") + Decimal(inter.get("nonqualifying_deposit") or "0.00")
+    dep_b = Decimal(os_in.get("interest_deposits") or "0.00")
+    ord_os = (sav + max(dep_a, dep_b) + Decimal(os_in.get("interest_refund") or "0.00")
+              + Decimal(os_in.get("dividends") or "0.00") + Decimal(os_in.get("family_pension") or "0.00")
+              + Decimal(os_in.get("gifts_non_relative_total") or "0.00"))
+    cg_zero = dict((b, _fmt_plain(ZERO, unit, rounding)) for b in CG_BUCKETS)
+    body = {
+        "salary": {"net": sal_str},
+        "house_property": {"net": _fmt_plain(ZERO, unit, rounding)},
+        "business_profession": {"net": _fmt_plain(ZERO, unit, rounding), "speculative_net": _fmt_plain(ZERO, unit, rounding)},
+        "capital_gains": cg_zero,
+        "other_sources": {
+            "ordinary": _fmt_plain(ord_os, unit, rounding),
+            "special": {WINNINGS_KEY: _fmt_plain(os_in.get("winnings") or "0.00", unit, rounding)},
+        },
+    }
+    ded = doc.get("deductions") or {}
+    cvia = ded.get("chapter_via") or {}
+    proof = "HAVE" if (doc.get("fact_status") or {}).get("deductions") == "CONFIRMED" else "UNKNOWN"
+    flat = dict((k, v) for k, v in ded.items() if k != "chapter_via" and v is not None)
+    claims = _claims_from_by_section(flat, proof, age_cat, age_cat != "BELOW_60")
+    if isinstance(cvia.get("claims"), dict):
+        claims.update(json.loads(json.dumps(cvia["claims"])))
+    context = _normalize_context(cvia.get("context"), sal_str if ("80CCD_1" in claims or "80CCD_2" in claims) else None)
+    return body, claims, context
+
+
+def from_return_input(return_input, pack=None):
+    """Adapt RETURN_INPUT_V1 or frozen ICI_0_1 dict to DEDVIA_FY2526 input shape (pure, no file write)."""
+    if not isinstance(return_input, dict):
+        raise ValueError("INPUT_NOT_OBJECT: expected dict")
+    cfg = pack or load_pack()
+    eng = Engine(cfg)
+    P = eng.P
+    if return_input.get("ici_version") == cfg["ici_version"]:
+        return json.loads(json.dumps(return_input))
+    if return_input.get("ici_version") == "0.1":
+        period = return_input["period"]
+        tp = return_input["taxpayer"]
+        age_cat = tp.get("age_category") or _age_category_from_dob(tp["dob"], eng.date_re, P)
+        cg_buckets = CG_BUCKETS
+        ay = period.get("assessment_year") if period.get("act") == "ITA_1961" else (period.get("tax_year") or "UNMAPPED")
+        out = {
+            "ici_version": cfg["ici_version"],
+            "assessment_year": ay,
+            "taxpayer": {
+                "age_category": age_cat,
+                "residency": _map_residency(tp.get("residency")),
+                "kind": tp.get("type"),
+            },
+        }
+        cvia_opt = return_input.get("chapter_via")
+        if "by_regime" in return_input and "regime" not in return_input:
+            out["document_type"] = "DUAL"
+            out["by_regime"] = {}
+            merged_sec = {}
+            max_sal = None
+            for reg in REGIME_ORDER:
+                blk = return_input["by_regime"][reg]
+                out["by_regime"][reg] = _ici_block_to_body(blk, eng.unit, eng.rounding, cg_buckets)
+                sal_val = out["by_regime"][reg]["salary"]["net"]
+                if max_sal is None or Decimal(sal_val) > Decimal(max_sal):
+                    max_sal = sal_val
+                for sk, sv in blk.get("deductions", {}).get("by_section", {}).items():
+                    if sk not in merged_sec or Decimal(sv) > Decimal(merged_sec[sk]):
+                        merged_sec[sk] = sv
+            claims = _claims_from_by_section(merged_sec, "UNKNOWN", age_cat, age_cat != "BELOW_60")
+            ctx_raw = cvia_opt.get("context") if isinstance(cvia_opt, dict) else None
+            if isinstance(cvia_opt, dict) and isinstance(cvia_opt.get("claims"), dict):
+                claims.update(json.loads(json.dumps(cvia_opt["claims"])))
+            out["chapter_via"] = {"claims": claims, "context": _normalize_context(ctx_raw, max_sal)}
+        else:
+            out["document_type"] = "SINGLE"
+            out["regime"] = return_input["regime"]
+            body = _ici_block_to_body(return_input, eng.unit, eng.rounding, cg_buckets)
+            out.update(body)
+            by_sec = return_input.get("deductions", {}).get("by_section", {})
+            claims = _claims_from_by_section(by_sec, "UNKNOWN", age_cat, age_cat != "BELOW_60")
+            ctx_raw = cvia_opt.get("context") if isinstance(cvia_opt, dict) else None
+            if isinstance(cvia_opt, dict) and isinstance(cvia_opt.get("claims"), dict):
+                claims.update(json.loads(json.dumps(cvia_opt["claims"])))
+            out["chapter_via"] = {"claims": claims, "context": _normalize_context(ctx_raw, body["salary"]["net"])}
+        return out
+    if "return_input_version" in return_input:
+        period = return_input["period"]
+        tp = return_input["taxpayer"]
+        age_cat = _age_category_from_dob(tp["dob"], eng.date_re, P)
+        body, claims, context = _return_input_to_bodies_and_claims(return_input, age_cat, eng, P)
+        ay = period.get("assessment_year") if period.get("act") == "ITA_1961" else (period.get("tax_year") or "UNMAPPED")
+        reg_raw = return_input["regime"]
+        out = {
+            "ici_version": cfg["ici_version"],
+            "assessment_year": ay,
+            "taxpayer": {
+                "age_category": age_cat,
+                "residency": _map_residency(tp.get("residency")),
+                "kind": tp.get("type"),
+            },
+            "chapter_via": {"claims": claims, "context": context},
+        }
+        if reg_raw == "BOTH":
+            out["document_type"] = "DUAL"
+            out["by_regime"] = dict((r, json.loads(json.dumps(body))) for r in REGIME_ORDER)
+        else:
+            out["document_type"] = "SINGLE"
+            out["regime"] = reg_raw
+            out.update(body)
+        return out
+    raise ValueError("INPUT_UNSUPPORTED_CONTRACT: expected RETURN_INPUT_V1 or ICI_0_1")
+
+
+def _ici_deductions_from_regime(reg_res):
+    by_section = {}
+    d80_sum = ZERO
+    for line in reg_res["lines"]:
+        lid = line["id"]
+        amt = Decimal(line["allowed"])
+        if amt <= ZERO:
+            continue
+        if lid in ("80D_SELF_FAMILY", "80D_PARENTS"):
+            d80_sum += amt
+        else:
+            by_section[lid] = line["allowed"]
+    if d80_sum > ZERO:
+        by_section["80D"] = format(d80_sum, "f")
+    return {
+        "chapter_via_allowed": reg_res["chapter_via_allowed"],
+        "by_section": by_section,
+    }
+
+
+def to_ici_part(result, template_ici=None, pack=None):
+    """Convert a CALCULATED_UNAPPROVED DEDVIA result into a frozen ICI 0.1.0 deductions fragment or updated ICI doc."""
+    if not isinstance(result, dict) or result.get("status") != "CALCULATED_UNAPPROVED":
+        raise ValueError("RESULT_NOT_CALCULATED: cannot convert non-calculated DEDVIA result to ICI 0.1")
+    by_reg = result["results"]["by_regime"]
+    doc_type = result["results"]["document_type"]
+    if template_ici is None:
+        if doc_type == "SINGLE":
+            only = sorted(by_reg)[0]
+            return {"regime": only, "deductions": _ici_deductions_from_regime(by_reg[only])}
+        return {
+            "by_regime": dict((r, {"deductions": _ici_deductions_from_regime(by_reg[r])})
+                              for r in REGIME_ORDER if r in by_reg)
+        }
+    if not isinstance(template_ici, dict):
+        raise ValueError("INPUT_NOT_OBJECT: expected template_ici dict")
+    if template_ici.get("ici_version") == "0.1":
+        out = json.loads(json.dumps(template_ici))
+        if "by_regime" in out:
+            for r in REGIME_ORDER:
+                if r in out["by_regime"] and r in by_reg:
+                    out["by_regime"][r]["deductions"] = _ici_deductions_from_regime(by_reg[r])
+        else:
+            only = out.get("regime") or sorted(by_reg)[0]
+            if only in by_reg:
+                out["deductions"] = _ici_deductions_from_regime(by_reg[only])
+        return out
+    if "return_input_version" in template_ici:
+        cfg = pack or load_pack()
+        eng = Engine(cfg)
+        tp = template_ici["taxpayer"]
+        age_cat = _age_category_from_dob(tp["dob"], eng.date_re, eng.P)
+        body, _c, _ctx = _return_input_to_bodies_and_claims(template_ici, age_cat, eng, eng.P)
+        cr = template_ici["credits"]
+        ag = (template_ici.get("exempt_income_for_rate") or {}).get("agricultural") or _fmt_plain(ZERO, eng.unit, eng.rounding)
+        heads = {
+            "salary": body["salary"],
+            "house_property": body["house_property"],
+            "business_profession": body["business_profession"],
+            "capital_gains": {"normal_rate": _fmt_plain(ZERO, eng.unit, eng.rounding), "special": []},
+            "other_sources": {
+                "normal_rate": body["other_sources"]["ordinary"],
+                "special": [] if Decimal(body["other_sources"]["special"][WINNINGS_KEY]) == ZERO
+                else [{"bucket": WINNINGS_KEY, "amount": body["other_sources"]["special"][WINNINGS_KEY]}],
+            },
+        }
+        out = {
+            "ici_version": "0.1",
+            "period": dict(template_ici["period"]),
+            "taxpayer": {
+                "type": tp["type"],
+                "residency": tp["residency"],
+                "dob": tp["dob"],
+                "age_category": age_cat,
+            },
+            "credits": {
+                "tds": cr["tds"] or "0.00",
+                "tcs": cr["tcs"] or "0.00",
+                "advance_tax": cr["advance_tax"] or "0.00",
+                "self_assessment_tax": cr["self_assessment_tax"] or "0.00",
+            },
+        }
+        set_off = {"applied": {}, "carry_forward_out": {}}
+        ex = {"agricultural": ag}
+        if doc_type == "SINGLE":
+            only = sorted(by_reg)[0]
+            out["regime"] = only
+            out["heads"] = json.loads(json.dumps(heads))
+            out["set_off"] = set_off
+            out["deductions"] = _ici_deductions_from_regime(by_reg[only])
+            out["exempt_income_for_rate"] = ex
+        else:
+            out["by_regime"] = {}
+            for r in REGIME_ORDER:
+                out["by_regime"][r] = {
+                    "heads": json.loads(json.dumps(heads)),
+                    "set_off": json.loads(json.dumps(set_off)),
+                    "deductions": _ici_deductions_from_regime(by_reg[r]),
+                    "exempt_income_for_rate": json.loads(json.dumps(ex)),
+                }
+        return out
+    raise ValueError("INPUT_UNSUPPORTED_CONTRACT: expected ICI_0_1 or RETURN_INPUT_V1 template")
 
 
 def canonical(envelope):

@@ -8,6 +8,7 @@ and `python3 -I test_pack.py -f` runs there.  A mutation is KILLED when the suit
 Survivors are printed honestly with the reason, never hidden.  Exit code 0 only if every mutation was killed
 and the baseline (unmutated copy) passes.
 """
+import concurrent.futures
 import os
 import shutil
 import subprocess
@@ -163,7 +164,22 @@ MUTATIONS = [
     ("P30", "an approval flag set to true", PACK, "\"approved\": false,", "\"approved\": true,"),
     ("P31", "a legal parameter loses its citations", PACK, "\"L_80TTA_CAP\": {\"kind\": \"money\", \"value\": \"10000.00\", \"unit\": \"INR\", \"citations\": [\"CIT_80TTA\"]",
      "\"L_80TTA_CAP\": {\"kind\": \"money\", \"value\": \"10000.00\", \"unit\": \"INR\", \"citations\": []"),
-    ("P32", "a reason code loses its text", PACK, "      \"CAP_80TTB\": \"80TTB is capped.\"\n", "      \"CAP_80TTB_X\": \"80TTB is capped.\"\n"),
+    ("P32", "a reason code loses its text", PACK, "      \"CAP_80TTB\": \"80TTB is capped.\",\n", "      \"CAP_80TTB_X\": \"80TTB is capped.\",\n"),
+    ("P33", "wrong 80EEB cap", PACK, "\"L_80EEB_CAP\": {\"kind\": \"money\", \"value\": \"150000.00\"", "\"L_80EEB_CAP\": {\"kind\": \"money\", \"value\": \"149999.00\""),
+    ("P34", "wrong 80EEB sanction start date", PACK, "\"L_80EEB_SANCTION_START_YYYYMMDD\": {\"kind\": \"int\", \"value\": \"20190401\"", "\"L_80EEB_SANCTION_START_YYYYMMDD\": {\"kind\": \"int\", \"value\": \"20190402\""),
+    ("P35", "wrong 80EEB sanction end date", PACK, "\"L_80EEB_SANCTION_END_YYYYMMDD\": {\"kind\": \"int\", \"value\": \"20230331\"", "\"L_80EEB_SANCTION_END_YYYYMMDD\": {\"kind\": \"int\", \"value\": \"20230330\""),
+    # ---- M2: 80EEB, DATE_STR, F-DED-04, F-DED-05, adapters -------------------------------------------
+    ("M68", "80EEB electric vehicle check dropped", MODEL, "            if not c[\"electric_vehicle\"]:", "            if False:"),
+    ("M69", "80EEB lender eligibility check dropped", MODEL, "            elif not c[\"lender_eligible\"]:", "            elif False:"),
+    ("M70", "80EEB sanction start boundary strict (< instead of <= allowed)", MODEL, "elif sanction_dt < start_dt or sanction_dt > end_dt:", "elif sanction_dt <= start_dt or sanction_dt > end_dt:"),
+    ("M71", "80EEB sanction end boundary strict (>= instead of >)", MODEL, "            else:\n                self.cap(line, \"CAP_80EEB\", self.P.money(\"L_80EEB_CAP\"))", "            else:\n                pass"),
+    ("M72", "80EEB sanction upper check flipped", MODEL, "or sanction_dt > end_dt:", "or sanction_dt >= end_dt:"),
+    ("M73", "date validator leap year mod4 check flipped", MODEL, "is_leap = (year % mod4 == 0 and year % mod100 != 0) or (year % mod400 == 0)", "is_leap = (year % mod4 != 0 and year % mod100 != 0) or (year % mod400 == 0)"),
+    ("M74", "date validator Feb non-leap day clamp dropped", MODEL, "            if not is_leap:\n                max_day = P.policy(\"PP_FEB_NORMAL_DAYS\")", "            if False:\n                max_day = P.policy(\"PP_FEB_NORMAL_DAYS\")"),
+    ("M75", "80D F-DED-04 preventive_kept ignores bucket cap", MODEL, "kept_prev = min(surv[index], max(ZERO, line[\"amount\"] - subtotal))", "kept_prev = surv[index]"),
+    ("M76", "F-DED-05 missing legal param falls back to zero instead of MISSING_PARAMETER", MODEL, "    def money(self, pid):\n        if pid not in self.legal:\n            raise _MissingParameterError(pid)", "    def money(self, pid):\n        if pid not in self.legal:\n            return ZERO"),
+    ("M77", "CBDT 28/2016 DOB senior boundary strict (< instead of <=)", MODEL, "    if dob_num <= senior_cutoff:", "    if dob_num < senior_cutoff:"),
+    ("M78", "to_ici_part fails to merge 80D_SELF_FAMILY and 80D_PARENTS into 80D", MODEL, "        if lid in (\"80D_SELF_FAMILY\", \"80D_PARENTS\"):", "        if False:"),
     ("S01", "2025-Act mapping of 80C wrong", SOURCES, "\"act_2025\": {\"ref\": \"s.123 read with Schedule XV\"", "\"act_2025\": {\"ref\": \"s.124 read with Schedule XV\""),
     ("S02", "a citation loses its 2025 reference", SOURCES, "\"act_2025\": {\"ref\": \"s.153\", \"reading_level\": \"SECONDARY_SOURCE\"},\n      \"sources\": [\"SRC_TAXMANN_DEDUCTIONS\", \"SRC_TAXGURU_MAP\"]\n    },\n    \"CIT_80TTB\"",
      "\"act_2025\": {\"ref\": \"\", \"reading_level\": \"SECONDARY_SOURCE\"},\n      \"sources\": [\"SRC_TAXMANN_DEDUCTIONS\", \"SRC_TAXGURU_MAP\"]\n    },\n    \"CIT_80TTB\""),
@@ -232,30 +248,41 @@ def main(argv):
             print("baseline (unmutated copy): %s in %.1fs" % ("PASS" if ok else "FAIL " + killer, seconds))
             if not ok:
                 return 2
-        killed, survivors = [], []
-        for mutation in chosen:
+        def run_one(mutation):
             work = os.path.join(tmp, mutation[0])
             os.makedirs(work)
             copy_pack(work)
             count = apply(work, mutation)
             if count != 1:
+                shutil.rmtree(work, ignore_errors=True)
+                return ("bad_patch", mutation, count, "", 0.0)
+            if check_only:
+                shutil.rmtree(work, ignore_errors=True)
+                return ("patch_ok", mutation, 1, "", 0.0)
+            ok, killer, seconds = run_suite(work, 300)
+            shutil.rmtree(work, ignore_errors=True)
+            return ("survived" if ok else "killed", mutation, 1, killer, seconds)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(run_one, chosen))
+
+        killed, survivors = [], []
+        for kind, mutation, count, killer, _sec in results:
+            if kind == "bad_patch":
                 print("%-4s PATCH DOES NOT APPLY ONCE (found %d): %s" % (mutation[0], count, mutation[1]))
                 bad_patch += 1
-                continue
-            if check_only:
+            elif kind == "patch_ok":
                 print("%-4s patch ok: %s" % (mutation[0], mutation[1]))
-                continue
-            ok, killer, seconds = run_suite(work, 300)
-            if ok:
+            elif kind == "survived":
                 survivors.append(mutation)
                 print("%-4s SURVIVED  %s" % (mutation[0], mutation[1]))
             else:
                 killed.append(mutation)
                 print("%-4s killed by %-62s %s" % (mutation[0], killer, mutation[1]))
-            shutil.rmtree(work, ignore_errors=True)
     if check_only:
         return 1 if bad_patch else 0
     print("\nplanted %d, killed %d, survived %d, patch errors %d" % (len(chosen), len(killed), len(survivors), bad_patch))
+    print("mutants planted: %d, killed: %d" % (len(chosen), len(killed)))
     for mutation in survivors:
         print("SURVIVOR %s: %s" % (mutation[0], mutation[1]))
     return 0 if not survivors and not bad_patch else 1

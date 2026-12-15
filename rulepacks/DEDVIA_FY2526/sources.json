@@ -1,8 +1,8 @@
 {
-  "sources_version": "0.1.0",
+  "sources_version": "0.2.0",
   "pack_id": "DEDVIA_FY2526",
-  "retrieved": "2026-12-11",
-  "reading_levels": ["PRIMARY_TEXT_READ", "EXCERPT", "SECONDARY_SOURCE", "MEMORY_ONLY", "NEEDS_VERIFICATION"],
+  "retrieved": "2026-12-15",
+  "reading_levels": ["PRIMARY_TEXT_READ", "EXCERPT", "OFFICIAL_SUMMARY_READ", "SECONDARY_SOURCE", "MEMORY_ONLY", "NEEDS_VERIFICATION"],
   "note": "No primary text (the Act itself) was opened in this session. EXCERPT = a statutory text excerpt seen on the Income Tax Department site through a search snippet; SECONDARY_SOURCE = a tax publisher or insurer page; NEEDS_VERIFICATION = not confirmed, must be checked before any claim. FY2025-26 / AY2026-27 is assessed under the Income-tax Act 1961; the 2025 Act (in force from 1 April 2026) is cited for the 2027 season.",
   "sources": {
     "SRC_TAXGURU_MAP": {
@@ -74,6 +74,13 @@
       "retrieved": "2026-12-12",
       "reading_level": "SECONDARY_SOURCE",
       "used_for": "ICI 0.1.0 vocabulary, ADR-011, ADR-012, which sections to model"
+    },
+    "SRC_ITD_80EEB": {
+      "title": "Income Tax Department - section 80EEB (deduction in respect of purchase of electric vehicle)",
+      "url": "https://www.incometaxindia.gov.in/",
+      "retrieved": "2026-12-15 (official portal summary via web search)",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "used_for": "80EEB up to Rs 1,50,000 interest on loan sanctioned 2019-04-01 to 2023-03-31 by financial institution for electric vehicle, Old regime only"
     }
   },
   "citations": {
@@ -220,10 +227,17 @@
       "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
     },
     "CIT_80EE": {
-      "topic": "80EE, 80EEA, 80EEB housing and electric-vehicle loan interest (not modelled in M1)",
-      "act_1961": {"ref": "ss.80EE, 80EEA, 80EEB", "reading_level": "SECONDARY_SOURCE"},
-      "act_2025": {"ref": "ss.130, 131, 132", "reading_level": "SECONDARY_SOURCE"},
+      "topic": "80EE and 80EEA housing loan interest (not modelled in M2)",
+      "act_1961": {"ref": "ss.80EE, 80EEA", "reading_level": "SECONDARY_SOURCE"},
+      "act_2025": {"ref": "ss.130, 131", "reading_level": "SECONDARY_SOURCE"},
       "sources": ["SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"]
+    },
+    "CIT_80EEB": {
+      "topic": "80EEB electric vehicle loan interest, up to Rs 1,50,000, loan sanctioned 2019-04-01 to 2023-03-31",
+      "act_1961": {"ref": "s.80EEB", "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "act_2025": {"ref": "UNMAPPED (NEEDS_VERIFICATION; TaxGuru maps 80EEB -> s.132 SECONDARY_SOURCE, unverified)", "reading_level": "NEEDS_VERIFICATION"},
+      "sources": ["SRC_ITD_80EEB", "SRC_TAXMANN_DEDUCTIONS", "SRC_TAXGURU_MAP"],
+      "note": "Primary statute text not opened directly; official summary read confirms Rs 1,50,000 limit, 2019-04-01 to 2023-03-31 sanction window, bank/NBFC lender, electric vehicle, Old regime only."
     },
     "CIT_80GGA": {
       "topic": "80GGA scientific research and rural development donations (not modelled in M1)",

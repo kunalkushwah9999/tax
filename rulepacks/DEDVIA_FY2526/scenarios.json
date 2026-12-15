@@ -1,5 +1,5 @@
 {
- "scenarios_version": "0.1.0",
+ "scenarios_version": "0.2.0",
  "pack_id": "DEDVIA_FY2526",
  "scenarios": [
   {
@@ -12008,7 +12008,8 @@
      "80TTB",
      "80U",
      "80GG",
-     "80G"
+     "80G",
+     "80EEB"
     ]
    },
    "derivation": "Others: 150000+50000+30000+40000+50000+75000+80000+60000+10000+50000+125000 = 720000. AGTI = 1700000-720000 = 980000; limit 98000; 80G: 20000 (100%) + 98000 (limited 50% class) = 118000 -> 20000 + 49000 = 69000. Total 789000.00."
@@ -12802,6 +12803,1305 @@
     ]
    },
    "derivation": "wrong shape."
+  },
+  {
+   "id": "DV-IN-14",
+   "group": "IN",
+   "title": "80EEB non-leap Feb 29 sanction date is rejected with INPUT_DATE_FORMAT",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "60000.00",
+       "loan_sanction_date": "2022-02-29",
+       "lender_eligible": true,
+       "electric_vehicle": true,
+       "proof": "HAVE"
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "SCOPE_BLOCKED",
+    "blocked": [
+     [
+      "INPUT_DATE_FORMAT",
+      "$.chapter_via.claims.80EEB.loan_sanction_date"
+     ]
+    ]
+   },
+   "derivation": "2022 is not a leap year; invalid calendar date."
+  },
+  {
+   "id": "DV-D80-21",
+   "group": "D80",
+   "title": "80D preventive_kept reflects bucket cap truncation when premium+prev > 25000",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80D": {
+       "self_family": {
+        "premium": "23000.00",
+        "premium_cash": "0.00",
+        "preventive_checkup": "5000.00",
+        "medical_expenditure": "0.00",
+        "spouse_senior": false,
+        "proof": "HAVE"
+       }
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "25000.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "25000.00",
+       "sum_after_section_caps": "25000.00"
+      },
+      "lines": {
+       "80D_SELF_FAMILY": {
+        "claimed": "28000.00",
+        "allowed": "25000.00",
+        "line_status": "CAPPED",
+        "cap_reason": "BUCKET_CAP_80D_SELF_FAMILY",
+        "cap_applied": "25000.00",
+        "workings": {
+         "bucket_limit": "25000.00",
+         "senior_limit_applies": false,
+         "preventive_kept": "2000.00"
+        }
+       }
+      }
+     }
+    },
+    "warnings": []
+   },
+   "derivation": "premium 23000 + preventive 5000 = 28000 -> capped at 25000; only 2000 of preventive survives bucket cap."
+  },
+  {
+   "id": "DV-D80-22",
+   "group": "D80",
+   "title": "80D preventive_kept is 0.00 when senior premium alone saturates 50000 bucket limit",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "SENIOR",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80D": {
+       "self_family": {
+        "premium": "50000.00",
+        "premium_cash": "0.00",
+        "preventive_checkup": "5000.00",
+        "medical_expenditure": "0.00",
+        "spouse_senior": false,
+        "proof": "HAVE"
+       }
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "50000.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "50000.00",
+       "sum_after_section_caps": "50000.00"
+      },
+      "lines": {
+       "80D_SELF_FAMILY": {
+        "claimed": "55000.00",
+        "allowed": "50000.00",
+        "line_status": "CAPPED",
+        "cap_reason": "BUCKET_CAP_80D_SELF_FAMILY",
+        "cap_applied": "50000.00",
+        "workings": {
+         "bucket_limit": "50000.00",
+         "senior_limit_applies": true,
+         "preventive_kept": "0.00"
+        }
+       }
+      }
+     }
+    },
+    "warnings": []
+   },
+   "derivation": "premium 50000 fills the 50000 bucket limit; preventive_kept = 0.00."
+  },
+  {
+   "id": "DV-EEB-01",
+   "group": "EEB",
+   "title": "80EEB sanction lower boundary 2019-04-01 at exact 150000.00 cap",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "150000.00",
+       "loan_sanction_date": "2019-04-01",
+       "lender_eligible": true,
+       "electric_vehicle": true,
+       "proof": "HAVE"
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "150000.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "150000.00",
+       "sum_after_section_caps": "150000.00"
+      },
+      "lines": {
+       "80EEB": {
+        "claimed": "150000.00",
+        "allowed": "150000.00",
+        "line_status": "ALLOWED",
+        "cap_reason": null,
+        "cap_applied": null,
+        "workings": {
+         "loan_sanction_date": "2019-04-01",
+         "lender_eligible": true,
+         "electric_vehicle": true
+        }
+       }
+      }
+     }
+    },
+    "warnings": []
+   },
+   "derivation": "Sanction date 2019-04-01 inclusive lower bound; interest 150000.00 <= 150000.00 -> 150000.00."
+  },
+  {
+   "id": "DV-EEB-02",
+   "group": "EEB",
+   "title": "80EEB sanction upper boundary 2023-03-31 capped one paisa above 150000.00",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "150000.01",
+       "loan_sanction_date": "2023-03-31",
+       "lender_eligible": true,
+       "electric_vehicle": true,
+       "proof": "HAVE"
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "150000.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "150000.00",
+       "sum_after_section_caps": "150000.00"
+      },
+      "lines": {
+       "80EEB": {
+        "claimed": "150000.01",
+        "allowed": "150000.00",
+        "line_status": "CAPPED",
+        "cap_reason": "CAP_80EEB",
+        "cap_applied": "150000.00",
+        "steps": [
+         [
+          "CAP_80EEB",
+          "150000.00",
+          "150000.01",
+          "150000.00"
+         ]
+        ]
+       }
+      }
+     }
+    },
+    "warnings": []
+   },
+   "derivation": "Sanction date 2023-03-31 inclusive upper bound; 150000.01 -> capped to 150000.00."
+  },
+  {
+   "id": "DV-EEB-03",
+   "group": "EEB",
+   "title": "80EEB loan sanctioned one day before window (2019-03-31): zero allowed",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "80000.00",
+       "loan_sanction_date": "2019-03-31",
+       "lender_eligible": true,
+       "electric_vehicle": true,
+       "proof": "HAVE"
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "0.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "0.00",
+       "sum_after_section_caps": "0.00"
+      },
+      "lines": {
+       "80EEB": {
+        "claimed": "80000.00",
+        "allowed": "0.00",
+        "line_status": "NOT_ALLOWED",
+        "cap_reason": "SANCTION_OUTSIDE_WINDOW_80EEB",
+        "cap_applied": "0.00",
+        "steps": [
+         [
+          "SANCTION_OUTSIDE_WINDOW_80EEB",
+          "0.00",
+          "80000.00",
+          "0.00"
+         ]
+        ]
+       }
+      }
+     }
+    },
+    "warnings": []
+   },
+   "derivation": "2019-03-31 < 2019-04-01 -> disallowed."
+  },
+  {
+   "id": "DV-EEB-04",
+   "group": "EEB",
+   "title": "80EEB loan sanctioned one day after window (2023-04-01): zero allowed",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "80000.00",
+       "loan_sanction_date": "2023-04-01",
+       "lender_eligible": true,
+       "electric_vehicle": true,
+       "proof": "HAVE"
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "0.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "0.00",
+       "sum_after_section_caps": "0.00"
+      },
+      "lines": {
+       "80EEB": {
+        "claimed": "80000.00",
+        "allowed": "0.00",
+        "line_status": "NOT_ALLOWED",
+        "cap_reason": "SANCTION_OUTSIDE_WINDOW_80EEB",
+        "cap_applied": "0.00"
+       }
+      }
+     }
+    },
+    "warnings": []
+   },
+   "derivation": "2023-04-01 > 2023-03-31 -> disallowed."
+  },
+  {
+   "id": "DV-EEB-05",
+   "group": "EEB",
+   "title": "80EEB non-electric vehicle (hybrid/ICE): zero allowed",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "95000.00",
+       "loan_sanction_date": "2021-06-15",
+       "lender_eligible": true,
+       "electric_vehicle": false,
+       "proof": "HAVE"
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "0.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "0.00",
+       "sum_after_section_caps": "0.00"
+      },
+      "lines": {
+       "80EEB": {
+        "claimed": "95000.00",
+        "allowed": "0.00",
+        "line_status": "NOT_ALLOWED",
+        "cap_reason": "NOT_ELIGIBLE_NOT_ELECTRIC_VEHICLE_80EEB",
+        "cap_applied": "0.00",
+        "steps": [
+         [
+          "NOT_ELIGIBLE_NOT_ELECTRIC_VEHICLE_80EEB",
+          "0.00",
+          "95000.00",
+          "0.00"
+         ]
+        ]
+       }
+      }
+     }
+    },
+    "warnings": []
+   },
+   "derivation": "electric_vehicle=False -> 0.00."
+  },
+  {
+   "id": "DV-EEB-06",
+   "group": "EEB",
+   "title": "80EEB ineligible lender (not bank/NBFC): zero allowed",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "95000.00",
+       "loan_sanction_date": "2021-06-15",
+       "lender_eligible": false,
+       "electric_vehicle": true,
+       "proof": "HAVE"
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "0.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "0.00",
+       "sum_after_section_caps": "0.00"
+      },
+      "lines": {
+       "80EEB": {
+        "claimed": "95000.00",
+        "allowed": "0.00",
+        "line_status": "NOT_ALLOWED",
+        "cap_reason": "NOT_ELIGIBLE_LENDER_80EEB",
+        "cap_applied": "0.00",
+        "steps": [
+         [
+          "NOT_ELIGIBLE_LENDER_80EEB",
+          "0.00",
+          "95000.00",
+          "0.00"
+         ]
+        ]
+       }
+      }
+     }
+    },
+    "warnings": []
+   },
+   "derivation": "lender_eligible=False -> 0.00."
+  },
+  {
+   "id": "DV-EEB-07",
+   "group": "EEB",
+   "title": "80EEB is disallowed under the NEW tax regime",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "NEW",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "120000.00",
+       "loan_sanction_date": "2021-08-01",
+       "lender_eligible": true,
+       "electric_vehicle": true,
+       "proof": "HAVE"
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "NEW": {
+      "fields": {
+       "chapter_via_allowed": "0.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "0.00",
+       "sum_after_section_caps": "0.00"
+      },
+      "lines": {
+       "80EEB": {
+        "claimed": "120000.00",
+        "allowed": "0.00",
+        "line_status": "NOT_ALLOWED",
+        "cap_reason": "REGIME_NOT_ALLOWED",
+        "cap_applied": "0.00"
+       }
+      }
+     }
+    },
+    "warnings": [
+     [
+      "REGIME_CLAIMS_NOT_ALLOWED",
+      "NEW"
+     ]
+    ]
+   },
+   "derivation": "80EEB allowed in OLD only."
+  },
+  {
+   "id": "DV-EEB-08",
+   "group": "EEB",
+   "title": "80EEB DUAL regime alongside 80CCD(2)",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "DUAL",
+    "assessment_year": "2026-27",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "by_regime": {
+     "NEW": {
+      "salary": {
+       "net": "1000000.00"
+      },
+      "house_property": {
+       "net": "0.00"
+      },
+      "business_profession": {
+       "net": "0.00",
+       "speculative_net": "0.00"
+      },
+      "capital_gains": {
+       "STCG_111A": "0.00",
+       "LTCG_112A": "0.00",
+       "LTCG_112_NO_INDEX": "0.00",
+       "LTCG_112_INDEXED_OPTION": "0.00",
+       "VDA_115BBH": "0.00"
+      },
+      "other_sources": {
+       "ordinary": "0.00",
+       "special": {
+        "WINNINGS_115BB": "0.00"
+       }
+      }
+     },
+     "OLD": {
+      "salary": {
+       "net": "1000000.00"
+      },
+      "house_property": {
+       "net": "0.00"
+      },
+      "business_profession": {
+       "net": "0.00",
+       "speculative_net": "0.00"
+      },
+      "capital_gains": {
+       "STCG_111A": "0.00",
+       "LTCG_112A": "0.00",
+       "LTCG_112_NO_INDEX": "0.00",
+       "LTCG_112_INDEXED_OPTION": "0.00",
+       "VDA_115BBH": "0.00"
+      },
+      "other_sources": {
+       "ordinary": "0.00",
+       "special": {
+        "WINNINGS_115BB": "0.00"
+       }
+      }
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "120000.00",
+       "loan_sanction_date": "2020-11-10",
+       "lender_eligible": true,
+       "electric_vehicle": true,
+       "proof": "HAVE"
+      },
+      "80CCD_2": {
+       "amount": "50000.00",
+       "proof": "HAVE"
+      }
+     },
+     "context": {
+      "salary_basic_da": "1000000.00",
+      "employer_type": "OTHER"
+     }
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "NEW": {
+      "fields": {
+       "chapter_via_allowed": "50000.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "50000.00",
+       "sum_after_section_caps": "50000.00"
+      },
+      "lines": {
+       "80CCD_2": {
+        "claimed": "50000.00",
+        "allowed": "50000.00",
+        "line_status": "ALLOWED",
+        "cap_reason": null,
+        "cap_applied": null
+       },
+       "80EEB": {
+        "claimed": "120000.00",
+        "allowed": "0.00",
+        "line_status": "NOT_ALLOWED",
+        "cap_reason": "REGIME_NOT_ALLOWED",
+        "cap_applied": "0.00"
+       }
+      }
+     },
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "170000.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "170000.00",
+       "sum_after_section_caps": "170000.00"
+      },
+      "lines": {
+       "80CCD_2": {
+        "claimed": "50000.00",
+        "allowed": "50000.00",
+        "line_status": "ALLOWED",
+        "cap_reason": null,
+        "cap_applied": null
+       },
+       "80EEB": {
+        "claimed": "120000.00",
+        "allowed": "120000.00",
+        "line_status": "ALLOWED",
+        "cap_reason": null,
+        "cap_applied": null
+       }
+      }
+     }
+    },
+    "warnings": [
+     [
+      "REGIME_CLAIMS_NOT_ALLOWED",
+      "NEW"
+     ]
+    ],
+    "dtype": "DUAL"
+   },
+   "derivation": "NEW: 50000 (80CCD_2 only); OLD: 50000 + 120000 = 170000."
+  },
+  {
+   "id": "DV-EEB-09",
+   "group": "EEB",
+   "title": "80EEB with missing proof: allowed 100000.00, supportable 0.00",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "100000.00",
+       "loan_sanction_date": "2021-01-15",
+       "lender_eligible": true,
+       "electric_vehicle": true,
+       "proof": "MISSING"
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "100000.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "0.00",
+       "sum_after_section_caps": "100000.00"
+      },
+      "lines": {
+       "80EEB": {
+        "claimed": "100000.00",
+        "allowed": "100000.00",
+        "line_status": "ALLOWED",
+        "cap_reason": null,
+        "cap_applied": null,
+        "supportable": "0.00"
+       }
+      }
+     }
+    },
+    "warnings": [
+     [
+      "PROOF_MISSING",
+      "OLD"
+     ]
+    ]
+   },
+   "derivation": "Proof status affects supportable, not allowed."
+  },
+  {
+   "id": "DV-EEB-10",
+   "group": "EEB",
+   "title": "80EEB does not share 80CCE cap but participates in s.80A(2) overall limit",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80C": {
+       "items": [
+        {
+         "type": "PPF",
+         "amount": "150000.00"
+        }
+       ],
+       "proof": "HAVE"
+      },
+      "80EEB": {
+       "interest_paid": "140000.00",
+       "loan_sanction_date": "2020-05-01",
+       "lender_eligible": true,
+       "electric_vehicle": true,
+       "proof": "HAVE"
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "200000.00",
+       "overall_limit_reduction": "90000.00",
+       "supportable_chapter_via": "200000.00",
+       "sum_after_section_caps": "290000.00",
+       "gross_total_income": "200000.00",
+       "deduction_base": "200000.00"
+      },
+      "lines": {
+       "80C": {
+        "claimed": "150000.00",
+        "allowed": "150000.00",
+        "line_status": "ALLOWED",
+        "cap_reason": null,
+        "cap_applied": null
+       },
+       "80EEB": {
+        "claimed": "140000.00",
+        "allowed": "140000.00",
+        "line_status": "ALLOWED",
+        "cap_reason": null,
+        "cap_applied": null
+       }
+      }
+     }
+    },
+    "warnings": [
+     [
+      "OVERALL_LIMIT_BINDING",
+      "OLD"
+     ]
+    ]
+   },
+   "derivation": "150000 + 140000 = 290000 > base 200000 -> reduced by 90000 to 200000."
+  },
+  {
+   "id": "DV-EEB-11",
+   "group": "EEB",
+   "title": "80EEB reduces AGTI before 80G 10% qualifying limit",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1100000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "100000.00",
+       "loan_sanction_date": "2021-03-01",
+       "lender_eligible": true,
+       "electric_vehicle": true,
+       "proof": "HAVE"
+      },
+      "80G": {
+       "donations": [
+        {
+         "cls": "LIMIT_100",
+         "amount": "120000.00",
+         "mode": "NON_CASH",
+         "proof": "HAVE",
+         "donee_pan": "AAAAA0000A",
+         "transaction_ref": "TXN000001",
+         "ifsc": "TEST0123456"
+        }
+       ]
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "200000.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "200000.00",
+       "sum_after_section_caps": "200000.00"
+      },
+      "lines": {
+       "80EEB": {
+        "claimed": "100000.00",
+        "allowed": "100000.00",
+        "line_status": "ALLOWED",
+        "cap_reason": null,
+        "cap_applied": null
+       },
+       "80G": {
+        "claimed": "120000.00",
+        "allowed": "100000.00",
+        "line_status": "CAPPED",
+        "cap_reason": "QUALIFYING_LIMIT_80G",
+        "cap_applied": "100000.00",
+        "workings": {
+         "adjusted_gross_total_income": "1000000.00",
+         "qualifying_limit": "100000.00"
+        }
+       }
+      }
+     }
+    },
+    "warnings": [
+     [
+      "DONEE_ELIGIBILITY_NOT_CHECKED",
+      "OLD"
+     ]
+    ]
+   },
+   "derivation": "GTI 1100000 - 80EEB 100000 = AGTI 1000000; 10% = 100000 -> total 200000."
+  },
+  {
+   "id": "DV-EEB-12",
+   "group": "EEB",
+   "title": "80EEB valid leap day 2020-02-29 inside sanction window",
+   "input": {
+    "ici_version": "0.1.0",
+    "document_type": "SINGLE",
+    "assessment_year": "2026-27",
+    "regime": "OLD",
+    "taxpayer": {
+     "age_category": "BELOW_60",
+     "residency": "RESIDENT",
+     "kind": "INDIVIDUAL"
+    },
+    "salary": {
+     "net": "1200000.00"
+    },
+    "house_property": {
+     "net": "0.00"
+    },
+    "business_profession": {
+     "net": "0.00",
+     "speculative_net": "0.00"
+    },
+    "capital_gains": {
+     "STCG_111A": "0.00",
+     "LTCG_112A": "0.00",
+     "LTCG_112_NO_INDEX": "0.00",
+     "LTCG_112_INDEXED_OPTION": "0.00",
+     "VDA_115BBH": "0.00"
+    },
+    "other_sources": {
+     "ordinary": "0.00",
+     "special": {
+      "WINNINGS_115BB": "0.00"
+     }
+    },
+    "chapter_via": {
+     "claims": {
+      "80EEB": {
+       "interest_paid": "75000.00",
+       "loan_sanction_date": "2020-02-29",
+       "lender_eligible": true,
+       "electric_vehicle": true,
+       "proof": "HAVE"
+      }
+     },
+     "context": {}
+    }
+   },
+   "expect": {
+    "status": "CALCULATED_UNAPPROVED",
+    "regimes": {
+     "OLD": {
+      "fields": {
+       "chapter_via_allowed": "75000.00",
+       "overall_limit_reduction": "0.00",
+       "supportable_chapter_via": "75000.00",
+       "sum_after_section_caps": "75000.00"
+      },
+      "lines": {
+       "80EEB": {
+        "claimed": "75000.00",
+        "allowed": "75000.00",
+        "line_status": "ALLOWED",
+        "cap_reason": null,
+        "cap_applied": null
+       }
+      }
+     }
+    },
+    "warnings": []
+   },
+   "derivation": "2020 is leap year -> 2020-02-29 accepted inside [2019-04-01, 2023-03-31]."
   }
  ]
 }

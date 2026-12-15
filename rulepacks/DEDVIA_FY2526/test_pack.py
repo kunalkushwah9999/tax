@@ -19,6 +19,7 @@ import re
 import sys
 import unittest
 from decimal import Decimal
+from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -322,6 +323,7 @@ def full_doc():
         SRC.u80("NORMAL"),
         SRC.gg80("90000.00"),
         SRC.g80(SRC.don("NO_LIMIT_100", "1000.00"), SRC.don("LIMIT_50", "5000.00")),
+        SRC.eeb("50000.00", "2021-07-01"),
         SRC.amt("80EEA", "0.00"),
     )
     return SRC.single(age="SENIOR", claims=claims, salary="1500000.00", other="30000.00",
@@ -754,12 +756,16 @@ class T3_Meta(unittest.TestCase):
         for path, value in ((("salary", "net"), 1), (("salary", "net"), "1"), (("salary", "net"), "-0.00"),
                             (("salary", "net"), "-1.00"), (("salary", "net"), "1" * 20 + ".00"),
                             (("chapter_via", "claims", "80E", "deduction_year_index"), 0),
+                            (("chapter_via", "claims", "80EEB", "loan_sanction_date"), "2021-04-31"),
                             (("chapter_via", "claims", "80G", "donations", 0, "ifsc"), 5),
                             (("chapter_via", "claims", "80DD", "disability"), "X"),
                             (("chapter_via", "claims", "80DD", "certificate_held"), 3)):
             doc = full_doc()
             set_path(doc, path, value)
             seen.update(b["code"] for b in ENG.run(doc)["scope_blocked"])
+        bad_pack = copy.deepcopy(PACK)
+        del bad_pack["parameters"]["legal"]["L_80EEB_CAP"]
+        seen.update(b["code"] for b in M.Engine(bad_pack).run(full_doc())["scope_blocked"])
         class Broken(M.Engine):
             def _run(self, doc):
                 raise RuntimeError("x")
@@ -952,8 +958,12 @@ def rclaims(rng, proof=None):
         claims.update(SRC.u80(rng.choice(["NORMAL", "SEVERE"]), p(0.85), pr()))
     if p(0.25):
         claims.update(SRC.gg80(rmoney(rng), rng.randint(1, 12), p(0.1), p(0.1), p(0.1), p(0.9), pr()))
+    if p(0.2):
+        claims.update(SRC.eeb(rmoney(rng),
+                              rng.choice(["2019-03-31", "2019-04-01", "2021-06-15", "2023-03-31", "2023-04-01"]),
+                              p(0.85), p(0.85), pr()))
     if p(0.05):
-        claims.update(SRC.amt(rng.choice(["80EE", "80EEA", "80EEB", "80GGA", "80QQB", "80RRB"]), rmoney(rng), pr()))
+        claims.update(SRC.amt(rng.choice(["80EE", "80EEA", "80GGA", "80QQB", "80RRB"]), rmoney(rng), pr()))
     return claims
 
 
@@ -1071,7 +1081,7 @@ class T4_Properties(unittest.TestCase):
             for key, value in claims.items():
                 if key == "80C":
                     targets += [("80C", "items", i, "amount") for i in range(len(value["items"]))]
-                elif key in ("80CCC", "80CCD_1", "80CCD_1B", "80CCD_2", "80EE", "80EEA", "80EEB", "80GGA", "80QQB", "80RRB"):
+                elif key in ("80CCC", "80CCD_1", "80CCD_1B", "80CCD_2", "80EE", "80EEA", "80GGA", "80QQB", "80RRB"):
                     targets.append((key, "amount"))
                 elif key == "80D":
                     for bucket, body in value.items():
@@ -1079,7 +1089,7 @@ class T4_Properties(unittest.TestCase):
                             targets += [("80D", bucket, f) for f in ("premium", "preventive_checkup", "medical_expenditure")]
                 elif key == "80DDB":
                     targets.append((key, "expenditure"))
-                elif key == "80E":
+                elif key in ("80E", "80EEB"):
                     targets.append((key, "interest_paid"))
                 elif key == "80G":
                     targets += [("80G", "donations", i, "amount") for i, d in enumerate(value["donations"]) if d["mode"] == "NON_CASH"]
@@ -1133,6 +1143,7 @@ class T4_Properties(unittest.TestCase):
             claims.update(SRC.amt("80CCD_1B", rmoney(rng)))
             claims.update(SRC.amt("80CCD_2", rmoney(rng)))
             claims.update(SRC.e80(rmoney(rng), 1))
+            claims.update(SRC.eeb(rmoney(rng), "2021-05-01"))
             claims.update(SRC.tt("80TTA", rmoney(rng)))
             ctx = {"salary_basic_da": rmoney(rng, 1500000), "employer_type": "OTHER"}
             first = ENG.run(SRC.single(claims=claims, context=ctx, salary=rmoney(rng, 3000000)))
@@ -1144,10 +1155,11 @@ class T4_Properties(unittest.TestCase):
             fed.update(SRC.amt("80CCD_1B", lines["80CCD_1B"]))
             fed.update(SRC.amt("80CCD_2", lines["80CCD_2"]))
             fed.update(SRC.e80(lines["80E"], 1))
+            fed.update(SRC.eeb(lines["80EEB"], "2021-05-01"))
             fed.update(SRC.tt("80TTA", lines["80TTA"]))
             second = ENG.run(SRC.single(claims=fed, context=ctx, salary=first["results"]["by_regime"]["OLD"]["gross_total_income"]))
             again = dict((l["id"], l["allowed"]) for l in second["results"]["by_regime"]["OLD"]["lines"])
-            for key in ("80C", "80CCC", "80CCD_1", "80CCD_1B", "80CCD_2", "80E", "80TTA"):
+            for key in ("80C", "80CCC", "80CCD_1", "80CCD_1B", "80CCD_2", "80E", "80EEB", "80TTA"):
                 self.assertEqual(lines[key], again[key], key)
             self.assertEqual(first["results"]["by_regime"]["OLD"]["chapter_via_allowed"],
                              second["results"]["by_regime"]["OLD"]["chapter_via_allowed"])
@@ -1187,6 +1199,207 @@ class T4_Properties(unittest.TestCase):
                     env = make_engine({"readings": {rid: value}}).run(copy.deepcopy(doc))
                     self.assertNotIn("INTERNAL_ERROR", set(b["code"] for b in env["scope_blocked"]))
                     check_invariants(self, env)
+
+
+# ================================================================== T5: M2 fixes, 80EEB oracle, and adapters
+class T5_M2FixesAndAdapters(unittest.TestCase):
+    def test_fraction_oracle_80eeb_and_220_seeded_trials(self):
+        rng = random.Random(12345)
+        cap_q = Fraction(PACK["parameters"]["legal"]["L_80EEB_CAP"]["value"])
+        start_i = int(PACK["parameters"]["legal"]["L_80EEB_SANCTION_START_YYYYMMDD"]["value"])
+        end_i = int(PACK["parameters"]["legal"]["L_80EEB_SANCTION_END_YYYYMMDD"]["value"])
+        dates = ["2019-03-31", "2019-04-01", "2020-02-29", "2021-07-15", "2023-03-31", "2023-04-01"]
+        for _ in range(220):
+            regime = rng.choice(["OLD", "NEW"])
+            sal_paise = rng.choice([0, 5000000, 12000000, 150000000])
+            int_paise = rng.randint(0, 25000000)
+            s_date = rng.choice(dates)
+            lender = rng.choice([True, False, True, True])
+            ev = rng.choice([True, False, True, True])
+            proof = rng.choice(["HAVE", "MISSING", "UNKNOWN"])
+            sal_str = "%d.%02d" % divmod(sal_paise, 100)
+            int_str = "%d.%02d" % divmod(int_paise, 100)
+            doc = SRC.single(regime=regime, claims=SRC.eeb(int_str, s_date, lender, ev, proof), salary=sal_str)
+            env = ENG.run(doc)
+            self.assertEqual(env["status"], "CALCULATED_UNAPPROVED")
+            check_invariants(self, env)
+            s_int = int(s_date.replace("-", ""))
+            if regime == "NEW" or not ev or not lender or not (start_i <= s_int <= end_i):
+                line_oracle = Fraction(0)
+            else:
+                line_oracle = min(Fraction(int_str), cap_q)
+            base_q = Fraction(sal_str)
+            total_oracle = min(line_oracle, base_q)
+            reg_res = env["results"]["by_regime"][regime]
+            eeb_line = next(x for x in reg_res["lines"] if x["id"] == "80EEB")
+            self.assertEqual(Fraction(eeb_line["allowed"]), line_oracle)
+            self.assertEqual(Fraction(reg_res["chapter_via_allowed"]), total_oracle)
+            exp_sup = total_oracle if proof == "HAVE" else Fraction(0)
+            self.assertEqual(Fraction(reg_res["supportable_chapter_via"]), exp_sup)
+
+    def test_80eeb_date_boundaries_and_hostile_date_inputs(self):
+        for dt, allowed in (("2019-03-31", "0.00"), ("2019-04-01", "80000.00"),
+                            ("2020-02-29", "80000.00"), ("2023-03-31", "80000.00"),
+                            ("2023-04-01", "0.00")):
+            env = ENG.run(SRC.single(claims=SRC.eeb("80000.00", dt), salary="1000000.00"))
+            self.assertEqual(env["status"], "CALCULATED_UNAPPROVED", dt)
+            self.assertEqual(env["results"]["chapter_via_allowed"], allowed, dt)
+        bad_dates = ["", "2022-02-29", "2020-02-30", "1900-02-29", "2021-00-10", "2021-13-01",
+                     "2021-04-31", "2021-05-00", "2021-5-1", "2021/05/01", "2021-05-01\n",
+                     " 2021-05-01", "2021-05-01 ", "\u0662\u0660\u0662\u0661-05-01"]
+        for bad in bad_dates:
+            env = ENG.run(SRC.single(claims=SRC.eeb("50000.00", bad), salary="1000000.00"))
+            self.assertEqual(env["status"], "SCOPE_BLOCKED", repr(bad))
+            self.assertIn("INPUT_DATE_FORMAT", {b["code"] for b in env["scope_blocked"]}, repr(bad))
+        for bad_type in (20210501, None, True, [], {}):
+            env = ENG.run(SRC.single(claims=SRC.eeb("50000.00", bad_type), salary="1000000.00"))
+            self.assertEqual(env["status"], "SCOPE_BLOCKED", repr(bad_type))
+            self.assertIn("INPUT_TYPE", {b["code"] for b in env["scope_blocked"]}, repr(bad_type))
+
+    def test_f_ded_04_preventive_kept_after_bucket_cap(self):
+        cases = [
+            ("BELOW_60", SRC.bucket(premium="23000.00", prev="5000.00"), None, "2000.00", None),
+            ("BELOW_60", SRC.bucket(premium="25000.00", prev="5000.00"), None, "0.00", None),
+            ("BELOW_60", SRC.bucket(premium="20000.00", prev="5000.00"), None, "5000.00", None),
+            ("SENIOR", SRC.bucket(premium="47000.00", prev="5000.00"), None, "3000.00", None),
+            ("BELOW_60", SRC.bucket(premium="24000.00", prev="2000.00"),
+             SRC.pbucket(premium="23000.00", prev="3000.00", flag=False), "1000.00", "2000.00"),
+        ]
+        for age, sf, pa, exp_sf, exp_pa in cases:
+            env = ENG.run(SRC.single(age=age, claims=SRC.d80(sf=sf, parents=pa), salary="1000000.00"))
+            self.assertEqual(env["status"], "CALCULATED_UNAPPROVED")
+            lines = dict((l["id"], l) for l in env["results"]["by_regime"]["OLD"]["lines"])
+            self.assertEqual(lines["80D_SELF_FAMILY"]["workings"]["preventive_kept"], exp_sf)
+            if exp_pa is not None:
+                self.assertEqual(lines["80D_PARENTS"]["workings"]["preventive_kept"], exp_pa)
+
+    def test_f_ded_05_missing_parameters_readings_and_policies_fail_closed(self):
+        base = full_doc()
+        alt_claims = SRC.merge(
+            SRC.amt("80CCD_1", "20000.00", basis="SELF_EMPLOYED"),
+            SRC.amt("80CCD_2", "40000.00"),
+            SRC.d80(sf=SRC.bucket(premium="10000.00", flag=False),
+                    parents=SRC.pbucket(premium="15000.00", flag=False)),
+            SRC.dd("NORMAL"),
+            SRC.ddb("50000.00", "1000.00", senior=False),
+            SRC.eeb("20000.00", "2021-02-15"),
+            SRC.tt("80TTA", "15000.00"),
+            SRC.u80("SEVERE"),
+        )
+        alt_doc = SRC.dual({"salary": "1500000.00"}, {"salary": "1500000.00"},
+                           age="BELOW_60", claims=alt_claims,
+                           context={"salary_basic_da": "700000.00", "employer_type": "CENTRAL_STATE_GOVT"})
+        ret_sample = {
+            "return_input_version": "1.0",
+            "period": {"act": "ITA_1961", "income_fy": "2025-26", "assessment_year": "2026-27", "tax_year": None},
+            "taxpayer": {"type": "INDIVIDUAL", "residency": "ROR", "dob": "1966-04-01"},
+            "regime": "OLD",
+            "salary_by_employer": [{"id": "E1", "gross_salary_before_standard_deduction": "500000.00"}],
+        }
+
+        def assert_missing_param(bad_pack, pid):
+            for candidate in (base, json.dumps(base), alt_doc):
+                env = M.Engine(bad_pack).run(copy.deepcopy(candidate) if isinstance(candidate, dict) else candidate)
+                check_invariants(self, env)
+                if env["status"] == "SCOPE_BLOCKED" and env["scope_blocked"] == [
+                    {"code": "MISSING_PARAMETER", "path": "$params." + pid,
+                     "message": PACK["vocab"]["scope_codes"]["MISSING_PARAMETER"]}
+                ]:
+                    return
+            with self.assertRaises(M._MissingParameterError, msg=pid):
+                M.from_return_input(ret_sample, bad_pack)
+
+        for pid in list(PACK["parameters"]["legal"]):
+            bad = copy.deepcopy(PACK)
+            del bad["parameters"]["legal"][pid]
+            assert_missing_param(bad, pid)
+        for rid in list(PACK["parameters"]["reading"]):
+            bad = copy.deepcopy(PACK)
+            del bad["parameters"]["reading"][rid]
+            assert_missing_param(bad, rid)
+        for lid in list(PACK["legal_lists"]):
+            bad = copy.deepcopy(PACK)
+            del bad["legal_lists"][lid]
+            assert_missing_param(bad, lid)
+        for ppid in list(PACK["parameters"]["product_policy"]):
+            bad = copy.deepcopy(PACK)
+            del bad["parameters"]["product_policy"][ppid]
+            assert_missing_param(bad, ppid)
+
+    def test_dob_age_category_boundaries_cbdt_28_2016(self):
+        eng = M.Engine(PACK)
+        cases = (
+            ("1946-04-01", "SUPER_SENIOR"),
+            ("1946-04-02", "SENIOR"),
+            ("1966-04-01", "SENIOR"),
+            ("1966-04-02", "BELOW_60"),
+            ("1964-02-29", "SENIOR"),
+            ("2000-10-15", "BELOW_60"),
+        )
+        for dob, expected in cases:
+            self.assertEqual(M._age_category_from_dob(dob, eng.date_re, eng.P), expected, dob)
+        for bad_dob in ("1966-02-29", "1990-13-01", "not-a-date", "1990-05-01\n"):
+            with self.assertRaises(ValueError):
+                M._age_category_from_dob(bad_dob, eng.date_re, eng.P)
+
+    def test_adapters_from_return_input_and_ici_roundtrip(self):
+        ret_v1 = {
+            "return_input_version": "1.0",
+            "period": {"act": "ITA_1961", "income_fy": "2025-26", "assessment_year": "2026-27", "tax_year": None},
+            "taxpayer": {"type": "INDIVIDUAL", "residency": "ROR", "dob": "1966-04-01"},
+            "regime": "OLD",
+            "filing": {"return_type": "ORIGINAL", "filing_date": "2026-07-15", "due_date": "2026-07-31"},
+            "salary_by_employer": [{"id": "EMP_1", "gross_salary_before_standard_deduction": "1200000.00"}],
+            "interest": {"eligible_savings": "12000.00", "eligible_bank_fd": "40000.00", "nonqualifying_deposit": "0.00"},
+            "house_properties": [],
+            "other_sources": {"interest_savings": "12000.00", "interest_deposits": "40000.00", "interest_refund": "0.00",
+                              "dividends": "0.00", "family_pension": "0.00", "gifts_non_relative_total": "0.00", "winnings": "0.00"},
+            "deductions": {
+                "80C": "150000.00",
+                "80D": "35000.00",
+                "80CCD_1B": "50000.00",
+                "chapter_via": {
+                    "claims": {
+                        "80C": {"items": [{"type": "PPF", "amount": "150000.00"}], "proof": "HAVE"},
+                        "80CCD_1B": {"amount": "50000.00", "proof": "HAVE"},
+                        "80EEB": {"interest_paid": "90000.00", "loan_sanction_date": "2021-08-01",
+                                  "lender_eligible": True, "electric_vehicle": True, "proof": "HAVE"},
+                    },
+                    "context": {"salary_basic_da": "600000.00", "employer_type": "PRIVATE"},
+                },
+            },
+            "exempt_income_for_rate": {"agricultural": "0.00"},
+            "credits": {"tds": "50000.00", "tcs": "0.00", "advance_tax": "0.00", "self_assessment_tax": "0.00"},
+            "fact_status": {"salary": "CONFIRMED", "interest": "CONFIRMED", "house_property": "CONFIRMED",
+                            "other_sources": "CONFIRMED", "deductions": "CONFIRMED", "credits": "CONFIRMED"},
+        }
+        adapted = M.from_return_input(ret_v1, PACK)
+        self.assertEqual(adapted["taxpayer"]["age_category"], "SENIOR")
+        self.assertEqual(adapted["chapter_via"]["context"]["employer_type"], "OTHER")
+        env = ENG.run(adapted)
+        self.assertEqual(env["status"], "CALCULATED_UNAPPROVED")
+        self.assertEqual(env["results"]["chapter_via_allowed"], "325000.00")
+        ici_part = M.to_ici_part(env)
+        self.assertEqual(ici_part["deductions"]["by_section"]["80D"], "35000.00")
+        self.assertEqual(ici_part["deductions"]["by_section"]["80EEB"], "90000.00")
+        full_ici = M.to_ici_part(env, template_ici=ret_v1, pack=PACK)
+        self.assertEqual(full_ici["ici_version"], "0.1")
+        self.assertEqual(full_ici["taxpayer"]["age_category"], "SENIOR")
+        self.assertEqual(full_ici["deductions"]["chapter_via_allowed"], "325000.00")
+        doc_dual = SRC.dual({"salary": "1500000.00"}, {"salary": "1500000.00"},
+                            claims=SRC.d80(sf=SRC.bucket(premium="20000.00"),
+                                           parents=SRC.pbucket(premium="30000.00", flag=True)))
+        env_dual = ENG.run(doc_dual)
+        part_dual = M.to_ici_part(env_dual)
+        self.assertEqual(part_dual["by_regime"]["OLD"]["deductions"]["by_section"], {"80D": "50000.00"})
+        self.assertEqual(part_dual["by_regime"]["NEW"]["deductions"]["by_section"], {})
+        blocked_env = ENG.run(SRC.single(hp="-1.00", **SRC.single(**{}) if False else {"salary": "100.00"}))
+        with self.assertRaises(ValueError):
+            M.to_ici_part(blocked_env)
+        with self.assertRaises(ValueError):
+            M.from_return_input("not a dict", PACK)
+        with self.assertRaises(ValueError):
+            M.from_return_input({"foo": "bar"}, PACK)
 
 
 if __name__ == "__main__":

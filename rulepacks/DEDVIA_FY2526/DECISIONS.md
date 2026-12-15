@@ -1,4 +1,4 @@
-# DECISIONS - DEDVIA_FY2526 (S1)
+# DECISIONS - DEDVIA_FY2526 (M1 -> M2)
 
 Nobody was asked; every choice below was decided and recorded (COMMON RULES, ADR-011). "Where" says what to change if a
 reviewer disagrees. Law-silent choices are the readings RD-01..RD-05 in `OPEN_QUESTIONS.md`.
@@ -23,5 +23,7 @@ reviewer disagrees. Law-silent choices are the readings RD-01..RD-05 in `OPEN_QU
 | D-16 | Sections not modelled but claimed (above zero) in a regime that allows them are blocked; where the regime refuses them they appear as a zero line. | never silently ignored | ignore with a note | `unsupported_sections`, `regimes` |
 | D-17 | Money limits are strings with exactly two decimals, at most 16 integer digits; JSON numbers are refused. | HARD RULE 5 | accept numbers | `_v_money` |
 | D-18 | Input size cap 1 MiB, list cap 200, string cap 64, 25 reported errors. | hostile-input safety; PRODUCT_POLICY, not law | different caps | `product_policy` |
-| D-19 | `MANIFEST.sha256` lines are `<sha256> <size> <path>` relative to the repo root; the file itself is not listed. | template unreadable | `sha256sum` format | `make_manifest.py` |
+| D-19 | `MANIFEST.sha256` keeps 3-column `<sha256> <size> <path>` relative to repo root covering `rulepacks/DEDVIA_FY2526/**` (`EXTRA = []` in `make_manifest.py`); reports/handoffs in `contrib/` live outside the pack manifest so unpacked zips validate standalone. | preserves existing `test_manifest_matches_files` and orchestrator compatibility | 2-column sha256sum | `make_manifest.py` |
 | D-20 | Tests load modules by explicit path, so they pass under `python3 -I`; no `sys.path` edit is needed. | COMMON RULES 7 | `sys.path.insert` | `test_pack.py` top |
+| D-21 | Section 8 adapters (`from_return_input`, `to_ici_part`) translate frozen `RETURN_INPUT_V1` (incl. `PRIVATE -> OTHER` and CBDT 28/2016 DOB -> age_category) and frozen `ICI_0_1` (`0.1`, incl. combining `80D_SELF_FAMILY` + `80D_PARENTS` into `by_section["80D"]`), keeping internal `"0.1.0"` Engine compatibility intact. | prevents breaking ASSEMBLER/integration callers while supporting frozen contracts | break `Engine.run` internal format | `reference_model.py` bottom |
+| D-22 | Date validation and CBDT Circular 28/2016 leap-year/cutoff rules avoid new module imports and non-{0,1} numeric literals by parameterising leap divisors and month lengths in `pack.json`. | preserves `T3_Meta` strict import set (`decimal,json,os,re,sys`) and zero-constant AST check | import `datetime` | `_v_date`, `pack.json` |

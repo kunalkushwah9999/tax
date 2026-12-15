@@ -1,6 +1,6 @@
 {
  "pack_id": "DEDVIA_FY2526",
- "pack_version": "0.1.0",
+ "pack_version": "0.2.0",
  "status": "CALCULATED_UNAPPROVED",
  "results": {
   "document_type": "SINGLE",
@@ -325,6 +325,25 @@
       "missing_details": {},
       "citation_ids": [
        "CIT_80G"
+      ],
+      "workings": {}
+     },
+     {
+      "id": "80EEB",
+      "label": "Section 80EEB (electric vehicle loan interest)",
+      "claimed": "0.00",
+      "allowed": "0.00",
+      "supportable": "0.00",
+      "line_status": "NOT_CLAIMED",
+      "cap_applied": null,
+      "cap_reason": null,
+      "cap_reason_text": null,
+      "cap_steps": [],
+      "proof_status": "NOT_APPLICABLE",
+      "proof_hint": "Lender's interest certificate for the financial year and loan sanction letter dated between 2019-04-01 and 2023-03-31 for the electric vehicle.",
+      "missing_details": {},
+      "citation_ids": [
+       "CIT_80EEB"
       ],
       "workings": {}
      }
