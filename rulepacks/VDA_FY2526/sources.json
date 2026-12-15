@@ -1,0 +1,31 @@
+{
+  "sources": [
+    {
+      "id": "IT_ACT_1961_S115BBH_INCOMETAX_INDIA",
+      "title": "Income-tax Act, 1961 s.115BBH - Tax on income from virtual digital assets (official portal summary)",
+      "publisher": "Income Tax Department, Government of India (incometaxindia.gov.in)",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Confirmed 30% flat rate on income from transfer of VDA, no deduction in respect of any expenditure (other than cost of acquisition) or allowance, no set-off of VDA loss against any other income or VDA gain, and no carry-forward of VDA loss."
+    },
+    {
+      "id": "DEV02_SECONDARY_VDA_194S_2025",
+      "title": "Secondary tax commentary on s.194S 1% TDS thresholds (50k/10k) and ITA 2025 s.194/s.393 table mapping",
+      "publisher": "Secondary tax commentaries & search summaries (not bare-Act text)",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-15",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Used for 1% s.194S rate & Rs 50,000 / Rs 10,000 payer thresholds, plus transfer-by-transfer loss non-netting commentary and informational ITA 2025 table citation s.194 / s.393(1)."
+    },
+    {
+      "id": "TEAM_CONTRACT_ICI_0_1",
+      "title": "TaxDesk ICI 0.1.0 & ICI 0.1.1 Contract (VDA_115BBH bucket & DUAL invariance)",
+      "publisher": "TaxDesk Team Architecture",
+      "url": "repo:rulepacks/_contracts/ICI_0_1/SPEC.md",
+      "accessed_date": "2026-12-15",
+      "reading_level": "CONTRACT_POLICY",
+      "note": "Places VDA_115BBH under heads.capital_gains.special[] identically in NEW and OLD regimes (PC-14) and TDS under credits.tds."
+    }
+  ]
+}
