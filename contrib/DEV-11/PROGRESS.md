@@ -32,14 +32,14 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `S1.5` — `ENGINE_PROTOCOL_V1` contract (`rulepacks/_contracts/ENGINE_PROTOCOL_V1/`, `7/7` tests, `26/26` mutants, `b0fe8d8`)
 - [x] `S2` — `HPOS_FY2526` + `LIABILITY_FY2526` promotion (`98e320e`), `SETOFF_FY2526` r3 (`V08->V09` fixed, `54/54` mutants) + `SALEXEMP_FY2526` (`25/25` mutants, `8ed8746`)
 - [x] `S3` — `ASSEMBLER_FY2526` (`35` files, `9/9` tests across 30 golden + 12 ITR + Fraction oracle, `26/26` mutants) + `integration/engine/` (`ENGINE_PROTOCOL_V1` worker, live manifest pinning, `5/5` tests, `22/22` mutants)
-- [ ] `S4/S5` — Platform HTTP backend + persistence + auth/RBAC/tenancy/audit server (`app/api/openapi.json`) backed by `ENGINE_PROTOCOL_V1` worker (plus Java status check per `Q11-001`)
+- [x] `S4/S5` — Platform HTTP backend + persistence + auth/RBAC/tenancy/audit server (`integration/platform/`: `28` integration manifest files, all `36` OpenAPI endpoints, `ENGINE_PROTOCOL_V1` worker pool, `6/6` functional & REST attack suites OK, `24/24` mutants killed; Java tests `SKIPPED_NO_JDK` per `Q11-001`)
 - [ ] `S6` — Web UI (`web/`: design tokens/system + `SC01..SC09` + bilingual `en`/`hi` + static/unit/mutation checks)
 - [ ] `S7` — Security, privacy & ops (`docs/privacy/` DPDP drafts, `ops/` templates, `integration/contract_tests/`, `PROPOSALS/` for `DEV-09`)
 - [ ] `S8` — Full-stack live E2E + automated browser verification on running server + `web/` UI
 
 ## READY_FOR_REVIEW
 
-S3 complete on `neon/work` (commits up to `99089b3` + S3 commit)
+S4/S5 complete on `neon/work` (commits up to `cad0f87` + S4/S5 commit)
 
 ## Decisions
 
@@ -72,6 +72,8 @@ S3 complete on `neon/work` (commits up to `99089b3` + S3 commit)
 
 - **S3 Complete (`ASSEMBLER_FY2526` + `integration/engine/`):** Built `rulepacks/ASSEMBLER_FY2526/` (`35` manifest files, `9/9` tests OK across all 30 golden cases + 12 ITR-form cases + Fraction oracle + hostile JSON + R16/ADR-011, `26/26` mutants) and `integration/engine/` (`orchestrator.py` startup manifest verification, `worker.py` `ENGINE_PROTOCOL_V1` stdio server & `EngineWorkerClient`, `golden_runner.py`, `5/5` tests OK, `22/22` mutants, `integration/` `16` manifest files + `20/20` tests, `scan_repo: CLEAN`). Reports: `contrib/DEV-11/S3_PIPELINE_ENGINE_REPORT.md`, `_HANDOFF.md`.
 
+- **S4/S5 Complete (`integration/platform/`, commit `cad0f87` + S4/S5):** Built runnable stdlib HTTP backend + SQLite WAL persistence implementing all `36` paths of `app/api/openapi.json`, `app/api/permissions.json` RBAC matrix, `app/config/params.json` limits, isolated `ENGINE_PROTOCOL_V1` worker pool, TOTP, PBKDF2, keyset cursors, `Idempotency-Key` state machine, `ETag`/`If-Match`, SHA-256 hash-chained `audit_events` + anchor check, same-origin `web/` static serving, `6/6` live HTTP + REST attack suites OK, `24/24` mutants killed, `scan_repo: CLEAN`. Reports: `contrib/DEV-11/S4_S5_PLATFORM_BACKEND_REPORT.md`, `_HANDOFF.md`.
+
 ### Next
 
-Start `S4/S5` (HTTP API Backend & Persistence matching `app/api/openapi.json` & `app/docs/API_CONVENTIONS.md`, backed by `EngineWorkerClient` (`ENGINE_PROTOCOL_V1`), SQLite persistence matching `app/db/schema_mysql8.sql`, full auth/RBAC/tenancy/idempotency/audit hash-chain, REST security attack tests, and mutation checks).
+Start `S6` (`web/` vanilla ES module UI with strict CSP, `SC01..SC09`, bilingual `en`/`hi`, Indian rupee grouping, keyboard/360px/200% responsive layout, and static/unit/mutation checks).
