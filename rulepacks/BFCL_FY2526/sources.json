@@ -1,0 +1,49 @@
+{
+  "sources": [
+    {
+      "id": "IT_ACT_1961_S74_INCOMETAX_INDIA",
+      "title": "Income-tax Act, 1961 s.74 - Losses under the head Capital Gains (official portal summary/tutorial)",
+      "publisher": "Income Tax Department, Government of India (incometaxindia.gov.in)",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Confirmed STCL sets off against STCG and LTCG, LTCL sets off only against LTCG, and unabsorbed capital losses carry forward for 8 assessment years immediately succeeding the assessment year in which loss was first computed. Bare Act PDF not directly opened."
+    },
+    {
+      "id": "IT_ACT_1961_S80_139_1_INCOMETAX_INDIA",
+      "title": "Income-tax Act, 1961 s.80 read with s.139(1) - Submission of return for losses (official portal summary)",
+      "publisher": "Income Tax Department, Government of India (incometaxindia.gov.in)",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Confirmed s.74 capital loss cannot be carried forward unless return of income is filed on or before the due date under s.139(1); belated return under s.139(4) forfeits carry forward absent specific CBDT condonation under s.119(2)(b)."
+    },
+    {
+      "id": "IT_ACT_1961_S115BBH_INCOMETAX_INDIA",
+      "title": "Income-tax Act, 1961 s.115BBH - Restriction against set-off of any loss against VDA income",
+      "publisher": "Income Tax Department, Government of India (incometaxindia.gov.in)",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Confirmed no loss (including brought-forward capital loss) can be set off against income from transfer of a virtual digital asset taxable u/s 115BBH."
+    },
+    {
+      "id": "DEV02_SECONDARY_LOSS_ORDER_NOTES",
+      "title": "Secondary commentary and ADR-011 notes on intra-head bucket priority and belated-return exceptions",
+      "publisher": "DEV-02 secondary tax references (CA review pending)",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-15",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Used for bucket absorption orderings (RD-BFCL-02), FIFO vs LTCL-first priority on LTCG (RD-BFCL-03), and provisional ADR-011 alternative handling on belated/119(2)(b) claims (RD-BFCL-01)."
+    },
+    {
+      "id": "TEAM_CONTRACT_ADR_011_012",
+      "title": "TaxDesk ADR-011 (order-dependent results) and ADR-012 (CG owns capital-loss handling)",
+      "publisher": "TaxDesk Team Architecture",
+      "url": "repo:team/ADR-011_order-dependent-results.md",
+      "accessed_date": "2026-12-15",
+      "reading_level": "CONTRACT_POLICY",
+      "note": "Defines ORDER_DEPENDENT warning, workings.alternative_total, and CG/BFCL ownership of capital-loss set-off before SETOFF_FY2526."
+    }
+  ]
+}

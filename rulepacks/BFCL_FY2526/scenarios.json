@@ -1,0 +1,470 @@
+{
+  "pack_id": "BFCL_FY2526",
+  "scenarios": [
+    {
+      "id": "BF-01",
+      "description": "Empty gains and empty brought-forward losses produce zeros.",
+      "derivation": "No BF lots, all CG buckets 0.00 -> net gains 0.00, carry_forward_out 0.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {},
+        "brought_forward_losses": []
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_after": {
+        "STCG_NORMAL": "0.00",
+        "STCG_111A": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "LTCG_112_NO_INDEX": "0.00",
+        "LTCG_112A": "0.00",
+        "VDA_115BBH": "0.00"
+      },
+      "expected_totals": {
+        "bfcl_set_off_total": "0.00",
+        "carry_forward_out_total": "0.00"
+      },
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-02",
+      "description": "BF STCL offsets both STCG buckets then flows to LTCG_112A.",
+      "derivation": "100000.00 STCL (AY2022-23) absorbs 60000.00 STCG_NORMAL, 30000.00 STCG_111A, and 10000.00 of 50000.00 LTCG_112A -> LTCG_112A 40000.00 remains; order independent.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {
+          "STCG_NORMAL": "60000.00",
+          "STCG_111A": "30000.00",
+          "LTCG_112A": "50000.00"
+        },
+        "brought_forward_losses": [
+          {"id": "S1", "loss_ay": "AY2022-23", "loss_type": "STCL", "amount": "100000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_after": {
+        "STCG_NORMAL": "0.00",
+        "STCG_111A": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "LTCG_112_NO_INDEX": "0.00",
+        "LTCG_112A": "40000.00",
+        "VDA_115BBH": "0.00"
+      },
+      "expected_totals": {
+        "bfcl_set_off_total": "100000.00",
+        "bf_stcl_used": "100000.00",
+        "bf_ltcl_used": "0.00",
+        "carry_forward_out_total": "0.00"
+      },
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-03",
+      "description": "BF LTCL sets off ONLY against LTCG, never STCG; remainder carries forward.",
+      "derivation": "80000.00 LTCL (AY2023-24) offsets 50000.00 LTCG_112A only; STCG_NORMAL 200000.00 and STCG_111A 100000.00 stay untouched; 30000.00 LTCL carries forward (5 yrs left -> AY2031-32).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {
+          "STCG_NORMAL": "200000.00",
+          "STCG_111A": "100000.00",
+          "LTCG_112A": "50000.00"
+        },
+        "brought_forward_losses": [
+          {"id": "L1", "loss_ay": "AY2023-24", "loss_type": "LTCL", "amount": "80000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_after": {
+        "STCG_NORMAL": "200000.00",
+        "STCG_111A": "100000.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "LTCG_112_NO_INDEX": "0.00",
+        "LTCG_112A": "0.00",
+        "VDA_115BBH": "0.00"
+      },
+      "expected_totals": {
+        "bfcl_set_off_total": "50000.00",
+        "bf_ltcl_used": "50000.00",
+        "carry_forward_ltcl_total": "30000.00",
+        "carry_forward_out_total": "30000.00"
+      },
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-04",
+      "description": "FIFO of assessment years ignores input array order (oldest AY consumed first).",
+      "derivation": "AY2024-25 listed first, AY2020-21 listed second. Oldest AY2020-21 40000.00 STCL is fully absorbed against 50000.00 STCG_NORMAL, leaving 10000.00 absorbed from AY2024-25; 30000.00 of AY2024-25 STCL carries forward.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {"STCG_NORMAL": "50000.00"},
+        "brought_forward_losses": [
+          {"id": "NEWER", "loss_ay": "AY2024-25", "loss_type": "STCL", "amount": "40000.00", "filing_timeliness": "ON_TIME"},
+          {"id": "OLDER", "loss_ay": "AY2020-21", "loss_type": "STCL", "amount": "40000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {
+        "bfcl_set_off_total": "50000.00",
+        "carry_forward_stcl_total": "30000.00",
+        "carry_forward_out_total": "30000.00"
+      },
+      "expected_cf_by_ay": {"AY2024-25": "30000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-05",
+      "description": "Year-8 lot (AY2018-19) partial absorption and lapse of unabsorbed balance.",
+      "derivation": "2026-2018 = 8 (final eligible year). 65000.00 sets off STCG_NORMAL 65000.00 -> 0.00; unabsorbed 35000.00 expires at end of AY2026-27 (carry_forward_out_total = 0.00).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {"STCG_NORMAL": "65000.00"},
+        "brought_forward_losses": [
+          {"id": "YR8", "loss_ay": "AY2018-19", "loss_type": "STCL", "amount": "100000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {
+        "bfcl_set_off_total": "65000.00",
+        "bf_loss_expired_end_of_current": "35000.00",
+        "carry_forward_out_total": "0.00"
+      },
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-06",
+      "description": "Expired > 8 AYs (AY2017-18) is barred before AY2026-27.",
+      "derivation": "2026-2017 = 9 > 8 -> expired prior to current AY; 0.00 absorbed, 100000.00 LTCG_112_NO_INDEX remains.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {"LTCG_112_NO_INDEX": "100000.00"},
+        "brought_forward_losses": [
+          {"id": "EXP9", "loss_ay": "AY2017-18", "loss_type": "LTCL", "amount": "150000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_after": {
+        "STCG_NORMAL": "0.00",
+        "STCG_111A": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "LTCG_112_NO_INDEX": "100000.00",
+        "LTCG_112A": "0.00",
+        "VDA_115BBH": "0.00"
+      },
+      "expected_totals": {
+        "bfcl_set_off_total": "0.00",
+        "bf_loss_expired_before_current": "150000.00",
+        "carry_forward_out_total": "0.00"
+      },
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-07",
+      "description": "Exact AY2018-19 lot with zero gains expires completely at year end.",
+      "derivation": "No current-year gain; remaining_years_after_current = 0 -> full 100000.00 expires end of AY2026-27.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {},
+        "brought_forward_losses": [
+          {"id": "YR8Z", "loss_ay": "AY2018-19", "loss_type": "LTCL", "amount": "100000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {
+        "bfcl_set_off_total": "0.00",
+        "bf_loss_expired_end_of_current": "100000.00",
+        "carry_forward_out_total": "0.00"
+      },
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-08",
+      "description": "Four-AY waterfall: AY2017-18 expired prior, AY2018-19 used first, partial AY2019-20 (1y left), untouched AY2025-26 (7y left).",
+      "derivation": "AY2017-18 (50k) expired prior. Eligible FIFO against 100k STCG_111A consumes AY2018-19 (80k full) + 20k of AY2019-20 -> CF 40k AY2019-20 (1y, AY2027-28) + 40k AY2025-26 (7y, AY2033-34) = 80000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {"STCG_111A": "100000.00"},
+        "brought_forward_losses": [
+          {"id": "A25", "loss_ay": "AY2025-26", "loss_type": "STCL", "amount": "40000.00", "filing_timeliness": "ON_TIME"},
+          {"id": "A19", "loss_ay": "AY2019-20", "loss_type": "STCL", "amount": "60000.00", "filing_timeliness": "ON_TIME"},
+          {"id": "A18", "loss_ay": "AY2018-19", "loss_type": "STCL", "amount": "80000.00", "filing_timeliness": "ON_TIME"},
+          {"id": "A17", "loss_ay": "AY2017-18", "loss_type": "STCL", "amount": "50000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {
+        "bfcl_set_off_total": "100000.00",
+        "bf_loss_expired_before_current": "50000.00",
+        "bf_loss_expired_end_of_current": "0.00",
+        "carry_forward_out_total": "80000.00"
+      },
+      "expected_cf_by_ay": {"AY2019-20": "40000.00", "AY2025-26": "40000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-09",
+      "description": "Belated return under default DISALLOW_BELATED forfeits loss and populates ADR-011 alternative_total.",
+      "derivation": "90000.00 LTCL BELATED: DISALLOW_BELATED forfeits 90000.00 leaving 100000.00 LTCG_112A; ALLOW_PROVISIONAL alternative gives 10000.00 LTCG_112A.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {"LTCG_112A": "100000.00"},
+        "brought_forward_losses": [
+          {"id": "BEL1", "loss_ay": "AY2023-24", "loss_type": "LTCL", "amount": "90000.00", "filing_timeliness": "BELATED"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_after": {
+        "STCG_NORMAL": "0.00",
+        "STCG_111A": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "LTCG_112_NO_INDEX": "0.00",
+        "LTCG_112A": "100000.00",
+        "VDA_115BBH": "0.00"
+      },
+      "expected_totals": {
+        "bfcl_set_off_total": "0.00",
+        "bf_loss_forfeited_belated": "90000.00",
+        "carry_forward_out_total": "0.00"
+      },
+      "expect_alternative": true,
+      "expected_alt_key": "BFCL:RD-BFCL-01"
+    },
+    {
+      "id": "BF-10",
+      "description": "Belated return with explicit ALLOW_PROVISIONAL reading uses loss in primary and shows DISALLOW_BELATED as alternative.",
+      "derivation": "Explicit RD-BFCL-01 = ALLOW_PROVISIONAL absorbs 90000.00 -> LTCG_112A = 10000.00; alternative_total has DISALLOW_BELATED = 100000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {"LTCG_112A": "100000.00"},
+        "brought_forward_losses": [
+          {"id": "BEL2", "loss_ay": "AY2023-24", "loss_type": "LTCL", "amount": "90000.00", "filing_timeliness": "BELATED"}
+        ],
+        "readings": {"RD-BFCL-01": "ALLOW_PROVISIONAL"}
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_after": {
+        "STCG_NORMAL": "0.00",
+        "STCG_111A": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "LTCG_112_NO_INDEX": "0.00",
+        "LTCG_112A": "10000.00",
+        "VDA_115BBH": "0.00"
+      },
+      "expected_totals": {
+        "bfcl_set_off_total": "90000.00",
+        "bf_loss_forfeited_belated": "0.00",
+        "carry_forward_out_total": "0.00"
+      },
+      "expect_alternative": true,
+      "expected_alt_key": "BFCL:RD-BFCL-01"
+    },
+    {
+      "id": "BF-11",
+      "description": "CBDT s.119(2)(b) condoned return is allowed with INFO warning and no ORDER_DEPENDENT.",
+      "derivation": "45000.00 STCL with CONDONED_119_2B sets off 45000.00 STCG_111A -> 0.00; no ADR-011 divergence.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {"STCG_111A": "45000.00"},
+        "brought_forward_losses": [
+          {"id": "COND1", "loss_ay": "AY2022-23", "loss_type": "STCL", "amount": "45000.00", "filing_timeliness": "CONDONED_119_2B"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {
+        "bfcl_set_off_total": "45000.00",
+        "carry_forward_out_total": "0.00"
+      },
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-12",
+      "description": "s.115BBH(2): VDA_115BBH is never reduced by brought-forward STCL or LTCL.",
+      "derivation": "300000.00 VDA_115BBH remains 300000.00 untouched while 20000.00 STCG_NORMAL absorbs 20000.00 of 100000.00 STCL; CF = 80000.00 STCL + 100000.00 LTCL = 180000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {"STCG_NORMAL": "20000.00", "VDA_115BBH": "300000.00"},
+        "brought_forward_losses": [
+          {"id": "S_VDA", "loss_ay": "AY2023-24", "loss_type": "STCL", "amount": "100000.00", "filing_timeliness": "ON_TIME"},
+          {"id": "L_VDA", "loss_ay": "AY2023-24", "loss_type": "LTCL", "amount": "100000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_after": {
+        "STCG_NORMAL": "0.00",
+        "STCG_111A": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "LTCG_112_NO_INDEX": "0.00",
+        "LTCG_112A": "0.00",
+        "VDA_115BBH": "300000.00"
+      },
+      "expected_totals": {
+        "bfcl_set_off_total": "20000.00",
+        "vda_untouched_total": "300000.00",
+        "carry_forward_stcl_total": "80000.00",
+        "carry_forward_ltcl_total": "100000.00",
+        "carry_forward_out_total": "180000.00"
+      },
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-13",
+      "description": "RD-BFCL-02 bucket priority ORDER_DEPENDENT between 20% indexed LTCG and LTCG_112A.",
+      "derivation": "100000.00 LTCL vs LTCG_112_INDEXED_OPTION 70000.00 + LTCG_112A 80000.00: primary absorbs 70k indexed + 30k 112A (50k 112A left); alt absorbs 80k 112A + 20k indexed (50k indexed left).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {
+          "LTCG_112_INDEXED_OPTION": "70000.00",
+          "LTCG_112A": "80000.00"
+        },
+        "brought_forward_losses": [
+          {"id": "B2", "loss_ay": "AY2024-25", "loss_type": "LTCL", "amount": "100000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_after": {
+        "STCG_NORMAL": "0.00",
+        "STCG_111A": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "LTCG_112_NO_INDEX": "0.00",
+        "LTCG_112A": "50000.00",
+        "VDA_115BBH": "0.00"
+      },
+      "expected_totals": {"bfcl_set_off_total": "100000.00", "carry_forward_out_total": "0.00"},
+      "expect_alternative": true,
+      "expected_alt_key": "BFCL:RD-BFCL-02"
+    },
+    {
+      "id": "BF-14",
+      "description": "RD-BFCL-03 cross-type priority: Year-8 AY2018-19 STCL vs newer AY2024-25 LTCL on LTCG only.",
+      "derivation": "No STCG, LTCG_112_NO_INDEX 100k. Primary RESTRICTED_LTCL_FIRST uses AY2024-25 LTCL -> AY2018-19 STCL expires unused (100k expired, CF=0). Alt OLDEST_AY_FIRST_FIFO uses expiring AY2018-19 STCL -> saves AY2024-25 LTCL (CF=100k).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {"LTCG_112_NO_INDEX": "100000.00"},
+        "brought_forward_losses": [
+          {"id": "EXP_STCL", "loss_ay": "AY2018-19", "loss_type": "STCL", "amount": "100000.00", "filing_timeliness": "ON_TIME"},
+          {"id": "NEW_LTCL", "loss_ay": "AY2024-25", "loss_type": "LTCL", "amount": "100000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_after": {
+        "STCG_NORMAL": "0.00",
+        "STCG_111A": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "LTCG_112_NO_INDEX": "0.00",
+        "LTCG_112A": "0.00",
+        "VDA_115BBH": "0.00"
+      },
+      "expected_totals": {
+        "bfcl_set_off_total": "100000.00",
+        "bf_loss_expired_end_of_current": "100000.00",
+        "carry_forward_out_total": "0.00"
+      },
+      "expect_alternative": true,
+      "expected_alt_key": "BFCL:RD-BFCL-03"
+    },
+    {
+      "id": "BF-15",
+      "description": "Mixed STCL + LTCL across STCG_NORMAL and LTCG_112_NO_INDEX fully absorbs both.",
+      "derivation": "80k STCL absorbs 50k STCG_NORMAL (30k STCL left); 40k LTCL + 30k STCL absorb 70k of 90k LTCG_112_NO_INDEX -> 20000.00 net LTCG_112_NO_INDEX, 0.00 CF.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {"STCG_NORMAL": "50000.00", "LTCG_112_NO_INDEX": "90000.00"},
+        "brought_forward_losses": [
+          {"id": "S15", "loss_ay": "AY2021-22", "loss_type": "STCL", "amount": "80000.00", "filing_timeliness": "ON_TIME"},
+          {"id": "L15", "loss_ay": "AY2022-23", "loss_type": "LTCL", "amount": "40000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_after": {
+        "STCG_NORMAL": "0.00",
+        "STCG_111A": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "LTCG_112_NO_INDEX": "20000.00",
+        "LTCG_112A": "0.00",
+        "VDA_115BBH": "0.00"
+      },
+      "expected_totals": {"bfcl_set_off_total": "120000.00", "carry_forward_out_total": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-16",
+      "description": "Current-year unabsorbed STCL/LTCL with ON_TIME return appends AY2026-27 ledger entries.",
+      "derivation": "BF AY2024-25 10000.00 STCL (6y left) + CY 25000.00 STCL (8y left -> AY2034-35) + CY 15000.00 LTCL (8y left -> AY2034-35) = 50000.00 CF.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {},
+        "current_year_losses": {"STCL": "25000.00", "LTCL": "15000.00"},
+        "current_year_return_on_time": "ON_TIME",
+        "brought_forward_losses": [
+          {"id": "BF16", "loss_ay": "AY2024-25", "loss_type": "STCL", "amount": "10000.00", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {
+        "carry_forward_stcl_total": "35000.00",
+        "carry_forward_ltcl_total": "15000.00",
+        "carry_forward_out_total": "50000.00"
+      },
+      "expected_cf_by_ay": {"AY2024-25": "10000.00", "AY2026-27": "40000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "BF-17",
+      "description": "Current-year unabsorbed loss with BELATED return is forfeited under s.80 with ADR-011 alternative.",
+      "derivation": "CY 30000.00 LTCL with current_year_return_on_time=BELATED -> forfeited_belated = 30000.00, CF = 0.00; alternative_total shows 30000.00 CF.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {},
+        "current_year_losses": {"LTCL": "30000.00"},
+        "current_year_return_on_time": "BELATED",
+        "brought_forward_losses": []
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {
+        "bf_loss_forfeited_belated": "30000.00",
+        "carry_forward_out_total": "0.00"
+      },
+      "expect_alternative": true,
+      "expected_alt_key": "BFCL:RD-BFCL-01"
+    },
+    {
+      "id": "BF-18",
+      "description": "Maximum allowed ceiling and 0.01 paise exactness without precision loss.",
+      "derivation": "9999999999999.99 gain - 0.01 BF STCL = 9999999999999.98 net.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "current_year_gains": {"STCG_NORMAL": "9999999999999.99"},
+        "brought_forward_losses": [
+          {"id": "PAISA", "loss_ay": "AY2025-26", "loss_type": "STCL", "amount": "0.01", "filing_timeliness": "ON_TIME"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_after": {
+        "STCG_NORMAL": "9999999999999.98",
+        "STCG_111A": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "LTCG_112_NO_INDEX": "0.00",
+        "LTCG_112A": "0.00",
+        "VDA_115BBH": "0.00"
+      },
+      "expected_totals": {"bfcl_set_off_total": "0.01", "carry_forward_out_total": "0.00"},
+      "expect_alternative": false
+    }
+  ]
+}

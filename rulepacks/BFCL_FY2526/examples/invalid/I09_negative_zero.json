@@ -1,0 +1,14 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "current_year_gains": {},
+  "brought_forward_losses": [
+    {
+      "id": "NEG_ZERO",
+      "loss_ay": "AY2023-24",
+      "loss_type": "STCL",
+      "amount": "-0.00",
+      "filing_timeliness": "ON_TIME"
+    }
+  ]
+}

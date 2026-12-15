@@ -1,0 +1,17 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "current_year_gains": {
+    "LTCG_112_INDEXED_OPTION": "70000.00",
+    "LTCG_112A": "80000.00"
+  },
+  "brought_forward_losses": [
+    {
+      "id": "V10_LTCL",
+      "loss_ay": "AY2024-25",
+      "loss_type": "LTCL",
+      "amount": "100000.00",
+      "filing_timeliness": "ON_TIME"
+    }
+  ]
+}
