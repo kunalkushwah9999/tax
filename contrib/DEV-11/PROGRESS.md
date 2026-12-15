@@ -64,7 +64,7 @@ S1.1 after commit `9317c4d` (pushed to `origin/neon/work`)
 
 ## NEXT ACTION
 
-- **S1.2 Complete (`COMPUTE_RESULT_V1`):** Built `rulepacks/_contracts/COMPUTE_RESULT_V1/` (`49` files + `MANIFEST.sha256`, `SPEC/DESIGN/DECISIONS/GAPS/OPEN_QUESTIONS`, `compute_result.schema.json` with `x-parameters`, `reference_model.py`, `14` valid + `22` invalid + `14` scenarios, `to_openapi_compute_result()`), `7` unit/oracle/hostile/live tests OK, `32/32` mutants killed, `scan_repo.py` CLEAN (0 findings), seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` intact. Reports: `contrib/DEV-11/S1_2_COMPUTE_RESULT_REPORT.md`, `_HANDOFF.md`.
+- **S1.2 Complete (`COMPUTE_RESULT_V1`, commit `86da5bd`):** Built `rulepacks/_contracts/COMPUTE_RESULT_V1/` (`49` files + `MANIFEST.sha256`, `SPEC/DESIGN/DECISIONS/GAPS/OPEN_QUESTIONS`, `compute_result.schema.json` with `x-parameters`, `reference_model.py`, `14` valid + `22` invalid + `14` scenarios, `to_openapi_compute_result()`), `7` unit/oracle/hostile/live tests OK, `32/32` mutants killed, `scan_repo.py` CLEAN (0 findings), seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` intact. Reports: `contrib/DEV-11/S1_2_COMPUTE_RESULT_REPORT.md`, `_HANDOFF.md`.
 
 ### Next
 
