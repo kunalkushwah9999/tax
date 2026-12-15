@@ -25,7 +25,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 
 - [x] `S0` — Orientation, baseline, state files (2026-12-15, commit `d1dc9ba` / `80759f7` pushed to `origin/neon/work`, 5 files added in `contrib/DEV-11/`)
 - [x] `S1.0` — Repo self-scan & manifest tools (`integration/scan_repo.py`, `integration/make_manifest.py`, `integration/tests/`: `20/20` tests, `30/30` mutants, `manifest OK: 9 files`, `scan_repo: CLEAN`, commit `d4b8f02` pushed to `origin/neon/work`)
-- [x] `S1.1` — `RETURN_INPUT_V1` contract (`rulepacks/_contracts/RETURN_INPUT_V1/`: `16` valid, `24` invalid, `6/6` unittest OK covering all `30` golden cases, `29/29` mutants killed, `53` manifest files OK, `scan_repo: CLEAN`, commit pending)
+- [x] `S1.1` — `RETURN_INPUT_V1` contract (`rulepacks/_contracts/RETURN_INPUT_V1/`: `16` valid, `24` invalid, `6/6` unittest OK covering all `30` golden cases, `29/29` mutants killed, `53` manifest files OK, `scan_repo: CLEAN`, commit `9317c4d` pushed to `origin/neon/work`)
 - [ ] `S1.2` — `COMPUTE_RESULT_V1` contract (`rulepacks/_contracts/COMPUTE_RESULT_V1/` + real pack envelope embedding)
 - [ ] `S1.3` — `ICI_0_1_1` contract (`rulepacks/_contracts/ICI_0_1_1/`, `CHANGE_LIST.md`, 0.1->0.1.1 converter + contract tests)
 - [ ] `S1.4` — `PACK_MANIFEST_V1` contract (`rulepacks/_contracts/PACK_MANIFEST_V1/`)
@@ -40,7 +40,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 
 ## READY_FOR_REVIEW
 
-S1.1 pending commit (updating with pushed commit SHA immediately upon S1.1 push)
+S1.1 after commit `9317c4d` (pushed to `origin/neon/work`)
 
 ## Decisions
 
