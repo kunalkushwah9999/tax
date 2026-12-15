@@ -1,0 +1,17 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "DUAL",
+  "salary_by_employer": [
+    {
+      "id": "E1",
+      "gross_salary_before_standard_deduction": "500000.00",
+      "commuted_pension_details": {
+        "commuted_pension_received": "100000.00",
+        "full_commutable_pension_value": "100000.00",
+        "is_government_employee": false,
+        "receives_gratuity": true
+      }
+    }
+  ]
+}

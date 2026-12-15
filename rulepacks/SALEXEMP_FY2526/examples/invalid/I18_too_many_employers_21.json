@@ -1,0 +1,91 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "NEW",
+  "salary_by_employer": [
+    {
+      "id": "E0",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E1",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E2",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E3",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E4",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E5",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E6",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E7",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E8",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E9",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E10",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E11",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E12",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E13",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E14",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E15",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E16",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E17",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E18",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E19",
+      "gross_salary_before_standard_deduction": "10000.00"
+    },
+    {
+      "id": "E20",
+      "gross_salary_before_standard_deduction": "10000.00"
+    }
+  ]
+}

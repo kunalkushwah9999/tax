@@ -1,0 +1,52 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "DUAL",
+  "salary_by_employer": [
+    {
+      "id": "E1",
+      "gross_salary_before_standard_deduction": "2000000.00",
+      "professional_tax_paid": "2500.00",
+      "hra_details": {
+        "basic_plus_da": "600000.00",
+        "hra_received": "100000.00",
+        "rent_paid": "200000.00",
+        "is_metro": true
+      },
+      "lta_details": {
+        "lta_received": "40000.00",
+        "actual_travel_fare_spent": "45000.00",
+        "permissible_limit_fare": "42000.00",
+        "within_india": true,
+        "journey_count_in_block": 1,
+        "block_year_prior_claims_count": 0
+      },
+      "gratuity_details": {
+        "gratuity_received": "200000.00",
+        "employee_category": "GOVERNMENT",
+        "completed_years_service": 5,
+        "excess_months_service": 0,
+        "last_drawn_salary_basic_da": "50000.00"
+      },
+      "leave_encashment_details": {
+        "leave_encashment_received": "100000.00",
+        "is_government_employee": true,
+        "on_retirement_or_separation": true,
+        "completed_years_service": 5,
+        "unavailed_earned_leave_days": 60,
+        "ten_month_avg_salary": "50000.00"
+      },
+      "commuted_pension_details": {
+        "commuted_pension_received": "50000.00",
+        "full_commutable_pension_value": "50000.00",
+        "is_government_employee": true,
+        "receives_gratuity": true
+      },
+      "vrs_details": {
+        "vrs_compensation_received": "150000.00",
+        "scheme_meets_rule_2ba": true,
+        "prior_s10_10c_claimed": false
+      }
+    }
+  ]
+}

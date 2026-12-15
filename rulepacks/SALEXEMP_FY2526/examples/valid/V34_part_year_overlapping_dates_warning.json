@@ -1,0 +1,35 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "DUAL",
+  "salary_by_employer": [
+    {
+      "id": "E1",
+      "gross_salary_before_standard_deduction": "500000.00",
+      "employment_period": {
+        "from_date": "2025-04-01",
+        "to_date": "2025-10-15"
+      },
+      "hra_details": {
+        "basic_plus_da": "250000.00",
+        "hra_received": "50000.00",
+        "rent_paid": "120000.00",
+        "is_metro": true
+      }
+    },
+    {
+      "id": "E2",
+      "gross_salary_before_standard_deduction": "500000.00",
+      "employment_period": {
+        "from_date": "2025-10-01",
+        "to_date": "2026-03-31"
+      },
+      "hra_details": {
+        "basic_plus_da": "250000.00",
+        "hra_received": "50000.00",
+        "rent_paid": "120000.00",
+        "is_metro": true
+      }
+    }
+  ]
+}

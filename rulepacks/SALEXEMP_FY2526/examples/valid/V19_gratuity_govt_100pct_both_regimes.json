@@ -1,0 +1,18 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "DUAL",
+  "salary_by_employer": [
+    {
+      "id": "GOVT_E1",
+      "gross_salary_before_standard_deduction": "3500000.00",
+      "gratuity_details": {
+        "gratuity_received": "2800000.00",
+        "employee_category": "GOVERNMENT",
+        "completed_years_service": 30,
+        "excess_months_service": 0,
+        "last_drawn_salary_basic_da": "100000.00"
+      }
+    }
+  ]
+}

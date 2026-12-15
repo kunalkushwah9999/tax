@@ -1,0 +1,19 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "DUAL",
+  "salary_by_employer": [
+    {
+      "id": "GOVT_E1",
+      "gross_salary_before_standard_deduction": "1200000.00",
+      "leave_encashment_details": {
+        "leave_encashment_received": "200000.00",
+        "is_government_employee": true,
+        "on_retirement_or_separation": false,
+        "completed_years_service": 10,
+        "unavailed_earned_leave_days": 100,
+        "ten_month_avg_salary": "60000.00"
+      }
+    }
+  ]
+}

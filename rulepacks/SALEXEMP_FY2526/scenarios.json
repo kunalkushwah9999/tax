@@ -137,5 +137,270 @@
     "expect_status": "INPUT_REJECTED",
     "expected_error": "DUPLICATE_EMPLOYER_ID",
     "file": "examples/invalid/I04_duplicate_employer_id.json"
+  },
+  {
+    "id": "SAL-M2-01",
+    "description": "LTA min(60k, 55k, 48k)=48k OLD only + block check warning",
+    "derivation": "OLD: 1000000 - 48000 - 50000 = 902000.00; NEW: 1000000 - 75000 = 925000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "925000.00",
+      "OLD": "902000.00"
+    },
+    "file": "examples/valid/V15_lta_old_only_block_warning.json"
+  },
+  {
+    "id": "SAL-M2-02",
+    "description": "LTA foreign travel disallowed u/s 10(5)",
+    "derivation": "within_india=false -> LTA=0; 800000 - 50000 = 750000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "OLD": "750000.00"
+    },
+    "file": "examples/valid/V16_lta_foreign_disallowed.json"
+  },
+  {
+    "id": "SAL-M2-03",
+    "description": "LTA block quota exhausted (prior=2)",
+    "derivation": "remaining_slots=0 -> LTA=0; 800000 - 50000 = 750000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "OLD": "750000.00"
+    },
+    "file": "examples/valid/V17_lta_prior_quota_exhausted.json"
+  },
+  {
+    "id": "SAL-M2-04",
+    "description": "LTA block split ambiguity -> SCOPE_BLOCKED",
+    "derivation": "claimed 2 journeys with 1 remaining slot -> SCOPE_BLOCKED LTA_BLOCK_SPLIT_REQUIRED",
+    "expect_status": "SCOPE_BLOCKED",
+    "file": "examples/valid/V18_lta_split_required_scope_blocked.json"
+  },
+  {
+    "id": "SAL-M2-05",
+    "description": "Govt gratuity 28L 100% exempt in BOTH regimes",
+    "derivation": "3500000 - 2800000 = 700000; NEW=625000.00; OLD=650000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "625000.00",
+      "OLD": "650000.00"
+    },
+    "file": "examples/valid/V19_gratuity_govt_100pct_both_regimes.json"
+  },
+  {
+    "id": "SAL-M2-06",
+    "description": "Covered POGA gratuity 10y7m rounds up to 11y",
+    "derivation": "104000*11*15/26 = 660000; 1500000-660000=840000; NEW=765000.00, OLD=790000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "765000.00",
+      "OLD": "790000.00"
+    },
+    "file": "examples/valid/V20_gratuity_covered_round_up_7m.json"
+  },
+  {
+    "id": "SAL-M2-07",
+    "description": "Covered POGA gratuity exact 10y6m does NOT round up",
+    "derivation": "104000*10*15/26 = 600000; 1500000-600000=900000; NEW=825000.00, OLD=850000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "825000.00",
+      "OLD": "850000.00"
+    },
+    "file": "examples/valid/V21_gratuity_covered_exact_6m_no_round.json"
+  },
+  {
+    "id": "SAL-M2-08",
+    "description": "Non-covered gratuity 10y11m ignores 11m and uses 15/30",
+    "derivation": "90000*10*15/30 = 450000; 1500000-450000=1050000; NEW=975000.00, OLD=1000000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "975000.00",
+      "OLD": "1000000.00"
+    },
+    "file": "examples/valid/V22_gratuity_non_covered_11m_ignored.json"
+  },
+  {
+    "id": "SAL-M2-09",
+    "description": "Gratuity 20L lifetime cap reduced by prior 7L exempt",
+    "derivation": "cap=20L-7L=13L; 2500000-1300000=1200000; NEW=1125000.00, OLD=1150000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "1125000.00",
+      "OLD": "1150000.00"
+    },
+    "file": "examples/valid/V23_gratuity_20L_cap_with_prior.json"
+  },
+  {
+    "id": "SAL-M2-10",
+    "description": "Two employers sharing 20L lifetime gratuity ceiling",
+    "derivation": "E1=14L, E2 capped to 6L => 20L total; 3000000-2000000=1000000; NEW=925000.00, OLD=950000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "925000.00",
+      "OLD": "950000.00"
+    },
+    "file": "examples/valid/V24_gratuity_two_employers_shared_20L_cap.json"
+  },
+  {
+    "id": "SAL-M2-11",
+    "description": "Leave encashment non-govt 10-month avg cap binding (12L)",
+    "derivation": "min(15L, 25L, 10*120k=12L, 400/30*120k=16L)=12L; 20L-12L=8L; NEW=725000.00, OLD=750000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "725000.00",
+      "OLD": "750000.00"
+    },
+    "file": "examples/valid/V25_leave_encashment_non_govt_10m_cap.json"
+  },
+  {
+    "id": "SAL-M2-12",
+    "description": "Leave encashment 30 days/yr entitlement cap binding (240d -> 9.6L)",
+    "derivation": "min(300, 8*30=240)*120000/30 = 960000; 1800000-960000=840000; NEW=765000.00, OLD=790000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "765000.00",
+      "OLD": "790000.00"
+    },
+    "file": "examples/valid/V26_leave_encashment_30d_per_yr_cap.json"
+  },
+  {
+    "id": "SAL-M2-13",
+    "description": "Leave encashment during service taxable even for Govt",
+    "derivation": "on_retirement=false -> 0.00 exempt; 1200000 - 75k/50k",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "1125000.00",
+      "OLD": "1150000.00"
+    },
+    "file": "examples/valid/V27_leave_encashment_during_service_taxable.json"
+  },
+  {
+    "id": "SAL-M2-14",
+    "description": "Leave encashment statutory 25L ceiling binding",
+    "derivation": "min(30L, 25L, 40L, 120L)=25L; 35L-25L=10L; NEW=925000.00, OLD=950000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "925000.00",
+      "OLD": "950000.00"
+    },
+    "file": "examples/valid/V28_leave_encashment_25L_cap.json"
+  },
+  {
+    "id": "SAL-M2-15",
+    "description": "Commuted pension 1/3 with gratuity exempt in BOTH regimes",
+    "derivation": "1/3 * 900000 = 300000; 1000000-300000=700000; NEW=625000.00, OLD=650000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "625000.00",
+      "OLD": "650000.00"
+    },
+    "file": "examples/valid/V29_commuted_pension_with_gratuity_1_3.json"
+  },
+  {
+    "id": "SAL-M2-16",
+    "description": "Commuted pension 1/2 without gratuity exempt in BOTH regimes",
+    "derivation": "1/2 * 900000 = 450000; 1000000-450000=550000; NEW=475000.00, OLD=500000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "475000.00",
+      "OLD": "500000.00"
+    },
+    "file": "examples/valid/V30_commuted_pension_no_gratuity_1_2.json"
+  },
+  {
+    "id": "SAL-M2-17",
+    "description": "Commuted pension 1/3 paisa rounding 33333.33",
+    "derivation": "100000/3=33333.33; 500000-33333.33=466666.67; NEW=391666.67, OLD=416666.67",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "391666.67",
+      "OLD": "416666.67"
+    },
+    "file": "examples/valid/V31_commuted_pension_1_3_rounding_half_up.json"
+  },
+  {
+    "id": "SAL-M2-18",
+    "description": "VRS s.10(10C) capped at 500000.00 in BOTH regimes",
+    "derivation": "min(700000, 500000)=500000; 1500000-500000=1000000; NEW=925000.00, OLD=950000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "925000.00",
+      "OLD": "950000.00"
+    },
+    "file": "examples/valid/V32_vrs_500k_cap_both_regimes.json"
+  },
+  {
+    "id": "SAL-M2-19",
+    "description": "Form 16 across 5 employers with PT aggregation and TDS total",
+    "derivation": "5*300000=1500000; NEW=1425000.00; OLD=1500000-50000-2500=1447500.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "1425000.00",
+      "OLD": "1447500.00"
+    },
+    "file": "examples/valid/V33_form16_five_employers.json"
+  },
+  {
+    "id": "SAL-M2-20",
+    "description": "Overlapping part-year dates emit warning, not error",
+    "derivation": "2025-10-01..2025-10-15 overlap + multi-HRA warning; NEW=925000.00; OLD=1000000-100000-50000=850000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "925000.00",
+      "OLD": "850000.00"
+    },
+    "file": "examples/valid/V34_part_year_overlapping_dates_warning.json"
+  },
+  {
+    "id": "SAL-M2-21",
+    "description": "Reject HRA where basic_plus_da exceeds gross salary (Step 0 F-SAL-02)",
+    "derivation": "5000 > 1000 -> HRA_BASIC_EXCEEDS_GROSS",
+    "expect_status": "INPUT_REJECTED",
+    "expected_error": "HRA_BASIC_EXCEEDS_GROSS",
+    "file": "examples/invalid/I17_hra_basic_exceeds_gross.json"
+  },
+  {
+    "id": "SAL-M2-22",
+    "description": "Reject 21 employers exceeding max_employers=20 (limit+1)",
+    "derivation": "21 > 20 -> ARRAY_BOUNDS",
+    "expect_status": "INPUT_REJECTED",
+    "expected_error": "ARRAY_BOUNDS",
+    "file": "examples/invalid/I18_too_many_employers_21.json"
+  },
+  {
+    "id": "SAL-M2-23",
+    "description": "Reject Form 16 component sum not equal to gross",
+    "derivation": "480000+10000+0 != 500000 -> FORM16_GROSS_MISMATCH",
+    "expect_status": "INPUT_REJECTED",
+    "expected_error": "FORM16_GROSS_MISMATCH",
+    "file": "examples/invalid/I19_form16_gross_mismatch.json"
+  },
+  {
+    "id": "SAL-M2-24",
+    "description": "Reject combined exemption receipts exceeding gross",
+    "derivation": "400000+400000=800000 > 600000 -> EXEMPT_RECEIPTS_EXCEED_GROSS",
+    "expect_status": "INPUT_REJECTED",
+    "expected_error": "EXEMPT_RECEIPTS_EXCEED_GROSS",
+    "file": "examples/invalid/I20_exempt_receipts_exceed_gross.json"
+  },
+  {
+    "id": "SAL-M2-25",
+    "description": "Reject employment period with from_date after to_date",
+    "derivation": "2025-12-01 > 2025-06-01 -> BAD_DATE_RANGE",
+    "expect_status": "INPUT_REJECTED",
+    "expected_error": "BAD_DATE_RANGE",
+    "file": "examples/invalid/I21_bad_employment_date_range.json"
+  },
+  {
+    "id": "SAL-M2-26",
+    "description": "All 6 M2 exemptions combined under NEW vs OLD regime split",
+    "derivation": "NEW s10=200+100+50+150=500k -> 1500k-75k=1425000.00; OLD s10=640k -> 1360k-50k-2.5k=1307500.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "1425000.00",
+      "OLD": "1307500.00"
+    },
+    "file": "examples/valid/V35_mixed_all_exemptions_dual.json"
   }
 ]

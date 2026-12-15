@@ -1,11 +1,12 @@
 {
   "id": "SALEXEMP_FY2526",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "RULES",
   "period": "FY2025-26",
   "assessment_year": "AY2026-27",
   "status": "DRAFT_UNAPPROVED",
   "schema": "rules.json",
+  "params_file": "params/FY2025-26.json",
   "claims": {
     "approved": false,
     "filing_ready": false,
@@ -16,8 +17,9 @@
     "official_utility_verified": false,
     "public_release_authorized": false
   },
-  "owner": "DEV-11",
+  "owner": "DEV-01",
   "depends_on_contracts": [
-    "ICI_0_1"
+    "ICI_0_1",
+    "RETURN_INPUT_V1"
   ]
 }

@@ -1,0 +1,20 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "DUAL",
+  "salary_by_employer": [
+    {
+      "id": "E1",
+      "gross_salary_before_standard_deduction": "1000000.00",
+      "lta_details": {
+        "lta_received": "60000.00",
+        "actual_travel_fare_spent": "55000.00",
+        "permissible_limit_fare": "48000.00",
+        "within_india": true,
+        "journey_count_in_block": 1,
+        "block_year_prior_claims_count": 1,
+        "block_label": "2022-2025"
+      }
+    }
+  ]
+}

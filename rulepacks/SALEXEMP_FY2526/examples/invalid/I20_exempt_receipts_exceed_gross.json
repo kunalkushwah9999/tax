@@ -1,0 +1,26 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "OLD",
+  "salary_by_employer": [
+    {
+      "id": "E1",
+      "gross_salary_before_standard_deduction": "600000.00",
+      "gratuity_details": {
+        "gratuity_received": "400000.00",
+        "employee_category": "GOVERNMENT",
+        "completed_years_service": 10,
+        "excess_months_service": 0,
+        "last_drawn_salary_basic_da": "50000.00"
+      },
+      "leave_encashment_details": {
+        "leave_encashment_received": "400000.00",
+        "is_government_employee": true,
+        "on_retirement_or_separation": true,
+        "completed_years_service": 10,
+        "unavailed_earned_leave_days": 200,
+        "ten_month_avg_salary": "50000.00"
+      }
+    }
+  ]
+}

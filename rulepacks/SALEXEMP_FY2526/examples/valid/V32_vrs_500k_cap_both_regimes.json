@@ -1,0 +1,16 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "DUAL",
+  "salary_by_employer": [
+    {
+      "id": "E1",
+      "gross_salary_before_standard_deduction": "1500000.00",
+      "vrs_details": {
+        "vrs_compensation_received": "700000.00",
+        "scheme_meets_rule_2ba": true,
+        "prior_s10_10c_claimed": false
+      }
+    }
+  ]
+}
