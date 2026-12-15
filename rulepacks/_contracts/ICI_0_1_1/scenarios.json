@@ -1,0 +1,117 @@
+[
+  {
+    "id": "ICI11-S01",
+    "description": "Minimal SINGLE NEW 0.1.1 valid",
+    "expect_valid": true,
+    "expected_age": "BELOW_60",
+    "expected_warnings": [],
+    "file": "examples/valid/V01_minimal_single_new_0_1_1.json"
+  },
+  {
+    "id": "ICI11-S02",
+    "description": "DUAL ON_TIME 139(1) with OLD AVAILABLE",
+    "expect_valid": true,
+    "expected_age": "BELOW_60",
+    "expected_warnings": [],
+    "file": "examples/valid/V02_dual_on_time_139_1.json"
+  },
+  {
+    "id": "ICI11-S03",
+    "description": "BELATED 139(4) OLD NOT_AVAILABLE valid",
+    "expect_valid": true,
+    "expected_age": "BELOW_60",
+    "expected_warnings": [],
+    "file": "examples/valid/V03_belated_139_4_old_not_available.json"
+  },
+  {
+    "id": "ICI11-S04",
+    "description": "CG loss_remaining STCL+LTCL pass-through",
+    "expect_valid": true,
+    "expected_age": "BELOW_60",
+    "expected_warnings": [],
+    "file": "examples/valid/V05_cg_loss_remaining.json"
+  },
+  {
+    "id": "ICI11-S05",
+    "description": "ONLINE_GAMES_115BBJ warns LEGACY_0_1_INCOMPATIBLE_BUCKET",
+    "expect_valid": true,
+    "expected_age": "BELOW_60",
+    "expected_warnings": [
+      "LEGACY_0_1_INCOMPATIBLE_BUCKET"
+    ],
+    "file": "examples/valid/V06_online_games_115bbj.json"
+  },
+  {
+    "id": "ICI11-S06",
+    "description": "SPECIFIED_BUSINESS_35AD warns SPECIFIED_BUSINESS_BLOCK_REQUIRED",
+    "expect_valid": true,
+    "expected_age": "BELOW_60",
+    "expected_warnings": [
+      "SPECIFIED_BUSINESS_BLOCK_REQUIRED",
+      "SET_OFF_PENDING"
+    ],
+    "file": "examples/valid/V09_specified_35ad_flag_warning.json"
+  },
+  {
+    "id": "ICI11-S07",
+    "description": "Preceding-day G19 1966-04-01 -> SENIOR",
+    "expect_valid": true,
+    "expected_age": "SENIOR",
+    "expected_warnings": [],
+    "file": "examples/valid/V11_age_senior_preceding_day_1966_04_01.json"
+  },
+  {
+    "id": "ICI11-S08",
+    "description": "Preceding-day G20 1966-04-02 -> BELOW_60",
+    "expect_valid": true,
+    "expected_age": "BELOW_60",
+    "expected_warnings": [],
+    "file": "examples/valid/V12_age_below60_boundary_1966_04_02.json"
+  },
+  {
+    "id": "ICI11-S09",
+    "description": "Preceding-day G21 1946-04-01 -> SUPER_SENIOR",
+    "expect_valid": true,
+    "expected_age": "SUPER_SENIOR",
+    "expected_warnings": [],
+    "file": "examples/valid/V13_age_super_senior_boundary_1946_04_01.json"
+  },
+  {
+    "id": "ICI11-S10",
+    "description": "DUAL VDA divergence warns DUAL_INVARIANT_DRIFT",
+    "expect_valid": true,
+    "expected_age": "BELOW_60",
+    "expected_warnings": [
+      "DUAL_INVARIANT_DRIFT"
+    ],
+    "file": "examples/valid/V15_dual_invariant_drift_warning.json"
+  },
+  {
+    "id": "ICI11-S11",
+    "description": "Rejects BELATED + OLD AVAILABLE",
+    "expect_valid": false,
+    "expected_error": "BELATED_OLD_REGIME_UNAVAILABLE",
+    "file": "examples/invalid/I03_belated_with_old_available.json"
+  },
+  {
+    "id": "ICI11-S12",
+    "description": "Rejects 139(4) paired with ON_TIME",
+    "expect_valid": false,
+    "expected_error": "TIMELINESS_SECTION_MISMATCH",
+    "file": "examples/invalid/I02_belated_section_on_time_timeliness.json"
+  },
+  {
+    "id": "ICI11-S13",
+    "description": "Rejects chapter_via_allowed > sum(by_section)",
+    "expect_valid": false,
+    "expected_error": "CHAPTER_VIA_EXCEEDS_SECTIONS",
+    "file": "examples/invalid/I15_chapter_via_exceeds_sections.json"
+  },
+  {
+    "id": "ICI11-S14",
+    "description": "Rejects SET_OFF_AMBIGUOUS",
+    "expect_valid": false,
+    "expected_error": "SET_OFF_AMBIGUOUS",
+    "file": "examples/invalid/I16_set_off_ambiguous.json"
+  }
+]

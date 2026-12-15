@@ -1,0 +1,42 @@
+[
+  {
+    "id": "S-ICI11-FROZEN-01",
+    "kind": "CONTRACT",
+    "citation": "Frozen contract rulepacks/_contracts/ICI_0_1/SPEC.md and ici.schema.json",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Read directly in this session; ICI_0_1 remains unmodified."
+  },
+  {
+    "id": "S-ICI11-PEER-DEV03",
+    "kind": "OTHER",
+    "citation": "Repository contrib/DEV-03/ICI_PEER_CHECK.md findings PC-01..PC-17",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Direct engineering source for filing_context, loss_remaining, ONLINE_GAMES_115BBJ, STCG_NORMAL, flags, and provenance additions."
+  },
+  {
+    "id": "S-ICI11-AGE-ATTAINMENT",
+    "kind": "OTHER",
+    "citation": "Preceding-day age attainment convention carried over from ICI_0_1 and taxdesk/golden_cases_v0.json G18-G22",
+    "reading": "SECONDARY_SOURCE",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Verified on G18..G22 boundary DOBs; independent legal verification remains NEEDS_VERIFICATION."
+  },
+  {
+    "id": "S-ICI11-SEC-139-4-115BAC",
+    "kind": "STATUTE",
+    "citation": "Income-tax Act, 1961, s. 115BAC(1A)/(6) & s. 139(4) belated regime restriction; s. 80 & s. 139(3) loss carry-forward; s. 115BBJ (Act 2025: UNMAPPED)",
+    "reading": "NEEDS_VERIFICATION",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Enforces R16 fail-closed guard on belated OLD regime election; exact Finance Act / Act 2025 cross-mapping requires CA sign-off."
+  }
+]

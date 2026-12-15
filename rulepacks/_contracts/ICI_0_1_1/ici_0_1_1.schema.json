@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taxdesk.local/contracts/ICI_0_1_1/ici_0_1_1.schema.json",
+  "title": "TaxDesk Income Components Interface (ICI) 0.1.1",
+  "description": "Backwards-compatible minor extension of ICI 0.1.0 adding filing_context, CG loss_remaining, business flags, 115BBJ/STCG_NORMAL buckets, and lineage provenance.",
+  "oneOf": [
+    { "$ref": "#/$defs/ici_single" },
+    { "$ref": "#/$defs/ici_dual" }
+  ],
+  "x-pack": {
+    "pack_id": "ICI_0_1_1",
+    "version": "0.1.1",
+    "status": "DRAFT_UNAPPROVED",
+    "owner": "DEV-11"
+  },
+  "x-parameters": {
+    "contract_id": "ICI_0_1_1",
+    "contract_version": "0.1.1",
+    "ici_version": "0.1.1",
+    "legacy_ici_version": "0.1",
+    "acts": ["ITA_1961", "ITA_2025"],
+    "regimes": ["NEW", "OLD"],
+    "residencies": ["ROR", "RNOR", "NON_RESIDENT"],
+    "age_categories": ["BELOW_60", "SENIOR", "SUPER_SENIOR"],
+    "taxpayer_types": ["INDIVIDUAL"],
+    "return_sections": ["139(1)", "139(4)", "139(5)", "139(8A)", "UNKNOWN"],
+    "timeliness_values": ["ON_TIME", "BELATED", "REVISED", "UNKNOWN"],
+    "regime_availability_values": ["AVAILABLE", "NOT_AVAILABLE", "UNKNOWN"],
+    "business_flags": [
+      "SPECIFIED_BUSINESS_35AD",
+      "RACE_HORSES_74A",
+      "PRESUMPTIVE_44AD",
+      "PRESUMPTIVE_44ADA",
+      "PRESUMPTIVE_44AE"
+    ],
+    "blocking_business_flags": ["SPECIFIED_BUSINESS_35AD", "RACE_HORSES_74A"],
+    "legacy_cg_buckets": [
+      "STCG_111A",
+      "LTCG_112A",
+      "LTCG_112_NO_INDEX",
+      "LTCG_112_INDEXED_OPTION",
+      "VDA_115BBH"
+    ],
+    "cg_buckets": [
+      "STCG_111A",
+      "LTCG_112A",
+      "LTCG_112_NO_INDEX",
+      "LTCG_112_INDEXED_OPTION",
+      "VDA_115BBH",
+      "STCG_NORMAL"
+    ],
+    "legacy_os_buckets": ["WINNINGS_115BB"],
+    "os_buckets": ["WINNINGS_115BB", "ONLINE_GAMES_115BBJ"],
+    "dual_invariant_special_buckets": ["VDA_115BBH", "WINNINGS_115BB", "ONLINE_GAMES_115BBJ"],
+    "new_regime_allowed_sections": ["80CCD_2", "80CCH_2", "80JJAA"],
+    "signed_money_fields": [
+      "heads.house_property.net",
+      "heads.business_profession.net",
+      "heads.business_profession.speculative_net"
+    ],
+    "age_threshold_senior": 60,
+    "age_threshold_super_senior": 80,
+    "age_attained_on_preceding_day": true,
+    "earliest_plausible_dob": "1900-01-01",
+    "span_start_min": 1900,
+    "span_start_max": 2200,
+    "max_json_bytes": 1048576,
+    "max_json_depth": 32,
+    "max_id_len": 64,
+    "max_path_len": 128,
+    "max_text_len": 300,
+    "max_provenance_entries": 200,
+    "max_basis_items": 20,
+    "year_modulo": 100
+  },
+  "$defs": {
+    "money_nonnegative": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,14})\\.[0-9]{2}$"
+    },
+    "money_signed": {
+      "type": "string",
+      "not": { "const": "-0.00" },
+      "pattern": "^-?(0|[1-9][0-9]{0,14})\\.[0-9]{2}$"
+    },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["act", "income_fy", "assessment_year", "tax_year"],
+      "properties": {
+        "act": { "enum": ["ITA_1961", "ITA_2025"] },
+        "income_fy": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "assessment_year": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "tax_year": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}$" }
+      }
+    },
+    "taxpayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "residency", "dob", "age_category"],
+      "properties": {
+        "type": { "enum": ["INDIVIDUAL"] },
+        "residency": { "enum": ["ROR", "RNOR", "NON_RESIDENT"] },
+        "dob": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "age_category": { "enum": ["BELOW_60", "SENIOR", "SUPER_SENIOR"] }
+      }
+    },
+    "filing_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["return_section", "filing_timeliness", "filed_on", "regime_option"],
+      "properties": {
+        "return_section": { "enum": ["139(1)", "139(4)", "139(5)", "139(8A)", "UNKNOWN"] },
+        "filing_timeliness": { "enum": ["ON_TIME", "BELATED", "REVISED", "UNKNOWN"] },
+        "filed_on": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "regime_option": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["OLD", "basis"],
+          "properties": {
+            "OLD": { "enum": ["AVAILABLE", "NOT_AVAILABLE", "UNKNOWN"] },
+            "basis": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "provenanceEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pack_id", "pack_version", "workings_ref"],
+      "properties": {
+        "pack_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "pack_version": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "workings_ref": { "type": "string", "minLength": 1, "maxLength": 64 }
+      }
+    },
+    "heads": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["salary", "house_property", "business_profession", "capital_gains", "other_sources"],
+      "properties": {
+        "salary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["net"],
+          "properties": { "net": { "$ref": "#/$defs/money_nonnegative" } }
+        },
+        "house_property": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["net"],
+          "properties": { "net": { "$ref": "#/$defs/money_signed" } }
+        },
+        "business_profession": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["net", "speculative_net"],
+          "properties": {
+            "net": { "$ref": "#/$defs/money_signed" },
+            "speculative_net": { "$ref": "#/$defs/money_signed" },
+            "flags": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "SPECIFIED_BUSINESS_35AD",
+                  "RACE_HORSES_74A",
+                  "PRESUMPTIVE_44AD",
+                  "PRESUMPTIVE_44ADA",
+                  "PRESUMPTIVE_44AE"
+                ]
+              }
+            }
+          }
+        },
+        "capital_gains": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["normal_rate", "special"],
+          "properties": {
+            "normal_rate": { "$ref": "#/$defs/money_nonnegative" },
+            "special": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["bucket", "amount"],
+                "properties": {
+                  "bucket": {
+                    "enum": [
+                      "STCG_111A",
+                      "LTCG_112A",
+                      "LTCG_112_NO_INDEX",
+                      "LTCG_112_INDEXED_OPTION",
+                      "VDA_115BBH",
+                      "STCG_NORMAL"
+                    ]
+                  },
+                  "amount": { "$ref": "#/$defs/money_nonnegative" }
+                }
+              }
+            },
+            "loss_remaining": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["STCL", "LTCL"],
+              "properties": {
+                "STCL": { "$ref": "#/$defs/money_nonnegative" },
+                "LTCL": { "$ref": "#/$defs/money_nonnegative" }
+              }
+            }
+          }
+        },
+        "other_sources": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["normal_rate", "special"],
+          "properties": {
+            "normal_rate": { "$ref": "#/$defs/money_nonnegative" },
+            "special": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["bucket", "amount"],
+                "properties": {
+                  "bucket": { "enum": ["WINNINGS_115BB", "ONLINE_GAMES_115BBJ"] },
+                  "amount": { "$ref": "#/$defs/money_nonnegative" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "set_off": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["applied", "carry_forward_out"],
+      "properties": {
+        "applied": { "type": "object" },
+        "carry_forward_out": { "type": "object" }
+      }
+    },
+    "deductions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chapter_via_allowed", "by_section"],
+      "properties": {
+        "chapter_via_allowed": { "$ref": "#/$defs/money_nonnegative" },
+        "by_section": { "type": "object" }
+      }
+    },
+    "exempt_income_for_rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agricultural"],
+      "properties": { "agricultural": { "$ref": "#/$defs/money_nonnegative" } }
+    },
+    "credits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tds", "tcs", "advance_tax", "self_assessment_tax"],
+      "properties": {
+        "tds": { "$ref": "#/$defs/money_nonnegative" },
+        "tcs": { "$ref": "#/$defs/money_nonnegative" },
+        "advance_tax": { "$ref": "#/$defs/money_nonnegative" },
+        "self_assessment_tax": { "$ref": "#/$defs/money_nonnegative" }
+      }
+    },
+    "regime_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["heads", "set_off", "deductions", "exempt_income_for_rate"],
+      "properties": {
+        "heads": { "$ref": "#/$defs/heads" },
+        "set_off": { "$ref": "#/$defs/set_off" },
+        "deductions": { "$ref": "#/$defs/deductions" },
+        "exempt_income_for_rate": { "$ref": "#/$defs/exempt_income_for_rate" }
+      }
+    },
+    "ici_single": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ici_version", "period", "taxpayer", "regime", "heads", "set_off", "deductions", "exempt_income_for_rate", "credits"],
+      "properties": {
+        "ici_version": { "const": "0.1.1" },
+        "period": { "$ref": "#/$defs/period" },
+        "taxpayer": { "$ref": "#/$defs/taxpayer" },
+        "regime": { "enum": ["NEW", "OLD"] },
+        "heads": { "$ref": "#/$defs/heads" },
+        "set_off": { "$ref": "#/$defs/set_off" },
+        "deductions": { "$ref": "#/$defs/deductions" },
+        "exempt_income_for_rate": { "$ref": "#/$defs/exempt_income_for_rate" },
+        "credits": { "$ref": "#/$defs/credits" },
+        "filing_context": { "$ref": "#/$defs/filing_context" },
+        "document_id": { "type": "string" },
+        "parent_document_id": { "type": ["string", "null"] },
+        "provenance": { "type": "object" }
+      }
+    },
+    "ici_dual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ici_version", "period", "taxpayer", "by_regime", "credits"],
+      "properties": {
+        "ici_version": { "const": "0.1.1" },
+        "period": { "$ref": "#/$defs/period" },
+        "taxpayer": { "$ref": "#/$defs/taxpayer" },
+        "by_regime": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["NEW", "OLD"],
+          "properties": {
+            "NEW": { "$ref": "#/$defs/regime_block" },
+            "OLD": { "$ref": "#/$defs/regime_block" }
+          }
+        },
+        "credits": { "$ref": "#/$defs/credits" },
+        "filing_context": { "$ref": "#/$defs/filing_context" },
+        "document_id": { "type": "string" },
+        "parent_document_id": { "type": ["string", "null"] },
+        "provenance": { "type": "object" }
+      }
+    }
+  }
+}
