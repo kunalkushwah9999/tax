@@ -35,11 +35,17 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `S4/S5` — Platform HTTP backend + persistence + auth/RBAC/tenancy/audit server (`integration/platform/`: `28` integration manifest files, all `36` OpenAPI endpoints, `ENGINE_PROTOCOL_V1` worker pool, `6/6` functional & REST attack suites OK, `24/24` mutants killed; Java tests `SKIPPED_NO_JDK` per `Q11-001`)
 - [x] `S6` — Web UI (`web/`: `15` manifest files, strict CSP, `SC01..SC09`, bilingual `en`/`hi` `DRAFT_TRANSLATION`, Indian string formatting, `2/2` static/HTTP tests OK, `22/22` mutants killed, `scan_repo: CLEAN`)
 - [x] `S7` — Security, privacy & ops (`docs/privacy/` DPDP drafts, `ops/` templates, `integration/contract_tests/`, `integration/run_all_tests.py` `16/16` suites `221` tests OK, `ASSEMBLER` `10/10` + `26/26` mutants, `PROPOSALS/` for `DEV-09`/`DEV-10`)
-- [x] `S8` — (`N1`) Full-stack live E2E + automated browser QA (`3` headless Chromium runs on live server, `0` console/CSP/3rd-party/`4xx`/`5xx`, `NOT_REPRESENTATIVE` loopback concurrency benchmark on `i5-1235U`, `16/16` suites `221` tests, `124/124` owned mutants killed)
+- [x] `S8` — (`N1`) Full-stack live E2E + automated browser QA (`3` headless Chromium runs on live server, `0` console/CSP/3rd-party/`4xx`/`5xx`, `NOT_REPRESENTATIVE` loopback concurrency benchmark on `i5-1235U`, `16/16` suites `221` tests, `124/124` owned mutants killed) — commit `69fb91c`
+- [x] `N2` — Self-audit of all `14` `S0..S8` reports -> `contrib/DEV-11/SELF_AUDIT.md` (re-ran all `16` test suites, `16` mutation suites `578/578`, `13` manifests, `app/S1`, `docs/security`, `qa/` non-hanging subsets, `golden_runner`; fixed `6 -> 7` file count in `S3_PIPELINE_ENGINE_REPORT.md`; cataloged `SNAPSHOT_NOT_EXPECTED_VALUE`)
+- [ ] `N3` — Pack Intake Gate (`integration/engine/pack_intake.py` + tests + mutants + `config.json` guide)
+- [ ] `N4` — Contract/Pipeline Wiring Plan (`contrib/DEV-11/WIRING_PLAN.md` + additive `v1.1` contract drafts)
+- [ ] `N5` — Windows one-click runner (`integration/run_taxdesk.cmd` + CRLF/no-PowerShell test)
 
 ## READY_FOR_REVIEW
 
-`N1` (`S8`) complete on `neon/work` (Stage A build through `S8`; see `contrib/DEV-11/S8_E2E_BROWSER_REPORT.md` & `ADR-014_STAGE_A_PYTHON_SQLITE_DRAFT.md`)
+## READY_FOR_REVIEW
+
+`N2` (`SELF_AUDIT.md`) complete on `neon/work` (following `N1` `69fb91c` merged to `main`)
 
 ## Deviations & Ownership Boundaries (`F-A`, `F-B`, `F-C`)
 
@@ -92,4 +98,5 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 ### Next (`N1` / `S8` Complete -> `N2..N5` Queue)
 
 - **`N1` / `S8` Complete:** Fixed `web/` `payload.js` (`workings`/`warnings`/`scope_blocked` extraction), `main.css` (`360px` card/table wrapping), `main.js` (`withBusy`, consent messages, signed-in wizard status), `messages/{en,hi}.json` (`calc.residency`), `Orchestrator.__init__` eager `self.asm_mod._mods()` preload, and `server.py`/`router.py` (`request_queue_size=128`, `warm_all()`, `Keep-Alive: timeout=5, max=100`). Verified `16/16` suites (`221` tests), `124/124` owned mutants killed, live Chromium E2E runs (`0` console/CSP/3rd-party/`4xx`/`5xx`), and loopback benchmark (`NOT_REPRESENTATIVE`). Reports: `contrib/DEV-11/S8_E2E_BROWSER_REPORT.md`, `_HANDOFF.md`, `ADR-014_STAGE_A_PYTHON_SQLITE_DRAFT.md`.
-- **Next (`N2`):** Re-audit all `S0..S8` numeric claims and snapshot vs independent expected values into `contrib/DEV-11/SELF_AUDIT.md`, followed by `N3` (`pack_intake.py`), `N4` (`WIRING_PLAN.md` + additive v1.1 contract drafts), and `N5` (`integration/run_taxdesk.cmd`).
+- **`N2` Complete (`contrib/DEV-11/SELF_AUDIT.md`):** Re-ran every numeric test/mutant/manifest/fixture claim across all `14` `S0..S8` reports (`221/221` across `16` suites, `578/578` across `16` mutation scripts, `13/13` manifests OK), fixed the `6 -> 7` `integration/engine/` file count discrepancy in `S3_PIPELINE_ENGINE_REPORT.md`, recorded all historical deltas cleanly, and tagged every pipeline/golden/author-oracle output as `SNAPSHOT_NOT_EXPECTED_VALUE`.
+- **Next (`N3` -> `N4` -> `N5`):** Build `integration/engine/pack_intake.py` (`N3`), write `contrib/DEV-11/WIRING_PLAN.md` + additive v1.1 contract drafts (`N4`), and create `integration/run_taxdesk.cmd` (`N5`).
