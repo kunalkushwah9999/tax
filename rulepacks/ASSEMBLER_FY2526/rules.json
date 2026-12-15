@@ -1,0 +1,145 @@
+[
+  {
+    "rule_id": "R-ASM-01",
+    "title": "Strict JSON parsing and bounded pipeline input limits",
+    "legal_basis": {
+      "ita_1961": ["S-PRODUCT-POLICY"],
+      "ita_2025": "UNMAPPED"
+    },
+    "reading_level": "SECONDARY_SOURCE",
+    "parameters": {
+      "max_input_bytes": {"value": 1048576, "source": "PRODUCT_POLICY"},
+      "max_json_depth": {"value": 32, "source": "PRODUCT_POLICY"},
+      "max_nodes": {"value": 50000, "source": "PRODUCT_POLICY"},
+      "sha256_zero_hex": {
+        "value": "0000000000000000000000000000000000000000000000000000000000000000",
+        "source": "PRODUCT_POLICY"
+      },
+      "default_as_of_date": {"value": "2026-12-15", "source": "PRODUCT_POLICY"},
+      "expected_fy": {"value": "2025-26", "source": "ITA_1961"},
+      "expected_ay": {"value": "2026-27", "source": "ITA_1961"},
+      "expected_act": {"value": "ITA_1961", "source": "ITA_1961"},
+      "expected_cr_period": {"value": "FY2025-26", "source": "PRODUCT_POLICY"},
+      "expected_cr_ay": {"value": "AY2026-27", "source": "PRODUCT_POLICY"},
+      "expected_ici_version": {"value": "0.1", "source": "ICI_0_1"},
+      "expected_dedvia_ici_version": {"value": "0.1.0", "source": "DEDVIA_FY2526"},
+      "cr_version": {"value": "1.0", "source": "COMPUTE_RESULT_V1"},
+      "max_workings_out": {"value": 450, "source": "COMPUTE_RESULT_V1"},
+      "max_warnings_out": {"value": 150, "source": "COMPUTE_RESULT_V1"},
+      "max_oq_out": {"value": 40, "source": "COMPUTE_RESULT_V1"},
+      "max_sb_out": {"value": 80, "source": "COMPUTE_RESULT_V1"}
+    }
+  },
+  {
+    "rule_id": "R-ASM-02",
+    "title": "Scope blocking policy for non-ROR, company directors, unmodelled heads, and unknown income",
+    "legal_basis": {
+      "ita_1961": ["s.6", "s.139", "s.111A", "s.112A", "s.115BBH", "s.28"],
+      "ita_2025": "UNMAPPED"
+    },
+    "reading_level": "SECONDARY_SOURCE",
+    "parameters": {
+      "allowed_residencies": {"value": ["ROR"], "source": "PRODUCT_POLICY"},
+      "allowed_taxpayer_types": {"value": ["INDIVIDUAL"], "source": "PRODUCT_POLICY"},
+      "hard_scope_screening_flags": {
+        "value": [
+          "business_income",
+          "capital_gains",
+          "vda_income",
+          "lottery_or_special_rate_income",
+          "agricultural_income",
+          "foreign_income",
+          "foreign_assets",
+          "foreign_signing_authority",
+          "company_director",
+          "unlisted_equity",
+          "deferred_esop_tax",
+          "tds_194N",
+          "brought_forward_losses",
+          "carry_forward_losses",
+          "other_unmodelled_income_or_deduction"
+        ],
+        "source": "PRODUCT_POLICY"
+      },
+      "itr1_ineligible_flags": {
+        "value": [
+          "company_director",
+          "unlisted_equity",
+          "deferred_esop_tax",
+          "foreign_assets",
+          "foreign_signing_authority",
+          "foreign_income",
+          "tds_194N"
+        ],
+        "source": "PRODUCT_POLICY"
+      },
+      "modelled_optional_flags": {
+        "value": [
+          "house_property_income",
+          "family_pension",
+          "salary_exemptions_or_professional_tax",
+          "employer_nps_deduction"
+        ],
+        "source": "PRODUCT_POLICY"
+      },
+      "disclaimer_text": {
+        "value": "DRAFT - not reviewed by a CA - not for filing",
+        "source": "COMPUTE_RESULT_V1"
+      },
+      "belated_suppression_code": {
+        "value": "BELATED_REGIME_CHOICE_NEEDS_CA",
+        "source": "COMPUTE_RESULT_V1"
+      },
+      "incomplete_suppression_code": {
+        "value": "INCOMPLETE_DEDUCTION_INVENTORY",
+        "source": "PRODUCT_POLICY"
+      },
+      "scope_blocked_suppression_code": {
+        "value": "SCOPE_BLOCKED",
+        "source": "COMPUTE_RESULT_V1"
+      },
+      "single_regime_suppression_code": {
+        "value": "SINGLE_REGIME_ONLY",
+        "source": "COMPUTE_RESULT_V1"
+      }
+    }
+  },
+  {
+    "rule_id": "R-ASM-04",
+    "title": "Age category preceding-day boundary and interest deduction auto-mapping",
+    "legal_basis": {
+      "ita_1961": ["s.80TTA", "s.80TTB", "First Schedule Part I"],
+      "ita_2025": "UNMAPPED"
+    },
+    "reading_level": "SECONDARY_SOURCE",
+    "parameters": {
+      "fy_end_month": {"value": 3, "source": "PRODUCT_POLICY"},
+      "fy_end_day": {"value": 31, "source": "PRODUCT_POLICY"},
+      "age_senior": {"value": 60, "source": "ITA_1961"},
+      "age_super_senior": {"value": 80, "source": "ITA_1961"},
+      "preceding_day_rule": {"value": true, "source": "ICI_0_1"},
+      "money_zero": {"value": "0.00", "source": "PRODUCT_POLICY"},
+      "pipeline_pack_order": {
+        "value": [
+          "SALEXEMP_FY2526",
+          "HPOS_FY2526",
+          "SETOFF_FY2526",
+          "DEDVIA_FY2526",
+          "LIABILITY_FY2526"
+        ],
+        "source": "ADR-012"
+      },
+      "pack_relative_dirs": {
+        "value": {
+          "ASSEMBLER_FY2526": "rulepacks/ASSEMBLER_FY2526",
+          "SALEXEMP_FY2526": "rulepacks/SALEXEMP_FY2526",
+          "HPOS_FY2526": "rulepacks/HPOS_FY2526",
+          "SETOFF_FY2526": "rulepacks/SETOFF_FY2526",
+          "DEDVIA_FY2526": "rulepacks/DEDVIA_FY2526",
+          "LIABILITY_FY2526": "rulepacks/LIABILITY_FY2526"
+        },
+        "source": "PRODUCT_POLICY"
+      }
+    }
+  }
+]

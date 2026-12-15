@@ -1,0 +1,88 @@
+{
+  "return_input_version": "1.0",
+  "period": {
+    "act": "ITA_1961",
+    "income_fy": "2025-26",
+    "assessment_year": "2026-27",
+    "tax_year": null
+  },
+  "taxpayer": {
+    "type": "INDIVIDUAL",
+    "residency": "ROR",
+    "dob": "1995-06-15"
+  },
+  "regime": "BOTH",
+  "filing": {
+    "return_type": "ORIGINAL",
+    "filing_date": "2026-07-15",
+    "due_date": "2026-07-31"
+  },
+  "salary_by_employer": [
+    {
+      "id": "EMP_1",
+      "gross_salary_before_standard_deduction": "2000000.00"
+    }
+  ],
+  "interest": {
+    "eligible_savings": "0.00",
+    "eligible_bank_fd": "0.00",
+    "nonqualifying_deposit": "0.00"
+  },
+  "house_properties": [],
+  "other_sources": {
+    "interest_savings": "0.00",
+    "interest_deposits": "0.00",
+    "interest_refund": "0.00",
+    "dividends": "0.00",
+    "family_pension": "0.00",
+    "gifts_non_relative_total": "0.00",
+    "winnings": "0.00"
+  },
+  "deductions": {
+    "80C": null,
+    "80D": null,
+    "80CCD_1B": null
+  },
+  "exempt_income_for_rate": {
+    "agricultural": "0.00"
+  },
+  "credits": {
+    "tds": null,
+    "tcs": null,
+    "advance_tax": null,
+    "self_assessment_tax": null
+  },
+  "fact_status": {
+    "salary": "CONFIRMED",
+    "interest": "CONFIRMED",
+    "house_property": "CONFIRMED",
+    "other_sources": "CONFIRMED",
+    "deductions": "UNKNOWN",
+    "credits": "UNKNOWN"
+  },
+  "completeness": {
+    "income_completeness": "CONFIRMED",
+    "deduction_inventory_complete": false
+  },
+  "screening": {
+    "business_income": false,
+    "capital_gains": false,
+    "house_property_income": false,
+    "family_pension": false,
+    "foreign_income": false,
+    "foreign_assets": false,
+    "foreign_signing_authority": false,
+    "company_director": false,
+    "unlisted_equity": false,
+    "deferred_esop_tax": false,
+    "tds_194N": false,
+    "brought_forward_losses": false,
+    "carry_forward_losses": false,
+    "vda_income": false,
+    "lottery_or_special_rate_income": false,
+    "agricultural_income": false,
+    "salary_exemptions_or_professional_tax": false,
+    "employer_nps_deduction": false,
+    "other_unmodelled_income_or_deduction": false
+  }
+}

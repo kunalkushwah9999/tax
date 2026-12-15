@@ -1,0 +1,144 @@
+{
+  "pack_id": "ASSEMBLER_FY2526",
+  "version": "0.1.0",
+  "note": "Hand-derived pipeline verification vectors (derived before execution; not independently CA approved).",
+  "claims": {"approved": false, "ca_reviewed": false},
+  "vectors": [
+    {
+      "id": "V-ASM-01",
+      "source": "golden:G04",
+      "derivation": "Salary 1275000 - std_ded 75000 = 1200000; NEW slab tax = 20000+40000 = 60000; s.87A rebate = 60000; total_tax = 0.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_regime": "NEW",
+      "expected_total_tax": "0.00",
+      "expected_gti": "1200000.00"
+    },
+    {
+      "id": "V-ASM-02",
+      "source": "golden:G09",
+      "derivation": "Salary 1345580 - 75000 = 1270580; slab = 20000+40000+10587 = 70587; excess over 12L = 70580 -> relief 7.00; tax 70580 + 4% cess 2823.20 = 73403.20 -> rounded 73400.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_regime": "NEW",
+      "expected_total_tax": "73400.00",
+      "expected_marginal_relief": "7.00"
+    },
+    {
+      "id": "V-ASM-03",
+      "source": "golden:G10",
+      "derivation": "Salary 1345590 - 75000 = 1270590; slab = 60000 + 70590*0.15 = 70588.50 < excess 70590 -> relief 0.00; +4% cess 2823.54 = 73412.04 -> rounded 73410.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_regime": "NEW",
+      "expected_total_tax": "73410.00",
+      "expected_marginal_relief": "0.00"
+    },
+    {
+      "id": "V-ASM-04",
+      "source": "golden:G12",
+      "derivation": "OLD below 60: 550005 - 50000 std = 500005 -> rounded 500010; OLD slab = 12500 + 10*0.20 = 12502; no 87A above 5L; +4% cess 500.08 -> 13000.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_regime": "OLD",
+      "expected_total_tax": "13000.00",
+      "expected_ti_rounded": "500010.00"
+    },
+    {
+      "id": "V-ASM-05",
+      "source": "golden:G14",
+      "derivation": "Salary 50000 < 75000 -> std ded capped at 50000 (salary.net=0.00), FD interest 500000 -> TI 500000, slab 5000 - 87A 5000 = 0.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_regime": "NEW",
+      "expected_total_tax": "0.00",
+      "expected_gti": "500000.00"
+    },
+    {
+      "id": "V-ASM-06",
+      "source": "golden:G17",
+      "derivation": "OLD below 60: Sal 600000 - 50000 = 550000; Int 15000+50000 = 65000; GTI 615000; auto 80TTA min(15000,10000)=10000; TI 605000; slab 12500+21000=33500; +4% = 34840.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_regime": "OLD",
+      "expected_total_tax": "34840.00",
+      "expected_chvia": "10000.00"
+    },
+    {
+      "id": "V-ASM-07",
+      "source": "golden:G18",
+      "derivation": "OLD senior (dob 1965-07-15): Int 15000+60000=75000; auto 80TTB capped 50000; TI=25000; tax 0.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_regime": "OLD",
+      "expected_total_tax": "0.00",
+      "expected_chvia": "50000.00"
+    },
+    {
+      "id": "V-ASM-08",
+      "source": "golden:G19",
+      "derivation": "OLD dob 1966-04-01 attains 60 on 2026-03-31 -> SENIOR; FD 600000 -> 80TTB 50000 -> TI 550000; senior slab 3L..5L (10000) + 5L..5.5L (10000) = 20000; +4% = 20800.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_regime": "OLD",
+      "expected_total_tax": "20800.00",
+      "expected_chvia": "50000.00"
+    },
+    {
+      "id": "V-ASM-09",
+      "source": "golden:G21",
+      "derivation": "OLD dob 1946-04-01 attains 80 on 2026-03-31 -> SUPER_SENIOR; FD 600000 -> 80TTB 50000 -> TI 550000; super senior slab 5L..5.5L@20% = 10000; +4% = 10400.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_regime": "OLD",
+      "expected_total_tax": "10400.00",
+      "expected_chvia": "50000.00"
+    },
+    {
+      "id": "V-ASM-10",
+      "source": "golden:G23",
+      "derivation": "Two employers 40000 + 600000 = 640000 NEW -> single std ded 75000 -> TI 565000; slab 8250 - 87A 8250 = 0.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_regime": "NEW",
+      "expected_total_tax": "0.00",
+      "expected_gti": "565000.00"
+    },
+    {
+      "id": "V-ASM-11",
+      "source": "golden:G25",
+      "derivation": "Salary 5075010 - 75000 = 5000010 NEW > 5000000 M1 surcharge gate -> SCOPE_BLOCKED (SURCHARGE_RANGE_NOT_IN_M1)",
+      "expected_status": "SCOPE_BLOCKED",
+      "expected_scope_code": "SURCHARGE_RANGE_NOT_IN_M1"
+    },
+    {
+      "id": "V-ASM-12",
+      "source": "golden:G26..G29",
+      "derivation": "G26 RNOR -> RESIDENCY_NOT_SUPPORTED; G27 112A_LTCG -> PRODUCT_SCOPE_UNSUPPORTED; G28 company_director -> ITR1_INELIGIBLE; G29 UNKNOWN interest -> INFORMATION_REQUIRED",
+      "expected_status": "SCOPE_BLOCKED"
+    },
+    {
+      "id": "V-ASM-13",
+      "source": "golden:G30",
+      "derivation": "DUAL income 2000000 salary + 5000 savings; deduction_inventory_complete=false -> inputs_complete=false, NEW=193440.00, OLD=413400.00, suppression_reason=INCOMPLETE_DEDUCTION_INVENTORY",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_new_tax": "193440.00",
+      "expected_old_tax": "413400.00",
+      "expected_suppressed": true
+    },
+    {
+      "id": "V-ASM-14",
+      "source": "BELATED_R16",
+      "derivation": "DUAL salary 1200000 with BELATED return_type: NEW=0.00, OLD=161200.00, R16 MUST suppress comparison with BELATED_REGIME_CHOICE_NEEDS_CA",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_suppressed": true,
+      "expected_suppression_reason": "BELATED_REGIME_CHOICE_NEEDS_CA"
+    },
+    {
+      "id": "V-ASM-15",
+      "source": "ORDER_DEPENDENT_RD02",
+      "derivation": "OLD salary 850000 (net 800000) + 80GG (120000 rent) + 80G (LIMIT_50 100000): RD-02 80GG_FIRST Ch.VIA 90000 -> TI 710000 -> tax 56680.00; alternative 80G_FIRST Ch.VIA 95000 -> TI 705000 -> tax 55640.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_total_tax": "56680.00",
+      "expected_alternative_tax": "55640.00"
+    },
+    {
+      "id": "V-ASM-16",
+      "source": "HP_LOSS_AND_SETOFF",
+      "derivation": "DUAL salary 1500000 + LET_OUT rent 100000 interest 420000 (HP net -350000): NEW HP loss lapses -> salary net 1425000; OLD HP loss capped 200000 set off via SETOFF (CF 150000) -> GTI 1250000",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_new_gti": "1425000.00",
+      "expected_old_gti": "1250000.00"
+    }
+  ]
+}

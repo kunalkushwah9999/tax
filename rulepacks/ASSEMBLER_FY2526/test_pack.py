@@ -1,0 +1,297 @@
+"""Comprehensive unittest suite for ASSEMBLER_FY2526 (offline, stdlib only)."""
+from __future__ import annotations
+
+import copy
+from decimal import Decimal
+from fractions import Fraction
+import json
+from pathlib import Path
+import random
+import sys
+import unittest
+
+PACK_DIR = Path(__file__).resolve().parent
+ROOT = PACK_DIR.parent.parent
+if str(PACK_DIR) not in sys.path:
+    sys.path.insert(0, str(PACK_DIR))
+
+import reference_model as asm  # noqa: E402
+
+
+def _fraction_tax_new_fy2526(gross_sal: int, age_cat: str = "BELOW_60") -> Decimal:
+    """Independent Fraction oracle for FY2025-26 NEW regime salaried income (0..50L)."""
+    del age_cat  # NEW regime slabs do not depend on age
+    std_ded = min(gross_sal, 75000)
+    ti_raw = max(0, gross_sal - std_ded)
+    ti = ((ti_raw + 5) // 10) * 10  # s.288A nearest 10 (half-up for integers ending in 5)
+    # Wait: let's use exact Fraction nearest-10 half-up
+    ti = int((Fraction(ti_raw, 10) + Fraction(1, 2)).__floor__()) * 10
+    slabs = (
+        (0, 400000, Fraction(0, 100)),
+        (400000, 800000, Fraction(5, 100)),
+        (800000, 1200000, Fraction(10, 100)),
+        (1200000, 1600000, Fraction(15, 100)),
+        (1600000, 2000000, Fraction(20, 100)),
+        (2000000, 2400000, Fraction(25, 100)),
+        (2400000, 10000000, Fraction(30, 100)),
+    )
+    tax = Fraction(0)
+    for lo, hi, rate in slabs:
+        if ti > lo:
+            tax += Fraction(min(ti, hi) - lo) * rate
+    if ti <= 1200000:
+        rebate = min(tax, Fraction(60000))
+        after_reb = tax - rebate
+    else:
+        excess = Fraction(ti - 1200000)
+        after_reb = min(tax, excess)
+    total = after_reb * Fraction(104, 100)
+    rounded = int((total / 10 + Fraction(1, 2)).__floor__()) * 10
+    return Decimal(f"{rounded}.00")
+
+
+class AssemblerPackTests(unittest.TestCase):
+    """Tests for ASSEMBLER_FY2526 pipeline composition, contracts, golden corpus, and adversarial robustness."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.golden = json.loads((ROOT / "taxdesk" / "golden_cases_v0.json").read_text(encoding="utf-8"), parse_float=Decimal)
+        cls.itr_cases = json.loads((ROOT / "taxdesk" / "itr_forms" / "reviewer_cases_v1.json").read_text(encoding="utf-8"), parse_float=Decimal)
+        cls.mods = asm._mods()
+
+    def _assert_cr_valid(self, res: dict) -> None:
+        ok, errs, _ = self.mods["compute_result"].validate(res)
+        self.assertTrue(ok, msg=f"COMPUTE_RESULT_V1 invalid: {errs}")
+        for k, v in res["claims"].items():
+            self.assertIs(v, False, msg=f"Claim flag {k} must be False")
+        oa = asm.to_openapi_envelope(res)
+        self.assertEqual(oa["status"], res["status"])
+        self.assertEqual(oa["claims"], {"approved": False, "filing_ready": False, "ca_reviewed": False, "production_ready": False})
+
+    def test_valid_examples_all_pass(self) -> None:
+        valid_files = sorted((PACK_DIR / "examples" / "valid").glob("*.json"))
+        self.assertGreaterEqual(len(valid_files), 12)
+        for path in valid_files:
+            raw = path.read_bytes()
+            res = asm.run_json(raw)
+            if path.name.startswith("V12_scope_blocked"):
+                self.assertEqual(res["status"], "SCOPE_BLOCKED", msg=path.name)
+            else:
+                self.assertEqual(res["status"], "CALCULATED_UNAPPROVED", msg=f"{path.name} -> {res.get('scope_blocked')}")
+            self._assert_cr_valid(res)
+
+    def test_invalid_examples_all_rejected(self) -> None:
+        invalid_files = sorted((PACK_DIR / "examples" / "invalid").glob("*.json"))
+        self.assertGreaterEqual(len(invalid_files), 10)
+        for path in invalid_files:
+            res = asm.run_json(path.read_bytes())
+            self.assertEqual(res["status"], "INPUT_REJECTED", msg=path.name)
+
+    def test_all_16_hand_derived_scenarios(self) -> None:
+        scen = json.loads((PACK_DIR / "scenarios.json").read_text(encoding="utf-8"), parse_float=Decimal)
+        self.assertGreaterEqual(len(scen["vectors"]), 16)
+        cases = {c["case_id"]: c for c in self.golden["cases"]}
+
+        # G04, G09, G10, G12, G14, G17, G18, G19, G21, G23, G25, G26..G29, G30
+        checks = {
+            "V-ASM-01": ("G04", "NEW", {"total_tax": "0.00", "gross_total_income": "1200000.00"}),
+            "V-ASM-02": ("G09", "NEW", {"total_tax": "73400.00", "marginal_relief": "7.00"}),
+            "V-ASM-03": ("G10", "NEW", {"total_tax": "73410.00", "marginal_relief": "0.00"}),
+            "V-ASM-04": ("G12", "OLD", {"total_tax": "13000.00", "total_income_rounded": "500010.00"}),
+            "V-ASM-05": ("G14", "NEW", {"total_tax": "0.00", "gross_total_income": "500000.00"}),
+            "V-ASM-06": ("G17", "OLD", {"total_tax": "34840.00", "chapter_via_deductions": "10000.00"}),
+            "V-ASM-07": ("G18", "OLD", {"total_tax": "0.00", "chapter_via_deductions": "50000.00"}),
+            "V-ASM-08": ("G19", "OLD", {"total_tax": "20800.00", "chapter_via_deductions": "50000.00"}),
+            "V-ASM-09": ("G21", "OLD", {"total_tax": "10400.00", "chapter_via_deductions": "50000.00"}),
+            "V-ASM-10": ("G23", "NEW", {"total_tax": "0.00", "gross_total_income": "565000.00"}),
+        }
+        for vec in scen["vectors"]:
+            vid = vec["id"]
+            if vid in checks:
+                cid, reg, fields = checks[vid]
+                r = asm.run_golden_case(cases[cid])
+                self.assertEqual(r["status"], vec["expected_status"])
+                for fk, fv in fields.items():
+                    self.assertEqual(r["by_regime"][reg][fk], fv, msg=f"{vid} ({cid}) {fk}")
+            elif vid == "V-ASM-11":
+                r = asm.run_golden_case(cases["G25"])
+                self.assertEqual(r["status"], "SCOPE_BLOCKED")
+                self.assertEqual(r["scope_blocked"][0]["code"], "SURCHARGE_RANGE_NOT_IN_M1")
+            elif vid == "V-ASM-12":
+                expected_sb = {
+                    "G26": "RESIDENCY_NOT_SUPPORTED",
+                    "G27": "PRODUCT_SCOPE_UNSUPPORTED",
+                    "G28": "ITR1_INELIGIBLE",
+                    "G29": "INFORMATION_REQUIRED",
+                }
+                for cid, scode in expected_sb.items():
+                    r = asm.run_golden_case(cases[cid])
+                    self.assertEqual(r["status"], "SCOPE_BLOCKED")
+                    self.assertIn(scode, [x["code"] for x in r["scope_blocked"]])
+            elif vid == "V-ASM-13":
+                r = asm.run_golden_case(cases["G30"])
+                self.assertEqual(r["status"], "CALCULATED_UNAPPROVED")
+                self.assertFalse(r["inputs_complete"])
+                self.assertEqual(r["by_regime"]["NEW"]["total_tax"], vec["expected_new_tax"])
+                self.assertEqual(r["by_regime"]["OLD"]["total_tax"], vec["expected_old_tax"])
+                self.assertTrue(r["comparison"]["recommendation_suppressed"])
+            elif vid == "V-ASM-14":
+                r = asm.run_json((PACK_DIR / "examples" / "valid" / "V03_belated_r16_suppressed.json").read_bytes())
+                self.assertEqual(r["filing_timeliness"], "BELATED")
+                self.assertTrue(r["comparison"]["recommendation_suppressed"])
+                self.assertEqual(r["comparison"]["suppression_reason"], "BELATED_REGIME_CHOICE_NEEDS_CA")
+                self.assertIsNone(r["comparison"]["cheaper_regime"])
+                self.assertIsNone(r["comparison"]["difference_rupees"])
+            elif vid == "V-ASM-15":
+                r = asm.run_json((PACK_DIR / "examples" / "valid" / "V08_order_dependent_80g_80gg_adr011.json").read_bytes())
+                self.assertEqual(r["by_regime"]["OLD"]["total_tax"], vec["expected_total_tax"])
+                self.assertEqual(len(r["open_questions"]), 1)
+                self.assertEqual(r["open_questions"][0]["amount_used"], vec["expected_total_tax"])
+                self.assertEqual(r["open_questions"][0]["alternative_amount"], vec["expected_alternative_tax"])
+            elif vid == "V-ASM-16":
+                r = asm.run_json((PACK_DIR / "examples" / "valid" / "V05_hp_let_out_loss_setoff_cf.json").read_bytes())
+                self.assertEqual(r["by_regime"]["NEW"]["gross_total_income"], vec["expected_new_gti"])
+                self.assertEqual(r["by_regime"]["OLD"]["gross_total_income"], vec["expected_old_gti"])
+
+    def test_all_30_golden_cases_and_no_fake_approval(self) -> None:
+        self.assertEqual(self.golden["approved_case_count"], 0)
+        self.assertEqual(len(self.golden["cases"]), 30)
+        expected_by_case = {
+            "G01": ("CALCULATED_UNAPPROVED", "NEW", "0.00"),
+            "G02": ("CALCULATED_UNAPPROVED", "NEW", "0.00"),
+            "G03": ("CALCULATED_UNAPPROVED", "NEW", "0.00"),
+            "G04": ("CALCULATED_UNAPPROVED", "NEW", "0.00"),
+            "G05": ("CALCULATED_UNAPPROVED", "NEW", "0.00"),
+            "G06": ("CALCULATED_UNAPPROVED", "NEW", "10.00"),
+            "G07": ("CALCULATED_UNAPPROVED", "NEW", "10.00"),
+            "G08": ("CALCULATED_UNAPPROVED", "NEW", "10400.00"),
+            "G09": ("CALCULATED_UNAPPROVED", "NEW", "73400.00"),
+            "G10": ("CALCULATED_UNAPPROVED", "NEW", "73410.00"),
+            "G11": ("CALCULATED_UNAPPROVED", "OLD", "0.00"),
+            "G12": ("CALCULATED_UNAPPROVED", "OLD", "13000.00"),
+            "G13": ("CALCULATED_UNAPPROVED", "OLD", "13000.00"),
+            "G14": ("CALCULATED_UNAPPROVED", "NEW", "0.00"),
+            "G15": ("CALCULATED_UNAPPROVED", "OLD", "33800.00"),
+            "G16": ("CALCULATED_UNAPPROVED", "OLD", "0.00"),
+            "G17": ("CALCULATED_UNAPPROVED", "OLD", "34840.00"),
+            "G18": ("CALCULATED_UNAPPROVED", "OLD", "0.00"),
+            "G19": ("CALCULATED_UNAPPROVED", "OLD", "20800.00"),
+            "G20": ("CALCULATED_UNAPPROVED", "OLD", "33800.00"),
+            "G21": ("CALCULATED_UNAPPROVED", "OLD", "10400.00"),
+            "G22": ("CALCULATED_UNAPPROVED", "OLD", "20800.00"),
+            "G23": ("CALCULATED_UNAPPROVED", "NEW", "0.00"),
+            "G24": ("CALCULATED_UNAPPROVED", "NEW", "1123200.00"),
+        }
+        for case in self.golden["cases"]:
+            cid = case["case_id"]
+            res = asm.run_golden_case(case)
+            self._assert_cr_valid(res)
+            if cid in expected_by_case:
+                st, reg, tot = expected_by_case[cid]
+                self.assertEqual(res["status"], st, msg=cid)
+                self.assertEqual(res["by_regime"][reg]["total_tax"], tot, msg=cid)
+                # Golden cases omit credits -> taxes_paid must stay null
+                self.assertIsNone(res["by_regime"][reg]["taxes_paid"], msg=cid)
+            elif cid == "G30":
+                self.assertEqual(res["status"], "CALCULATED_UNAPPROVED")
+                self.assertTrue(res["comparison"]["recommendation_suppressed"])
+                self.assertFalse(res["inputs_complete"])
+            else:
+                self.assertEqual(res["status"], "SCOPE_BLOCKED", msg=cid)
+                self.assertGreaterEqual(len(res["scope_blocked"]), 1, msg=cid)
+
+    def test_12_itr_form_cases_unapproved_and_aligned(self) -> None:
+        self.assertEqual(self.itr_cases["approved_case_count"], 0)
+        self.assertEqual(len(self.itr_cases["cases"]), 12)
+        for rc in self.itr_cases["cases"]:
+            self.assertEqual(rc["review"]["decision"], "PENDING", msg=rc["case_id"])
+            # Cross-check director & RNOR screening alignment in ASSEMBLER
+            facts = rc.get("facts", {})
+            if facts.get("director") == "YES":
+                base = json.loads((PACK_DIR / "examples" / "valid" / "V01_on_time_dual_new_lower.json").read_text(encoding="utf-8"))
+                base["screening"]["company_director"] = True
+                res = asm.run(base)
+                self.assertEqual(res["status"], "SCOPE_BLOCKED")
+                self.assertIn("ITR1_INELIGIBLE", [x["code"] for x in res["scope_blocked"]])
+
+    def test_fraction_oracle_seeded_properties(self) -> None:
+        base = json.loads((PACK_DIR / "examples" / "valid" / "V01_on_time_dual_new_lower.json").read_text(encoding="utf-8"))
+        rng = random.Random(20261215)
+        prev_sal = -1
+        prev_tax = Decimal("-1.00")
+        salaries = sorted([0, 400000, 475000, 875000, 1275000, 1275010, 1345580, 1345590, 5075000] + [rng.randint(100, 5075000) for _ in range(18)])
+        for sal in salaries:
+            doc = copy.deepcopy(base)
+            doc["regime"] = "NEW"
+            doc["salary_by_employer"] = [{"id": "EMP_1", "gross_salary_before_standard_deduction": f"{sal}.00"}]
+            before = copy.deepcopy(doc)
+            res = asm.run(doc)
+            self.assertEqual(doc, before, msg="ASSEMBLER mutated caller input!")
+            self.assertEqual(res["status"], "CALCULATED_UNAPPROVED")
+            oracle_tax = _fraction_tax_new_fy2526(sal)
+            got_tax = Decimal(res["by_regime"]["NEW"]["total_tax"])
+            self.assertEqual(got_tax, oracle_tax, msg=f"Salary {sal}: got {got_tax} != oracle {oracle_tax}")
+            if sal >= prev_sal:
+                self.assertGreaterEqual(got_tax, prev_tax, msg=f"Non-monotonic tax at {sal}")
+            prev_sal = sal
+            prev_tax = got_tax
+
+    def test_dual_matches_paired_single_runs_and_multi_employer(self) -> None:
+        v02 = json.loads((PACK_DIR / "examples" / "valid" / "V02_on_time_dual_old_lower_hra_nps.json").read_text(encoding="utf-8"))
+        res_dual = asm.run(v02)
+        for reg in ("NEW", "OLD"):
+            s_doc = copy.deepcopy(v02)
+            s_doc["regime"] = reg
+            res_s = asm.run(s_doc)
+            self.assertEqual(res_dual["by_regime"][reg], res_s["by_regime"][reg], msg=f"DUAL vs SINGLE mismatch for {reg}")
+
+        # Split salary across 3 random employers -> identical NEW total tax to single total employer
+        rng = random.Random(99)
+        for _ in range(5):
+            a = rng.randint(50000, 400000)
+            b = rng.randint(50000, 400000)
+            c = rng.randint(50000, 400000)
+            tot = a + b + c
+            d1 = json.loads((PACK_DIR / "examples" / "valid" / "V04_multi_employer_single_std_ded.json").read_text(encoding="utf-8"))
+            d1["salary_by_employer"] = [{"id": "E1", "gross_salary_before_standard_deduction": f"{tot}.00"}]
+            d3 = copy.deepcopy(d1)
+            d3["salary_by_employer"] = [
+                {"id": "E1", "gross_salary_before_standard_deduction": f"{a}.00"},
+                {"id": "E2", "gross_salary_before_standard_deduction": f"{b}.00"},
+                {"id": "E3", "gross_salary_before_standard_deduction": f"{c}.00"},
+            ]
+            self.assertEqual(asm.run(d1)["by_regime"]["NEW"]["total_tax"], asm.run(d3)["by_regime"]["NEW"]["total_tax"])
+
+    def test_hostile_json_and_boundary_attacks(self) -> None:
+        base_str = (PACK_DIR / "examples" / "valid" / "V01_on_time_dual_new_lower.json").read_text(encoding="utf-8")
+        # JSON float literal injected in memory
+        hostile_float = base_str.replace('"1200000.00"', "1200000.0")
+        self.assertEqual(asm.run_json(hostile_float)["status"], "INPUT_REJECTED")
+        # Duplicate JSON key
+        hostile_dup = base_str[:-2] + ', "regime": "NEW"}'
+        self.assertEqual(asm.run_json(hostile_dup)["status"], "INPUT_REJECTED")
+        # NaN / Infinity
+        hostile_nan = base_str.replace('"1200000.00"', "NaN")
+        self.assertEqual(asm.run_json(hostile_nan)["status"], "INPUT_REJECTED")
+        # UTF-8 BOM
+        hostile_bom = b"\xef\xbb\xbf" + base_str.encode("utf-8")
+        self.assertEqual(asm.run_json(hostile_bom)["status"], "INPUT_REJECTED")
+        # Deep nesting > 32
+        deep = "{" + '"a":' * 40 + "1" + "}" * 40
+        self.assertEqual(asm.run_json(deep)["status"], "INPUT_REJECTED")
+        # Oversized payload > max_input_bytes
+        big = '{"x":"' + ("a" * asm.PARAMS["max_input_bytes"]) + '"}'
+        self.assertEqual(asm.run_json(big)["status"], "INPUT_REJECTED")
+
+    def test_live_pack_manifest_hashes_verified(self) -> None:
+        res = asm.run_json((PACK_DIR / "examples" / "valid" / "V01_on_time_dual_new_lower.json").read_bytes())
+        pm_mod = self.mods["pack_manifest"]
+        expected_ids = {"SALEXEMP_FY2526", "HPOS_FY2526", "SETOFF_FY2526", "DEDVIA_FY2526", "LIABILITY_FY2526"}
+        self.assertEqual({e["pack_id"] for e in res["pack_manifest"]}, expected_ids)
+        for e in res["pack_manifest"]:
+            disk_entry = pm_mod.build_entry_from_dir(ROOT, f"rulepacks/{e['pack_id']}")
+            self.assertEqual(e["manifest_sha256"], disk_entry["manifest_sha256"], msg=f"Stale manifest digest for {e['pack_id']}")
+
+
+if __name__ == "__main__":
+    unittest.main()

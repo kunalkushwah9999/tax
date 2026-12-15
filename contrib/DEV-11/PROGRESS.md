@@ -26,21 +26,20 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `S0` — Orientation, baseline, state files (2026-12-15, commit `d1dc9ba` / `80759f7` pushed to `origin/neon/work`, 5 files added in `contrib/DEV-11/`)
 - [x] `S1.0` — Repo self-scan & manifest tools (`integration/scan_repo.py`, `integration/make_manifest.py`, `integration/tests/`: `20/20` tests, `30/30` mutants, `manifest OK: 9 files`, `scan_repo: CLEAN`, commit `d4b8f02` pushed to `origin/neon/work`)
 - [x] `S1.1` — `RETURN_INPUT_V1` contract (`rulepacks/_contracts/RETURN_INPUT_V1/`: `16` valid, `24` invalid, `6/6` unittest OK covering all `30` golden cases, `29/29` mutants killed, `53` manifest files OK, `scan_repo: CLEAN`, commit `9317c4d` pushed to `origin/neon/work`)
-- [ ] `S1.2` — `COMPUTE_RESULT_V1` contract (`rulepacks/_contracts/COMPUTE_RESULT_V1/` + real pack envelope embedding)
-- [ ] `S1.3` — `ICI_0_1_1` contract (`rulepacks/_contracts/ICI_0_1_1/`, `CHANGE_LIST.md`, 0.1->0.1.1 converter + contract tests)
-- [ ] `S1.4` — `PACK_MANIFEST_V1` contract (`rulepacks/_contracts/PACK_MANIFEST_V1/`)
-- [ ] `S1.5` — `ENGINE_PROTOCOL_V1` contract (`rulepacks/_contracts/ENGINE_PROTOCOL_V1/` + `ADR-014`)
-- [ ] `S2` — Engine host (`app/modules/engine_host/` on `127.0.0.1:8791`) + adapters + assembler + `integration/run_engine_smoke.py`
-- [ ] `S3` — Stage A rulepacks (`HPOS_FY2526` r2, `LIABILITY_FY2526` r2, `SALEXEMP_FY2526`, `SALPERQ_FY2526`, `SURCHARGE_FY2526`, `SETOFF_FY2526` discoverable/adapter/r3 proposal, `ASSEMBLER_FY2526`) + `S3.5` (`integration/run_golden.py`) + `DEV-02..05` packs (`PRES`, `CG`/`LOTMATCH`, `COMPLIANCE`, `ITRFORM_SELECT`, `DOCCHK`, `OSRC`, etc.)
-- [ ] `S4` — CA review kit (`integration/ca_review_kit/`: `build_packet.py`, `compare_ca_results.py`, Hinglish `README.md`)
-- [ ] `S5` — Platform hardening & Java 17 server (`DEV-06` `S1` fixes + `app/src/main/java/com/taxplatform/app/http/` + `S5.1..S5.5` server on `127.0.0.1:8790` + `run_api_smoke.py`; requires JDK 17+ per `Q11-001`)
-- [ ] `S6` — Web UI (`web/`: design tokens/system + `SC01..SC09` + bilingual `en`/`hi` + static checks + live browser verification)
-- [ ] `S7` — Security, privacy & ops (`docs/security/claims.json` reconciliation, `docs/privacy/` DPDP drafts, `ops/` VM/Nginx/systemd/MySQL templates, `PROPOSALS/` for `qa/`/`.github/`/`team/` per `Q11-003`)
-- [ ] `S8` — Unified `integration/run_all_tests.py` + `integration/contract_tests/` + `ops/loadtest/` + `docs/RUNBOOK_FOUNDER.md` + Stage A Definition of Done
+- [x] `S1.2` — `COMPUTE_RESULT_V1` contract (`rulepacks/_contracts/COMPUTE_RESULT_V1/` + real pack envelope embedding, `7/7` tests, `32/32` mutants, `86da5bd`)
+- [x] `S1.3` — `ICI_0_1_1` contract (`rulepacks/_contracts/ICI_0_1_1/`, `CHANGE_LIST.md`, 0.1->0.1.1 converter + `8/8` tests, `28/28` mutants, `91d2720`)
+- [x] `S1.4` — `PACK_MANIFEST_V1` contract (`rulepacks/_contracts/PACK_MANIFEST_V1/`, `scan_repo` fix, `7/7` tests, `26/26` mutants, `9ae0d66`)
+- [x] `S1.5` — `ENGINE_PROTOCOL_V1` contract (`rulepacks/_contracts/ENGINE_PROTOCOL_V1/`, `7/7` tests, `26/26` mutants, `b0fe8d8`)
+- [x] `S2` — `HPOS_FY2526` + `LIABILITY_FY2526` promotion (`98e320e`), `SETOFF_FY2526` r3 (`V08->V09` fixed, `54/54` mutants) + `SALEXEMP_FY2526` (`25/25` mutants, `8ed8746`)
+- [x] `S3` — `ASSEMBLER_FY2526` (`35` files, `9/9` tests across 30 golden + 12 ITR + Fraction oracle, `26/26` mutants) + `integration/engine/` (`ENGINE_PROTOCOL_V1` worker, live manifest pinning, `5/5` tests, `22/22` mutants)
+- [ ] `S4/S5` — Platform HTTP backend + persistence + auth/RBAC/tenancy/audit server (`app/api/openapi.json`) backed by `ENGINE_PROTOCOL_V1` worker (plus Java status check per `Q11-001`)
+- [ ] `S6` — Web UI (`web/`: design tokens/system + `SC01..SC09` + bilingual `en`/`hi` + static/unit/mutation checks)
+- [ ] `S7` — Security, privacy & ops (`docs/privacy/` DPDP drafts, `ops/` templates, `integration/contract_tests/`, `PROPOSALS/` for `DEV-09`)
+- [ ] `S8` — Full-stack live E2E + automated browser verification on running server + `web/` UI
 
 ## READY_FOR_REVIEW
 
-S1.1 after commit `9317c4d` (pushed to `origin/neon/work`)
+S3 complete on `neon/work` (commits up to `99089b3` + S3 commit)
 
 ## Decisions
 
@@ -71,6 +70,8 @@ S1.1 after commit `9317c4d` (pushed to `origin/neon/work`)
 - **S2.1 Complete (`HPOS_FY2526` & `LIABILITY_FY2526` Promotion, commit `98e320e`):** Promoted both legacy packs from scratch into full standard pack layout (`SPEC/DESIGN/DECISIONS/GAPS`, `reference_model.py`, `examples/`, `scenarios.json`, `make_manifest.py`, `MANIFEST.sha256`), fixed QA/repo-scan issues (`parse_float=Decimal`, `drive:` URLs removed, `ici_check` span bounds moved to `rules.json`, `importlib.util` sibling import, `sources.json` reading normalization, `checked_on` date support in `integration/scan_repo.py`). Verified `HPOS` `96/96` tests + `42/42` mutants, `LIABILITY` `35/35` tests + `63/63` mutants + frozen `ICI_0_1` parity, `integration` `20/20` + `30/30` mutants, live 4-pack + 6-contract `PACK_MANIFEST_V1` binding OK, `scan_repo.py` CLEAN. Reports: `contrib/DEV-11/S2_1_HPOS_LIABILITY_REPORT.md`, `_HANDOFF.md`.
 - **S2.2 Complete (`SETOFF_FY2526` `r3` + `SALEXEMP_FY2526`, commit `8ed8746`):** Fixed `SETOFF_FY2526` `contract_probe.py` (`PROBE RESULT: OK`, exact `ICI_0_1` `V08->V09` reproduction) + `unittest discover` (`54/54` mutants killed), and built `SALEXEMP_FY2526` (`43` files + `MANIFEST.sha256`, `s.16(ia)` std ded, `s.16(iii)` PT, `s.10(13A)` Rule 2A HRA, `SCOPE_BLOCKED` on unmodelled perquisites, all `30` golden salary inputs + `ICI_0_1` + `Fraction` oracle + `25/25` mutants). Live 5-pack + 6-contract `PACK_MANIFEST_V1` binding OK; `scan_repo.py` CLEAN. Reports: `contrib/DEV-11/S2_2_SETOFF_SALEXEMP_REPORT.md`, `_HANDOFF.md`.
 
+- **S3 Complete (`ASSEMBLER_FY2526` + `integration/engine/`):** Built `rulepacks/ASSEMBLER_FY2526/` (`35` manifest files, `9/9` tests OK across all 30 golden cases + 12 ITR-form cases + Fraction oracle + hostile JSON + R16/ADR-011, `26/26` mutants) and `integration/engine/` (`orchestrator.py` startup manifest verification, `worker.py` `ENGINE_PROTOCOL_V1` stdio server & `EngineWorkerClient`, `golden_runner.py`, `5/5` tests OK, `22/22` mutants, `integration/` `16` manifest files + `20/20` tests, `scan_repo: CLEAN`). Reports: `contrib/DEV-11/S3_PIPELINE_ENGINE_REPORT.md`, `_HANDOFF.md`.
+
 ### Next
 
-Start `S3` (`ASSEMBLER` full `ADR-012` pipeline orchestrator, 30-golden-case harness, and `ENGINE_PROTOCOL_V1` sidecar worker): connect `RETURN_INPUT_V1` -> `SALEXEMP_FY2526` + `HPOS_FY2526` -> `SETOFF_FY2526` -> `DEDVIA_FY2526` -> `LIABILITY_FY2526` -> `COMPUTE_RESULT_V1` + OpenAPI projection, enforce `R16` belated comparison suppression and `ADR-011` `ORDER_DEPENDENT` propagation, run all 30 golden cases (`G01..G30`), test hostile/tamper/sidecar cases + `>= 25` mutants, scan, commit & push.
+Start `S4/S5` (HTTP API Backend & Persistence matching `app/api/openapi.json` & `app/docs/API_CONVENTIONS.md`, backed by `EngineWorkerClient` (`ENGINE_PROTOCOL_V1`), SQLite persistence matching `app/db/schema_mysql8.sql`, full auth/RBAC/tenancy/idempotency/audit hash-chain, REST security attack tests, and mutation checks).

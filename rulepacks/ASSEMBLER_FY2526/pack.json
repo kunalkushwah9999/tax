@@ -1,0 +1,55 @@
+{
+  "pack_id": "ASSEMBLER_FY2526",
+  "pack_version": "0.1.0",
+  "kind": "RULES",
+  "title": "TaxDesk ADR-012 Pipeline Assembler FY2025-26 / AY2026-27",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "status": "DRAFT_UNAPPROVED",
+  "owner": "DEV-11",
+  "milestone": "M1",
+  "created_on": "2026-12-15",
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "depends_on_contracts": [
+    "RETURN_INPUT_V1",
+    "ICI_0_1",
+    "ICI_0_1_1",
+    "COMPUTE_RESULT_V1",
+    "PACK_MANIFEST_V1"
+  ],
+  "depends_on_packs": [
+    "SALEXEMP_FY2526",
+    "HPOS_FY2526",
+    "SETOFF_FY2526",
+    "DEDVIA_FY2526",
+    "LIABILITY_FY2526"
+  ],
+  "scope_in": [
+    "RESIDENT_ROR_INDIVIDUAL",
+    "FY2025_26_AY2026_27_ITA_1961",
+    "SALARY_MULTI_EMPLOYER_HRA_PT_STD_DED",
+    "HOUSE_PROPERTY_AND_OTHER_SOURCES",
+    "CURRENT_YEAR_LOSS_SETOFF",
+    "CHAPTER_VIA_DEDUCTIONS",
+    "LIABILITY_NEW_OLD_DUAL_AND_R16_BELATED"
+  ],
+  "scope_out": [
+    "TOTAL_INCOME_ABOVE_50_LAKH_SURCHARGE",
+    "NON_RESIDENT_OR_RNOR",
+    "HUF_FIRM_COMPANY_AOP",
+    "CAPITAL_GAINS_AND_VDA",
+    "BUSINESS_AND_PROFESSION",
+    "FOREIGN_ASSETS_AND_INCOME",
+    "BROUGHT_OR_CARRY_FORWARD_PRIOR_LOSSES"
+  ]
+}

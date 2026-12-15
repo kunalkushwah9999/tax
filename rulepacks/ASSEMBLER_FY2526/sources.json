@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "ASSEMBLER_FY2526",
+  "checked_on": "2026-12-15",
+  "sources": [
+    {
+      "source_id": "CIT_ASM_ADR012",
+      "title": "TaxDesk ADR-012 Pipeline Composition Order",
+      "citation": "Head packs (SALEXEMP_FY2526 + HPOS_FY2526) -> SETOFF_FY2526 -> DEDVIA_FY2526 -> LIABILITY_FY2526",
+      "act_1961": "ITA 1961 s.14, s.16, s.24, s.70-71, Ch. VI-A, s.115BAC, s.87A",
+      "act_2025": "UNMAPPED",
+      "reading_level": "SECONDARY_SOURCE",
+      "checked_on": "2026-12-15",
+      "date_read": "2026-12-15",
+      "notes": "Internal architecture contract bound to pinned rulepacks and ICI_0_1 / COMPUTE_RESULT_V1."
+    },
+    {
+      "source_id": "CIT_ASM_R16_BELATED",
+      "title": "Belated Return Regime Option & Comparison Guard (R16)",
+      "citation": "ITA 1961 s.139(4) / s.115BAC(6) / TaxDesk R16 rule",
+      "act_1961": "s.139(4), s.115BAC(6)",
+      "act_2025": "UNMAPPED",
+      "reading_level": "NEEDS_VERIFICATION",
+      "checked_on": "2026-12-15",
+      "date_read": "2026-12-15",
+      "notes": "Belated AY2026-27 filers must never be shown 'old regime saves Rs X' or a regime recommendation."
+    },
+    {
+      "source_id": "CIT_ASM_AGE_PRECEDING_DAY",
+      "title": "Preceding-Day Age Attainment Convention",
+      "citation": "CBDT Circular / ICI_0_1 R-ICI-07",
+      "act_1961": "First Schedule Part I (Senior / Super Senior thresholds)",
+      "act_2025": "UNMAPPED",
+      "reading_level": "SECONDARY_SOURCE",
+      "checked_on": "2026-12-15",
+      "date_read": "2026-12-15",
+      "notes": "Person born on 1966-04-01 or 1946-04-01 attains 60 or 80 on 2026-03-31."
+    }
+  ]
+}
