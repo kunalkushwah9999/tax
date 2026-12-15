@@ -112,7 +112,7 @@ URL_WITH_TOKEN_RE = re.compile(
 HEX_BLOB_RE = re.compile(r"(?<![A-Za-z0-9_-])[0-9a-fA-F]{40,}(?![A-Za-z0-9_-])")
 BASE64_BLOB_RE = re.compile(r"(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/]{44,}={0,2}(?![A-Za-z0-9+/=_-])")
 HASH_CONTEXT_RE = re.compile(
-    r"\b(?:sha1|sha256|sha-256|sha512|hash|hashes|digest|tree|seal|commit|rev-parse|manifest|etag|fingerprint|expected_sha|baseline|origin/main)\b",
+    r"(?:^|[\W_])(?:sha1|sha256|sha-256|sha512|hash|hashes|digest|tree|seal|commit|rev-parse|manifest|etag|fingerprint|expected_sha|baseline|origin/main)(?=$|[\W_])",
     re.IGNORECASE,
 )
 

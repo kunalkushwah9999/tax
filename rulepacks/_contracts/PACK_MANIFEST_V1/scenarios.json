@@ -1,0 +1,107 @@
+[
+  {
+    "id": "PM-S01",
+    "description": "Full 4-stage ADR-012 pipeline",
+    "expect_valid": true,
+    "expected_stages": [
+      "HEAD",
+      "SETOFF",
+      "DEDVIA",
+      "LIABILITY"
+    ],
+    "file": "examples/valid/V01_full_adr012_pipeline.json"
+  },
+  {
+    "id": "PM-S02",
+    "description": "Multiple ordered HEAD packs",
+    "expect_valid": true,
+    "expected_stages": [
+      "HEAD",
+      "HEAD",
+      "SETOFF",
+      "DEDVIA",
+      "LIABILITY"
+    ],
+    "file": "examples/valid/V02_multiple_heads_ordered.json"
+  },
+  {
+    "id": "PM-S03",
+    "description": "Partial HEAD only",
+    "expect_valid": true,
+    "expected_stages": [
+      "HEAD"
+    ],
+    "file": "examples/valid/V03_head_only_partial_manifest.json"
+  },
+  {
+    "id": "PM-S04",
+    "description": "SETOFF + DEDVIA partial",
+    "expect_valid": true,
+    "expected_stages": [
+      "SETOFF",
+      "DEDVIA"
+    ],
+    "file": "examples/valid/V04_setoff_dedvia_without_liability.json"
+  },
+  {
+    "id": "PM-S05",
+    "description": "ICI 0.1.1 contract pinned",
+    "expect_valid": true,
+    "expected_stages": [
+      "LIABILITY"
+    ],
+    "file": "examples/valid/V06_contract_v011_pinned.json"
+  },
+  {
+    "id": "PM-S06",
+    "description": "All 5 contracts pinned",
+    "expect_valid": true,
+    "expected_stages": [
+      "SETOFF",
+      "DEDVIA"
+    ],
+    "file": "examples/valid/V07_all_five_contracts_pinned.json"
+  },
+  {
+    "id": "PM-S07",
+    "description": "Rejects DEDVIA before SETOFF",
+    "expect_valid": false,
+    "expected_code": "ADR012_ORDER_VIOLATION",
+    "file": "examples/invalid/I01_swapped_dedvia_before_setoff.json"
+  },
+  {
+    "id": "PM-S08",
+    "description": "Rejects LIABILITY before DEDVIA",
+    "expect_valid": false,
+    "expected_code": "ADR012_ORDER_VIOLATION",
+    "file": "examples/invalid/I02_swapped_liability_before_dedvia.json"
+  },
+  {
+    "id": "PM-S09",
+    "description": "Rejects duplicate singleton stage",
+    "expect_valid": false,
+    "expected_code": "DUPLICATE_STAGE",
+    "file": "examples/invalid/I03_duplicate_singleton_stage_setoff.json"
+  },
+  {
+    "id": "PM-S10",
+    "description": "Rejects non-contiguous order_index",
+    "expect_valid": false,
+    "expected_code": "BAD_ORDER_INDEX",
+    "file": "examples/invalid/I04_non_contiguous_order_index.json"
+  },
+  {
+    "id": "PM-S11",
+    "description": "Rejects tampered bundle_sha256",
+    "expect_valid": false,
+    "expected_code": "BUNDLE_SHA256_MISMATCH",
+    "file": "examples/invalid/I06_bundle_sha256_tamper.json"
+  },
+  {
+    "id": "PM-S12",
+    "description": "Rejects relative_dir path traversal",
+    "expect_valid": false,
+    "expected_code": "PATH_TRAVERSAL",
+    "file": "examples/invalid/I07_path_traversal_contract_dir.json"
+  }
+]

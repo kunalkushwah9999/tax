@@ -1,0 +1,62 @@
+{
+  "manifest_version": "1.0",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "status": "DRAFT_UNAPPROVED",
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "contracts": [
+    {
+      "pack_id": "ICI_0_1_1",
+      "pack_version": "0.1.1",
+      "relative_dir": "rulepacks/_contracts/ICI_0_1_1",
+      "manifest_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+      "status": "DRAFT_UNAPPROVED",
+      "claims": {
+        "approved": false,
+        "filing_ready": false,
+        "ca_reviewed": false,
+        "production_ready": false,
+        "independent_ca_approved": false,
+        "measured_scale_claim": false,
+        "official_utility_verified": false,
+        "public_release_authorized": false
+      }
+    }
+  ],
+  "pipeline": [
+    {
+      "pack_id": "LIABILITY_FY2526",
+      "pack_version": "0.1.0",
+      "stage": "LIABILITY",
+      "order_index": 0,
+      "period": "FY2025-26",
+      "relative_dir": "rulepacks/LIABILITY_FY2526",
+      "entrypoint_module": "reference_impl.py",
+      "entrypoint_fn": "compute",
+      "contract_version": "0.1.1",
+      "manifest_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "entrypoint_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "status": "DRAFT_UNAPPROVED",
+      "claims": {
+        "approved": false,
+        "filing_ready": false,
+        "ca_reviewed": false,
+        "production_ready": false,
+        "independent_ca_approved": false,
+        "measured_scale_claim": false,
+        "official_utility_verified": false,
+        "public_release_authorized": false
+      }
+    }
+  ],
+  "bundle_sha256": "d897c2e3dddabffcf267acc8ac84e0299f247e7e326bb074fcfcce16d36d13d2"
+}

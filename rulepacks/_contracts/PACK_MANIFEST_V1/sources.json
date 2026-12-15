@@ -1,0 +1,32 @@
+[
+  {
+    "id": "S-PM-ADR013",
+    "kind": "CONTRACT",
+    "citation": "Repository app/docs/ADR-013_engine-hosting.md (pack manifest startup pinning and ADR-012 execution order)",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Defines startup manifest pinning requirements (ids, versions, file hashes) and ADR-012 order."
+  },
+  {
+    "id": "S-PM-OPENAPI",
+    "kind": "CONTRACT",
+    "citation": "Repository app/api/openapi.json schemas PackRef and ComputeRun.pack_manifest",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Read PackRef and ComputeRun directly in this session."
+  },
+  {
+    "id": "S-PM-LIVE-PACKJSON",
+    "kind": "OTHER",
+    "citation": "Observed pack.json keys across DEDVIA_FY2526, SETOFF_FY2526, HPOS_FY2526, LIABILITY_FY2526, and _contracts",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Observed id/pack_id, version/pack_version, claims/claim_flags schema variations."
+  }
+]

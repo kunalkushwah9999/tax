@@ -1,0 +1,25 @@
+{
+  "id": "PACK_MANIFEST_V1",
+  "version": "0.1.0",
+  "kind": "CONTRACT",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "status": "DRAFT_UNAPPROVED",
+  "schema": "pack_manifest.schema.json",
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "owner": "DEV-11",
+  "dependencies": [
+    "ICI_0_1",
+    "ICI_0_1_1",
+    "COMPUTE_RESULT_V1"
+  ]
+}

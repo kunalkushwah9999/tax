@@ -1,0 +1,134 @@
+{
+  "manifest_version": "1.0",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "status": "PRODUCTION",
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "contracts": [
+    {
+      "pack_id": "ICI_0_1",
+      "pack_version": "0.1.0",
+      "relative_dir": "rulepacks/_contracts/ICI_0_1",
+      "manifest_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "status": "DRAFT_UNAPPROVED",
+      "claims": {
+        "approved": false,
+        "filing_ready": false,
+        "ca_reviewed": false,
+        "production_ready": false,
+        "independent_ca_approved": false,
+        "measured_scale_claim": false,
+        "official_utility_verified": false,
+        "public_release_authorized": false
+      }
+    }
+  ],
+  "pipeline": [
+    {
+      "pack_id": "HPOS_FY2526",
+      "pack_version": "0.1.0",
+      "stage": "HEAD",
+      "order_index": 0,
+      "period": "FY2025-26",
+      "relative_dir": "rulepacks/HPOS_FY2526",
+      "entrypoint_module": "reference_impl.py",
+      "entrypoint_fn": "compute",
+      "contract_version": "0.1",
+      "manifest_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "entrypoint_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "status": "DRAFT_UNAPPROVED",
+      "claims": {
+        "approved": false,
+        "filing_ready": false,
+        "ca_reviewed": false,
+        "production_ready": false,
+        "independent_ca_approved": false,
+        "measured_scale_claim": false,
+        "official_utility_verified": false,
+        "public_release_authorized": false
+      }
+    },
+    {
+      "pack_id": "SETOFF_FY2526",
+      "pack_version": "0.1.0",
+      "stage": "SETOFF",
+      "order_index": 1,
+      "period": "FY2025-26",
+      "relative_dir": "rulepacks/SETOFF_FY2526",
+      "entrypoint_module": "reference_model.py",
+      "entrypoint_fn": "run",
+      "contract_version": "0.1",
+      "manifest_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "entrypoint_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "status": "DRAFT_UNAPPROVED",
+      "claims": {
+        "approved": false,
+        "filing_ready": false,
+        "ca_reviewed": false,
+        "production_ready": false,
+        "independent_ca_approved": false,
+        "measured_scale_claim": false,
+        "official_utility_verified": false,
+        "public_release_authorized": false
+      }
+    },
+    {
+      "pack_id": "DEDVIA_FY2526",
+      "pack_version": "0.1.0",
+      "stage": "DEDVIA",
+      "order_index": 2,
+      "period": "FY2025-26",
+      "relative_dir": "rulepacks/DEDVIA_FY2526",
+      "entrypoint_module": "reference_model.py",
+      "entrypoint_fn": "run",
+      "contract_version": "0.1",
+      "manifest_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "entrypoint_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "status": "DRAFT_UNAPPROVED",
+      "claims": {
+        "approved": false,
+        "filing_ready": false,
+        "ca_reviewed": false,
+        "production_ready": false,
+        "independent_ca_approved": false,
+        "measured_scale_claim": false,
+        "official_utility_verified": false,
+        "public_release_authorized": false
+      }
+    },
+    {
+      "pack_id": "LIABILITY_FY2526",
+      "pack_version": "0.1.0",
+      "stage": "LIABILITY",
+      "order_index": 3,
+      "period": "FY2025-26",
+      "relative_dir": "rulepacks/LIABILITY_FY2526",
+      "entrypoint_module": "reference_impl.py",
+      "entrypoint_fn": "compute",
+      "contract_version": "0.1",
+      "manifest_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "entrypoint_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "status": "DRAFT_UNAPPROVED",
+      "claims": {
+        "approved": false,
+        "filing_ready": false,
+        "ca_reviewed": false,
+        "production_ready": false,
+        "independent_ca_approved": false,
+        "measured_scale_claim": false,
+        "official_utility_verified": false,
+        "public_release_authorized": false
+      }
+    }
+  ],
+  "bundle_sha256": "d730a3a153ce86fac2b5bb7b9a4acf147dc8ad0d343e78d6ffd39018dd3a353a"
+}

@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taxdesk.local/contracts/PACK_MANIFEST_V1/pack_manifest.schema.json",
+  "title": "TaxDesk PACK_MANIFEST_V1 Contract Schema",
+  "description": "Pinned engine pack registry and ADR-012 ordering contract (DRAFT_UNAPPROVED).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_version",
+    "period",
+    "assessment_year",
+    "status",
+    "claims",
+    "contracts",
+    "pipeline",
+    "bundle_sha256"
+  ],
+  "x-parameters": {
+    "contract_id": "PACK_MANIFEST_V1",
+    "contract_version": "0.1.0",
+    "manifest_version": "1.0",
+    "period": "FY2025-26",
+    "assessment_year": "AY2026-27",
+    "allowed_statuses": ["DRAFT_UNAPPROVED"],
+    "stage_ranks": {
+      "HEAD": 0,
+      "SETOFF": 1,
+      "DEDVIA": 2,
+      "LIABILITY": 3
+    },
+    "singleton_stages": ["SETOFF", "DEDVIA", "LIABILITY"],
+    "allowed_entrypoints": ["run", "compute"],
+    "allowed_contract_versions": ["0.1", "0.1.1"],
+    "min_entries": 1,
+    "max_entries": 20,
+    "sha256_hex_length": 64,
+    "max_json_bytes": 524288,
+    "max_json_depth": 16,
+    "max_id_len": 64,
+    "max_version_len": 40,
+    "max_path_len": 160,
+    "read_chunk_bytes": 65536
+  },
+  "properties": {
+    "manifest_version": { "type": "string", "enum": ["1.0"] },
+    "period": { "type": "string", "enum": ["FY2025-26"] },
+    "assessment_year": { "type": "string", "enum": ["AY2026-27"] },
+    "status": { "type": "string", "enum": ["DRAFT_UNAPPROVED"] },
+    "claims": { "$ref": "#/$defs/claims" },
+    "contracts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/contractEntry" }
+    },
+    "pipeline": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/pipelineEntry" }
+    },
+    "bundle_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  },
+  "$defs": {
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approved",
+        "filing_ready",
+        "ca_reviewed",
+        "production_ready",
+        "independent_ca_approved",
+        "measured_scale_claim",
+        "official_utility_verified",
+        "public_release_authorized"
+      ],
+      "properties": {
+        "approved": { "type": "boolean", "enum": [false] },
+        "filing_ready": { "type": "boolean", "enum": [false] },
+        "ca_reviewed": { "type": "boolean", "enum": [false] },
+        "production_ready": { "type": "boolean", "enum": [false] },
+        "independent_ca_approved": { "type": "boolean", "enum": [false] },
+        "measured_scale_claim": { "type": "boolean", "enum": [false] },
+        "official_utility_verified": { "type": "boolean", "enum": [false] },
+        "public_release_authorized": { "type": "boolean", "enum": [false] }
+      }
+    },
+    "contractEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pack_id", "pack_version", "relative_dir", "manifest_sha256", "status", "claims"],
+      "properties": {
+        "pack_id": { "type": "string", "pattern": "^[A-Z0-9_]{3,64}$" },
+        "pack_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[A-Za-z0-9._-]+)?$" },
+        "relative_dir": { "type": "string", "pattern": "^rulepacks/_contracts/[A-Za-z0-9_]+$" },
+        "manifest_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "status": { "type": "string", "enum": ["DRAFT_UNAPPROVED"] },
+        "claims": { "$ref": "#/$defs/claims" }
+      }
+    },
+    "pipelineEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pack_id",
+        "pack_version",
+        "stage",
+        "order_index",
+        "period",
+        "relative_dir",
+        "entrypoint_module",
+        "entrypoint_fn",
+        "contract_version",
+        "manifest_sha256",
+        "entrypoint_sha256",
+        "status",
+        "claims"
+      ],
+      "properties": {
+        "pack_id": { "type": "string", "pattern": "^[A-Z0-9_]{3,64}$" },
+        "pack_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[A-Za-z0-9._-]+)?$" },
+        "stage": { "type": "string", "enum": ["HEAD", "SETOFF", "DEDVIA", "LIABILITY"] },
+        "order_index": { "type": "integer", "minimum": 0, "maximum": 19 },
+        "period": { "type": "string", "enum": ["FY2025-26"] },
+        "relative_dir": { "type": "string", "pattern": "^rulepacks/[A-Za-z0-9_]+$" },
+        "entrypoint_module": { "type": "string", "pattern": "^[A-Za-z0-9_]+\\.py$" },
+        "entrypoint_fn": { "type": "string", "enum": ["run", "compute"] },
+        "contract_version": { "type": "string", "enum": ["0.1", "0.1.1"] },
+        "manifest_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "entrypoint_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "status": { "type": "string", "enum": ["DRAFT_UNAPPROVED"] },
+        "claims": { "$ref": "#/$defs/claims" }
+      }
+    }
+  }
+}

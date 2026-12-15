@@ -1,0 +1,62 @@
+{
+  "manifest_version": "1.0",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "status": "DRAFT_UNAPPROVED",
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "contracts": [
+    {
+      "pack_id": "RETURN_INPUT_V1",
+      "pack_version": "0.1.0",
+      "relative_dir": "rulepacks/_contracts/RETURN_INPUT_V1",
+      "manifest_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "status": "DRAFT_UNAPPROVED",
+      "claims": {
+        "approved": false,
+        "filing_ready": false,
+        "ca_reviewed": false,
+        "production_ready": false,
+        "independent_ca_approved": false,
+        "measured_scale_claim": false,
+        "official_utility_verified": false,
+        "public_release_authorized": false
+      }
+    }
+  ],
+  "pipeline": [
+    {
+      "pack_id": "HEAD_MIN_FY2526",
+      "pack_version": "0.1.0",
+      "stage": "HEAD",
+      "order_index": 0,
+      "period": "FY2025-26",
+      "relative_dir": "rulepacks/HEAD_MIN_FY2526",
+      "entrypoint_module": "reference_model.py",
+      "entrypoint_fn": "run",
+      "contract_version": "0.1",
+      "manifest_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "entrypoint_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "status": "DRAFT_UNAPPROVED",
+      "claims": {
+        "approved": false,
+        "filing_ready": false,
+        "ca_reviewed": false,
+        "production_ready": false,
+        "independent_ca_approved": false,
+        "measured_scale_claim": false,
+        "official_utility_verified": false,
+        "public_release_authorized": false
+      }
+    }
+  ],
+  "bundle_sha256": "74fad570bfbee8cd409d2be3ac867c9e327c8082d2c1bd247e43a1c9e76a38a0"
+}
