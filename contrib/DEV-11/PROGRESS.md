@@ -1,6 +1,6 @@
 # PROGRESS - DEV-11 (Gemini 4 Neon)
 
-Updated: 2026-12-15 06:08 IST   Mode: A   Branch: neon/work   Base: origin/main 220c374
+Updated: 2026-12-15 16:35 IST   Mode: A   Branch: neon/work   Base: origin/main 69fb91c
 
 ## Seal
 
@@ -43,9 +43,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 
 ## READY_FOR_REVIEW
 
-## READY_FOR_REVIEW
-
-`N5` (`integration/run_taxdesk.cmd` + CRLF/no-PowerShell tests) complete on `neon/work` (following `N2` `e37dcd3`, `N3` `859e26f`, `N4` `ca99c89`); awaiting `"pack X landed on main"` before `N6`
+`N2` (`e37dcd3`), `N3` (`859e26f`), `N4` (`ca99c89`), `N5` (`95267fc` + `tmp\taxdesk_local.db` polish) complete on `neon/work`; awaiting founder `"pack X landed on main"` before `N6`
 
 ## Deviations & Ownership Boundaries (`F-A`, `F-B`, `F-C`)
 
@@ -95,8 +93,11 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 
 - **S7 Complete (`docs/privacy/`, `ops/`, `integration/contract_tests/`, `ASSEMBLER` fix):** Added `docs/privacy/` (`7` manifest files, `DRAFT - needs lawyer review`), `ops/` (`13` manifest files, `UNTESTED_ON_TARGET`), `integration/contract_tests/` (`17` valid + `22` invalid frozen `ICI_0_1` matrix), `integration/run_all_tests.py` (`16/16` suites, `221` tests OK), fixed `ASSEMBLER_FY2526` `V07`/`V15` `SCOPE_BLOCKED` promotion & `as_of` date check (`10/10` tests, `26/26` mutants, `35` manifest files), and staged protected-path `PROPOSALS/`. Reports: `contrib/DEV-11/S7_PRIVACY_OPS_CONTRACTS_REPORT.md`, `_HANDOFF.md`.
 
-### Next (`N1` / `S8` Complete -> `N2..N5` Queue)
+### Next (`N1`..`N5` Complete -> `N6` HOLD)
 
-- **`N1` / `S8` Complete:** Fixed `web/` `payload.js` (`workings`/`warnings`/`scope_blocked` extraction), `main.css` (`360px` card/table wrapping), `main.js` (`withBusy`, consent messages, signed-in wizard status), `messages/{en,hi}.json` (`calc.residency`), `Orchestrator.__init__` eager `self.asm_mod._mods()` preload, and `server.py`/`router.py` (`request_queue_size=128`, `warm_all()`, `Keep-Alive: timeout=5, max=100`). Verified `16/16` suites (`221` tests), `124/124` owned mutants killed, live Chromium E2E runs (`0` console/CSP/3rd-party/`4xx`/`5xx`), and loopback benchmark (`NOT_REPRESENTATIVE`). Reports: `contrib/DEV-11/S8_E2E_BROWSER_REPORT.md`, `_HANDOFF.md`, `ADR-014_STAGE_A_PYTHON_SQLITE_DRAFT.md`.
-- **`N4` Complete (`WIRING_PLAN.md` + Additive `v1.1` Proposals):** Mapped every upcoming pack (`SURCHARGE`, `CG`/`BFCL`/`VDA`/`CG_PROPERTY`/`ESOP_RSU`/`CG_EXEMPT`, `PRES`+`TRADER`, `OSRC`, `SALPERQ`, `COMPLIANCE`, `ITRFORM_SELECT`, `DOCCHK`/`CHECKLIST`/`RECON_AIS`/`NOTICE`) across `RETURN_INPUT_V1`, `ICI`, `ASSEMBLER`, and OpenAPI without premature wiring (`PROPOSALS/DEV06_M2_API_AND_PACK_HOOKS.md`). Added backward-compatible `proposals/v1_1/` drafts + unit tests across `RETURN_INPUT_V1`, `ICI_0_1_1`, and `COMPUTE_RESULT_V1` (`16/16` legacy + additive tests OK).
-- **Next (`N6` — HOLD):** Await founder `"pack X landed on main"` before starting `N6`. Current `N5` baseline verified: `integration/run_taxdesk.cmd --test-only` live via `cmd.exe` (`16/16` suites, `233` tests), `integration/tests` `22/22`, `integration/tests/check_mutations.py` `30/30`, `integration/MANIFEST.sha256` `37` files OK.
+- **`N1` / `S8` (`69fb91c`, merged into `origin/main`):** Fixed `web/` `payload.js`, `main.css`, `main.js`, `messages/{en,hi}.json`, `Orchestrator.__init__` eager `self.asm_mod._mods()`, and `server.py`/`router.py` (`request_queue_size=128`, `warm_all()`, `Keep-Alive: timeout=5, max=100`). Verified `16/16` suites (`221` tests), `124/124` owned mutants killed, live Chromium E2E runs (`0` console/CSP/3rd-party/`4xx`/`5xx`), and loopback benchmark (`NOT_REPRESENTATIVE`). Reports: `contrib/DEV-11/S8_E2E_BROWSER_REPORT.md`, `_HANDOFF.md`, `ADR-014_STAGE_A_PYTHON_SQLITE_DRAFT.md`.
+- **`N2` (`e37dcd3`):** Audited all `14` `S0..S8` reports -> `contrib/DEV-11/SELF_AUDIT.md`; fixed `S3_PIPELINE_ENGINE_REPORT.md` file count (`6 -> 7`); re-ran `16/16` suites, `578/578` mutants across `16` suites, `13/13` manifests, and labeled self-computed numbers `SNAPSHOT_NOT_EXPECTED_VALUE`.
+- **`N3` (`859e26f`):** Built read-only 7-gate `integration/engine/pack_intake.py` + `PACK_WIRING_GUIDE.md` + `test_pack_intake.py` + `check_pack_intake_mutations.py` (`integration/engine` `9/9` tests, `23/23` intake + `22/22` engine mutants killed).
+- **`N4` (`ca99c89`):** Mapped Stage B/M2 packs in `contrib/DEV-11/WIRING_PLAN.md` + `PROPOSALS/DEV06_M2_API_AND_PACK_HOOKS.md` and added backward-compatible `proposals/v1_1/` drafts + tests under `RETURN_INPUT_V1` (`8/8` tests, `29/29` mutants), `ICI_0_1_1` (`10/10` tests, `28/28` mutants), and `COMPUTE_RESULT_V1` (`9/9` tests, `32/32` mutants).
+- **`N5` (`95267fc` + DB path polish):** Built `integration/run_taxdesk.cmd` (default DB in gitignored `tmp\taxdesk_local.db`) + `integration/tests/test_run_taxdesk_cmd.py` (CRLF-safe/LF + no-PowerShell); verified live `cmd.exe --test-only` (`16/16` suites, `233` tests), `integration/tests` (`22/22`), `check_mutations.py` (`30/30`), and `integration/MANIFEST.sha256` (`37` files OK).
+- **Next (`N6` — HOLD):** Await founder `"pack X landed on main"` before starting `N6` (`origin/main` is currently `69fb91c`; no new pack has landed).

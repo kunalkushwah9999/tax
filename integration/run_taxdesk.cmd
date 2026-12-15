@@ -8,8 +8,6 @@ if /I "%~1"=="--test-only" set "MODE=TEST_ONLY"
 if /I "%~1"=="--skip-tests" set "MODE=SERVER_ONLY"
 
 for %%I in ("%~dp0..") do set "REPO_ROOT=%%~fI"
-if not defined TAXDESK_PORT set "TAXDESK_PORT=8790"
-if not defined TAXDESK_DB set "TAXDESK_DB=%REPO_ROOT%\integration\taxdesk_local.db"
 
 set "TAXDESK_PY="
 if defined TAXDESK_PYTHON (
@@ -74,6 +72,9 @@ if errorlevel 1 (
 :after_tests
 if /I "%MODE%"=="TEST_ONLY" exit /b 0
 
+if not defined TAXDESK_PORT set "TAXDESK_PORT=8790"
+if not defined TAXDESK_DB set "TAXDESK_DB=%REPO_ROOT%\tmp\taxdesk_local.db"
+if /I not "%TAXDESK_DB%"==":memory:" for %%D in ("%TAXDESK_DB%") do if not exist "%%~dpD." mkdir "%%~dpD"
 echo [TaxDesk] Status: DRAFT_UNAPPROVED (0 of 30 golden and 0 of 12 ITR cases approved; all claims false)
 echo [TaxDesk] Starting HTTP + Engine + Web UI server on http://127.0.0.1:%TAXDESK_PORT%/
 echo [TaxDesk] Press Ctrl+C to stop.

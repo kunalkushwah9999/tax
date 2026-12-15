@@ -39,6 +39,8 @@ class RunTaxdeskCmdTests(unittest.TestCase):
         self.assertIn("run_all_tests.py", text)
         self.assertIn("server.py", text)
         self.assertIn("http://127.0.0.1:", text)
+        self.assertIn(r"\tmp\taxdesk_local.db", text)
+        self.assertNotIn(r"\integration\taxdesk_local.db", text)
 
     def test_cmd_exe_executes_lf_and_crlf_copies_with_test_and_server_url(self) -> None:
         if os.name != "nt":
@@ -65,6 +67,8 @@ class RunTaxdeskCmdTests(unittest.TestCase):
                 )
 
                 env = dict(os.environ)
+                env.pop("TAXDESK_DB", None)
+                env.pop("TAXDESK_PYTHON", None)
                 env["TAXDESK_PYTHON"] = sys.executable
                 env["TAXDESK_PORT"] = "8799"
                 proc = subprocess.run(
@@ -80,6 +84,8 @@ class RunTaxdeskCmdTests(unittest.TestCase):
                 self.assertIn("MOCK_RUN_ALL_TESTS_OK", proc.stdout, msg=eol_name)
                 self.assertIn("http://127.0.0.1:8799/", proc.stdout, msg=eol_name)
                 self.assertIn("--host 127.0.0.1 --port 8799", proc.stdout, msg=eol_name)
+                self.assertTrue((root / "tmp").is_dir(), msg=f"{eol_name} did not create gitignored tmp dir for default db")
+                self.assertIn(str(root / "tmp" / "taxdesk_local.db"), proc.stdout, msg=eol_name)
 
                 # Failing tests must abort BEFORE starting server
                 (root / "integration" / "run_all_tests.py").write_text(
