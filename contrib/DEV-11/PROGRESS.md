@@ -1,6 +1,6 @@
 # PROGRESS - DEV-11 (Gemini 4 Neon)
 
-Updated: 2026-12-15 05:52 IST   Mode: A   Branch: neon/work   Base: origin/main 220c374
+Updated: 2026-12-15 05:54 IST   Mode: A   Branch: neon/work   Base: origin/main 220c374
 
 ## Seal
 
@@ -24,7 +24,7 @@ Updated: 2026-12-15 05:52 IST   Mode: A   Branch: neon/work   Base: origin/main 
 Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + remaining `DEV-01..DEV-10` deliverables (keeping strict dependency order and `R18` protected paths `taxdesk/`, `legacy/`, `qa/`, `.github/`, `team/`, root files, `ICI_0_1/` intact; protected-path proposals go under `contrib/DEV-11/PROPOSALS/`). Note: `S1.0..S1.5` below aligned directly with `MASTER_PROMPT.md` Section 7.
 
 - [x] `S0` — Orientation, baseline, state files (2026-12-15, commit `d1dc9ba` / `80759f7` pushed to `origin/neon/work`, 5 files added in `contrib/DEV-11/`)
-- [x] `S1.0` — Repo self-scan & manifest tools (`integration/scan_repo.py`, `integration/make_manifest.py`, `integration/tests/`: `20/20` tests, `30/30` mutants, `manifest OK: 9 files`, `scan_repo: CLEAN`, commit pending)
+- [x] `S1.0` — Repo self-scan & manifest tools (`integration/scan_repo.py`, `integration/make_manifest.py`, `integration/tests/`: `20/20` tests, `30/30` mutants, `manifest OK: 9 files`, `scan_repo: CLEAN`, commit `d4b8f02` pushed to `origin/neon/work`)
 - [ ] `S1.1` — `RETURN_INPUT_V1` contract (`rulepacks/_contracts/RETURN_INPUT_V1/` + 30 golden-case mapper/validation)
 - [ ] `S1.2` — `COMPUTE_RESULT_V1` contract (`rulepacks/_contracts/COMPUTE_RESULT_V1/` + real pack envelope embedding)
 - [ ] `S1.3` — `ICI_0_1_1` contract (`rulepacks/_contracts/ICI_0_1_1/`, `CHANGE_LIST.md`, 0.1->0.1.1 converter + contract tests)
@@ -40,7 +40,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 
 ## READY_FOR_REVIEW
 
-S0 after commit `80759f7` (pushed to `origin/neon/work`)
+S1.0 after commit `d4b8f02` (pushed to `origin/neon/work`)
 
 ## Decisions
 
