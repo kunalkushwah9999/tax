@@ -1,0 +1,9 @@
+# S1.0 Decisions - `integration/`
+
+| ID | Choice | Alternative | Why |
+|---|---|---|---|
+| `D-INT-01` | Standalone `integration/scan_repo.py` & `integration/make_manifest.py` modelled on `qa/vd_scan.py` | Import `qa/vd_scan.py` directly | `qa/` is protected (`R18`), and Section `8.3` has stricter/distinct rules (placeholder PAN allowlist, `: float` annotation check, `OFFICIAL_SUMMARY_READ`, `PRIMARY_TEXT_READ` `date read`, token URLs, path/case/length checks, git-diff mode). |
+| `D-INT-02` | `make_manifest.py` writes two-space format `"<64 hex>  <rel_path>"` relative to folder, hashes raw bytes (`"rb"`), fails on CRLF/symlinks/extra files | Three-column size format (`sha size path`) used in some M1 packs | Matches Master Prompt `9.3`, `COMMON BLOCK`, and `ICI_0_1` reference format (`<sha256>  <path relative to the folder>`). |
+| `D-INT-03` | Default `scan_repo.py` scans git diff vs `origin/main` + working tree + untracked files; explicit paths or `--all` scan directories directly | Scan entire repository root including `incoming-zips/` and `taxdesk/` by default | Section `8.3` specifies scanning every added/changed file and avoids failing commits on sealed `incoming-zips/*.zip` or `taxdesk/*.jar` (which remain immutable per `R2`/`R18`). |
+| `D-INT-04` | Construct sensitive token/PAN/URL/marker regex literals dynamically via string concatenation and eliminate all floats in `integration/` | Literal test tokens/floats inside source | Ensures `scan_repo.py` and `qa/vd_scan.py` pass cleanly on `integration/` itself with zero false positives. |
+| `D-INT-05` | Flag unannotated `float` / `: float` / `TO`+`DO` / `FIX`+`ME` strictly unless explicit `# not money` (for non-money float) or explicitly excluded fixture test strings | Warn only | Section `8.3` and `HARD RULES` mandate hard failure pre-commit. |

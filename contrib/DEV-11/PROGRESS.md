@@ -1,6 +1,6 @@
 # PROGRESS - DEV-11 (Gemini 4 Neon)
 
-Updated: 2026-12-15 05:30 IST   Mode: A   Branch: neon/work   Base: origin/main 220c374
+Updated: 2026-12-15 05:52 IST   Mode: A   Branch: neon/work   Base: origin/main 220c374
 
 ## Seal
 
@@ -21,39 +21,38 @@ Updated: 2026-12-15 05:30 IST   Mode: A   Branch: neon/work   Base: origin/main 
 
 ## Steps
 
-Scope follows `ADDENDUM` (in scope: `S0`, `S1.0..S1.5`, `S2`, `S3.5`, `S4`, `S5.1..S5.5`, `S8`; out of scope: `DEV-01..05`, `DEV-07`, `DEV-08`, `DEV-10`).
+Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + remaining `DEV-01..DEV-10` deliverables (keeping strict dependency order and `R18` protected paths `taxdesk/`, `legacy/`, `qa/`, `.github/`, `team/`, root files, `ICI_0_1/` intact; protected-path proposals go under `contrib/DEV-11/PROPOSALS/`). Note: `S1.0..S1.5` below aligned directly with `MASTER_PROMPT.md` Section 7.
 
-- [x] `S0` — Orientation, baseline, state files (2026-12-15, commit `d1dc9ba` pushed to `origin/neon/work`, 5 files added in `contrib/DEV-11/`, baseline suites + `check_threat_model.py` mutations recorded)
-- [ ] `S1.0` — Schema & contract rules + glossary (`contrib/DEV-11/specs/SCHEMA_CONTRACT_RULES.md`, `docs/GLOSSARY.md`)
-- [ ] `S1.1` — `ICI_0_1_1` contract (`rulepacks/_contracts/ICI_0_1_1/`) incorporating `ICI_0_1/OPEN_QUESTIONS.md` & `DEV-03/ICI_PEER_CHECK`
-- [ ] `S1.2` — `COMPUTE_RESULT_V1` contract (`rulepacks/_contracts/COMPUTE_RESULT_V1/`)
-- [ ] `S1.3` — `RETURN_INPUT_V1` contract (`rulepacks/_contracts/RETURN_INPUT_V1/`)
-- [ ] `S1.4` — `ASSEMBLER_IO_V1` contract (`rulepacks/_contracts/ASSEMBLER_IO_V1/`)
-- [ ] `S1.5` — `ENGINE_PROTOCOL_V1` contract + `ADR-014` (`rulepacks/_contracts/ENGINE_PROTOCOL_V1/`, `contrib/DEV-11/adr/ADR-014_engine_protocol.md`)
-- [ ] `S2` — Engine host (`127.0.0.1:8791`) + assembler (adopt `DEV-03` `ASSEMBLER_FY2526` if landed) + pack adapters + `integration/run_engine_smoke.py`
-- [ ] `S3.5` — Golden runner (`integration/run_golden.py`) across `G01..G30`
+- [x] `S0` — Orientation, baseline, state files (2026-12-15, commit `d1dc9ba` / `80759f7` pushed to `origin/neon/work`, 5 files added in `contrib/DEV-11/`)
+- [x] `S1.0` — Repo self-scan & manifest tools (`integration/scan_repo.py`, `integration/make_manifest.py`, `integration/tests/`: `20/20` tests, `30/30` mutants, `manifest OK: 9 files`, `scan_repo: CLEAN`, commit pending)
+- [ ] `S1.1` — `RETURN_INPUT_V1` contract (`rulepacks/_contracts/RETURN_INPUT_V1/` + 30 golden-case mapper/validation)
+- [ ] `S1.2` — `COMPUTE_RESULT_V1` contract (`rulepacks/_contracts/COMPUTE_RESULT_V1/` + real pack envelope embedding)
+- [ ] `S1.3` — `ICI_0_1_1` contract (`rulepacks/_contracts/ICI_0_1_1/`, `CHANGE_LIST.md`, 0.1->0.1.1 converter + contract tests)
+- [ ] `S1.4` — `PACK_MANIFEST_V1` contract (`rulepacks/_contracts/PACK_MANIFEST_V1/`)
+- [ ] `S1.5` — `ENGINE_PROTOCOL_V1` contract (`rulepacks/_contracts/ENGINE_PROTOCOL_V1/` + `ADR-014`)
+- [ ] `S2` — Engine host (`app/modules/engine_host/` on `127.0.0.1:8791`) + adapters + assembler + `integration/run_engine_smoke.py`
+- [ ] `S3` — Stage A rulepacks (`HPOS_FY2526` r2, `LIABILITY_FY2526` r2, `SALEXEMP_FY2526`, `SALPERQ_FY2526`, `SURCHARGE_FY2526`, `SETOFF_FY2526` discoverable/adapter/r3 proposal, `ASSEMBLER_FY2526`) + `S3.5` (`integration/run_golden.py`) + `DEV-02..05` packs (`PRES`, `CG`/`LOTMATCH`, `COMPLIANCE`, `ITRFORM_SELECT`, `DOCCHK`, `OSRC`, etc.)
 - [ ] `S4` — CA review kit (`integration/ca_review_kit/`: `build_packet.py`, `compare_ca_results.py`, Hinglish `README.md`)
-- [ ] `S5.1` — Platform server skeleton (`app/` on `127.0.0.1:8790`, reuse `DEV-06` strict JSON/HTTP hardening if landed; requires real JDK 17+)
-- [ ] `S5.2` — Platform identity (register, login, logout, `__Host-` sessions, single-slot PBKDF2, CSRF, trusted-proxy IP)
-- [ ] `S5.3` — Platform tenancy & roles (`app/api/permissions.json`, composite keys, 404 not 403, escalation code)
-- [ ] `S5.4` — Platform returns & compute (`POST /api/v1/compute`, `/returns/{id}/compute`, `EngineAdapter`, immutable runs)
-- [ ] `S5.5` — Platform plumbing (`Idempotency-Key`, `ETag`/`If-Match`, cursor pagination, hash-chained audit log, retention, erasure)
-- [ ] `S8` — Unified `integration/run_all_tests.py` + e2e smoke + Stage A Definition of Done
+- [ ] `S5` — Platform hardening & Java 17 server (`DEV-06` `S1` fixes + `app/src/main/java/com/taxplatform/app/http/` + `S5.1..S5.5` server on `127.0.0.1:8790` + `run_api_smoke.py`; requires JDK 17+ per `Q11-001`)
+- [ ] `S6` — Web UI (`web/`: design tokens/system + `SC01..SC09` + bilingual `en`/`hi` + static checks + live browser verification)
+- [ ] `S7` — Security, privacy & ops (`docs/security/claims.json` reconciliation, `docs/privacy/` DPDP drafts, `ops/` VM/Nginx/systemd/MySQL templates, `PROPOSALS/` for `qa/`/`.github/`/`team/` per `Q11-003`)
+- [ ] `S8` — Unified `integration/run_all_tests.py` + `integration/contract_tests/` + `ops/loadtest/` + `docs/RUNBOOK_FOUNDER.md` + Stage A Definition of Done
 
 ## READY_FOR_REVIEW
 
-S0 after commit `d1dc9ba` (pushed to `origin/neon/work`)
+S0 after commit `80759f7` (pushed to `origin/neon/work`)
 
 ## Decisions
 
-- `D11-001` — Reduced `DEV-11` scope followed strictly per `ADDENDUM` — `contrib/DEV-11/S0_ORIENTATION_REPORT.md`
+- `D11-001` — Adopted reduced `ADDENDUM` scope initially in S0 (superseded by `D11-005`) — `contrib/DEV-11/S0_ORIENTATION_REPORT.md`
 - `D11-002` — Recorded `Q11-001` (missing JDK) & `Q11-002` (Windows Store Python alias); keep plain `python` in `cmd.exe` docs (`R20`) — `contrib/DEV-11/QUESTIONS.md`
 - `D11-003` — Preserved all sealed and out-of-scope baseline trees untouched despite Windows baseline findings — `contrib/DEV-11/S0_ORIENTATION_REPORT.md`
 - `D11-004` — Unpacked `incoming-zips/` legacy packs only into external scratch directory outside `<repo>` — `contrib/DEV-11/S0_ORIENTATION_REPORT.md`
+- `D11-005` — Expanded `DEV-11` scope on founder instruction (`2026-12-15`) to include remaining `DEV-01..DEV-10` tasks in strict dependency order (`S1` contracts first), proposing protected-path changes under `contrib/DEV-11/PROPOSALS/` (`Q11-003`) — `contrib/DEV-11/PROGRESS.md`
 
 ## Open questions
 
-(see `contrib/DEV-11/QUESTIONS.md` for `Q11-001` and `Q11-002`)
+(see `contrib/DEV-11/QUESTIONS.md` for `Q11-001` through `Q11-004`)
 
 ## Top gaps
 
@@ -65,4 +64,4 @@ S0 after commit `d1dc9ba` (pushed to `origin/neon/work`)
 
 ## NEXT ACTION
 
-Start `S1.0` after `git fetch origin`: verify upstream commits against `ADDENDUM`/`R19`, read `rulepacks/README.md`, `rulepacks/_contracts/ICI_0_1/SPEC.md`, and `app/docs/API_CONVENTIONS.md` contracts context, and author `contrib/DEV-11/specs/SCHEMA_CONTRACT_RULES.md` and `docs/GLOSSARY.md` following Quality Lock Stage 1 (`THINK`).
+Start `S1.1` (`rulepacks/_contracts/RETURN_INPUT_V1/`) after `git fetch origin`: read `taxdesk/golden_cases_v0.json`, `rulepacks/_contracts/ICI_0_1/SPEC.md`, `DEDVIA_FY2526`, `SETOFF_FY2526`, and unpacked scratch `HPOS`/`LIABILITY` inputs, then follow Quality Lock (`DESIGN.md` -> schema + `validate(doc)` + converter for all 30 golden cases -> >=15 valid / >=20 invalid examples -> discoverable tests + >=20 mutants -> manifest + scan + report).
