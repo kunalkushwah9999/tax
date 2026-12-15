@@ -1,0 +1,144 @@
+"""Additive RETURN_INPUT v1.1 proposal validator (backwards-compatible with RETURN_INPUT_V1 1.0)."""
+from __future__ import annotations
+
+import copy
+from decimal import Decimal, InvalidOperation
+import importlib.util
+from pathlib import Path
+import re
+from typing import Any
+
+PROPOSAL_DIR = Path(__file__).resolve().parent
+CONTRACT_DIR = PROPOSAL_DIR.parent.parent
+CORE_MODEL_PATH = CONTRACT_DIR / "reference_model.py"
+
+RE_MONEY = re.compile(r"^(?:0|[1-9][0-9]*)\.[0-9]{2}$")
+RE_AY = re.compile(r"^[0-9]{4}-[0-9]{2}$")
+
+ADDITIVE_BLOCKS = {
+    "capital_gains": ("stcg_normal", "stcg_111a", "ltcg_112a", "ltcg_112", "cg_property_count"),
+    "brought_forward_losses": None,
+    "vda_transactions": ("consideration", "cost_of_acquisition"),
+    "cg_exemptions_54": ("section", "claimed_amount"),
+    "esop_deferrals": ("eligible_startup_deferred_tax",),
+    "business_profession": ("scheme", "gross_turnover_digital", "gross_turnover_cash", "declared_profit", "speculative_net", "opt_out_10iea"),
+    "salary_perquisites_ext": ("allowances_10_14", "perquisites_17_2", "gratuity_10_10", "leave_encashment_10_10aa"),
+    "other_sources_ext": ("online_games_net", "deemed_dividend"),
+    "advance_tax_installments": ("q1_jun15", "q2_sep15", "q3_dec15", "q4_mar15"),
+    "director_din_details": ("has_active_din", "unlisted_shares_held"),
+}
+
+
+def _core_mod() -> Any:
+    name = "ri_core_for_v1_1_proposal"
+    spec = importlib.util.spec_from_file_location(name, CORE_MODEL_PATH)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _check_money_str(val: Any, field: str, findings: list[dict[str, str]], *, allow_neg: bool = False) -> None:
+    if isinstance(val, (float, bool, int)) or not isinstance(val, str):
+        findings.append({"severity": "ERROR", "code": "BAD_MONEY", "field": field, "message": "Money must be 2-decimal string"})
+        return
+    pat = re.compile(r"^-?(?:0|[1-9][0-9]*)\.[0-9]{2}$") if allow_neg else RE_MONEY
+    if not pat.fullmatch(val):
+        findings.append({"severity": "ERROR", "code": "BAD_MONEY", "field": field, "message": f"Invalid money string {val!r}"})
+        return
+    try:
+        Decimal(val)
+    except InvalidOperation:
+        findings.append({"severity": "ERROR", "code": "BAD_MONEY", "field": field, "message": "Invalid Decimal"})
+
+
+def _validate_dict_closed(obj: Any, allowed: tuple[str, ...], path: str, findings: list[dict[str, str]]) -> bool:
+    if not isinstance(obj, dict):
+        findings.append({"severity": "ERROR", "code": "BAD_TYPE", "field": path, "message": "Expected object"})
+        return False
+    unknown = sorted(set(obj.keys()) - set(allowed))
+    if unknown:
+        findings.append({"severity": "ERROR", "code": "UNKNOWN_FIELD", "field": f"{path}.{unknown[0]}", "message": f"Unknown field {unknown[0]!r}"})
+        return False
+    return True
+
+
+def validate_v1_1(doc: Any) -> list[dict[str, str]]:
+    """Validate RETURN_INPUT 1.0 or additive 1.1 payload without altering core 1.0 semantics."""
+    if not isinstance(doc, dict):
+        return _core_mod().validate(doc)
+
+    findings: list[dict[str, str]] = []
+    ver = doc.get("return_input_version")
+    if ver not in ("1.0", "1.1"):
+        return _core_mod().validate(doc)
+
+    core_doc = copy.deepcopy(doc)
+    core_doc["return_input_version"] = "1.0"
+    extras: dict[str, Any] = {}
+    for k in list(core_doc.keys()):
+        if k in ADDITIVE_BLOCKS:
+            extras[k] = core_doc.pop(k)
+
+    # Validate v1.0 core first
+    findings.extend(_core_mod().validate(core_doc))
+
+    if ver == "1.0" and extras:
+        first_k = sorted(extras)[0]
+        findings.append({"severity": "ERROR", "code": "UNKNOWN_FIELD", "field": first_k, "message": "Additive v1.1 blocks require return_input_version='1.1'"})
+        return findings
+
+    # Validate any supplied v1.1 additive blocks strictly
+    for blk, val in extras.items():
+        if blk == "brought_forward_losses":
+            if not isinstance(val, list) or len(val) > 50:
+                findings.append({"severity": "ERROR", "code": "BAD_TYPE", "field": blk, "message": "Expected array <= 50 items"})
+                continue
+            for idx, item in enumerate(val):
+                p = f"{blk}[{idx}]"
+                if _validate_dict_closed(item, ("assessment_year", "kind", "amount"), p, findings):
+                    if not isinstance(item.get("assessment_year"), str) or not RE_AY.fullmatch(item["assessment_year"]):
+                        findings.append({"severity": "ERROR", "code": "BAD_AY", "field": f"{p}.assessment_year", "message": "Bad AY"})
+                    if item.get("kind") not in ("HP_LOSS", "STCL", "LTCL", "BUSINESS_NON_SPEC", "SPECULATIVE"):
+                        findings.append({"severity": "ERROR", "code": "BAD_ENUM", "field": f"{p}.kind", "message": "Bad BF loss kind"})
+                    _check_money_str(item.get("amount"), f"{p}.amount", findings)
+            continue
+
+        allowed = ADDITIVE_BLOCKS[blk]
+        assert allowed is not None
+        if not _validate_dict_closed(val, allowed, blk, findings):
+            continue
+
+        if blk == "capital_gains":
+            for mf in ("stcg_normal", "stcg_111a", "ltcg_112a", "ltcg_112"):
+                if mf in val:
+                    _check_money_str(val[mf], f"{blk}.{mf}", findings, allow_neg=True)
+            if "cg_property_count" in val:
+                c = val["cg_property_count"]
+                if isinstance(c, bool) or not isinstance(c, int) or c < 0 or c > 20:
+                    findings.append({"severity": "ERROR", "code": "BAD_INT", "field": f"{blk}.cg_property_count", "message": "Bad count"})
+        elif blk == "cg_exemptions_54":
+            if val.get("section") not in ("54", "54EC", "54F"):
+                findings.append({"severity": "ERROR", "code": "BAD_ENUM", "field": f"{blk}.section", "message": "Unsupported 54 section"})
+            if "claimed_amount" in val:
+                _check_money_str(val["claimed_amount"], f"{blk}.claimed_amount", findings)
+        elif blk == "business_profession":
+            if val.get("scheme") not in ("44AD", "44ADA", "44AE", "REGULAR", "TRADER_FNO"):
+                findings.append({"severity": "ERROR", "code": "BAD_ENUM", "field": f"{blk}.scheme", "message": "Invalid business scheme"})
+            for mf in ("gross_turnover_digital", "gross_turnover_cash"):
+                if mf in val:
+                    _check_money_str(val[mf], f"{blk}.{mf}", findings)
+            for mf in ("declared_profit", "speculative_net"):
+                if mf in val:
+                    _check_money_str(val[mf], f"{blk}.{mf}", findings, allow_neg=True)
+            if "opt_out_10iea" in val and not isinstance(val["opt_out_10iea"], bool):
+                findings.append({"severity": "ERROR", "code": "BAD_BOOL", "field": f"{blk}.opt_out_10iea", "message": "Expected boolean"})
+        elif blk == "director_din_details":
+            for bf in ("has_active_din", "unlisted_shares_held"):
+                if bf in val and not isinstance(val[bf], bool):
+                    findings.append({"severity": "ERROR", "code": "BAD_BOOL", "field": f"{blk}.{bf}", "message": "Expected boolean"})
+        else:
+            for k, mv in val.items():
+                _check_money_str(mv, f"{blk}.{k}", findings)
+
+    return findings

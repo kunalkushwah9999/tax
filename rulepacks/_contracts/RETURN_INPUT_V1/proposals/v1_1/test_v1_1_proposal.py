@@ -1,0 +1,59 @@
+"""Tests for RETURN_INPUT v1.1 additive contract proposal."""
+from __future__ import annotations
+
+import copy
+from decimal import Decimal
+import json
+from pathlib import Path
+import sys
+import unittest
+
+PROPOSAL_DIR = Path(__file__).resolve().parent
+CONTRACT_DIR = PROPOSAL_DIR.parent.parent
+if str(PROPOSAL_DIR) not in sys.path:
+    sys.path.insert(0, str(PROPOSAL_DIR))
+
+from proposal_validator import validate_v1_1  # noqa: E402
+
+
+class ReturnInputV11ProposalTests(unittest.TestCase):
+    """Ensure all existing 1.0 valid examples remain valid and M2 additive blocks validate strictly."""
+
+    def test_all_existing_valid_examples_stay_valid(self) -> None:
+        vfiles = sorted((CONTRACT_DIR / "examples" / "valid").glob("*.json"))
+        self.assertGreaterEqual(len(vfiles), 16)
+        for p in vfiles:
+            doc = json.loads(p.read_text(encoding="utf-8"), parse_float=Decimal)
+            errs = [f for f in validate_v1_1(doc) if f["severity"] == "ERROR"]
+            self.assertEqual(errs, [], msg=f"{p.name}: {errs}")
+
+    def test_additive_v1_1_blocks_accept_valid_and_reject_invalid(self) -> None:
+        base = json.loads((CONTRACT_DIR / "examples" / "valid" / "V01_zero_confirmed.json").read_text(encoding="utf-8"))
+        # Additive blocks rejected under v1.0
+        bad_ver = copy.deepcopy(base)
+        bad_ver["vda_transactions"] = {"consideration": "10000.00", "cost_of_acquisition": "4000.00"}
+        self.assertGreater(len([f for f in validate_v1_1(bad_ver) if f["severity"] == "ERROR"]), 0)
+
+        # Accepted under v1.1
+        v11 = copy.deepcopy(base)
+        v11["return_input_version"] = "1.1"
+        v11["capital_gains"] = {"stcg_111a": "50000.00", "ltcg_112a": "150000.00", "cg_property_count": 1}
+        v11["brought_forward_losses"] = [{"assessment_year": "2024-25", "kind": "STCL", "amount": "20000.00"}]
+        v11["business_profession"] = {"scheme": "44ADA", "gross_turnover_digital": "1200000.00", "declared_profit": "600000.00", "opt_out_10iea": False}
+        v11["advance_tax_installments"] = {"q1_jun15": "1000.00", "q2_sep15": "2000.00", "q3_dec15": "3000.00", "q4_mar15": "4000.00"}
+        errs = [f for f in validate_v1_1(v11) if f["severity"] == "ERROR"]
+        self.assertEqual(errs, [], msg=errs)
+
+        # Reject float money in additive block
+        bad_flt = copy.deepcopy(v11)
+        bad_flt["advance_tax_installments"]["q1_jun15"] = 1000.0  # not money
+        self.assertGreater(len([f for f in validate_v1_1(bad_flt) if f["severity"] == "ERROR"]), 0)
+
+        # Reject unknown key in additive block
+        bad_key = copy.deepcopy(v11)
+        bad_key["capital_gains"]["bogus"] = "0.00"
+        self.assertGreater(len([f for f in validate_v1_1(bad_key) if f["severity"] == "ERROR"]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
