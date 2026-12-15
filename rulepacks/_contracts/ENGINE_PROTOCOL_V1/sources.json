@@ -1,0 +1,32 @@
+[
+  {
+    "id": "S-EP-ADR013",
+    "kind": "CONTRACT",
+    "citation": "Repository app/docs/ADR-013_engine-hosting.md (stdin/stdout pipes, 1 MB frames, python3 -I worker lifecycle, recycle at 10,000 calls)",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Read in full in this session."
+  },
+  {
+    "id": "S-EP-WORKER-BENCH",
+    "kind": "CONTRACT",
+    "citation": "Repository app/perf/engine_bench/worker.py and app/src/main/java/com/taxplatform/app/bench/EngineBench.java (4-byte big-endian length prefix)",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Verified >I / ByteBuffer.allocate(4).putInt framing and MAX_FRAME 1,000,000 convention directly."
+  },
+  {
+    "id": "S-EP-OPENAPI-APICONV",
+    "kind": "CONTRACT",
+    "citation": "Repository app/api/openapi.json (Problem, PackRef, Claims) and app/docs/API_CONVENTIONS.md (X-Request-Id grammar)",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Aligned request_id regex, error codes, and Claims false lock."
+  }
+]

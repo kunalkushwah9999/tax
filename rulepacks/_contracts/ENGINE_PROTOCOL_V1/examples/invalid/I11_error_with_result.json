@@ -1,0 +1,28 @@
+{
+  "kind": "RESPONSE",
+  "message": {
+    "protocol_version": "1.0",
+    "request_id": "req_0002_comp",
+    "op": "COMPUTE",
+    "status": "ERROR",
+    "result": {
+      "x": 1
+    },
+    "error": {
+      "code": "ENGINE_TIMEOUT",
+      "detail": "Worker deadline exceeded"
+    },
+    "pack_manifest": null,
+    "duration_ms": 250,
+    "claims": {
+      "approved": false,
+      "filing_ready": false,
+      "ca_reviewed": false,
+      "production_ready": false,
+      "independent_ca_approved": false,
+      "measured_scale_claim": false,
+      "official_utility_verified": false,
+      "public_release_authorized": false
+    }
+  }
+}

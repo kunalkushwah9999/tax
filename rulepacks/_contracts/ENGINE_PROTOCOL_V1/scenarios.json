@@ -1,0 +1,80 @@
+[
+  {
+    "id": "EP-S01",
+    "description": "Valid PING request",
+    "expect_valid": true,
+    "file": "examples/valid/V01_ping_request.json"
+  },
+  {
+    "id": "EP-S02",
+    "description": "Valid PING response",
+    "expect_valid": true,
+    "file": "examples/valid/V02_ping_response.json"
+  },
+  {
+    "id": "EP-S03",
+    "description": "Valid COMPUTE request pinned",
+    "expect_valid": true,
+    "file": "examples/valid/V03_compute_request_with_pin.json"
+  },
+  {
+    "id": "EP-S04",
+    "description": "Valid COMPUTE OK response",
+    "expect_valid": true,
+    "file": "examples/valid/V05_compute_response_ok.json"
+  },
+  {
+    "id": "EP-S05",
+    "description": "Valid COMPUTE TIMEOUT response",
+    "expect_valid": true,
+    "file": "examples/valid/V07_compute_response_timeout.json"
+  },
+  {
+    "id": "EP-S06",
+    "description": "Valid SHUTDOWN response at 10000 calls",
+    "expect_valid": true,
+    "file": "examples/valid/V11_shutdown_response.json"
+  },
+  {
+    "id": "EP-S07",
+    "description": "Rejects unknown op EXEC",
+    "expect_valid": false,
+    "expected_code": "BAD_OP",
+    "file": "examples/invalid/I01_bad_op.json"
+  },
+  {
+    "id": "EP-S08",
+    "description": "Rejects short request_id",
+    "expect_valid": false,
+    "expected_code": "BAD_REQUEST_ID",
+    "file": "examples/invalid/I02_short_request_id.json"
+  },
+  {
+    "id": "EP-S09",
+    "description": "Rejects OK without result object",
+    "expect_valid": false,
+    "expected_code": "OK_WITHOUT_RESULT",
+    "file": "examples/invalid/I09_ok_without_result.json"
+  },
+  {
+    "id": "EP-S10",
+    "description": "Rejects OK with non-null error",
+    "expect_valid": false,
+    "expected_code": "OK_WITH_ERROR",
+    "file": "examples/invalid/I10_ok_with_error.json"
+  },
+  {
+    "id": "EP-S11",
+    "description": "Rejects ERROR with non-null result",
+    "expect_valid": false,
+    "expected_code": "ERROR_WITH_RESULT",
+    "file": "examples/invalid/I11_error_with_result.json"
+  },
+  {
+    "id": "EP-S12",
+    "description": "Rejects negative duration_ms",
+    "expect_valid": false,
+    "expected_code": "BAD_COUNTER",
+    "file": "examples/invalid/I13_negative_duration_ms.json"
+  }
+]

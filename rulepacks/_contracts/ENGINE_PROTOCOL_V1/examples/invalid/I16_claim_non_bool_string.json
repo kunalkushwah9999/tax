@@ -1,0 +1,21 @@
+{
+  "kind": "RESPONSE",
+  "message": {
+    "protocol_version": "1.0",
+    "request_id": "req_0001_ping",
+    "op": "PING",
+    "status": "OK",
+    "pack_manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "calls_served": 0,
+    "claims": {
+      "approved": "false",
+      "filing_ready": false,
+      "ca_reviewed": false,
+      "production_ready": false,
+      "independent_ca_approved": false,
+      "measured_scale_claim": false,
+      "official_utility_verified": false,
+      "public_release_authorized": false
+    }
+  }
+}

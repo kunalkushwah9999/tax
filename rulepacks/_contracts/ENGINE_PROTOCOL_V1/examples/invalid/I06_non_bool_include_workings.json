@@ -1,0 +1,14 @@
+{
+  "kind": "REQUEST",
+  "message": {
+    "protocol_version": "1.0",
+    "request_id": "req_0002_comp",
+    "op": "COMPUTE",
+    "period": "FY2025-26",
+    "include_workings": "yes",
+    "expected_bundle_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "payload": {
+      "salary": "900000.00"
+    }
+  }
+}

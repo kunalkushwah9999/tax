@@ -1,0 +1,25 @@
+{
+  "kind": "RESPONSE",
+  "message": {
+    "protocol_version": "1.0",
+    "request_id": "req_0002_comp",
+    "op": "COMPUTE",
+    "status": "OK",
+    "result": {
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "error": null,
+    "pack_manifest": [],
+    "duration_ms": 3,
+    "claims": {
+      "approved": false,
+      "filing_ready": false,
+      "ca_reviewed": false,
+      "production_ready": false,
+      "independent_ca_approved": false,
+      "measured_scale_claim": false,
+      "official_utility_verified": false,
+      "public_release_authorized": false
+    }
+  }
+}

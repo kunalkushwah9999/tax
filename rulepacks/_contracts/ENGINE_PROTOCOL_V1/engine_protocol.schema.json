@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taxdesk.local/contracts/ENGINE_PROTOCOL_V1/engine_protocol.schema.json",
+  "title": "TaxDesk ENGINE_PROTOCOL_V1 Contract Schema",
+  "description": "IPC pipe protocol between Java supervisor and Python engine workers (DRAFT_UNAPPROVED).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "message"],
+  "x-parameters": {
+    "contract_id": "ENGINE_PROTOCOL_V1",
+    "contract_version": "0.1.0",
+    "protocol_version": "1.0",
+    "period": "FY2025-26",
+    "header_bytes": 4,
+    "max_frame_bytes": 1048576,
+    "max_json_depth": 32,
+    "max_calls_per_worker": 10000,
+    "read_chunk_bytes": 65536,
+    "min_request_id_len": 8,
+    "max_request_id_len": 64,
+    "sha256_hex_length": 64,
+    "max_error_detail_len": 500,
+    "max_packs": 20,
+    "allowed_ops": ["PING", "COMPUTE", "SHUTDOWN"],
+    "allowed_error_codes": [
+      "INPUT_REJECTED",
+      "ENGINE_ERROR",
+      "ENGINE_CONTRACT_VIOLATION",
+      "ENGINE_UNAVAILABLE",
+      "OVERLOADED",
+      "ENGINE_TIMEOUT",
+      "MANIFEST_MISMATCH"
+    ]
+  },
+  "properties": {
+    "kind": { "enum": ["REQUEST", "RESPONSE"] },
+    "message": { "type": "object" }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "REQUEST",
+  "message": {
+    "protocol_version": "1.0",
+    "request_id": "req_0003_shut",
+    "op": "SHUTDOWN"
+  }
+}
