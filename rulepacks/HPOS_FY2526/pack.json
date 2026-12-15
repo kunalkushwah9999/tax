@@ -11,7 +11,7 @@
     "ICI_0_1"
   ],
   "kind": "RULES",
-  "milestone": "M1",
+  "milestone": "M3",
   "owner": "DEV-01",
   "pack_id": "HPOS_FY2526",
   "period": {
@@ -31,6 +31,7 @@
     "capital gains, business income, slab tax, rebate and regime choice (other packs)",
     "brought-forward losses (set-off pack)",
     "Chapter VI-A deductions (DEDVIA_FY2526)",
+    "online gaming winnings s.115BBJ, immovable property gifts s.56(2)(x)(b), and advanced gift exemptions deferred to another developer (SCOPE_BLOCKED pointer)",
     "property gifts, interest on compensation, machinery rent, interest payable outside India"
   ],
   "status": "DRAFT_UNAPPROVED",
@@ -39,5 +40,5 @@
     "python": "3.12"
   },
   "title": "House property and other sources, FY 2025-26",
-  "version": "0.1.0"
+  "version": "0.3.0"
 }

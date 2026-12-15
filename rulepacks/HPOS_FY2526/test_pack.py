@@ -433,5 +433,150 @@ class TestMeta(unittest.TestCase):
                 self.assertTrue(val_out["results"]["valid"], msg=f"{fn}: {val_out['results']['errors']}")
 
 
+class TestM3FixesAndAdapters(unittest.TestCase):
+    """Verify M3 Step 0 confirmed fixes (F-HPOS-01..08), Fraction oracle, 200+ properties, and Section 8 adapters."""
+
+    def test_m3_strict_regex_rejects_newline_leading_zero_unicode_huge(self):
+        rm_path = os.path.join(HERE, "reference_model.py")
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("hpos_rm_m3", rm_path)
+        rm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rm)
+        for field_val, code in (
+            ("100.00\n", "INVALID_MONEY"),
+            ("0100.00", "INVALID_MONEY"),
+            ("\uff11\uff10\uff10.\uff10\uff10", "INVALID_MONEY"),
+            ("9" * 10000 + ".00", "INVALID_MONEY"),
+        ):
+            c = case([], osr(interest_savings=field_val))
+            out = rm.run(c)
+            self.assertEqual(out["status"], "INPUT_REJECTED")
+            self.assertEqual(out["results"]["error"]["code"], code)
+        self.assertEqual(rm.run(case([prop(ownership_share_percent="050")]))["results"]["error"]["code"], "INVALID_PERCENT")
+        self.assertEqual(rm.run(case([prop(ownership_share_percent="50\n")]))["results"]["error"]["code"], "INVALID_PERCENT")
+        self.assertEqual(rm.run(case([prop(construction_year_end="2023-24\n")]))["results"]["error"]["code"], "INVALID_FY")
+        bad_dt = case([])
+        bad_dt["as_of"] = "2026-12-08\n"
+        self.assertEqual(rm.run(bad_dt)["results"]["error"]["code"], "INVALID_DATE")
+
+    def test_m3_run_json_strict_parser(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("hpos_rm_m3", os.path.join(HERE, "reference_model.py"))
+        rm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rm)
+        raw_base = json.dumps(case([]))
+        for bad_raw, exp_code in (
+            ("\ufeff" + raw_base, "BAD_JSON"),
+            (raw_base.replace('"regime": "OLD"', '"regime": "NEW", "regime": "OLD"', 1), "DUPLICATE_KEY"),
+            (raw_base.replace('"0.00"', "0.0", 1), "BAD_NUMBER"),
+            (raw_base.replace('"0.00"', "NaN", 1), "BAD_NUMBER"),
+            (" " * 600000, "BODY_TOO_LARGE"),
+            ('{"a":' * 20 + "1" + "}" * 20, "BAD_JSON"),
+        ):
+            out = rm.run_json(bad_raw)
+            self.assertEqual(out["status"], "INPUT_REJECTED", msg=exp_code)
+            self.assertEqual(out["results"]["error"]["code"], exp_code)
+
+    def test_m3_two_sop_aggregate_cap_seeded_220_and_fraction_oracle(self):
+        from fractions import Fraction
+        rnd = random.Random(12345)
+        for _ in range(220):
+            i1 = rnd.randrange(0, 35000000)
+            i2 = rnd.randrange(0, 35000000)
+            use_basic_1 = rnd.choice((True, False))
+            use_basic_2 = rnd.choice((True, False))
+            p1 = prop("HP1", "SELF_OCCUPIED", interest_paid_current_year=m(i1),
+                      **({"loan_purpose": "REPAIR_RENEWAL_RECONSTRUCTION"} if use_basic_1 else SOPX))
+            p2 = prop("HP2", "SELF_OCCUPIED", interest_paid_current_year=m(i2),
+                      **({"loan_purpose": "REPAIR_RENEWAL_RECONSTRUCTION"} if use_basic_2 else SOPX))
+            out = ri.compute(case([p1, p2], regime="OLD"))
+            self.assertEqual(out["status"], "CALCULATED_UNAPPROVED")
+            # Exact Fraction oracle for s.24(b) aggregate cap
+            rem = Fraction(200000)
+            tot_allowed = Fraction(0)
+            for idx, (amt_p, basic) in enumerate(((i1, use_basic_1), (i2, use_basic_2))):
+                amt = Fraction(amt_p, 100)
+                cap_ind = Fraction(30000 if basic else 200000)
+                cap = min(cap_ind, rem)
+                kept = min(amt, cap)
+                rem -= kept
+                tot_allowed += kept
+                self.assertEqual(Fraction(hp(out)["properties"][idx]["interest_deduction"]), kept)
+            self.assertEqual(Fraction(hp(out)["net"]), -tot_allowed)
+            self.assertLessEqual(tot_allowed, Fraction(200000))
+
+    def test_m3_localcontext_and_missing_param_fail_closed(self):
+        import decimal
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("hpos_rm_m3", os.path.join(HERE, "reference_model.py"))
+        rm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rm)
+        saved_prec = decimal.getcontext().prec
+        decimal.getcontext().prec = 42
+        try:
+            self.assertEqual(rm.run(case([]))["status"], "CALCULATED_UNAPPROVED")
+            self.assertEqual(decimal.getcontext().prec, 42)
+        finally:
+            decimal.getcontext().prec = saved_prec
+
+        base_c = case([prop("HP1", "LET_OUT", rent_received_or_receivable="240000.00")])
+        for key in sorted(ri._DEFAULT_PARAMS):
+            broken = dict(ri._DEFAULT_PARAMS)
+            del broken[key]
+            out = rm.run(base_c, params=broken)
+            self.assertEqual(out["status"], "INPUT_REJECTED", msg=key)
+            self.assertEqual(out["results"]["error"]["code"], "MISSING_PARAMETER")
+        out_empty = rm.run_json(json.dumps(base_c), params={})
+        self.assertEqual(out_empty["results"]["error"]["code"], "MISSING_PARAMETER")
+
+    def test_m3_reading_levels_not_overclaimed_on_fragments(self):
+        for s in SOURCES:
+            if "fragment" in s["note"].lower():
+                self.assertNotEqual(s["reading"], "PRIMARY_TEXT_READ", s["id"])
+
+    def test_m3_adapters_and_ici_parity(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("hpos_rm_m3", os.path.join(HERE, "reference_model.py"))
+        rm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rm)
+
+        sample_ri = {
+            "return_input_version": "1.0",
+            "period": dict(PERIOD),
+            "taxpayer": {"type": "INDIVIDUAL", "residency": "ROR", "dob": "1964-06-01"},
+            "regime": "OLD",
+            "filing": {"return_type": "ORIGINAL", "filing_date": "2026-07-15", "due_date": "2026-07-31"},
+            "house_properties": [prop("HP1", "LET_OUT", rent_received_or_receivable="200000.00", municipal_taxes_paid="10000.00", interest_paid_current_year="50000.00")],
+            "other_sources": osr(interest_savings="10000.00", family_pension="30000.00"),
+            "credits": {"tds": "0.00", "tcs": "0.00", "advance_tax": "0.00", "self_assessment_tax": "0.00"},
+            "fact_status": {"house_property": "CONFIRMED", "other_sources": "CONFIRMED"},
+        }
+        adapted = rm.from_return_input(sample_ri)
+        res = rm.run(adapted)
+        self.assertEqual(res["status"], "CALCULATED_UNAPPROVED")
+        frag = rm.to_ici_part(res)
+        self.assertEqual(frag["heads"]["house_property"]["net"], "83000.00")
+        self.assertEqual(frag["heads"]["other_sources"]["normal_rate"], "30000.00")
+
+        ri_dir = os.path.abspath(os.path.join(HERE, "..", "_contracts", "RETURN_INPUT_V1", "examples", "valid"))
+        ici_path = os.path.abspath(os.path.join(HERE, "..", "_contracts", "ICI_0_1", "reference_model.py"))
+        if os.path.isdir(ri_dir) and os.path.isfile(ici_path):
+            ispec = importlib.util.spec_from_file_location("frozen_ici_hpos_m3", ici_path)
+            ici_mod = importlib.util.module_from_spec(ispec)
+            ispec.loader.exec_module(ici_mod)
+            for fn in ("V01_zero_confirmed.json", "V07_self_occupied_house_property.json", "V08_let_out_and_deemed_let_out_hpos.json"):
+                with open(os.path.join(ri_dir, fn), "r", encoding="utf-8") as fh:
+                    ri_doc = json.load(fh)
+                h_in = rm.from_return_input(ri_doc, regime="OLD")
+                h_out = rm.run(h_in)
+                self.assertEqual(h_out["status"], "CALCULATED_UNAPPROVED", msg=fn)
+                ici_doc = rm.to_ici_part(h_out, return_input=ri_doc, regime="OLD")
+                self.assertTrue(ici_mod.compute(ici_doc)["results"]["valid"], msg=fn)
+                # Ensure bad ICI mutation is caught by frozen ICI validator
+                bad_ici = copy.deepcopy(ici_doc)
+                bad_ici["ici_version"] = "0.2"
+                self.assertFalse(ici_mod.compute(bad_ici)["results"]["valid"])
+
+
 if __name__ == "__main__":
     unittest.main()

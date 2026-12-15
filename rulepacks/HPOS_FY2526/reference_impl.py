@@ -12,23 +12,50 @@ import json
 import os
 import re
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal, getcontext
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from fractions import Fraction
 from types import MappingProxyType
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-getcontext().prec = 28
-
 PACK_ID = "HPOS_FY2526"
-PACK_VERSION = "0.1.0"
+PACK_VERSION = "0.3.0"
 CENT = Decimal("0.01")
 ZERO = Decimal("0.00")
 HUNDRED = Decimal(100)
 
-_MONEY = re.compile(r"^\d+\.\d{2}$")
-_PCT = re.compile(r"^\d+(\.\d+)?$")
-_FY = re.compile(r"^(\d{4})-(\d{2})$")
-_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_MONEY = re.compile(r"^(?:0|[1-9][0-9]*)\.[0-9]{2}\Z")
+_PCT = re.compile(r"^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\Z")
+_FY = re.compile(r"^([0-9]{4})-([0-9]{2})\Z")
+_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
+_REQUIRED_PARAMS = (
+    "arrears_deduction_percent",
+    "decimal_precision",
+    "dividend_interest_cap_percent",
+    "family_pension_cap_new",
+    "family_pension_cap_old",
+    "family_pension_fraction",
+    "fy_end_day",
+    "fy_end_month",
+    "gift_threshold",
+    "loss_setoff_cap",
+    "max_json_bytes",
+    "max_json_depth",
+    "max_money_chars",
+    "max_properties_in_scope",
+    "max_self_occupied_nil",
+    "preconstruction_instalments",
+    "senior_age_threshold",
+    "sop_enhanced_completion_years",
+    "sop_enhanced_first_fy_start",
+    "sop_interest_cap_basic",
+    "sop_interest_cap_enhanced",
+    "std_deduction_percent",
+    "super_senior_age_threshold",
+    "supported_act",
+    "supported_assessment_year",
+    "supported_income_fy",
+    "winnings_bucket",
+)
 _TOP_REQ = ("period", "regime", "as_of", "house_properties", "other_sources")
 _PROP_REQ = ("property_id", "type", "ownership_share_percent", "rent_received_or_receivable", "municipal_value",
              "fair_rent", "standard_rent", "vacancy_months", "municipal_taxes_paid", "unrealised_rent",
@@ -38,7 +65,17 @@ _PROP_OPT = ("loan_purpose", "capital_borrowed_fy", "lender_certificate_availabl
              "unrealised_rent_conditions_met", "municipal_taxes_due_unpaid")
 _OS_REQ = ("interest_savings", "interest_deposits", "interest_refund", "dividends", "family_pension",
            "gifts_non_relative_total", "winnings")
-_OS_OPT = ("dividend_interest_expense", "has_unmodelled_receipts")
+_OS_OPT = ("dividend_interest_expense", "has_unmodelled_receipts", "unmodelled_category")
+_UNMODELLED_CATS = ("OTHER", "WINNINGS_115BBJ_ONLINE_GAMING", "IMMOVABLE_PROPERTY_GIFT")
+
+
+def _check_required_params(P: Mapping[str, Any]) -> None:
+    """Fail closed with MISSING_PARAMETER if any required pack parameter is absent."""
+    if not isinstance(P, Mapping):
+        raise PackInputError("MISSING_PARAMETER", "$params", "parameter mapping expected")
+    for k in _REQUIRED_PARAMS:
+        if k not in P or P[k] is None:
+            raise PackInputError("MISSING_PARAMETER", "$params." + k, "missing required parameter " + k)
 
 
 class PackInputError(ValueError):
@@ -104,15 +141,15 @@ def _keys(obj: Any, field: str, required: Tuple[str, ...], optional: Tuple[str, 
             raise PackInputError("UNKNOWN_KEY", _join(field, k), "not part of this pack's input")
 
 
-def _money(v: Any, field: str) -> Decimal:
-    if not isinstance(v, str) or not _MONEY.match(v):
-        raise PackInputError("INVALID_MONEY", field, "string with two decimals, not negative")
+def _money(v: Any, field: str, max_chars: int = 18) -> Decimal:
+    if isinstance(v, bool) or not isinstance(v, str) or len(v) > max_chars or not _MONEY.fullmatch(v):
+        raise PackInputError("INVALID_MONEY", field, "canonical ASCII string with two decimals, not negative")
     return Decimal(v)
 
 
 def _pct(v: Any, field: str) -> Decimal:
-    if not isinstance(v, str) or not _PCT.match(v):
-        raise PackInputError("INVALID_PERCENT", field, "percent as text")
+    if isinstance(v, bool) or not isinstance(v, str) or len(v) > 18 or not _PCT.fullmatch(v):
+        raise PackInputError("INVALID_PERCENT", field, "percent as canonical ASCII text")
     d = Decimal(v)
     if d <= 0 or d > 100:
         raise PackInputError("INVALID_PERCENT", field, "above 0 and at most 100")
@@ -120,7 +157,7 @@ def _pct(v: Any, field: str) -> Decimal:
 
 
 def _fy(v: Any, field: str) -> int:
-    m = _FY.match(v) if isinstance(v, str) else None
+    m = _FY.fullmatch(v) if isinstance(v, str) else None
     if m is None or int(m.group(2)) != (int(m.group(1)) + 1) % 100:
         raise PackInputError("INVALID_FY", field, "financial year like 2025-26")
     return int(m.group(1))
@@ -139,7 +176,7 @@ def _enum(v: Any, field: str, allowed: Tuple[str, ...]) -> str:
 
 
 def _date(v: Any, field: str) -> None:
-    if not isinstance(v, str) or not _DATE.match(v):
+    if not isinstance(v, str) or not _DATE.fullmatch(v):
         raise PackInputError("INVALID_DATE", field, "YYYY-MM-DD")
     try:
         date.fromisoformat(v)
@@ -147,7 +184,7 @@ def _date(v: Any, field: str) -> None:
         raise PackInputError("INVALID_DATE", field, "not a calendar date")
 
 
-def _parse_property(p: Any, idx: int) -> Dict[str, Any]:
+def _parse_property(p: Any, idx: int, max_chars: int = 18) -> Dict[str, Any]:
     f = "house_properties[%d]" % idx
     _keys(p, f, _PROP_REQ, _PROP_OPT)
     pid = p["property_id"]
@@ -161,20 +198,20 @@ def _parse_property(p: Any, idx: int) -> Dict[str, Any]:
     out: Dict[str, Any] = {
         "f": f, "id": pid, "type": _enum(p["type"], f + ".type", ("SELF_OCCUPIED", "LET_OUT", "DEEMED_LET_OUT")),
         "share_text": p["ownership_share_percent"], "share": _pct(p["ownership_share_percent"], f + ".ownership_share_percent"),
-        "rent": _money(p["rent_received_or_receivable"], f + ".rent_received_or_receivable"),
-        "mv": _money(p["municipal_value"], f + ".municipal_value"), "fr": _money(p["fair_rent"], f + ".fair_rent"),
-        "sr": _money(p["standard_rent"], f + ".standard_rent"), "vac": vac,
-        "taxes": _money(p["municipal_taxes_paid"], f + ".municipal_taxes_paid"),
-        "unreal": _money(p["unrealised_rent"], f + ".unrealised_rent"),
-        "arrears": _money(p["arrears_received"], f + ".arrears_received"),
-        "interest": _money(p["interest_paid_current_year"], f + ".interest_paid_current_year"),
-        "precon": _money(p["pre_construction_interest_total"], f + ".pre_construction_interest_total"),
+        "rent": _money(p["rent_received_or_receivable"], f + ".rent_received_or_receivable", max_chars),
+        "mv": _money(p["municipal_value"], f + ".municipal_value", max_chars), "fr": _money(p["fair_rent"], f + ".fair_rent", max_chars),
+        "sr": _money(p["standard_rent"], f + ".standard_rent", max_chars), "vac": vac,
+        "taxes": _money(p["municipal_taxes_paid"], f + ".municipal_taxes_paid", max_chars),
+        "unreal": _money(p["unrealised_rent"], f + ".unrealised_rent", max_chars),
+        "arrears": _money(p["arrears_received"], f + ".arrears_received", max_chars),
+        "interest": _money(p["interest_paid_current_year"], f + ".interest_paid_current_year", max_chars),
+        "precon": _money(p["pre_construction_interest_total"], f + ".pre_construction_interest_total", max_chars),
         "cy": None if cy is None else _fy(cy, f + ".construction_year_end"),
         "loan": _enum(p.get("loan_purpose", "NONE"), f + ".loan_purpose",
                       ("NONE", "ACQUISITION_OR_CONSTRUCTION", "REPAIR_RENEWAL_RECONSTRUCTION", "MIXED")),
         "bfy": None if bfy is None else _fy(bfy, f + ".capital_borrowed_fy"),
         "cert": _bool(p.get("lender_certificate_available", False), f + ".lender_certificate_available"),
-        "due": _money(p.get("municipal_taxes_due_unpaid", "0.00"), f + ".municipal_taxes_due_unpaid"),
+        "due": _money(p.get("municipal_taxes_due_unpaid", "0.00"), f + ".municipal_taxes_due_unpaid", max_chars),
     }
     urc = p.get("unrealised_rent_conditions_met")
     if urc is not None:
@@ -191,19 +228,21 @@ def _parse_property(p: Any, idx: int) -> Dict[str, Any]:
     return out
 
 
-def _parse_other(o: Any) -> Dict[str, Any]:
+def _parse_other(o: Any, max_chars: int = 18) -> Dict[str, Any]:
     _keys(o, "other_sources", _OS_REQ, _OS_OPT)
     unm = o.get("has_unmodelled_receipts", False)
+    ucat = _enum(o.get("unmodelled_category", "OTHER"), "other_sources.unmodelled_category", _UNMODELLED_CATS)
     return {
-        "savings": _money(o["interest_savings"], "other_sources.interest_savings"),
-        "deposits": _money(o["interest_deposits"], "other_sources.interest_deposits"),
-        "refund": _money(o["interest_refund"], "other_sources.interest_refund"),
-        "dividends": _money(o["dividends"], "other_sources.dividends"),
-        "fp": _money(o["family_pension"], "other_sources.family_pension"),
-        "gifts": _money(o["gifts_non_relative_total"], "other_sources.gifts_non_relative_total"),
-        "winnings": _money(o["winnings"], "other_sources.winnings"),
-        "div_int": _money(o.get("dividend_interest_expense", "0.00"), "other_sources.dividend_interest_expense"),
+        "savings": _money(o["interest_savings"], "other_sources.interest_savings", max_chars),
+        "deposits": _money(o["interest_deposits"], "other_sources.interest_deposits", max_chars),
+        "refund": _money(o["interest_refund"], "other_sources.interest_refund", max_chars),
+        "dividends": _money(o["dividends"], "other_sources.dividends", max_chars),
+        "fp": _money(o["family_pension"], "other_sources.family_pension", max_chars),
+        "gifts": _money(o["gifts_non_relative_total"], "other_sources.gifts_non_relative_total", max_chars),
+        "winnings": _money(o["winnings"], "other_sources.winnings", max_chars),
+        "div_int": _money(o.get("dividend_interest_expense", "0.00"), "other_sources.dividend_interest_expense", max_chars),
         "unmodelled": _bool(unm, "other_sources.has_unmodelled_receipts"),
+        "unmodelled_category": ucat,
     }
 
 
@@ -227,7 +266,7 @@ def _enhanced_cap_applies(p: Dict[str, Any], P: Mapping[str, Any]) -> bool:
 
 
 def _property(p: Dict[str, Any], n: int, regime: str, P: Mapping[str, Any], fy_start: int,
-              W: List[dict], X: List[dict]) -> Tuple[dict, Decimal]:
+              W: List[dict], X: List[dict], sop_rem: Decimal) -> Tuple[dict, Decimal, Decimal]:
     """Income of one house: R-HPOS-02/03 (type), R-HPOS-04/05/06 (value, taxes, 30%), R-HPOS-07/08/09 (interest),
     R-HPOS-10 (share), R-HPOS-11 (arrears). Returns the result row and the income as a Decimal."""
     typ = p["type"]
@@ -274,6 +313,7 @@ def _property(p: Dict[str, Any], n: int, regime: str, P: Mapping[str, Any], fy_s
             X.append({"code": "PRECONSTRUCTION_INSTALMENTS_EXHAUSTED", "text": "%s: all instalments already used" % p["id"]})
         _w(W, tag + "-04", "R-HPOS-09", "Pre-construction interest instalment", instalment_number=str(k), instalment=_s(inst))
     claim = p["interest"] + inst
+    next_sop_rem = sop_rem
     if typ == "SELF_OCCUPIED":
         if regime == "NEW":  # R-HPOS-08 step 2
             allowed = ZERO
@@ -282,10 +322,14 @@ def _property(p: Dict[str, Any], n: int, regime: str, P: Mapping[str, Any], fy_s
         elif claim > ZERO:
             if p["loan"] == "NONE":
                 raise PackInputError("LOAN_PURPOSE_REQUIRED", p["f"] + ".loan_purpose", "interest claimed without a loan purpose")
-            cap = Decimal(P["sop_interest_cap_enhanced"]) if _enhanced_cap_applies(p, P) else Decimal(P["sop_interest_cap_basic"])
+            cap_ind = Decimal(P["sop_interest_cap_enhanced"]) if _enhanced_cap_applies(p, P) else Decimal(P["sop_interest_cap_basic"])
+            cap = min(cap_ind, sop_rem)
             allowed = min(claim, cap)
-            if claim > cap:
+            next_sop_rem = max(ZERO, sop_rem - allowed)
+            if claim > allowed:
                 X.append({"code": "SOP_INTEREST_CAPPED", "text": "%s: interest limited to the cap" % p["id"]})
+                if cap < cap_ind:
+                    X.append({"code": "SOP_AGGREGATE_INTEREST_CAPPED", "text": "%s: aggregate s.24(b) 2,00,000 cap across self-occupied houses" % p["id"]})
             _w(W, tag + "-05", "R-HPOS-08", "Self-occupied interest limited to cap", claim=_s(claim), cap=_s(cap), allowed=_s(allowed))
         else:
             allowed = ZERO
@@ -301,12 +345,14 @@ def _property(p: Dict[str, Any], n: int, regime: str, P: Mapping[str, Any], fy_s
     row = {"property_id": p["id"], "type": typ, "share_percent": p["share_text"], "gross_annual_value": _s(gav),
            "municipal_taxes_deducted": _s(taxes_ded), "net_annual_value": _s(nav), "standard_deduction": _s(sd),
            "interest_deduction": _s(allowed), "arrears_taxable": _s(arr_tax), "income": _s(income)}
-    return row, income
+    return row, income, next_sop_rem
 
 
 def _compute(case: Mapping[str, Any], P: Mapping[str, Any]) -> dict:
     """Validate, apply the scope gates (R-HPOS-01, R-HPOS-02, R-HPOS-19), compute each house, the head totals
     (R-HPOS-12, R-HPOS-13) and the other-sources items (R-HPOS-14 .. R-HPOS-19)."""
+    _check_required_params(P)
+    max_chars = int(P["max_money_chars"])
     _keys(case, "", _TOP_REQ, ())
     period = case["period"]
     _keys(period, "period", ("act", "income_fy", "assessment_year", "tax_year"), ())
@@ -325,14 +371,17 @@ def _compute(case: Mapping[str, Any], P: Mapping[str, Any]) -> dict:
         raise PackInputError("INVALID_TYPE", "house_properties", "list expected")
     if len(props_in) > int(P["max_properties_in_scope"]):
         raise _ScopeBlock("MORE_THAN_TWO_PROPERTIES", "%d house properties; the limit is %s" % (len(props_in), P["max_properties_in_scope"]))
-    props = [_parse_property(p, i) for i, p in enumerate(props_in)]
+    props = [_parse_property(p, i, max_chars) for i, p in enumerate(props_in)]
     ids = [p["id"] for p in props]
     if len(set(ids)) != len(ids):
         raise PackInputError("DUPLICATE_PROPERTY_ID", "house_properties", "property_id must be unique")
-    osr = _parse_other(case["other_sources"])
+    osr = _parse_other(case["other_sources"], max_chars)
     if sum(1 for p in props if p["type"] == "SELF_OCCUPIED") > int(P["max_self_occupied_nil"]):
         raise _ScopeBlock("MORE_THAN_TWO_SELF_OCCUPIED", "only two houses can have nil annual value; designate the others DEEMED_LET_OUT")
     if osr["unmodelled"]:
+        cat = osr["unmodelled_category"]
+        if cat != "OTHER":
+            raise _ScopeBlock("UNMODELLED_OTHER_SOURCES", "%s deferred to OSRC developer pack" % cat)
         raise _ScopeBlock("UNMODELLED_OTHER_SOURCES", "the caller flagged receipts this pack does not model")
     fy_start = int(period["income_fy"][:4])
     W: List[dict] = []
@@ -340,8 +389,9 @@ def _compute(case: Mapping[str, Any], P: Mapping[str, Any]) -> dict:
     _w(W, "S-00", "R-HPOS-01", "Scope gate passed", regime=regime, as_of=case["as_of"], properties=str(len(props)))
     rows: List[dict] = []
     net = ZERO
+    sop_rem = Decimal(P["sop_interest_cap_enhanced"])
     for n, p in enumerate(props, 1):
-        row, inc = _property(p, n, regime, P, fy_start, W, X)
+        row, inc, sop_rem = _property(p, n, regime, P, fy_start, W, X, sop_rem)
         rows.append(row)
         net += inc
     loss = -net if net < ZERO else ZERO
@@ -401,10 +451,13 @@ def _compute(case: Mapping[str, Any], P: Mapping[str, Any]) -> dict:
 
 
 def compute(case: Mapping[str, Any], params: Optional[Mapping[str, Any]] = None) -> dict:
-    """Compute one case. Raises PackInputError for malformed input; returns SCOPE_BLOCKED for out-of-scope input."""
+    """Compute one case inside isolated localcontext. Raises PackInputError or returns SCOPE_BLOCKED."""
     P = _DEFAULT_PARAMS if params is None else params
+    _check_required_params(P)
     try:
-        return _compute(case, P)
+        with localcontext() as ctx:
+            ctx.prec = int(P["decimal_precision"])
+            return _compute(case, P)
     except _ScopeBlock as sb:
         return {"pack_id": PACK_ID, "pack_version": PACK_VERSION, "status": "SCOPE_BLOCKED", "results": None,
                 "workings": [], "warnings": [], "scope_blocked": {"code": sb.code, "reasons": [sb.reason]}}

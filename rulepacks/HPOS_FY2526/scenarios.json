@@ -1,140 +1,236 @@
 [
   {
+    "file": "examples/valid/V-HPOS-001.json",
     "id": "V-HPOS-001",
-    "title": "No house property and no other receipts",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-001.json"
+    "title": "No house property and no other receipts"
   },
   {
+    "file": "examples/valid/V-HPOS-002.json",
     "id": "V-HPOS-002",
-    "title": "Let-out house, team lead example (rent 2,40,000, interest 1,50,000)",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-002.json"
+    "title": "Let-out house, team lead example (rent 2,40,000, interest 1,50,000)"
   },
   {
+    "file": "examples/valid/V-HPOS-003.json",
     "id": "V-HPOS-003",
-    "title": "Let-out house without a loan",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-003.json"
+    "title": "Let-out house without a loan"
   },
   {
+    "file": "examples/valid/V-HPOS-004.json",
     "id": "V-HPOS-004",
-    "title": "Expected rent above actual rent, no vacancy",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-004.json"
+    "title": "Expected rent above actual rent, no vacancy"
   },
   {
+    "file": "examples/valid/V-HPOS-005.json",
     "id": "V-HPOS-005",
-    "title": "Standard rent holds expected rent down",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-005.json"
+    "title": "Standard rent holds expected rent down"
   },
   {
+    "file": "examples/valid/V-HPOS-006.json",
     "id": "V-HPOS-006",
-    "title": "Actual rent above expected rent",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-006.json"
+    "title": "Actual rent above expected rent"
   },
   {
+    "file": "examples/valid/V-HPOS-007.json",
     "id": "V-HPOS-007",
-    "title": "Vacant for three months: only the rent actually receivable counts",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-007.json"
+    "title": "Vacant for three months: only the rent actually receivable counts"
   },
   {
+    "file": "examples/valid/V-HPOS-008.json",
     "id": "V-HPOS-008",
-    "title": "Let house vacant all year with interest only: loss",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-008.json"
+    "title": "Let house vacant all year with interest only: loss"
   },
   {
+    "file": "examples/valid/V-HPOS-009.json",
     "id": "V-HPOS-009",
-    "title": "Deemed let-out house (fair rent above municipal value)",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-009.json"
+    "title": "Deemed let-out house (fair rent above municipal value)"
   },
   {
+    "file": "examples/valid/V-HPOS-010.json",
     "id": "V-HPOS-010",
-    "title": "Unrealised rent left out when the rule 4 conditions are met",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-010.json"
+    "title": "Unrealised rent left out when the rule 4 conditions are met"
   },
   {
+    "file": "examples/valid/V-HPOS-011.json",
     "id": "V-HPOS-011",
-    "title": "Unrealised rent stays in when the conditions are not met",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-011.json"
+    "title": "Unrealised rent stays in when the conditions are not met"
   },
   {
+    "file": "examples/valid/V-HPOS-012.json",
     "id": "V-HPOS-012",
-    "title": "Municipal taxes due but not paid are not deducted",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-012.json"
+    "title": "Municipal taxes due but not paid are not deducted"
   },
   {
+    "file": "examples/valid/V-HPOS-013.json",
     "id": "V-HPOS-013",
-    "title": "Municipal taxes paid equal the annual value",
     "kind": "BOUNDARY",
-    "file": "examples/valid/V-HPOS-013.json"
+    "title": "Municipal taxes paid equal the annual value"
   },
   {
+    "file": "examples/valid/V-HPOS-014.json",
     "id": "V-HPOS-014",
-    "title": "Municipal taxes paid just above the annual value",
     "kind": "SCOPE_BLOCKED",
-    "file": "examples/valid/V-HPOS-014.json"
+    "title": "Municipal taxes paid just above the annual value"
   },
   {
+    "file": "examples/valid/V-HPOS-015.json",
     "id": "V-HPOS-015",
-    "title": "Co-owned let-out house, 50% share",
     "kind": "TYPICAL",
-    "file": "examples/valid/V-HPOS-015.json"
+    "title": "Co-owned let-out house, 50% share"
   },
   {
+    "file": "examples/invalid/V-HPOS-065.json",
     "id": "V-HPOS-065",
-    "title": "Money without two decimals",
     "kind": "NEGATIVE",
-    "file": "examples/invalid/V-HPOS-065.json"
+    "title": "Money without two decimals"
   },
   {
+    "file": "examples/invalid/V-HPOS-066.json",
     "id": "V-HPOS-066",
-    "title": "Unknown top-level key",
     "kind": "NEGATIVE",
-    "file": "examples/invalid/V-HPOS-066.json"
+    "title": "Unknown top-level key"
   },
   {
+    "file": "examples/invalid/V-HPOS-067.json",
     "id": "V-HPOS-067",
-    "title": "Regime not OLD or NEW",
     "kind": "NEGATIVE",
-    "file": "examples/invalid/V-HPOS-067.json"
+    "title": "Regime not OLD or NEW"
   },
   {
+    "file": "examples/invalid/V-HPOS-068.json",
     "id": "V-HPOS-068",
-    "title": "Self-occupied house with rent",
     "kind": "NEGATIVE",
-    "file": "examples/invalid/V-HPOS-068.json"
+    "title": "Self-occupied house with rent"
   },
   {
+    "file": "examples/invalid/V-HPOS-069.json",
     "id": "V-HPOS-069",
-    "title": "Pre-construction interest with completion after the income year",
     "kind": "NEGATIVE",
-    "file": "examples/invalid/V-HPOS-069.json"
+    "title": "Pre-construction interest with completion after the income year"
   },
   {
+    "file": "examples/invalid/V-HPOS-070.json",
     "id": "V-HPOS-070",
-    "title": "Self-occupied interest without a loan purpose",
     "kind": "NEGATIVE",
-    "file": "examples/invalid/V-HPOS-070.json"
+    "title": "Self-occupied interest without a loan purpose"
   },
   {
+    "file": "examples/invalid/V-HPOS-071.json",
     "id": "V-HPOS-071",
-    "title": "Deemed let-out house with rent",
     "kind": "NEGATIVE",
-    "file": "examples/invalid/V-HPOS-071.json"
+    "title": "Deemed let-out house with rent"
   },
   {
+    "file": "examples/invalid/V-HPOS-072.json",
     "id": "V-HPOS-072",
-    "title": "Unrealised rent without the conditions flag",
     "kind": "NEGATIVE",
-    "file": "examples/invalid/V-HPOS-072.json"
+    "title": "Unrealised rent without the conditions flag"
+  },
+  {
+    "file": "examples/valid/V-HPOS-073.json",
+    "id": "V-HPOS-073",
+    "kind": "BOUNDARY",
+    "title": "Two acquisition SOP claiming 150k each capped at 200k aggregate (F-HPOS-04)"
+  },
+  {
+    "file": "examples/valid/V-HPOS-074.json",
+    "id": "V-HPOS-074",
+    "kind": "TYPICAL",
+    "title": "Two SOP mixed caps: HP1 repair 30k + HP2 acquisition 180k -> 30k + 170k = 200k"
+  },
+  {
+    "file": "examples/valid/V-HPOS-075.json",
+    "id": "V-HPOS-075",
+    "kind": "TYPICAL",
+    "title": "Two SOP under NEW regime: all s.24(b) interest disallowed"
+  },
+  {
+    "file": "examples/valid/V-HPOS-076.json",
+    "id": "V-HPOS-076",
+    "kind": "TYPICAL",
+    "title": "Deemed let-out property: GAV = ER capped by standard rent"
+  },
+  {
+    "file": "examples/valid/V-HPOS-077.json",
+    "id": "V-HPOS-077",
+    "kind": "BOUNDARY",
+    "title": "Vacancy 3 months lowers GAV to actual rent when rent < ER"
+  },
+  {
+    "file": "examples/valid/V-HPOS-078.json",
+    "id": "V-HPOS-078",
+    "kind": "BOUNDARY",
+    "title": "Vacancy 2 months with actual rent >= ER uses actual rent"
+  },
+  {
+    "file": "examples/valid/V-HPOS-079.json",
+    "id": "V-HPOS-079",
+    "kind": "BOUNDARY",
+    "title": "Pre-construction interest 5th and final instalment (cy=2021-22 in FY25-26)"
+  },
+  {
+    "file": "examples/valid/V-HPOS-080.json",
+    "id": "V-HPOS-080",
+    "kind": "BOUNDARY",
+    "title": "Pre-construction interest exhausted after 5 instalments (cy=2020-21 -> k=6)"
+  },
+  {
+    "file": "examples/valid/V-HPOS-081.json",
+    "id": "V-HPOS-081",
+    "kind": "TYPICAL",
+    "title": "Co-owner 37.5% share scales whole-house GAV with ROUND_HALF_UP paisa rounding"
+  },
+  {
+    "file": "examples/valid/V-HPOS-082.json",
+    "id": "V-HPOS-082",
+    "kind": "TYPICAL",
+    "title": "Unrealised rent excluded when Rule 4 conditions met"
+  },
+  {
+    "file": "examples/valid/V-HPOS-083.json",
+    "id": "V-HPOS-083",
+    "kind": "TYPICAL",
+    "title": "Unrealised rent included when Rule 4 conditions NOT met (warning)"
+  },
+  {
+    "file": "examples/valid/V-HPOS-084.json",
+    "id": "V-HPOS-084",
+    "kind": "TYPICAL",
+    "title": "Arrears of rent received after 30% deduction on SELF_OCCUPIED property"
+  },
+  {
+    "file": "examples/valid/V-HPOS-085.json",
+    "id": "V-HPOS-085",
+    "kind": "TYPICAL",
+    "title": "Other sources in-scope interest + family pension NEW regime 25k ceiling"
+  },
+  {
+    "file": "examples/valid/V-HPOS-086.json",
+    "id": "V-HPOS-086",
+    "kind": "SCOPE_BLOCKED",
+    "title": "Unmodelled online gaming winnings 115BBJ pointer -> SCOPE_BLOCKED"
+  },
+  {
+    "file": "examples/valid/V-HPOS-087.json",
+    "id": "V-HPOS-087",
+    "kind": "SCOPE_BLOCKED",
+    "title": "Unmodelled immovable property gift 56(2)(x)(b) pointer -> SCOPE_BLOCKED"
+  },
+  {
+    "file": "examples/invalid/V-HPOS-088.json",
+    "id": "V-HPOS-088",
+    "kind": "NEGATIVE",
+    "title": "Trailing newline rejected in money string (F-HPOS-01 fix)"
   }
 ]

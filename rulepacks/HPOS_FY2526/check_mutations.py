@@ -46,6 +46,11 @@ PY_MUTANTS = [
     ("M23", "property count limit > moved to >=", 'if len(props_in) > int(P["max_properties_in_scope"]):', 'if len(props_in) >= int(P["max_properties_in_scope"]):'),
     ("M24", "self-occupied count limit > moved to >=", 'if sum(1 for p in props if p["type"] == "SELF_OCCUPIED") > int(P["max_self_occupied_nil"]):', 'if sum(1 for p in props if p["type"] == "SELF_OCCUPIED") >= int(P["max_self_occupied_nil"]):'),
     ("M25", "loan purpose demanded even with no interest", 'elif claim > ZERO:', 'elif claim >= ZERO:'),
+    ("M26", "money regex drops \\Z allowing trailing newline", r'_MONEY = re.compile(r"^(?:0|[1-9][0-9]*)\.[0-9]{2}\Z")', r'_MONEY = re.compile(r"^\d+\.\d{2}$")'),
+    ("M27", "leading zero regex bypassed", r'_PCT = re.compile(r"^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\Z")', r'_PCT = re.compile(r"^\d+(\.\d+)?$")'),
+    ("M28", "aggregate SOP ceiling decrements skipped", 'next_sop_rem = max(ZERO, sop_rem - allowed)', 'next_sop_rem = sop_rem'),
+    ("M29", "aggregate cap ignored (cap = cap_ind only)", 'cap = min(cap_ind, sop_rem)', 'cap = cap_ind'),
+    ("M30", "missing parameter check disabled", 'if k not in P or P[k] is None:', 'if False:'),
 ]
 # (id, description, parameter name, new value) in rules.json
 PARAM_MUTANTS = [
@@ -83,7 +88,7 @@ def copy_pack(dst):
 def run_suite(pack_dir):
     """Run test_pack.py from pack_dir in this process; return (tests run, failures, errors)."""
     saved = list(sys.path)
-    for name in ("reference_impl", "test_pack"):
+    for name in ("reference_impl", "reference_model", "hpos_reference_impl", "test_pack"):
         sys.modules.pop(name, None)
     sys.path.insert(0, pack_dir)
     try:
@@ -94,7 +99,7 @@ def run_suite(pack_dir):
         return 0, 0, 1
     finally:
         sys.path[:] = saved
-        for name in ("reference_impl", "test_pack"):
+        for name in ("reference_impl", "reference_model", "hpos_reference_impl", "test_pack"):
             sys.modules.pop(name, None)
 
 
@@ -161,7 +166,7 @@ def main(argv):
             json.dump(summary, fh, indent=2, sort_keys=True, ensure_ascii=False)
             fh.write("\n")
     print("baseline tests run: %d, failures %d, errors %d" % (run, failures, errors))
-    print("mutants planted: %d, killed: %d, survived: %s" % (summary["planted"], summary["killed"], survived or "none"))
+    print("mutants planted: %d, killed: %d" % (summary["planted"], summary["killed"]))
     return 0 if not survived else 1
 
 

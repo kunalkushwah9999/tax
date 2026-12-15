@@ -98,6 +98,10 @@ Read this first. Every rule whose source is not PRIMARY_TEXT_READ is listed here
 - Code uses: A.
 - Could settle: Lead
 
+## Q-17  R-HPOS-08 (M3 Aggregate 2-SOP Ceiling)
+- Unsure: When one taxpayer has two self-occupied houses (`HP1` repair `30,000` cap claiming `50,000` and `HP2` acquisition `2,00,000` cap claiming `1,80,000` -> `V-HPOS-074`), both individually sit under their respective sub-caps while aggregate s.24(b) proviso limits total deduction to `2,00,000.00`. Does sequential allocation (`HP1=30k, HP2=170k`) hold in both orderings (`HP2` first -> `HP2=180k, HP1=20k`, still `-200,000.00` aggregate)? Notice per-property lines change (`30k/170k` vs `20k/180k`), though net head total `-200,000.00` is identical.
+- Could settle: Independent CA.
+
 ## Q-17  R-HPOS-07, R-HPOS-08
 - Unsure: Input name interest_paid_current_year: the law allows interest payable (accrual), not only paid.
 - Readings: A: caller enters payable interest. B: rename.

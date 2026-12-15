@@ -16,12 +16,68 @@
       "ita_2025": "UNMAPPED"
     },
     "parameters": {
+      "decimal_precision": {
+        "effective_from": "2025-04-01",
+        "effective_to": null,
+        "source": "S-TEAM-STANDARDS",
+        "unit": "digits",
+        "value": 28
+      },
+      "fy_end_day": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-TEAM-STANDARDS",
+        "unit": "day",
+        "value": 31
+      },
+      "fy_end_month": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-TEAM-STANDARDS",
+        "unit": "month",
+        "value": 3
+      },
+      "max_json_bytes": {
+        "effective_from": "2025-04-01",
+        "effective_to": null,
+        "source": "S-TEAM-STANDARDS",
+        "unit": "bytes",
+        "value": 524288
+      },
+      "max_json_depth": {
+        "effective_from": "2025-04-01",
+        "effective_to": null,
+        "source": "S-TEAM-STANDARDS",
+        "unit": "depth",
+        "value": 16
+      },
+      "max_money_chars": {
+        "effective_from": "2025-04-01",
+        "effective_to": null,
+        "source": "S-TEAM-STANDARDS",
+        "unit": "chars",
+        "value": 18
+      },
       "max_properties_in_scope": {
         "effective_from": "2025-04-01",
         "effective_to": "2026-03-31",
         "source": "S-NOTIF-45-2026",
         "unit": "count",
         "value": 2
+      },
+      "senior_age_threshold": {
+        "effective_from": "2025-04-01",
+        "effective_to": null,
+        "source": "S-TEAM-STANDARDS",
+        "unit": "years",
+        "value": 60
+      },
+      "super_senior_age_threshold": {
+        "effective_from": "2025-04-01",
+        "effective_to": null,
+        "source": "S-TEAM-STANDARDS",
+        "unit": "years",
+        "value": 80
       },
       "supported_act": {
         "effective_from": "2025-04-01",
@@ -181,7 +237,7 @@
     },
     "rule_id": "R-HPOS-06",
     "statement": "Thirty per cent of the net annual value is deducted from a let-out or deemed let-out house. None for a self-occupied house (annual value nil).",
-    "status": "VERIFIED_FROM_PRIMARY",
+    "status": "NEEDS_VERIFICATION",
     "title": "Standard deduction 30%"
   },
   {
@@ -218,8 +274,8 @@
     "formula": [
       "1. claim = interest_paid_current_year + preconstruction_instalment",
       "2. regime NEW: allowed = 0.00 (warning INTEREST_DISALLOWED_NEW_REGIME if claim > 0.00)",
-      "3. regime OLD: cap = sop_interest_cap_enhanced if loan_purpose = ACQUISITION_OR_CONSTRUCTION and start year of capital_borrowed_fy >= sop_enhanced_first_fy_start and end year of construction_year_end <= end year of capital_borrowed_fy + sop_enhanced_completion_years and lender_certificate_available, else sop_interest_cap_basic",
-      "4. allowed = min(claim, cap)",
+      "3. regime OLD: individual_cap = sop_interest_cap_enhanced if loan_purpose = ACQUISITION_OR_CONSTRUCTION and start year of capital_borrowed_fy >= sop_enhanced_first_fy_start and end year of construction_year_end <= end year of capital_borrowed_fy + sop_enhanced_completion_years and lender_certificate_available, else sop_interest_cap_basic",
+      "4. aggregate ceiling across up to 2 SELF_OCCUPIED properties is limited by remaining sop_interest_cap_enhanced headroom; allowed = min(claim, min(individual_cap, sop_rem))",
       "5. claim > 0.00 and loan_purpose = NONE -> input error LOAN_PURPOSE_REQUIRED; loan_purpose = MIXED -> SCOPE_BLOCKED MIXED_LOAN_PURPOSE"
     ],
     "legal_basis": {
@@ -261,7 +317,7 @@
       }
     },
     "rule_id": "R-HPOS-08",
-    "statement": "For a self-occupied house the interest plus the pre-construction instalment is capped at 2,00,000 if the loan was for acquisition or construction taken on or after 1 April 1999, the work finished within five years from the end of the borrowing year, and a lender certificate exists; otherwise 30,000. Under the new regime nothing is allowed.",
+    "statement": "For self-occupied houses (up to two) the aggregate interest plus pre-construction instalment is capped at 2,00,000 in aggregate if acquisition/construction conditions are met (or 30,000 individual cap otherwise). Under the new regime nothing is allowed.",
     "status": "NEEDS_VERIFICATION",
     "title": "Interest on borrowed capital: self-occupied house"
   },
@@ -380,7 +436,7 @@
     },
     "rule_id": "R-HPOS-12",
     "statement": "Properties are netted inside the head. A net loss may be set off against other heads only up to 2,00,000 in the year; the rest is a carry-forward candidate (set off later against house property income only, for eight assessment years).",
-    "status": "VERIFIED_FROM_PRIMARY",
+    "status": "NEEDS_VERIFICATION",
     "title": "Net income of the head, and the two-lakh set-off cap"
   },
   {
@@ -529,7 +585,7 @@
     },
     "rule_id": "R-HPOS-17",
     "statement": "Money received without consideration is taxable only if the total in the year exceeds 50,000, and then the whole amount is taxable. Gifts from relatives, at marriage, by will, in contemplation of death and from local authorities are exempt and must not be in the input total.",
-    "status": "VERIFIED_FROM_PRIMARY",
+    "status": "NEEDS_VERIFICATION",
     "title": "Gifts of money"
   },
   {
