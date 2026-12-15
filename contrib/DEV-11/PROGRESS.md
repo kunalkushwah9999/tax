@@ -37,7 +37,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `S7` — Security, privacy & ops (`docs/privacy/` DPDP drafts, `ops/` templates, `integration/contract_tests/`, `integration/run_all_tests.py` `16/16` suites `221` tests OK, `ASSEMBLER` `10/10` + `26/26` mutants, `PROPOSALS/` for `DEV-09`/`DEV-10`)
 - [x] `S8` — (`N1`) Full-stack live E2E + automated browser QA (`3` headless Chromium runs on live server, `0` console/CSP/3rd-party/`4xx`/`5xx`, `NOT_REPRESENTATIVE` loopback concurrency benchmark on `i5-1235U`, `16/16` suites `221` tests, `124/124` owned mutants killed) — commit `69fb91c`
 - [x] `N2` — Self-audit of all `14` `S0..S8` reports -> `contrib/DEV-11/SELF_AUDIT.md` (re-ran all `16` test suites, `16` mutation suites `578/578`, `13` manifests, `app/S1`, `docs/security`, `qa/` non-hanging subsets, `golden_runner`; fixed `6 -> 7` file count in `S3_PIPELINE_ENGINE_REPORT.md`; cataloged `SNAPSHOT_NOT_EXPECTED_VALUE`)
-- [ ] `N3` — Pack Intake Gate (`integration/engine/pack_intake.py` + tests + mutants + `config.json` guide)
+- [x] `N3` — Pack Intake Gate (`integration/engine/pack_intake.py` read-only 7-gate checker, reading-level histogram, 12-vector hostile suite, table & `--json` output, `integration/engine/PACK_WIRING_GUIDE.md`; `integration/engine` `9/9` tests, `23/23` intake mutants + `22/22` engine mutants killed)
 - [ ] `N4` — Contract/Pipeline Wiring Plan (`contrib/DEV-11/WIRING_PLAN.md` + additive `v1.1` contract drafts)
 - [ ] `N5` — Windows one-click runner (`integration/run_taxdesk.cmd` + CRLF/no-PowerShell test)
 
@@ -45,7 +45,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 
 ## READY_FOR_REVIEW
 
-`N2` (`SELF_AUDIT.md`) complete on `neon/work` (following `N1` `69fb91c` merged to `main`)
+`N3` (`pack_intake.py`) complete on `neon/work` (following `N2` `e37dcd3`)
 
 ## Deviations & Ownership Boundaries (`F-A`, `F-B`, `F-C`)
 
@@ -98,5 +98,5 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 ### Next (`N1` / `S8` Complete -> `N2..N5` Queue)
 
 - **`N1` / `S8` Complete:** Fixed `web/` `payload.js` (`workings`/`warnings`/`scope_blocked` extraction), `main.css` (`360px` card/table wrapping), `main.js` (`withBusy`, consent messages, signed-in wizard status), `messages/{en,hi}.json` (`calc.residency`), `Orchestrator.__init__` eager `self.asm_mod._mods()` preload, and `server.py`/`router.py` (`request_queue_size=128`, `warm_all()`, `Keep-Alive: timeout=5, max=100`). Verified `16/16` suites (`221` tests), `124/124` owned mutants killed, live Chromium E2E runs (`0` console/CSP/3rd-party/`4xx`/`5xx`), and loopback benchmark (`NOT_REPRESENTATIVE`). Reports: `contrib/DEV-11/S8_E2E_BROWSER_REPORT.md`, `_HANDOFF.md`, `ADR-014_STAGE_A_PYTHON_SQLITE_DRAFT.md`.
-- **`N2` Complete (`contrib/DEV-11/SELF_AUDIT.md`):** Re-ran every numeric test/mutant/manifest/fixture claim across all `14` `S0..S8` reports (`221/221` across `16` suites, `578/578` across `16` mutation scripts, `13/13` manifests OK), fixed the `6 -> 7` `integration/engine/` file count discrepancy in `S3_PIPELINE_ENGINE_REPORT.md`, recorded all historical deltas cleanly, and tagged every pipeline/golden/author-oracle output as `SNAPSHOT_NOT_EXPECTED_VALUE`.
-- **Next (`N3` -> `N4` -> `N5`):** Build `integration/engine/pack_intake.py` (`N3`), write `contrib/DEV-11/WIRING_PLAN.md` + additive v1.1 contract drafts (`N4`), and create `integration/run_taxdesk.cmd` (`N5`).
+- **`N3` Complete (`integration/engine/pack_intake.py` & `PACK_WIRING_GUIDE.md`):** Built read-only 7-gate pack intake CLI (`1_LAYOUT`..`7_OUTPUT_CONTRACTS`, claims false, both-ways manifest, citations + reading-level histogram, no float/network/exec imports, 12-vector hostile suite, `ICI_0_1`/`COMPUTE_RESULT_V1` output validation) + config-only plain `HEAD` pack wiring guide & test (`SALEXEMP`/`ASSEMBLER`/`HPOS`/`LIABILITY` PASS read-only; `23/23` intake mutants + `22/22` engine mutants killed; `integration/` manifest `35` files OK).
+- **Next (`N4` -> `N5`):** Write `contrib/DEV-11/WIRING_PLAN.md` + additive v1.1 contract proposals (`N4`), followed by `integration/run_taxdesk.cmd` + CRLF/no-PowerShell test (`N5`).
