@@ -1,0 +1,96 @@
+{
+  "pack_id": "CG_PROPERTY_FY2526",
+  "pack_version": "0.1.0",
+  "milestone": "M1",
+  "pack_type": "RULES",
+  "tax_year": "2025-26",
+  "status": "DRAFT_UNAPPROVED",
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "period": {
+    "act": "ITA_1961",
+    "income_fy": "2025-26",
+    "assessment_year": "2026-27",
+    "tax_year": null
+  },
+  "owner": "DEV-02",
+  "depends_on_contracts": [
+    "ICI_0_1",
+    "RETURN_INPUT_V1"
+  ],
+  "parameter_files": [
+    "params/FY2025-26.json"
+  ],
+  "inputs": {
+    "required": [
+      "period",
+      "act",
+      "properties"
+    ],
+    "optional": [
+      "residency",
+      "taxpayer_type",
+      "readings",
+      "missing_property_details"
+    ]
+  },
+  "outputs": {
+    "envelope_keys": [
+      "pack_id",
+      "pack_version",
+      "status",
+      "results",
+      "workings",
+      "warnings",
+      "scope_blocked"
+    ],
+    "result_statuses": [
+      "CALCULATED_UNAPPROVED",
+      "SCOPE_BLOCKED"
+    ]
+  },
+  "scope_blocks": [
+    "CII_YEAR_MISSING",
+    "FMV_2001_NOT_APPLICABLE",
+    "IMPROVEMENT_BEFORE_ACQUISITION",
+    "IMPROVEMENT_AFTER_SALE",
+    "SDV_NOT_APPLICABLE_TO_ASSET",
+    "NON_INDIVIDUAL_UNSUPPORTED",
+    "ASSET_CLASS_UNSUPPORTED",
+    "SALE_DATE_OUTSIDE_FY",
+    "ACQ_AFTER_SALE_DATE",
+    "CAPITAL_GAINS_PROPERTY_INPUT_MISSING",
+    "MISSING_PARAMETER",
+    "PERIOD_MISMATCH",
+    "ACT_MISMATCH",
+    "INPUT_TOO_LARGE",
+    "INPUT_BAD_JSON",
+    "INPUT_DUPLICATE_KEY",
+    "INPUT_NONFINITE_NUMBER",
+    "INPUT_FLOAT_NOT_ALLOWED",
+    "INPUT_TOO_DEEP",
+    "INPUT_NOT_OBJECT",
+    "INPUT_TYPE",
+    "INPUT_ENUM",
+    "INPUT_MISSING_FIELD",
+    "INPUT_UNKNOWN_FIELD",
+    "INPUT_LIST_TOO_LONG",
+    "INPUT_STRING_INVALID",
+    "INPUT_MONEY_NOT_STRING",
+    "INPUT_MONEY_FORMAT",
+    "INPUT_MONEY_NEGATIVE_ZERO",
+    "INPUT_MONEY_NEGATIVE",
+    "INPUT_MONEY_TOO_LARGE",
+    "INPUT_DATE_INVALID",
+    "DUPLICATE_ID",
+    "INTERNAL_ERROR"
+  ]
+}

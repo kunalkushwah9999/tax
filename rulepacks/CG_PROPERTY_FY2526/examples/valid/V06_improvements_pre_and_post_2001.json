@@ -1,0 +1,29 @@
+{
+  "act": "ITA_1961",
+  "period": "FY2025-26",
+  "properties": [
+    {
+      "acquisition_date": "1998-05-01",
+      "asset_class": "LAND_BUILDING",
+      "cost_of_acquisition": "1000000.00",
+      "fmv_2001_04_01": "1000000.00",
+      "improvements": [
+        {
+          "amount": "300000.00",
+          "date": "1999-05-01",
+          "description": "Pre-2001 roof"
+        },
+        {
+          "amount": "500000.00",
+          "date": "2012-06-01",
+          "description": "2012 floor"
+        }
+      ],
+      "sale_consideration": "6000000.00",
+      "sale_date": "2025-07-01",
+      "sdv_2001_04_01": "1000000.00",
+      "stamp_duty_value": "6000000.00",
+      "transfer_expenses": "0.00"
+    }
+  ]
+}
