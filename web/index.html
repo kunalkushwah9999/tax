@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>TaxDesk FY 2025-26 Preparation Workbench (DRAFT)</title>
+  <link rel="stylesheet" href="/styles/main.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="draft-banner" role="status" data-i18n="banner.draft">
+    DRAFT - not reviewed by a CA - not for filing (0/30 golden cases &amp; 0/12 ITR cases reviewed)
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1 class="brand-title" data-i18n="brand.title">TaxDesk Preparation Workbench</h1>
+        <span class="brand-sub" data-i18n="brand.subtitle">FY 2025-26 (AY 2026-27) | Resident Individual | Local Draft Tool</span>
+      </div>
+      <div class="header-controls">
+        <span id="session-pill" class="badge">Anonymous Session</span>
+        <button id="lang-toggle-btn" type="button" class="btn btn-secondary">हिंदी (Draft)</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-bar" aria-label="Primary sections">
+    <div class="nav-inner">
+      <button type="button" class="nav-btn" data-nav="calc" aria-current="page" data-i18n="nav.calc">Quick Calculator</button>
+      <button type="button" class="nav-btn" data-nav="wizard" data-i18n="nav.wizard">Full Guided Wizard</button>
+      <button type="button" class="nav-btn" data-nav="account" data-i18n="nav.account">Sign In &amp; Account</button>
+      <button type="button" class="nav-btn" data-nav="privacy" data-i18n="nav.privacy">Privacy Centre</button>
+      <button type="button" class="nav-btn" data-nav="pricing" data-i18n="nav.pricing">Pricing &amp; Scope</button>
+    </div>
+  </nav>
+
+  <main id="main-content" class="main-wrap">
+    <noscript>
+      <div class="warn-panel">
+        JavaScript is disabled. Interactive calculation requires same-origin ES modules, while pricing, scope, and disclaimer disclosures below remain readable without scripting.
+      </div>
+    </noscript>
+
+    <!-- SC01 / SC02: Anonymous Quick Calculator & Result -->
+    <section class="card" data-view="calc" aria-labelledby="calc-heading">
+      <h2 id="calc-heading" data-i18n="calc.heading">SC01: Anonymous Draft Tax Calculator</h2>
+      <p data-i18n="calc.intro">Runs statelessly against the pinned FY 2025-26 pipeline without creating an account.</p>
+
+      <div class="btn-row">
+        <button id="preset-dual-btn" type="button" class="btn btn-secondary" data-i18n="calc.preset_dual">Preset: DUAL Salary + Deductions</button>
+        <button id="preset-belated-btn" type="button" class="btn btn-secondary" data-i18n="calc.preset_belated">Preset: Belated Filer (R16)</button>
+        <button id="preset-scope-btn" type="button" class="btn btn-secondary" data-i18n="calc.preset_scope">Preset: Above 50L Scope Block</button>
+      </div>
+
+      <form id="qc-form" class="grid-2" novalidate>
+        <div class="field">
+          <label for="qc-dob" data-i18n="calc.dob">Date of Birth (YYYY-MM-DD)</label>
+          <input id="qc-dob" type="text" value="1995-06-15">
+        </div>
+        <div class="field">
+          <label for="qc-residency">Residency</label>
+          <select id="qc-residency">
+            <option value="ROR" selected>Resident &amp; Ordinarily Resident (ROR)</option>
+            <option value="RNOR">RNOR (Scope Blocked in M1)</option>
+            <option value="NON_RESIDENT">Non-Resident (Scope Blocked in M1)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="qc-regime" data-i18n="calc.regime">Regime Preference</label>
+          <select id="qc-regime">
+            <option value="BOTH" selected>Compare BOTH (NEW vs OLD)</option>
+            <option value="NEW">NEW Regime Only (default u/s 115BAC)</option>
+            <option value="OLD">OLD Regime Only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="qc-timeliness" data-i18n="calc.timeliness">Filing Timeliness</label>
+          <select id="qc-timeliness">
+            <option value="ORIGINAL" selected>On-time Original Return</option>
+            <option value="BELATED">Belated Return u/s 139(4) (R16)</option>
+            <option value="REVISED">Revised Return u/s 139(5)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="qc-salary" data-i18n="calc.salary">Annual Gross Salary (Rs)</label>
+          <input id="qc-salary" type="text" value="1500000.00">
+        </div>
+        <div class="field">
+          <label for="qc-savings" data-i18n="calc.savings">Savings Account Interest (Rs)</label>
+          <input id="qc-savings" type="text" value="15000.00">
+        </div>
+        <div class="field">
+          <label for="qc-fd" data-i18n="calc.fd">Bank FD / Post Office Interest (Rs)</label>
+          <input id="qc-fd" type="text" value="25000.00">
+        </div>
+        <div class="field">
+          <label for="qc-80c" data-i18n="calc.ded80c">Section 80C Investments (Rs)</label>
+          <input id="qc-80c" type="text" value="150000.00">
+        </div>
+        <div class="field">
+          <label for="qc-80d" data-i18n="calc.ded80d">Section 80D Health Premium (Rs)</label>
+          <input id="qc-80d" type="text" value="25000.00">
+        </div>
+        <div class="field">
+          <label for="qc-80ccd1b" data-i18n="calc.ded80ccd1b">Section 80CCD(1B) NPS (Rs)</label>
+          <input id="qc-80ccd1b" type="text" value="50000.00">
+        </div>
+        <div class="field">
+          <label for="qc-paid" data-i18n="calc.taxes_paid">TDS + Advance Tax Paid (Rs, leave blank if unknown)</label>
+          <input id="qc-paid" type="text" value="50000.00">
+        </div>
+        <div class="btn-row">
+          <button id="qc-submit-btn" type="submit" class="btn" data-i18n="calc.submit">Calculate Draft Tax</button>
+        </div>
+      </form>
+
+      <div id="qc-result" class="hidden" aria-live="polite"></div>
+    </section>
+
+    <!-- SC05 / SC06: Full Guided Wizard -->
+    <section class="card hidden" data-view="wizard" aria-labelledby="wiz-heading">
+      <h2 id="wiz-heading" data-i18n="wizard.heading">SC05: Full Guided Preparation Wizard</h2>
+      <p id="wiz-return-status" class="badge">Draft ready (sign in to persist return versions)</p>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="wiz-dob">Date of Birth</label>
+          <input id="wiz-dob" type="text" value="1995-06-15">
+        </div>
+        <div class="field">
+          <label for="wiz-residency">Residency</label>
+          <select id="wiz-residency">
+            <option value="ROR" selected>ROR</option>
+            <option value="RNOR">RNOR (Scope Blocked)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wiz-regime">Regime</label>
+          <select id="wiz-regime">
+            <option value="BOTH" selected>BOTH (NEW &amp; OLD)</option>
+            <option value="NEW">NEW</option>
+            <option value="OLD">OLD</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wiz-timeliness">Return Type</label>
+          <select id="wiz-timeliness">
+            <option value="ORIGINAL" selected>ORIGINAL</option>
+            <option value="BELATED">BELATED (R16)</option>
+            <option value="REVISED">REVISED</option>
+          </select>
+        </div>
+      </div>
+
+      <h3>Employers &amp; Salary Exemptions</h3>
+      <div id="wiz-employers"></div>
+      <button id="wiz-add-emp-btn" type="button" class="btn btn-secondary">Add Employer</button>
+
+      <h3>House Property (Optional)</h3>
+      <div id="wiz-hps"></div>
+      <button id="wiz-add-hp-btn" type="button" class="btn btn-secondary">Add House Property</button>
+
+      <h3>Interest, Other Sources, Chapter VI-A &amp; Taxes Paid</h3>
+      <div class="grid-2">
+        <div class="field"><label for="wiz-savings">Savings Interest</label><input id="wiz-savings" type="text" value="10000.00"></div>
+        <div class="field"><label for="wiz-fd">FD Interest</label><input id="wiz-fd" type="text" value="20000.00"></div>
+        <div class="field"><label for="wiz-dividends">Dividends</label><input id="wiz-dividends" type="text" value="0.00"></div>
+        <div class="field"><label for="wiz-family-pension">Family Pension</label><input id="wiz-family-pension" type="text" value="0.00"></div>
+        <div class="field"><label for="wiz-80c">Section 80C</label><input id="wiz-80c" type="text" value="150000.00"></div>
+        <div class="field"><label for="wiz-80d">Section 80D</label><input id="wiz-80d" type="text" value="25000.00"></div>
+        <div class="field"><label for="wiz-80ccd1b">Section 80CCD(1B)</label><input id="wiz-80ccd1b" type="text" value="50000.00"></div>
+        <div class="field"><label for="wiz-tds">TDS Paid</label><input id="wiz-tds" type="text" value="45000.00"></div>
+      </div>
+
+      <div class="checkbox-row">
+        <label class="checkbox-label"><input id="wiz-ded-complete" type="checkbox" checked> Deduction inventory confirmed complete (uncheck for G30 provisional mode)</label>
+        <label class="checkbox-label"><input id="wiz-screen-cg" type="checkbox"> Capital gains / 112A (triggers M1 scope block)</label>
+        <label class="checkbox-label"><input id="wiz-screen-director" type="checkbox"> Company director (ITR-1 exclusion)</label>
+      </div>
+
+      <div class="btn-row">
+        <button id="wiz-run-btn" type="button" class="btn" data-i18n="wizard.save_run">Save Inputs &amp; Run Full Calculation</button>
+      </div>
+
+      <div id="wiz-result" class="hidden" aria-live="polite"></div>
+    </section>
+
+    <!-- SC03: Account Sign In / Register -->
+    <section class="card hidden" data-view="account" aria-labelledby="acc-heading">
+      <h2 id="acc-heading" data-i18n="account.heading">SC03: Account Sign-In, Registration &amp; Consent</h2>
+      <p id="auth-msg" class="badge">Ready to register or sign in</p>
+
+      <div class="grid-2">
+        <form id="auth-reg-form" class="sub-item">
+          <h3>Create Personal Account</h3>
+          <div class="field"><label for="reg-name">Display Name</label><input id="reg-name" type="text" value="Resident Preparer"></div>
+          <div class="field"><label for="reg-email">Email (synthetic @example.invalid)</label><input id="reg-email" type="email" value="user1@example.invalid"></div>
+          <div class="field"><label for="reg-password">Passphrase (12+ chars)</label><input id="reg-password" type="password"></div>
+          <label class="checkbox-label"><input id="reg-consent-check" type="checkbox" checked> Grant ACCOUNT_AND_TAX_PREPARATION consent (Notice 2026-12-v1)</label>
+          <div class="btn-row"><button id="reg-submit-btn" type="submit" class="btn">Create Account</button></div>
+        </form>
+
+        <form id="auth-login-form" class="sub-item">
+          <h3>Sign In</h3>
+          <div class="field"><label for="login-email">Email</label><input id="login-email" type="email"></div>
+          <div class="field"><label for="login-password">Passphrase</label><input id="login-password" type="password"></div>
+          <div class="field"><label for="login-totp">TOTP Code (if enabled)</label><input id="login-totp" type="text"></div>
+          <div class="btn-row">
+            <button id="login-submit-btn" type="submit" class="btn">Sign In</button>
+            <button id="auth-logout-btn" type="button" class="btn btn-secondary">Sign Out</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- SC08: Privacy Centre -->
+    <section class="card hidden" data-view="privacy" aria-labelledby="priv-heading">
+      <h2 id="priv-heading" data-i18n="privacy.heading">SC08: DPDP Privacy &amp; Consent Centre</h2>
+      <div id="privacy-status">Loading privacy status...</div>
+      <div class="btn-row">
+        <button id="priv-grant-btn" type="button" class="btn btn-secondary">Grant Analytics Consent</button>
+        <button id="priv-withdraw-btn" type="button" class="btn btn-secondary">Withdraw Analytics Consent</button>
+        <button id="priv-export-btn" type="button" class="btn">Request DPDP Data Export</button>
+        <button id="priv-erasure-btn" type="button" class="btn btn-secondary">Request Account Erasure (7-day Cooling Off)</button>
+      </div>
+      <p id="priv-action-msg" class="mono"></p>
+    </section>
+
+    <!-- SC04: Static Pricing & Honest Scope Card (works even without JS!) -->
+    <section class="card" data-view="pricing" aria-labelledby="price-heading">
+      <h2 id="price-heading" data-i18n="pricing.heading">SC04: Transparent Plan Summary (Draft)</h2>
+      <div class="grid-2">
+        <div class="sub-item">
+          <h3>Anonymous Draft Calculator</h3>
+          <p class="money">Rs 0.00</p>
+          <p>Stateless FY 2025-26 NEW vs OLD comparison, R16 belated safety guard, and step-by-step rulepack workings. No login stored.</p>
+        </div>
+        <div class="sub-item">
+          <h3>Saved Draft &amp; CA Review Handoff</h3>
+          <p class="money">TBD (Price disclosed before paid work)</p>
+          <p>Versioned return storage, multi-employer / HP schedules, immutable compute runs, and human CA inspection packet. Nothing here is filed automatically.</p>
+        </div>
+      </div>
+      <p class="mono">Honest Status: DRAFT_UNAPPROVED. 0/30 golden cases and 0/12 ITR-form cases have independent CA sign-off.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>TaxDesk Open Preparation Project (FY 2025-26 / AY 2026-27) — Synthetic placeholders only; strict same-origin CSP; zero third-party requests.</p>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

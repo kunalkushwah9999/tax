@@ -33,13 +33,13 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `S2` — `HPOS_FY2526` + `LIABILITY_FY2526` promotion (`98e320e`), `SETOFF_FY2526` r3 (`V08->V09` fixed, `54/54` mutants) + `SALEXEMP_FY2526` (`25/25` mutants, `8ed8746`)
 - [x] `S3` — `ASSEMBLER_FY2526` (`35` files, `9/9` tests across 30 golden + 12 ITR + Fraction oracle, `26/26` mutants) + `integration/engine/` (`ENGINE_PROTOCOL_V1` worker, live manifest pinning, `5/5` tests, `22/22` mutants)
 - [x] `S4/S5` — Platform HTTP backend + persistence + auth/RBAC/tenancy/audit server (`integration/platform/`: `28` integration manifest files, all `36` OpenAPI endpoints, `ENGINE_PROTOCOL_V1` worker pool, `6/6` functional & REST attack suites OK, `24/24` mutants killed; Java tests `SKIPPED_NO_JDK` per `Q11-001`)
-- [ ] `S6` — Web UI (`web/`: design tokens/system + `SC01..SC09` + bilingual `en`/`hi` + static/unit/mutation checks)
+- [x] `S6` — Web UI (`web/`: `15` manifest files, strict CSP, `SC01..SC09`, bilingual `en`/`hi` `DRAFT_TRANSLATION`, Indian string formatting, `2/2` static/HTTP tests OK, `22/22` mutants killed, `scan_repo: CLEAN`)
 - [ ] `S7` — Security, privacy & ops (`docs/privacy/` DPDP drafts, `ops/` templates, `integration/contract_tests/`, `PROPOSALS/` for `DEV-09`)
 - [ ] `S8` — Full-stack live E2E + automated browser verification on running server + `web/` UI
 
 ## READY_FOR_REVIEW
 
-S4/S5 complete on `neon/work` (commits up to `cad0f87` + S4/S5 commit)
+S6 complete on `neon/work` (commits up to `783df41` + S6 commit)
 
 ## Decisions
 
@@ -76,4 +76,8 @@ S4/S5 complete on `neon/work` (commits up to `cad0f87` + S4/S5 commit)
 
 ### Next
 
-Start `S6` (`web/` vanilla ES module UI with strict CSP, `SC01..SC09`, bilingual `en`/`hi`, Indian rupee grouping, keyboard/360px/200% responsive layout, and static/unit/mutation checks).
+- **S6 Complete (`web/`, commit `783df41` + S6):** Built vanilla ES module UI (`15` manifest files, strict CSP, zero inline script/style, `SC01..SC09`, EN/HI `DRAFT_TRANSLATION`, pure-string Indian rupee grouping, client-side R16 & `ADR-011` transparency, `2/2` static/HTTP tests OK, `22/22` mutants killed, `scan_repo: CLEAN`). Reports: `contrib/DEV-11/S6_WEB_UI_REPORT.md`, `_HANDOFF.md`.
+
+### Next
+
+Start `S7` (`docs/privacy/` DPDP notice/retention/breach drafts, `ops/` VM/Nginx/systemd/backup/loadtest templates, `integration/contract_tests/`, and `DEV-09` proposals under `contrib/DEV-11/PROPOSALS/`).

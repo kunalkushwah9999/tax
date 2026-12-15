@@ -1,0 +1,57 @@
+{
+  "meta": {
+    "language": "en",
+    "status": "DRAFT_SOURCE"
+  },
+  "banner": {
+    "draft": "DRAFT - not reviewed by a CA - not for filing (0/30 golden cases & 0/12 ITR cases reviewed)"
+  },
+  "brand": {
+    "title": "TaxDesk Preparation Workbench",
+    "subtitle": "FY 2025-26 (AY 2026-27) | Resident Individual | Local Draft Tool"
+  },
+  "nav": {
+    "calc": "Quick Calculator",
+    "wizard": "Full Guided Wizard",
+    "account": "Sign In & Account",
+    "privacy": "Privacy Centre",
+    "pricing": "Pricing & Scope"
+  },
+  "calc": {
+    "heading": "SC01: Anonymous Draft Tax Calculator",
+    "intro": "Runs statelessly against the pinned FY 2025-26 pipeline without creating an account.",
+    "dob": "Date of Birth (YYYY-MM-DD)",
+    "regime": "Regime Preference",
+    "timeliness": "Filing Timeliness",
+    "salary": "Annual Gross Salary (Rs)",
+    "savings": "Savings Account Interest (Rs)",
+    "fd": "Bank FD / Post Office Interest (Rs)",
+    "ded80c": "Section 80C Investments (Rs)",
+    "ded80d": "Section 80D Health Premium (Rs)",
+    "ded80ccd1b": "Section 80CCD(1B) NPS (Rs)",
+    "taxes_paid": "TDS + Advance Tax Paid (Rs, leave blank if unknown)",
+    "preset_dual": "Preset: DUAL Salary + Deductions",
+    "preset_belated": "Preset: Belated Filer (R16)",
+    "preset_scope": "Preset: Above 50L Scope Block",
+    "submit": "Calculate Draft Tax",
+    "result_heading": "SC02: Draft Tax Comparison"
+  },
+  "wizard": {
+    "heading": "SC05: Full Guided Preparation Wizard",
+    "save_run": "Save Inputs & Run Full Calculation",
+    "results_heading": "SC06: Detailed Workings & Verification"
+  },
+  "scope": {
+    "heading": "SC09: Outside Starter Calculation Scope",
+    "note": "No partial tax estimate or unverified assumption is shown for out-of-scope cases."
+  },
+  "pricing": {
+    "heading": "SC04: Transparent Plan Summary (Draft)"
+  },
+  "account": {
+    "heading": "SC03: Account Sign-In, Registration & Consent"
+  },
+  "privacy": {
+    "heading": "SC08: DPDP Privacy & Consent Centre"
+  }
+}
