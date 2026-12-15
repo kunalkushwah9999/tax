@@ -136,9 +136,11 @@ body {
 
 .main-wrap {
   max-width: 1120px;
+  width: 100%;
   margin: 1rem auto;
   padding: 0 1rem 3rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
@@ -147,6 +149,9 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1.15rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .card h2,
@@ -198,6 +203,7 @@ body {
   gap: 0.4rem;
   font-size: 0.92rem;
   cursor: pointer;
+  margin-bottom: 0.55rem;
 }
 
 .btn {
@@ -244,6 +250,8 @@ body {
   font-weight: 700;
   background: var(--accent-soft);
   color: var(--accent-strong);
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .badge-warn {
@@ -257,6 +265,9 @@ body {
   border: 2px solid var(--scope-border);
   border-radius: var(--radius);
   padding: 1rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .warn-panel {
@@ -264,6 +275,9 @@ body {
   border: 2px solid var(--warn-border);
   border-radius: var(--radius);
   padding: 0.9rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .error-panel {
@@ -272,10 +286,15 @@ body {
   color: #7f1d1d;
   border-radius: var(--radius);
   padding: 0.85rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .table-scroll {
+  display: block;
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
 }
 
@@ -283,6 +302,8 @@ table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.92rem;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 th,
@@ -290,6 +311,18 @@ td {
   border-bottom: 1px solid var(--border);
   padding: 0.5rem 0.6rem;
   text-align: left;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+th:first-child,
+td:first-child {
+  min-width: 150px;
+}
+
+th:not(:first-child),
+td:not(:first-child) {
+  white-space: nowrap;
 }
 
 .money {
@@ -301,7 +334,8 @@ td {
 .mono {
   font-family: var(--font-mono);
   font-size: 0.86rem;
-  word-break: break-all;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .sub-item {
@@ -310,6 +344,9 @@ td {
   border-radius: var(--radius);
   padding: 0.85rem;
   margin-bottom: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .hidden {

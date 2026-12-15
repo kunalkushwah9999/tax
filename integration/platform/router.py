@@ -123,6 +123,26 @@ class EngineWorkerPool:
             if not self._closed:
                 self._pool.put(cli)
 
+    def warm_all(self) -> int:
+        """Pre-start all pooled worker subprocesses with PING so the first user hits warm processes."""
+        clients: list[Any] = []
+        warmed = 0
+        for _ in range(self.size):
+            try:
+                clients.append(self._pool.get(timeout=5.0))  # not money
+            except queue.Empty:
+                break
+        try:
+            for cli in clients:
+                resp = cli.ping()
+                if resp.get("status") == "OK":
+                    warmed += 1
+        finally:
+            for cli in clients:
+                if not self._closed:
+                    self._pool.put(cli)
+        return warmed
+
     def run_compute(
         self,
         payload: dict[str, Any],

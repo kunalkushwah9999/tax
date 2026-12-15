@@ -60,6 +60,8 @@ class Orchestrator:
             self.repo_root / "integration" / "make_manifest.py",
         )
         self.manifest_doc, self.assembler_sha256 = self.verify_and_build_manifest()
+        # Pre-load all 11 pipeline/contract modules at startup so the first COMPUTE skips lazy-import delay
+        self.asm_mod._mods()
 
     def verify_and_build_manifest(self) -> tuple[dict[str, Any], str]:
         """Build PACK_MANIFEST_V1 document from disk and verify every file/digest/claim fail-closed."""

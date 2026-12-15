@@ -63,7 +63,8 @@ export function renderComputeResult(container, apiResult, summary, bundles, { sh
   // Always show permanent draft banner & claims gate above every result
   const draftStrip = el("div", "warn-panel");
   draftStrip.appendChild(el("strong", "", summary.comparison?.disclaimer || "DRAFT - not reviewed by a CA - not for filing"));
-  draftStrip.appendChild(el("div", "mono", `Status: ${apiResult.status} | approved=${String(apiResult.claims?.approved)} | filing_ready=${String(apiResult.claims?.filing_ready)} | ca_reviewed=${String(apiResult.claims?.ca_reviewed)}`));
+  const msSuffix = apiResult.duration_ms !== undefined && apiResult.duration_ms !== null ? ` | engine_ms=${apiResult.duration_ms}` : "";
+  draftStrip.appendChild(el("div", "mono", `Status: ${apiResult.status} | approved=${String(apiResult.claims?.approved)} | filing_ready=${String(apiResult.claims?.filing_ready)} | ca_reviewed=${String(apiResult.claims?.ca_reviewed)}${msSuffix}`));
   container.appendChild(draftStrip);
 
   if (apiResult.status === "SCOPE_BLOCKED") {

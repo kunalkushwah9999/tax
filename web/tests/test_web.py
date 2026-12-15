@@ -86,6 +86,11 @@ def validate_web_static(web_root: Path = WEB_DIR) -> list[str]:
     pay_js = (web_root / "src" / "payload.js").read_text(encoding="utf-8")
     if 'if (filingTimeliness !== "BELATED")' not in pay_js or "sanitizeSummaryLineForTimeliness" not in pay_js:
         issues.append("payload.js missing R16 belated guard")
+    if "asm.workings" not in pay_js or "asm.scope_blocked" not in pay_js or "asm.warnings" not in pay_js:
+        issues.append("payload.js extractAssemblerSummary must forward workings/warnings/scope_blocked")
+    css_txt = (web_root / "styles" / "main.css").read_text(encoding="utf-8")
+    if "minmax(0, 1fr)" not in css_txt or "overflow-wrap: anywhere" not in css_txt:
+        issues.append("main.css missing responsive minmax(0, 1fr) / overflow-wrap guard")
     ren_js = (web_root / "src" / "render.js").read_text(encoding="utf-8")
     if "SC09: Outside Starter Calculation Scope" not in ren_js or "Open Legal Questions (ADR-011:" not in ren_js or "SC06: Detailed Rulepack Workings" not in ren_js:
         issues.append("render.js missing SC06/SC09/ADR-011 panels")

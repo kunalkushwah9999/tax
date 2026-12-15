@@ -145,5 +145,23 @@ export function extractAssemblerSummary(apiComputeResult) {
   if (!asm || !asm.results) {
     return null;
   }
-  return { assembler: asm.results, apiResult: apiComputeResult };
+  const mergedWorkings = Array.isArray(asm.workings) && asm.workings.length > 0
+    ? asm.workings
+    : (Array.isArray(apiComputeResult?.workings) ? apiComputeResult.workings : []);
+  const mergedWarnings = Array.isArray(asm.warnings) && asm.warnings.length > 0
+    ? asm.warnings
+    : (Array.isArray(apiComputeResult?.warnings) ? apiComputeResult.warnings : []);
+  const mergedScope = Array.isArray(asm.scope_blocked) && asm.scope_blocked.length > 0
+    ? asm.scope_blocked
+    : (Array.isArray(apiComputeResult?.scope_blocked) ? apiComputeResult.scope_blocked : []);
+  return {
+    assembler: {
+      ...asm.results,
+      status: asm.status || apiComputeResult.status,
+      workings: mergedWorkings,
+      warnings: mergedWarnings,
+      scope_blocked: mergedScope,
+    },
+    apiResult: apiComputeResult,
+  };
 }

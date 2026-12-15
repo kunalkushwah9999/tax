@@ -21,6 +21,7 @@
     "heading": "SC01: Anonymous Draft Tax Calculator",
     "intro": "Runs statelessly against the pinned FY 2025-26 pipeline without creating an account.",
     "dob": "Date of Birth (YYYY-MM-DD)",
+    "residency": "Residency Status",
     "regime": "Regime Preference",
     "timeliness": "Filing Timeliness",
     "salary": "Annual Gross Salary (Rs)",

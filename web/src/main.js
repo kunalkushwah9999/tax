@@ -11,8 +11,26 @@ let msgBundle = null;
 let currentView = "calc";
 let activeReturnId = null;
 let activeInputsVersion = 1;
+let refreshInFlight = null;
 
 const $ = (id) => document.getElementById(id);
+
+async function withBusy(btn, busyLabel, fn) {
+  if (!btn) {
+    return fn();
+  }
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.setAttribute("aria-busy", "true");
+  btn.textContent = busyLabel;
+  try {
+    return await fn();
+  } finally {
+    btn.disabled = false;
+    btn.removeAttribute("aria-busy");
+    btn.textContent = origText;
+  }
+}
 
 function showSection(viewName) {
   currentView = viewName;
@@ -65,26 +83,30 @@ function fillQuickPreset(kind) {
 async function runQuickCalculator(ev) {
   ev.preventDefault();
   const outEl = $("qc-result");
-  try {
-    const ri = buildQuickCalcPayload({
-      dob: $("qc-dob").value,
-      residency: $("qc-residency").value,
-      regime: $("qc-regime").value,
-      timeliness: $("qc-timeliness").value,
-      salary: $("qc-salary").value,
-      savings: $("qc-savings").value,
-      fd: $("qc-fd").value,
-      ded80c: $("qc-80c").value,
-      ded80d: $("qc-80d").value,
-      ded80ccd1b: $("qc-80ccd1b").value,
-      taxes_paid: $("qc-paid").value,
-    });
-    const resp = await api.request("POST", "/api/v1/compute", { body: { ici: ri, include_workings: true } });
-    const extracted = extractAssemblerSummary(resp.data);
-    renderComputeResult(outEl, extracted.apiResult, extracted.assembler, msgBundle, { showDetailed: true });
-  } catch (err) {
-    renderErrorBox(outEl, err.message);
-  }
+  const btn = $("qc-submit-btn");
+  await withBusy(btn, "Calculating...", async () => {
+    try {
+      const ri = buildQuickCalcPayload({
+        dob: $("qc-dob").value,
+        residency: $("qc-residency").value,
+        regime: $("qc-regime").value,
+        timeliness: $("qc-timeliness").value,
+        salary: $("qc-salary").value,
+        savings: $("qc-savings").value,
+        fd: $("qc-fd").value,
+        ded80c: $("qc-80c").value,
+        ded80d: $("qc-80d").value,
+        ded80ccd1b: $("qc-80ccd1b").value,
+        taxes_paid: $("qc-paid").value,
+      });
+      const resp = await api.request("POST", "/api/v1/compute", { body: { ici: ri, include_workings: true } });
+      const extracted = extractAssemblerSummary(resp.data);
+      renderComputeResult(outEl, extracted.apiResult, extracted.assembler, msgBundle, { showDetailed: true });
+    } catch (err) {
+      renderErrorBox(outEl, err.message);
+    }
+    outEl.scrollIntoView({ behavior: "auto", block: "nearest" });
+  });
 }
 
 function makeEmployerRow(data = { gross: "1200000.00", basic: "600000.00", hra: "0.00", rent: "0.00", pt: "0.00", nps2: "0.00", metro: false }) {
@@ -308,51 +330,69 @@ function buildWizardPayload() {
 
 async function saveAndRunWizard() {
   const outEl = $("wiz-result");
-  try {
-    const ri = buildWizardPayload();
-    if (api.token) {
-      if (!activeReturnId) {
-        const ret = await api.request("POST", "/api/v1/returns", { idempotent: true, body: { period: "AY2026-27", regime_pref: "COMPARE", label: "Wizard Return" } });
-        activeReturnId = ret.data.id;
-        activeInputsVersion = 1;
+  const btn = $("wiz-run-btn");
+  await withBusy(btn, "Saving & Calculating...", async () => {
+    try {
+      const ri = buildWizardPayload();
+      if (api.token) {
+        if (!activeReturnId) {
+          const ret = await api.request("POST", "/api/v1/returns", { idempotent: true, body: { period: "AY2026-27", regime_pref: "COMPARE", label: "Wizard Return" } });
+          activeReturnId = ret.data.id;
+          activeInputsVersion = 1;
+        }
+        const putR = await api.request("PUT", `/api/v1/returns/${activeReturnId}/income-inputs`, { ifMatch: activeInputsVersion, body: { ici: ri } });
+        activeInputsVersion = putR.data.version;
+        const runR = await api.request("POST", `/api/v1/returns/${activeReturnId}/compute`, { idempotent: true, body: { include_workings: true } });
+        $("wiz-return-status").textContent = `Saved Return ${activeReturnId} (v${activeInputsVersion}) | Status: ${runR.data.status}`;
+        const ex = extractAssemblerSummary(runR.data.result);
+        renderComputeResult(outEl, ex.apiResult, ex.assembler, msgBundle, { showDetailed: true });
+      } else {
+        const resp = await api.request("POST", "/api/v1/compute", { body: { ici: ri, include_workings: true } });
+        $("wiz-return-status").textContent = "Computed in stateless draft mode (sign in to persist return history).";
+        const ex = extractAssemblerSummary(resp.data);
+        renderComputeResult(outEl, ex.apiResult, ex.assembler, msgBundle, { showDetailed: true });
       }
-      const putR = await api.request("PUT", `/api/v1/returns/${activeReturnId}/income-inputs`, { ifMatch: activeInputsVersion, body: { ici: ri } });
-      activeInputsVersion = putR.data.version;
-      const runR = await api.request("POST", `/api/v1/returns/${activeReturnId}/compute`, { idempotent: true, body: { include_workings: true } });
-      $("wiz-return-status").textContent = `Saved Return ${activeReturnId} (v${activeInputsVersion}) | Status: ${runR.data.status}`;
-      const ex = extractAssemblerSummary(runR.data.result);
-      renderComputeResult(outEl, ex.apiResult, ex.assembler, msgBundle, { showDetailed: true });
-    } else {
-      const resp = await api.request("POST", "/api/v1/compute", { body: { ici: ri, include_workings: true } });
-      $("wiz-return-status").textContent = "Computed in stateless draft mode (sign in to persist return history).";
-      const ex = extractAssemblerSummary(resp.data);
-      renderComputeResult(outEl, ex.apiResult, ex.assembler, msgBundle, { showDetailed: true });
+    } catch (err) {
+      renderErrorBox(outEl, err.message);
     }
-  } catch (err) {
-    renderErrorBox(outEl, err.message);
-  }
+    outEl.scrollIntoView({ behavior: "auto", block: "nearest" });
+  });
 }
 
 async function refreshAccountAndPrivacy() {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
   const pill = $("session-pill");
   const privOut = $("privacy-status");
   if (!api.token) {
     pill.textContent = "Anonymous Session";
+    if (!activeReturnId) {
+      $("wiz-return-status").textContent = "Draft ready (sign in to persist return versions)";
+    }
     privOut.textContent = "Sign in or register under Sign In & Account to view live DPDP consents, exports, erasure controls, and audit verification.";
     return;
   }
-  try {
-    const [me, cons, aud] = await Promise.all([
-      api.request("GET", "/api/v1/me"),
-      api.request("GET", "/api/v1/consents"),
-      api.request("GET", "/api/v1/audit-events/verify"),
-    ]);
-    pill.textContent = `Signed in: ${me.data.email} (${me.data.tenant.role})`;
-    renderPrivacyStatus(privOut, me.data, cons.data, aud.data);
-  } catch (err) {
-    pill.textContent = "Session expired";
-    renderErrorBox(privOut, err.message);
-  }
+  refreshInFlight = (async () => {
+    try {
+      const [me, cons, aud] = await Promise.all([
+        api.request("GET", "/api/v1/me"),
+        api.request("GET", "/api/v1/consents"),
+        api.request("GET", "/api/v1/audit-events/verify"),
+      ]);
+      pill.textContent = `Signed in: ${me.data.email} (${me.data.tenant.role})`;
+      if (!activeReturnId) {
+        $("wiz-return-status").textContent = "Signed in — inputs save as versioned returns when you run.";
+      }
+      renderPrivacyStatus(privOut, me.data, cons.data, aud.data);
+    } catch (err) {
+      pill.textContent = "Session expired";
+      renderErrorBox(privOut, err.message);
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
 }
 
 async function init() {
@@ -388,42 +428,46 @@ async function init() {
   $("auth-reg-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const msg = $("auth-msg");
-    try {
-      if (!$("reg-consent-check").checked) {
-        throw new Error("Please accept the DPDP privacy notice to register.");
+    await withBusy($("reg-submit-btn"), "Creating Account...", async () => {
+      try {
+        if (!$("reg-consent-check").checked) {
+          throw new Error("Please accept the DPDP privacy notice to register.");
+        }
+        const res = await api.request("POST", "/api/v1/auth/register", {
+          body: {
+            email: $("reg-email").value.trim(),
+            password: $("reg-password").value,
+            display_name: $("reg-name").value.trim() || "TaxDesk User",
+            accepts_notice_version: "2026-12-v1",
+          },
+        });
+        api.setToken(res.data.access_token);
+        activeReturnId = null;
+        msg.textContent = `Registered and signed into workspace ${res.data.tenant.id}.`;
+        await refreshAccountAndPrivacy();
+      } catch (err) {
+        msg.textContent = err.message;
       }
-      const res = await api.request("POST", "/api/v1/auth/register", {
-        body: {
-          email: $("reg-email").value.trim(),
-          password: $("reg-password").value,
-          display_name: $("reg-name").value.trim() || "TaxDesk User",
-          accepts_notice_version: "2026-12-v1",
-        },
-      });
-      api.setToken(res.data.access_token);
-      activeReturnId = null;
-      msg.textContent = `Registered and signed into workspace ${res.data.tenant.id}.`;
-      await refreshAccountAndPrivacy();
-    } catch (err) {
-      msg.textContent = err.message;
-    }
+    });
   });
 
   $("auth-login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const msg = $("auth-msg");
-    try {
-      const body = { email: $("login-email").value.trim(), password: $("login-password").value };
-      const totp = $("login-totp").value.trim();
-      if (totp) body.totp_code = totp;
-      const res = await api.request("POST", "/api/v1/auth/login", { body });
-      api.setToken(res.data.access_token);
-      activeReturnId = null;
-      msg.textContent = `Signed into workspace ${res.data.tenant.id}.`;
-      await refreshAccountAndPrivacy();
-    } catch (err) {
-      msg.textContent = err.message;
-    }
+    await withBusy($("login-submit-btn"), "Signing In...", async () => {
+      try {
+        const body = { email: $("login-email").value.trim(), password: $("login-password").value };
+        const totp = $("login-totp").value.trim();
+        if (totp) body.totp_code = totp;
+        const res = await api.request("POST", "/api/v1/auth/login", { body });
+        api.setToken(res.data.access_token);
+        activeReturnId = null;
+        msg.textContent = `Signed into workspace ${res.data.tenant.id}.`;
+        await refreshAccountAndPrivacy();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    });
   });
 
   $("auth-logout-btn").addEventListener("click", async () => {
@@ -439,24 +483,66 @@ async function init() {
   });
 
   $("priv-grant-btn").addEventListener("click", async () => {
-    if (!api.token) return;
-    await api.request("POST", "/api/v1/consents", { idempotent: true, body: { purpose: "PRODUCT_ANALYTICS", notice_version: "2026-12-v1" } });
-    await refreshAccountAndPrivacy();
+    const msgEl = $("priv-action-msg");
+    if (!api.token) {
+      msgEl.textContent = "Sign in under Sign In & Account first to update consents.";
+      return;
+    }
+    await withBusy($("priv-grant-btn"), "Updating...", async () => {
+      try {
+        await api.request("POST", "/api/v1/consents", { idempotent: true, body: { purpose: "PRODUCT_ANALYTICS", notice_version: "2026-12-v1" } });
+        msgEl.textContent = "PRODUCT_ANALYTICS consent granted (Notice 2026-12-v1).";
+        await refreshAccountAndPrivacy();
+      } catch (err) {
+        msgEl.textContent = err.message;
+      }
+    });
   });
   $("priv-withdraw-btn").addEventListener("click", async () => {
-    if (!api.token) return;
-    await api.request("POST", "/api/v1/consents/PRODUCT_ANALYTICS/withdraw", { idempotent: true });
-    await refreshAccountAndPrivacy();
+    const msgEl = $("priv-action-msg");
+    if (!api.token) {
+      msgEl.textContent = "Sign in under Sign In & Account first to update consents.";
+      return;
+    }
+    await withBusy($("priv-withdraw-btn"), "Updating...", async () => {
+      try {
+        await api.request("POST", "/api/v1/consents/PRODUCT_ANALYTICS/withdraw", { idempotent: true });
+        msgEl.textContent = "PRODUCT_ANALYTICS consent withdrawn.";
+        await refreshAccountAndPrivacy();
+      } catch (err) {
+        msgEl.textContent = err.message;
+      }
+    });
   });
   $("priv-export-btn").addEventListener("click", async () => {
-    if (!api.token) return;
-    const res = await api.request("POST", "/api/v1/me/export-requests", { idempotent: true, body: {} });
-    $("priv-action-msg").textContent = `Export Request ${res.data.id}: ${res.data.state}`;
+    const msgEl = $("priv-action-msg");
+    if (!api.token) {
+      msgEl.textContent = "Sign in under Sign In & Account first to request DPDP export.";
+      return;
+    }
+    await withBusy($("priv-export-btn"), "Preparing Export...", async () => {
+      try {
+        const res = await api.request("POST", "/api/v1/me/export-requests", { idempotent: true, body: {} });
+        msgEl.textContent = `Export Request ${res.data.id}: ${res.data.state}`;
+      } catch (err) {
+        msgEl.textContent = err.message;
+      }
+    });
   });
   $("priv-erasure-btn").addEventListener("click", async () => {
-    if (!api.token) return;
-    const res = await api.request("POST", "/api/v1/me/erasure-requests", { idempotent: true, body: { confirm: true, reason: "User DPDP request" } });
-    $("priv-action-msg").textContent = `Erasure Request ${res.data.id}: ${res.data.state} (runs after ${res.data.run_after})`;
+    const msgEl = $("priv-action-msg");
+    if (!api.token) {
+      msgEl.textContent = "Sign in under Sign In & Account first to request erasure.";
+      return;
+    }
+    await withBusy($("priv-erasure-btn"), "Submitting Erasure...", async () => {
+      try {
+        const res = await api.request("POST", "/api/v1/me/erasure-requests", { idempotent: true, body: { confirm: true, reason: "User DPDP request" } });
+        msgEl.textContent = `Erasure Request ${res.data.id}: ${res.data.state} (runs after ${res.data.run_after})`;
+      } catch (err) {
+        msgEl.textContent = err.message;
+      }
+    });
   });
 
   fillQuickPreset("dual");

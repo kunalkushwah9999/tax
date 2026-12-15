@@ -20,6 +20,7 @@ from integration.platform.strict_json import PARAMS  # noqa: E402
 class TaxDeskHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
     daemon_threads = True
+    request_queue_size = 128
 
     def __init__(self, server_address: tuple[str, int], app: TaxDeskApp) -> None:
         self.tax_app = app
@@ -67,13 +68,23 @@ class _RequestHandler(BaseHTTPRequestHandler):
 
     def _send(self, resp: HttpResponse) -> None:
         self.send_response(resp.status)
+        conn_hdr = (resp.headers.get("Connection") or "").lower()
+        req_conn = (self.headers.get("Connection") or "").lower() if self.headers else ""
+        closing = conn_hdr == "close" or req_conn == "close"
         for k, v in resp.headers.items():
             self.send_header(k, v)
+        if closing:
+            self.close_connection = True
+            if "connection" not in {k.lower() for k in resp.headers}:
+                self.send_header("Connection", "close")
+        else:
+            self.send_header("Keep-Alive", "timeout=5, max=100")
         if resp.status != 204:
             self.send_header("Content-Length", str(len(resp.body)))
         self.end_headers()
-        if resp.body:
+        if resp.body and resp.status != 204:
             self.wfile.write(resp.body)
+        self.wfile.flush()
 
     def do_GET(self) -> None:
         self._handle_method("GET")
@@ -94,9 +105,11 @@ class _RequestHandler(BaseHTTPRequestHandler):
         self._handle_method("DELETE")
 
 
-def create_server(host: str = "127.0.0.1", port: int = 8790, db_path: str = ":memory:", *, pbkdf2_iterations: int | None = None) -> TaxDeskHTTPServer:
+def create_server(host: str = "127.0.0.1", port: int = 8790, db_path: str = ":memory:", *, pbkdf2_iterations: int | None = None, warm_workers: bool = False) -> TaxDeskHTTPServer:
     store = TaxDeskStore(db_path=db_path, pbkdf2_iterations=pbkdf2_iterations)
     pool = EngineWorkerPool(repo_root=REPO_ROOT)
+    if warm_workers:
+        pool.warm_all()
     app = TaxDeskApp(store=store, engine_pool=pool)
     return TaxDeskHTTPServer((host, port), app)
 
@@ -107,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=8790)
     parser.add_argument("--db", default=":memory:")
     args = parser.parse_args(argv)
-    srv = create_server(host=args.host, port=args.port, db_path=args.db)
+    srv = create_server(host=args.host, port=args.port, db_path=args.db, warm_workers=True)
     print(f"TAXDESK_LISTENING http://{srv.server_address[0]}:{srv.server_address[1]}/", flush=True)
     try:
         srv.serve_forever()

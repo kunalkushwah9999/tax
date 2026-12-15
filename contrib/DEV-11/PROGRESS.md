@@ -35,11 +35,17 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `S4/S5` — Platform HTTP backend + persistence + auth/RBAC/tenancy/audit server (`integration/platform/`: `28` integration manifest files, all `36` OpenAPI endpoints, `ENGINE_PROTOCOL_V1` worker pool, `6/6` functional & REST attack suites OK, `24/24` mutants killed; Java tests `SKIPPED_NO_JDK` per `Q11-001`)
 - [x] `S6` — Web UI (`web/`: `15` manifest files, strict CSP, `SC01..SC09`, bilingual `en`/`hi` `DRAFT_TRANSLATION`, Indian string formatting, `2/2` static/HTTP tests OK, `22/22` mutants killed, `scan_repo: CLEAN`)
 - [x] `S7` — Security, privacy & ops (`docs/privacy/` DPDP drafts, `ops/` templates, `integration/contract_tests/`, `integration/run_all_tests.py` `16/16` suites `221` tests OK, `ASSEMBLER` `10/10` + `26/26` mutants, `PROPOSALS/` for `DEV-09`/`DEV-10`)
-- [ ] `S8` — Full-stack live E2E + automated browser verification on running server + `web/` UI
+- [x] `S8` — (`N1`) Full-stack live E2E + automated browser QA (`3` headless Chromium runs on live server, `0` console/CSP/3rd-party/`4xx`/`5xx`, `NOT_REPRESENTATIVE` loopback concurrency benchmark on `i5-1235U`, `16/16` suites `221` tests, `124/124` owned mutants killed)
 
 ## READY_FOR_REVIEW
 
-S7 complete on `neon/work` (commits up to `a1f5147` + S7 commit)
+`N1` (`S8`) complete on `neon/work` (Stage A build through `S8`; see `contrib/DEV-11/S8_E2E_BROWSER_REPORT.md` & `ADR-014_STAGE_A_PYTHON_SQLITE_DRAFT.md`)
+
+## Deviations & Ownership Boundaries (`F-A`, `F-B`, `F-C`)
+
+- **`F-A` Deviation (`SETOFF_FY2526` `r3`):** During `S2.2` (`8ed8746`), `DEV-11` edited existing `DEV-03` pack `rulepacks/SETOFF_FY2526/` additively to fix `contract_probe.py` (`V08->V09`). Team Lead accepted this additive fix as a one-time deviation. From `2026-12-15` (`N1`) onward, `HPOS_FY2526`, `LIABILITY_FY2526`, `SALEXEMP_FY2526`, `SETOFF_FY2526`, `DEDVIA_FY2526`, and all incoming rulepacks belong exclusively to Claude developers (`DEV-01..05`); `DEV-11` NEVER edits them directly and submits proposals under `contrib/DEV-11/PROPOSALS/`.
+- **`F-B` Decision (`ADR-014` Draft):** Python stdlib HTTP + SQLite WAL + `ENGINE_PROTOCOL_V1` subprocess pool (`integration/platform/`, `integration/engine/`) is accepted as the **Stage A stack**; Java + MySQL (`app/src/`, `app/db/`) is deferred to Stage B. Recorded in `contrib/DEV-11/ADR-014_STAGE_A_PYTHON_SQLITE_DRAFT.md`.
+- **`F-C` Freeze (`web/`, `ops/`, `docs/privacy/`, `integration/contract_tests/`):** After this `N1` (`S8`) push, `web/` belongs to `DEV-08`, `ops/` and `docs/privacy/` belong to `DEV-07`, and `integration/contract_tests/` belongs to `DEV-10`. Active `DEV-11` paths going forward: `rulepacks/_contracts/` (except frozen `ICI_0_1/`), `rulepacks/ASSEMBLER_FY2526/`, `integration/**` (except `integration/contract_tests/`), and `contrib/DEV-11/`.
 
 ## Decisions
 
@@ -48,6 +54,7 @@ S7 complete on `neon/work` (commits up to `a1f5147` + S7 commit)
 - `D11-003` — Preserved all sealed and out-of-scope baseline trees untouched despite Windows baseline findings — `contrib/DEV-11/S0_ORIENTATION_REPORT.md`
 - `D11-004` — Unpacked `incoming-zips/` legacy packs only into external scratch directory outside `<repo>` — `contrib/DEV-11/S0_ORIENTATION_REPORT.md`
 - `D11-005` — Expanded `DEV-11` scope on founder instruction (`2026-12-15`) to include remaining `DEV-01..DEV-10` tasks in strict dependency order (`S1` contracts first), proposing protected-path changes under `contrib/DEV-11/PROPOSALS/` (`Q11-003`) — `contrib/DEV-11/PROGRESS.md`
+- `D11-006` — Adopted Team Lead rulings `F-A` (`SETOFF` deviation logged; pack ownership freeze), `F-B` (Stage A Python+SQLite `ADR-014_STAGE_A_PYTHON_SQLITE_DRAFT.md`), and `F-C` (`web/`/`ops/`/`docs/privacy/` freeze post-`S8`) — `contrib/DEV-11/ADR-014_STAGE_A_PYTHON_SQLITE_DRAFT.md`
 
 ## Open questions
 
@@ -82,6 +89,7 @@ S7 complete on `neon/work` (commits up to `a1f5147` + S7 commit)
 
 - **S7 Complete (`docs/privacy/`, `ops/`, `integration/contract_tests/`, `ASSEMBLER` fix):** Added `docs/privacy/` (`7` manifest files, `DRAFT - needs lawyer review`), `ops/` (`13` manifest files, `UNTESTED_ON_TARGET`), `integration/contract_tests/` (`17` valid + `22` invalid frozen `ICI_0_1` matrix), `integration/run_all_tests.py` (`16/16` suites, `221` tests OK), fixed `ASSEMBLER_FY2526` `V07`/`V15` `SCOPE_BLOCKED` promotion & `as_of` date check (`10/10` tests, `26/26` mutants, `35` manifest files), and staged protected-path `PROPOSALS/`. Reports: `contrib/DEV-11/S7_PRIVACY_OPS_CONTRACTS_REPORT.md`, `_HANDOFF.md`.
 
-### Next (`S8`)
+### Next (`N1` / `S8` Complete -> `N2..N5` Queue)
 
-Run live `integration/platform/server.py` full-stack server + `web/` UI and perform automated headless browser E2E verification, final full audit, and push `S8`.
+- **`N1` / `S8` Complete:** Fixed `web/` `payload.js` (`workings`/`warnings`/`scope_blocked` extraction), `main.css` (`360px` card/table wrapping), `main.js` (`withBusy`, consent messages, signed-in wizard status), `messages/{en,hi}.json` (`calc.residency`), `Orchestrator.__init__` eager `self.asm_mod._mods()` preload, and `server.py`/`router.py` (`request_queue_size=128`, `warm_all()`, `Keep-Alive: timeout=5, max=100`). Verified `16/16` suites (`221` tests), `124/124` owned mutants killed, live Chromium E2E runs (`0` console/CSP/3rd-party/`4xx`/`5xx`), and loopback benchmark (`NOT_REPRESENTATIVE`). Reports: `contrib/DEV-11/S8_E2E_BROWSER_REPORT.md`, `_HANDOFF.md`, `ADR-014_STAGE_A_PYTHON_SQLITE_DRAFT.md`.
+- **Next (`N2`):** Re-audit all `S0..S8` numeric claims and snapshot vs independent expected values into `contrib/DEV-11/SELF_AUDIT.md`, followed by `N3` (`pack_intake.py`), `N4` (`WIRING_PLAN.md` + additive v1.1 contract drafts), and `N5` (`integration/run_taxdesk.cmd`).
