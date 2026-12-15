@@ -1,0 +1,17 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "OLD",
+  "salary_by_employer": [
+    {
+      "id": "EMPLOYER_1",
+      "gross_salary_before_standard_deduction": "1000000.00",
+      "hra_details": {
+        "basic_plus_da": "600000.00",
+        "hra_received": "400000.00",
+        "rent_paid": "420000.00",
+        "is_metro": true
+      }
+    }
+  ]
+}

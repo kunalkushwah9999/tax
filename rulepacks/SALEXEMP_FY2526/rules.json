@@ -1,0 +1,51 @@
+[
+  {
+    "rule_id": "R-SAL-01",
+    "title": "Supported period, regime mode, and operational limits",
+    "legal_basis": { "ita_1961": ["S-SAL-GOLDEN-V0", "S-SAL-ICI01"], "ita_2025": "UNMAPPED" },
+    "parameters": {
+      "supported_period": { "value": "FY2025-26", "effective_from": "2025-04-01", "effective_to": "2026-03-31", "source": "S-SAL-GOLDEN-V0" },
+      "supported_act": { "value": "ITA_1961", "effective_from": "2025-04-01", "effective_to": "2026-03-31", "source": "S-SAL-GOLDEN-V0" },
+      "regimes": { "value": ["NEW", "OLD"], "effective_from": "2025-04-01", "effective_to": null, "source": "S-SAL-ICI01" },
+      "max_json_bytes": { "value": 524288, "effective_from": "2026-12-15", "effective_to": null, "source": "S-SAL-GOLDEN-V0" },
+      "max_json_depth": { "value": 16, "effective_from": "2026-12-15", "effective_to": null, "source": "S-SAL-GOLDEN-V0" },
+      "max_employers": { "value": 20, "effective_from": "2026-12-15", "effective_to": null, "source": "S-SAL-GOLDEN-V0" },
+      "max_id_len": { "value": 64, "effective_from": "2026-12-15", "effective_to": null, "source": "S-SAL-GOLDEN-V0" }
+    },
+    "status": "NEEDS_VERIFICATION"
+  },
+  {
+    "rule_id": "R-SAL-02",
+    "title": "Section 16(ia) standard deduction once per taxpayer per regime",
+    "legal_basis": { "ita_1961": ["S-SAL-16-IA"], "ita_2025": "UNMAPPED" },
+    "parameters": {
+      "standard_deduction_new": { "value": "75000.00", "effective_from": "2025-04-01", "effective_to": "2026-03-31", "source": "S-SAL-16-IA" },
+      "standard_deduction_old": { "value": "50000.00", "effective_from": "2025-04-01", "effective_to": "2026-03-31", "source": "S-SAL-16-IA" }
+    },
+    "status": "NEEDS_VERIFICATION"
+  },
+  {
+    "rule_id": "R-SAL-03",
+    "title": "Section 16(iii) professional tax deduction under OLD regime only",
+    "legal_basis": { "ita_1961": ["S-SAL-16-III"], "ita_2025": "UNMAPPED" },
+    "parameters": {
+      "professional_tax_allowed_new": { "value": false, "effective_from": "2025-04-01", "effective_to": "2026-03-31", "source": "S-SAL-16-III" },
+      "professional_tax_allowed_old": { "value": true, "effective_from": "2025-04-01", "effective_to": "2026-03-31", "source": "S-SAL-16-III" },
+      "professional_tax_cap": { "value": "2500.00", "effective_from": "2025-04-01", "effective_to": null, "source": "S-SAL-16-III" }
+    },
+    "status": "NEEDS_VERIFICATION"
+  },
+  {
+    "rule_id": "R-SAL-04",
+    "title": "Section 10(13A) / Rule 2A HRA exemption under OLD regime only",
+    "legal_basis": { "ita_1961": ["S-SAL-10-13A"], "ita_2025": "UNMAPPED" },
+    "parameters": {
+      "hra_allowed_new": { "value": false, "effective_from": "2025-04-01", "effective_to": "2026-03-31", "source": "S-SAL-10-13A" },
+      "hra_allowed_old": { "value": true, "effective_from": "2025-04-01", "effective_to": "2026-03-31", "source": "S-SAL-10-13A" },
+      "hra_rent_floor_ratio": { "value": "0.10", "effective_from": "2025-04-01", "effective_to": null, "source": "S-SAL-10-13A" },
+      "hra_metro_ratio": { "value": "0.50", "effective_from": "2025-04-01", "effective_to": null, "source": "S-SAL-10-13A" },
+      "hra_non_metro_ratio": { "value": "0.40", "effective_from": "2025-04-01", "effective_to": null, "source": "S-SAL-10-13A" }
+    },
+    "status": "NEEDS_VERIFICATION"
+  }
+]

@@ -430,7 +430,7 @@ hostile("H21-json-1e999-money",
 hostile("H22-json-int-money", lambda: M.run(_req_with(SAL_PATH, 100)), "INVALID_MONEY", SAL_PATH)
 hostile("H23-bool-money", lambda: M.run(_req_with(SAL_PATH, True)), "INVALID_MONEY", SAL_PATH)
 hostile("H24-null-money", lambda: M.run(_req_with(SAL_PATH, None)), "INVALID_MONEY", SAL_PATH)
-hostile("H25-python-float-money", lambda: M.run(_req_with(SAL_PATH, 1.5)), "INVALID_MONEY", SAL_PATH)
+hostile("H25-python-float-money", lambda: M.run(_req_with(SAL_PATH, 1.5)), "INVALID_MONEY", SAL_PATH)  # not money
 hostile("H26-one-decimal", lambda: M.run(_req_with(SAL_PATH, "100.0")), "INVALID_MONEY", SAL_PATH)
 hostile("H27-three-decimals", lambda: M.run(_req_with(SAL_PATH, "100.001")), "INVALID_MONEY", SAL_PATH)
 hostile("H28-no-decimals", lambda: M.run(_req_with(SAL_PATH, "100")), "INVALID_MONEY", SAL_PATH)
@@ -480,7 +480,7 @@ hostile("H67-cg-unknown-key", lambda: M.run(dict(base_request(), cg_loss_remaini
         "UNKNOWN_FIELD", "cg_loss_remaining.VDA")
 hostile("H68-cg-missing-key", lambda: M.run(dict(base_request(), cg_loss_remaining={"STCL": "0.00"})), "MISSING_FIELD",
         "cg_loss_remaining.LTCL")
-hostile("H69-cg-float", lambda: M.run(dict(base_request(), cg_loss_remaining={"STCL": 1.5, "LTCL": "0.00"})), "INVALID_MONEY",
+hostile("H69-cg-float", lambda: M.run(dict(base_request(), cg_loss_remaining={"STCL": 1.5, "LTCL": "0.00"})), "INVALID_MONEY",  # not money
         "cg_loss_remaining.STCL")
 hostile("H70-bad-order-option", lambda: M.run(dict(base_request(), options={"order_reading": "RANDOM"})), "INVALID_ENUM",
         "options.order_reading")
@@ -507,10 +507,10 @@ hostile("H92-single-missing-heads", lambda: M.run(_drop("ici.heads")), "MISSING_
 hostile("H93-options-null", lambda: M.run(dict(base_request(), options=None)), "INVALID_TYPE", "options")
 hostile("H94-taxpayer-null", lambda: M.run(_req_with("ici.taxpayer", None)), "INVALID_TYPE", "ici.taxpayer")
 hostile("H95-set-off-null", lambda: M.run(_req_with("ici.set_off", None)), "INVALID_TYPE", "ici.set_off")
-hostile("H84-float-in-passthrough-taxpayer", lambda: M.run(_req_with("ici.taxpayer.residential_status", 1.5)), "INVALID_TYPE",
+hostile("H84-float-in-passthrough-taxpayer", lambda: M.run(_req_with("ici.taxpayer.residential_status", 1.5)), "INVALID_TYPE",  # not money
         "ici.taxpayer.residential_status")
 hostile("H85-float-in-set-off-entry",
-        lambda: M.run(_req_with("ici.set_off", {"applied": [{"x": 1.5}], "carry_forward_out": []})), "INVALID_TYPE",
+        lambda: M.run(_req_with("ici.set_off", {"applied": [{"x": 1.5}], "carry_forward_out": []})), "INVALID_TYPE",  # not money
         "ici.set_off.applied[0].x")
 hostile("H86-very-deep-python-list", lambda: M.run(_req_with("ici.taxpayer", {"deep": _deep_list(5000)})), "INPUT_TOO_DEEP", "")
 hostile("H87-cyclic-python-dict", lambda: M.run(_req_with("ici.taxpayer", _cycle())), "INPUT_TOO_DEEP", "")
@@ -600,7 +600,7 @@ def _():
 @test("H82-never-crashes-on-random-mutations")
 def _():
     rnd = random.Random(20261212)
-    junk = [None, True, False, 0, 1, -1, 1.5, "x", "", [], {}, "-0.00", "1e3", "9" * 50 + ".00", "0.00", "1.00", "\u0000"]
+    junk = [None, True, False, 0, 1, -1, 1.5, "x", "", [], {}, "-0.00", "1e3", "9" * 50 + ".00", "0.00", "1.00", "\u0000"]  # not money
     base = base_request()
     leaves = []
 
@@ -626,7 +626,7 @@ def _():
                     break
             if not ok or not isinstance(node, dict) or path[-1] not in node:
                 continue
-            if rnd.random() < 0.4:
+            if rnd.random() < 0.4:  # not money
                 del node[path[-1]]
             else:
                 node[path[-1]] = rnd.choice(junk)
@@ -644,7 +644,7 @@ def _():
     rnd = random.Random(7)
     alphabet = b'{}[]",:0123456789.-eE \n\\truefalsnl'
     for _ in range(400):
-        raw = bytes(rnd.choice(alphabet) if rnd.random() < 0.9 else rnd.randint(0, 255)
+        raw = bytes(rnd.choice(alphabet) if rnd.random() < 0.9 else rnd.randint(0, 255)  # not money
                     for _ in range(rnd.randint(0, 200)))
         env = M.run_json(raw)
         check_shape(env)
@@ -659,14 +659,14 @@ def paise(n):
 def gen_short(rnd):
     short = {}
     for key in SH:
-        if rnd.random() < 0.45:
+        if rnd.random() < 0.45:  # not money
             continue
         mag = rnd.choice([rnd.randint(1, 99), rnd.randint(100, 500000), rnd.randint(500000, 6000000),
                           rnd.randint(6000000, 90000000)])
-        if key in ("HP", "BUS", "SPEC") and rnd.random() < 0.55:
+        if key in ("HP", "BUS", "SPEC") and rnd.random() < 0.55:  # not money
             mag = -mag
         short[key] = paise(mag)
-    if rnd.random() < 0.2:
+    if rnd.random() < 0.2:  # not money
         short["HP"] = paise(rnd.choice([-20000000, -20000001, -19999999, -30000000]))
     return short
 
@@ -678,7 +678,7 @@ def gen_request(rnd, kind=None):
     else:
         inp = {"kind": "DUAL", "parts": {"NEW": {"heads": gen_short(rnd)}, "OLD": {"heads": gen_short(rnd)}}}
     sc = {"input": inp}
-    if rnd.random() < 0.3:
+    if rnd.random() < 0.3:  # not money
         sc["cg_loss"] = {"STCL": paise(rnd.randint(0, 900000)), "LTCL": paise(rnd.randint(0, 900000))}
     return make_request(sc), inp
 
@@ -1008,11 +1008,37 @@ def _():
         M.run(req)
         times.append(time.perf_counter() - t0)
     times.sort()
-    p95 = times[int(len(times) * 0.95) - 1] * 1000
+    p95 = times[int(len(times) * 0.95) - 1] * 1000  # not money
     if not QUIET:
         print("MEASURED: p95 %.3f ms per DUAL run (300 runs, compute only, one thread, this sandbox, Python %s). "
               "NOT measured on the Oracle VM; not a throughput claim." % (p95, sys.version.split()[0]))
     assert p95 < 300  # the product target is p95 <= 300 ms; this only guards against a pathological slowdown
+
+
+import unittest
+
+
+class SetoffUnittestSuite(unittest.TestCase):
+    def test_all_registered_setoff_checks(self):
+        for name, fn in TESTS:
+            with self.subTest(case=name):
+                fn()
+
+    def test_real_ici_0_1_examples_contract_probe(self):
+        ici_ex = HERE.parent / "_contracts" / "ICI_0_1" / "examples"
+        if not ici_ex.is_dir():
+            self.skipTest("ICI_0_1 examples not present in isolated mutation dir")
+        v08 = jload(ici_ex / "valid" / "V08_single_old_house_loss_set_off_pending.json")
+        v09 = jload(ici_ex / "valid" / "V09_single_old_set_off_applied.json")
+        i13 = jload(ici_ex / "invalid" / "I13_set_off_ambiguous.json")
+
+        env = M.run({"ici": v08})
+        self.assertEqual(env["status"], "CALCULATED_UNAPPROVED", env)
+        self.assertEqual(env["results"]["document"], v09)
+
+        env_bad = M.run({"ici": i13})
+        self.assertEqual(env_bad["status"], "INPUT_REJECTED")
+        self.assertEqual(env_bad["results"]["error"]["code"], "SET_OFF_AMBIGUOUS")
 
 
 # ------------------------------------------------------------------ runner

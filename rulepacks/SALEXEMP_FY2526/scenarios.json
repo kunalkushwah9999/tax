@@ -1,0 +1,141 @@
+[
+  {
+    "id": "SAL-S01",
+    "description": "Zero employers NEW -> 0.00",
+    "derivation": "0 - 0 = 0.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "0.00"
+    },
+    "file": "examples/valid/V01_zero_employers_new.json"
+  },
+  {
+    "id": "SAL-S02",
+    "description": "Low salary 40000 clamped at 0.00 NEW",
+    "derivation": "max(0, 40000 - 75000) = 0.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "0.00"
+    },
+    "file": "examples/valid/V03_low_salary_clamped_to_zero_new.json"
+  },
+  {
+    "id": "SAL-S03",
+    "description": "Exact NEW std ded 75000 -> 0.00",
+    "derivation": "75000 - 75000 = 0.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "0.00"
+    },
+    "file": "examples/valid/V04_exact_cap_new_75000.json"
+  },
+  {
+    "id": "SAL-S04",
+    "description": "475000 NEW -> 400000.00",
+    "derivation": "475000 - 75000 = 400000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "400000.00"
+    },
+    "file": "examples/valid/V05_above_cap_new_475000.json"
+  },
+  {
+    "id": "SAL-S05",
+    "description": "1275000 DUAL -> NEW 1200000, OLD 1225000",
+    "derivation": "NEW 1275000-75000; OLD 1275000-50000",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "1200000.00",
+      "OLD": "1225000.00"
+    },
+    "file": "examples/valid/V06_above_cap_dual_1275000.json"
+  },
+  {
+    "id": "SAL-S06",
+    "description": "Two employers 600k+600k get single std ded",
+    "derivation": "1200000 - 75000 = 1125000 (NEW); 1200000 - 50000 = 1150000 (OLD)",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "1125000.00",
+      "OLD": "1150000.00"
+    },
+    "file": "examples/valid/V07_multi_employer_single_std_ded.json"
+  },
+  {
+    "id": "SAL-S07",
+    "description": "Professional tax 2500 allowed ONLY under OLD",
+    "derivation": "NEW 800k-75k=725k; OLD 800k-50k-2.5k=747.5k",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "725000.00",
+      "OLD": "747500.00"
+    },
+    "file": "examples/valid/V08_old_professional_tax_2500.json"
+  },
+  {
+    "id": "SAL-S08",
+    "description": "Professional tax 3500 clamped to 2500 OLD",
+    "derivation": "800000 - 50000 - 2500 = 747500.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "OLD": "747500.00"
+    },
+    "file": "examples/valid/V09_old_professional_tax_clamped_at_cap.json"
+  },
+  {
+    "id": "SAL-S09",
+    "description": "HRA metro 50% limb binds (300000)",
+    "derivation": "min(400k, 420k-60k=360k, 0.5*600k=300k)=300k; net=1000k-300k-50k=650000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "OLD": "650000.00"
+    },
+    "file": "examples/valid/V10_hra_metro_50_pct_binding.json"
+  },
+  {
+    "id": "SAL-S10",
+    "description": "HRA non-metro 40% limb binds (200000)",
+    "derivation": "min(250k, 300k-50k=250k, 0.4*500k=200k)=200k; net=1000k-200k-50k=750000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "OLD": "750000.00"
+    },
+    "file": "examples/valid/V11_hra_non_metro_40_pct_binding.json"
+  },
+  {
+    "id": "SAL-S11",
+    "description": "HRA rent - 10% basic limb binds (90000)",
+    "derivation": "min(250k, 150k-60k=90k, 300k)=90k; net=1000k-90k-50k=860000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "OLD": "860000.00"
+    },
+    "file": "examples/valid/V12_hra_rent_minus_10pct_binding.json"
+  },
+  {
+    "id": "SAL-S12",
+    "description": "HRA disallowed under NEW",
+    "derivation": "1000000 - 0 - 75000 = 925000.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_net": {
+      "NEW": "925000.00"
+    },
+    "file": "examples/valid/V13_hra_disallowed_under_new_regime.json"
+  },
+  {
+    "id": "SAL-S13",
+    "description": "Unmodelled perquisites trigger SCOPE_BLOCKED",
+    "derivation": "has_unmodelled_exemptions_or_perquisites=true -> SCOPE_BLOCKED",
+    "expect_status": "SCOPE_BLOCKED",
+    "expected_net": {},
+    "file": "examples/valid/V14_unmodelled_perquisite_scope_blocked.json"
+  },
+  {
+    "id": "SAL-S14",
+    "description": "Duplicate employer id rejected",
+    "derivation": "Two EMPLOYER_1 objects -> DUPLICATE_EMPLOYER_ID",
+    "expect_status": "INPUT_REJECTED",
+    "expected_error": "DUPLICATE_EMPLOYER_ID",
+    "file": "examples/invalid/I04_duplicate_employer_id.json"
+  }
+]

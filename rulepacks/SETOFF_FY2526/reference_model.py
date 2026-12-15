@@ -634,11 +634,187 @@ def _rejected(P, exc):
     return _envelope(P, "INPUT_REJECTED", {"error": err})
 
 
+def _extract_ici_0_1_block(block, path, P):
+    if path != "ici":
+        _keys(block, ("heads", "set_off", "deductions", "exempt_income_for_rate"), path)
+    heads_in = block["heads"]
+    _keys(heads_in, ("salary", "house_property", "business_profession", "capital_gains", "other_sources"), path + ".heads")
+    _keys(heads_in["salary"], ("net",), path + ".heads.salary")
+    _keys(heads_in["house_property"], ("net",), path + ".heads.house_property")
+    _keys(heads_in["business_profession"], ("net", "speculative_net"), path + ".heads.business_profession")
+    _keys(heads_in["capital_gains"], ("normal_rate", "special"), path + ".heads.capital_gains")
+    _keys(heads_in["other_sources"], ("normal_rate", "special"), path + ".heads.other_sources")
+
+    sal_net = _money(heads_in["salary"]["net"], path + ".heads.salary.net", False, P)
+    hp_net = _money(heads_in["house_property"]["net"], path + ".heads.house_property.net", True, P)
+    bus_net = _money(heads_in["business_profession"]["net"], path + ".heads.business_profession.net", True, P)
+    spec_net = _money(heads_in["business_profession"]["speculative_net"], path + ".heads.business_profession.speculative_net", True, P)
+    cg_norm = _money(heads_in["capital_gains"]["normal_rate"], path + ".heads.capital_gains.normal_rate", False, P)
+    if cg_norm != ZERO:
+        _fail("CG_NORMAL_RATE_UNSUPPORTED", path + ".heads.capital_gains.normal_rate")
+
+    cg_map = {
+        "STCG_111A": "0.00",
+        "LTCG_112A": "0.00",
+        "LTCG_112_NO_INDEX": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "VDA_115BBH": "0.00",
+    }
+    if not isinstance(heads_in["capital_gains"]["special"], list):
+        _fail("INVALID_TYPE", path + ".heads.capital_gains.special")
+    for idx, item in enumerate(heads_in["capital_gains"]["special"]):
+        ip = "%s.heads.capital_gains.special[%d]" % (path, idx)
+        _keys(item, ("bucket", "amount"), ip)
+        b = item["bucket"]
+        if b not in cg_map:
+            _fail("BAD_BUCKET", ip + ".bucket")
+        _money(item["amount"], ip + ".amount", False, P)
+        cg_map[b] = item["amount"]
+
+    os_spec_map = {"WINNINGS_115BB": "0.00"}
+    if not isinstance(heads_in["other_sources"]["special"], list):
+        _fail("INVALID_TYPE", path + ".heads.other_sources.special")
+    for idx, item in enumerate(heads_in["other_sources"]["special"]):
+        ip = "%s.heads.other_sources.special[%d]" % (path, idx)
+        _keys(item, ("bucket", "amount"), ip)
+        b = item["bucket"]
+        if b not in os_spec_map:
+            _fail("BAD_BUCKET", ip + ".bucket")
+        _money(item["amount"], ip + ".amount", False, P)
+        os_spec_map[b] = item["amount"]
+
+    so = block["set_off"]
+    _keys(so, ("applied", "carry_forward_out"), path + ".set_off")
+    if not isinstance(so["applied"], dict) or not isinstance(so["carry_forward_out"], dict):
+        _fail("INVALID_TYPE", path + ".set_off")
+    if any(amt < ZERO for amt in (hp_net, bus_net, spec_net)) and len(so["applied"]) > 0:
+        _fail("SET_OFF_AMBIGUOUS", path + ".set_off.applied")
+
+    return {
+        "heads": {
+            "salary": {"net": heads_in["salary"]["net"]},
+            "house_property": {"net": heads_in["house_property"]["net"]},
+            "business_profession": {
+                "net": heads_in["business_profession"]["net"],
+                "speculative_net": heads_in["business_profession"]["speculative_net"],
+            },
+            "capital_gains": cg_map,
+            "other_sources": {
+                "normal": heads_in["other_sources"]["normal_rate"],
+                "special": os_spec_map,
+            },
+        },
+        "set_off": {"applied": [], "carry_forward_out": []},
+    }
+
+
+def _to_ici_0_1_block(orig_block, a6_part, steps_for_reg):
+    out = copy.deepcopy(orig_block)
+    ah = a6_part["heads"]
+    out["heads"]["salary"]["net"] = ah["salary"]["net"]
+    out["heads"]["house_property"]["net"] = ah["house_property"]["net"]
+    out["heads"]["business_profession"]["net"] = ah["business_profession"]["net"]
+    out["heads"]["business_profession"]["speculative_net"] = ah["business_profession"]["speculative_net"]
+    out["heads"]["other_sources"]["normal_rate"] = ah["other_sources"]["normal"]
+
+    for item in out["heads"]["capital_gains"]["special"]:
+        item["amount"] = ah["capital_gains"][item["bucket"]]
+    for item in out["heads"]["other_sources"]["special"]:
+        item["amount"] = ah["other_sources"]["special"][item["bucket"]]
+
+    applied_dict = dict(orig_block["set_off"]["applied"])
+    for a in a6_part["set_off"]["applied"]:
+        head_name = a["to"].split(".")[0].upper()
+        key = "%s_AGAINST_%s" % (a["loss"], head_name)
+        applied_dict[key] = a["amount"]
+
+    cf_dict = dict(orig_block["set_off"]["carry_forward_out"])
+    has_hp_step = any(s.get("step") == "INTER_HEAD" and Decimal(s.get("hp_loss_total", "0.00")) > ZERO for s in steps_for_reg)
+    if has_hp_step and "HP_LOSS" not in cf_dict:
+        cf_dict["HP_LOSS"] = "0.00"
+    for c in a6_part["set_off"]["carry_forward_out"]:
+        cf_dict[c["kind"]] = c["amount"]
+
+    out["set_off"] = {"applied": applied_dict, "carry_forward_out": cf_dict}
+    return out
+
+
+def _run_ici_0_1(request, P):
+    _keys(request, ("ici",), "", optional=("ici", "cg_loss_remaining", "options"))
+    doc = request["ici"]
+    has_single = "regime" in doc
+    has_dual = "by_regime" in doc
+    if has_single and has_dual:
+        _fail("REGIME_CONFLICT", "ici.regime")
+    if has_single:
+        _keys(doc, ("ici_version", "period", "taxpayer", "regime", "heads", "set_off", "deductions", "exempt_income_for_rate", "credits"), "ici")
+        kind = "SINGLE"
+    elif has_dual:
+        _keys(doc, ("ici_version", "period", "taxpayer", "by_regime", "credits"), "ici")
+        kind = "DUAL"
+    else:
+        _fail("MISSING_FIELD", "ici.regime")
+
+    p_obj = doc["period"]
+    _keys(p_obj, ("act", "income_fy", "assessment_year", "tax_year"), "ici.period")
+    if p_obj["act"] != "ITA_1961":
+        _fail("ACT_MISMATCH", "ici.period.act")
+    expected_fy = P["period"][2:] if isinstance(P["period"], str) and P["period"].startswith("FY") else P["period"]
+    if p_obj["income_fy"] != expected_fy:
+        _fail("PERIOD_MISMATCH", "ici.period.income_fy")
+
+    a6_doc = {
+        "ici_version": P["ici_version"],
+        "act": P["act"],
+        "period": P["period"],
+        "kind": kind,
+        "taxpayer": doc["taxpayer"],
+    }
+    if kind == "SINGLE":
+        a6_doc["regime"] = doc["regime"]
+        part = _extract_ici_0_1_block(doc, "ici", P)
+        a6_doc["heads"] = part["heads"]
+        a6_doc["set_off"] = part["set_off"]
+    else:
+        _keys(doc["by_regime"], ("NEW", "OLD"), "ici.by_regime")
+        a6_doc["by_regime"] = {
+            "NEW": _extract_ici_0_1_block(doc["by_regime"]["NEW"], "ici.by_regime.NEW", P),
+            "OLD": _extract_ici_0_1_block(doc["by_regime"]["OLD"], "ici.by_regime.OLD", P),
+        }
+
+    mapped_req = {"ici": a6_doc}
+    for k in ("cg_loss_remaining", "options"):
+        if k in request:
+            mapped_req[k] = request[k]
+
+    env = _compute(mapped_req, P)
+    if env["status"] != "CALCULATED_UNAPPROVED":
+        return env
+
+    a6_res_doc = env["results"]["document"]
+    steps = env["workings"]["steps"]
+    out_doc = copy.deepcopy(doc)
+    if kind == "SINGLE":
+        reg = doc["regime"]
+        reg_steps = [s for s in steps if s.get("regime") == reg]
+        updated = _to_ici_0_1_block(out_doc, a6_res_doc, reg_steps)
+        out_doc["heads"] = updated["heads"]
+        out_doc["set_off"] = updated["set_off"]
+    else:
+        for reg in ("NEW", "OLD"):
+            reg_steps = [s for s in steps if s.get("regime") == reg]
+            out_doc["by_regime"][reg] = _to_ici_0_1_block(out_doc["by_regime"][reg], a6_res_doc["by_regime"][reg], reg_steps)
+    env["results"]["document"] = out_doc
+    return env
+
+
 def run(request, params=None):
     """Never raises: INPUT_REJECTED for bad input, INTERNAL_ERROR if the pack's own guards fire."""
     P = params or load_params()
     try:
         with localcontext(CTX):
+            if isinstance(request, dict) and isinstance(request.get("ici"), dict) and request["ici"].get("ici_version") == "0.1":
+                return _run_ici_0_1(request, P)
             return _compute(request, P)
     except InputError as exc:
         return _rejected(P, exc)

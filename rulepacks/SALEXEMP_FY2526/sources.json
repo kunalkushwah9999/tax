@@ -1,0 +1,52 @@
+[
+  {
+    "id": "S-SAL-GOLDEN-V0",
+    "kind": "OTHER",
+    "citation": "Repository taxdesk/golden_cases_v0.json cases G01-G30 (salary_by_employer input schema and G04/G11 standard deduction expectations)",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Read salary_by_employer keys and standard deduction behavior directly in workspace."
+  },
+  {
+    "id": "S-SAL-16-IA",
+    "kind": "STATUTE",
+    "citation": "Income-tax Act, 1961, s.16(ia) as amended by Finance (No. 2) Act 2024: Rs 75,000 standard deduction under s.115BAC(1A) (NEW), Rs 50,000 under OLD; Act 2025: UNMAPPED",
+    "reading": "MEMORY_ONLY",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Consistent with golden cases G04 and G11; statute text requires independent CA review (NEEDS_VERIFICATION)."
+  },
+  {
+    "id": "S-SAL-16-III",
+    "kind": "STATUTE",
+    "citation": "Income-tax Act, 1961, s.16(iii) professional tax deduction (OLD only; s.115BAC(1A) disallowance under NEW) read with Art. 276(2) Rs 2,500 ceiling; Act 2025: UNMAPPED",
+    "reading": "MEMORY_ONLY",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Requires independent CA verification."
+  },
+  {
+    "id": "S-SAL-10-13A",
+    "kind": "RULE",
+    "citation": "Income-tax Act, 1961, s.10(13A) read with Income-tax Rules, 1962, Rule 2A HRA exemption (50% metro / 40% non-metro / rent minus 10% salary; OLD only); Act 2025: UNMAPPED",
+    "reading": "MEMORY_ONLY",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Standard Rule 2A formula; disallowed under NEW u/s 115BAC(1A); requires independent CA review."
+  },
+  {
+    "id": "S-SAL-ICI01",
+    "kind": "CONTRACT",
+    "citation": "Frozen contract rulepacks/_contracts/ICI_0_1/SPEC.md (heads.salary.net non-negative 2-decimal money)",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Enforces heads.salary.net >= 0.00."
+  }
+]

@@ -1,0 +1,5 @@
+# DEV-11 S2.2 Handoff: `SETOFF_FY2526` `r3` + `SALEXEMP_FY2526`
+
+- **Delivered:** `rulepacks/SETOFF_FY2526/` (`contract_probe.py` `PROBE RESULT: OK`, `unittest discover` enabled, `54/54` mutants killed, `17` manifest lines updated), `rulepacks/SALEXEMP_FY2526/` (`43` files + `MANIFEST.sha256`, `25/25` mutants killed, all `30` golden salary cases validated against `ICI_0_1`), `contrib/DEV-11/S2_2_SETOFF_SALEXEMP_REPORT.md`, `_HANDOFF.md`.
+- **Verification Summary:** Live `PACK_MANIFEST_V1` verifies ALL 6 contracts and ALL 5 pipeline rulepacks (`HPOS`, `SALEXEMP`, `SETOFF`, `DEDVIA`, `LIABILITY`); `scan_repo.py` `CLEAN (0 findings)`; `taxdesk/` seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` intact.
+- **Next Milestone (`S3`):** Build the full `ADR-012` pipeline orchestrator (`integration/engine/` + `ASSEMBLER_FY2526`: `RETURN_INPUT_V1` -> `SALEXEMP` + `HPOS` -> `SETOFF` -> `DEDVIA` -> `LIABILITY` -> `COMPUTE_RESULT_V1`), execute all 30 golden cases + 12 ITR-form scope/profile checks + sidecar `ENGINE_PROTOCOL_V1` worker loop, verify `scan_repo.py` CLEAN + unit/hostile/mutation tests, commit & push.
