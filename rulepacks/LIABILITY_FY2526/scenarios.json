@@ -1,0 +1,134 @@
+[
+  {
+    "id": "V-LIAB-001",
+    "title": "Golden G01: Zero income",
+    "kind": "TYPICAL",
+    "file": "examples/valid/V-LIAB-001.json"
+  },
+  {
+    "id": "V-LIAB-002",
+    "title": "Golden G02: New slab at 4 lakh",
+    "kind": "BOUNDARY",
+    "file": "examples/valid/V-LIAB-002.json"
+  },
+  {
+    "id": "V-LIAB-003",
+    "title": "Golden G03: New slab at 8 lakh",
+    "kind": "BOUNDARY",
+    "file": "examples/valid/V-LIAB-003.json"
+  },
+  {
+    "id": "V-LIAB-004",
+    "title": "Golden G04: New rebate threshold",
+    "kind": "BOUNDARY",
+    "file": "examples/valid/V-LIAB-004.json"
+  },
+  {
+    "id": "V-LIAB-005",
+    "title": "Golden G05: New rounding below threshold step",
+    "kind": "BOUNDARY",
+    "file": "examples/valid/V-LIAB-005.json"
+  },
+  {
+    "id": "V-LIAB-006",
+    "title": "Golden G06: New rounding at threshold step",
+    "kind": "BOUNDARY",
+    "file": "examples/valid/V-LIAB-006.json"
+  },
+  {
+    "id": "V-LIAB-007",
+    "title": "Golden G07: New just above threshold",
+    "kind": "BOUNDARY",
+    "file": "examples/valid/V-LIAB-007.json"
+  },
+  {
+    "id": "V-LIAB-008",
+    "title": "Golden G08: New relief with cess",
+    "kind": "TYPICAL",
+    "file": "examples/valid/V-LIAB-008.json"
+  },
+  {
+    "id": "V-LIAB-009",
+    "title": "Golden G09: New relief near upper edge A",
+    "kind": "BOUNDARY",
+    "file": "examples/valid/V-LIAB-009.json"
+  },
+  {
+    "id": "V-LIAB-010",
+    "title": "Golden G10: New relief near upper edge B",
+    "kind": "BOUNDARY",
+    "file": "examples/valid/V-LIAB-010.json"
+  },
+  {
+    "id": "V-LIAB-011",
+    "title": "Golden G11: Old rebate threshold under 60",
+    "kind": "BOUNDARY",
+    "file": "examples/valid/V-LIAB-011.json"
+  },
+  {
+    "id": "V-LIAB-012",
+    "title": "Golden G12: Old rounding at threshold step",
+    "kind": "BOUNDARY",
+    "file": "examples/valid/V-LIAB-012.json"
+  },
+  {
+    "id": "V-LIAB-013",
+    "title": "Golden G13: Old just above threshold",
+    "kind": "BOUNDARY",
+    "file": "examples/valid/V-LIAB-013.json"
+  },
+  {
+    "id": "V-LIAB-014",
+    "title": "Golden G14: Low salary plus FD interest",
+    "kind": "TYPICAL",
+    "file": "examples/valid/V-LIAB-014.json"
+  },
+  {
+    "id": "V-LIAB-015",
+    "title": "Golden G15: Interest only with no salary",
+    "kind": "TYPICAL",
+    "file": "examples/valid/V-LIAB-015.json"
+  },
+  {
+    "id": "V-LIAB-029",
+    "title": "Golden G29: Unknown interest amount",
+    "kind": "NEGATIVE",
+    "file": "examples/invalid/V-LIAB-029.json"
+  },
+  {
+    "id": "V-LIAB-030",
+    "title": "Golden G30: Old deduction inventory incomplete",
+    "kind": "NEGATIVE",
+    "file": "examples/invalid/V-LIAB-030.json"
+  },
+  {
+    "id": "V-LIAB-078",
+    "title": "Float money is rejected",
+    "kind": "NEGATIVE",
+    "file": "examples/invalid/V-LIAB-078.json"
+  },
+  {
+    "id": "V-LIAB-079",
+    "title": "Age category that contradicts the date of birth is rejected",
+    "kind": "NEGATIVE",
+    "file": "examples/invalid/V-LIAB-079.json"
+  },
+  {
+    "id": "V-LIAB-080",
+    "title": "Unknown key is rejected",
+    "kind": "NEGATIVE",
+    "file": "examples/invalid/V-LIAB-080.json"
+  },
+  {
+    "id": "V-LIAB-081",
+    "title": "Both regime and by_regime are rejected",
+    "kind": "NEGATIVE",
+    "file": "examples/invalid/V-LIAB-081.json"
+  },
+  {
+    "id": "V-LIAB-082",
+    "title": "Wrong ICI version is rejected",
+    "kind": "NEGATIVE",
+    "file": "examples/invalid/V-LIAB-082.json"
+  }
+]

@@ -1,0 +1,191 @@
+[
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income-tax Act, 1961, section 288A - Rounding off of income",
+    "id": "S-ITA1961-288A",
+    "kind": "STATUTE",
+    "note": "Full text read on the Income Tax Department site (page copy of the Act). Rule R-LIAB-04.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": "https://www.incometaxindia.gov.in/w/section-288a-53"
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income-tax Act, 1961, section 288B - Rounding off amount payable and refund due",
+    "id": "S-ITA1961-288B",
+    "kind": "STATUTE",
+    "note": "Full text read on the Income Tax Department site (page copy of the Act). Applies to 'any amount payable, and the amount of refund due'.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": "https://www.incometaxindia.gov.in/w/section-288b-49"
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income Tax Department page 'How to round off the tax liability' and CBDT Circular No. 49 of 16-11-1970 (rounding applies to the total tax payable or refund, not to separate heads)",
+    "id": "S-ITD-HOW-TO-ROUND",
+    "kind": "OFFICIAL_PAGE",
+    "note": "[official summary] Read as search-result excerpts only; supports rounding the total, not each head.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometaxindia.gov.in/w/how-to-round-off-the-tax-liability-"
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income Tax Department, Tax Rates page for individuals (AY 2026-27 and 2025-26 columns; section 115BAC(1A) table for AY 2026-27; notes on rebate 87A, marginal relief, surcharge and 4% cess; amended by Finance Act 2025)",
+    "id": "S-ITD-TAX-RATES-INDVL",
+    "kind": "OFFICIAL_PAGE",
+    "note": "[official summary] Read in full. The page says it is for information and not a legal document. Its new-regime table for AY 2026-27 ends at the 25% row in the fetched copy; the 30% row above 24 lakh was read from S-ITA1961-115BAC-1A.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://incometaxindia.gov.in/Documents/Left%20Menu/TAX%20RATES_Indvl.htm"
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income Tax Department, tax rates for the last ten assessment years (old-regime tables by age category; senior and super-senior definitions)",
+    "id": "S-ITD-TAX-RATES-10Y",
+    "kind": "OFFICIAL_PAGE",
+    "note": "[official summary] Read in full; covers AY 2016-17 to AY 2025-26, so it confirms that the old-regime structure was unchanged up to AY 2025-26; AY 2026-27 old-regime rates come from S-ITD-TAX-RATES-INDVL.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://incometaxindia.gov.in/Charts%20%20Tables/Tax-rates-for-last-10-years/Individual-and-HUFs-Tax%20Rates.html"
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income-tax Act, 1961, section 115BAC(1A) as amended by the Finance Act 2025 (rows 5 to 7 of the table: 16-20 lakh 20%, 20-24 lakh 25%, above 24 lakh 30%)",
+    "id": "S-ITA1961-115BAC-1A",
+    "kind": "STATUTE",
+    "note": "[official summary] Read as a search-result excerpt of the Act page; the page itself is blocked to automated fetch. Slab rows 1 to 4 come from S-ITD-TAX-RATES-INDVL and the Budget brief page.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometaxindia.gov.in/w/section-115bac-7"
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income-tax Act, 1961, section 87A with first proviso clauses (a) and (b) and second proviso as amended by the Finance Act 2025 (twelve hundred thousand rupees, sixty thousand rupees)",
+    "id": "S-ITA1961-87A",
+    "kind": "STATUTE",
+    "note": "[official summary] Read as a search-result excerpt of the Act page (main section, clause (b), second proviso); clause (a) numbers confirmed from S-FB2025-CL20 and S-ITD-TAX-RATES-INDVL. Page blocked to automated fetch.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://wm.incometaxindia.gov.in/w/section-87a-30"
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Finance Bill 2025 clause 20 - amendment of section 87A (official Bill text on indiabudget.gov.in)",
+    "id": "S-FB2025-CL20",
+    "kind": "OTHER",
+    "note": "[official summary] Read as a search-result excerpt; a Bill, not the Act as passed.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.indiabudget.gov.in/budget2025-26/doc/Finance_Bill.pdf"
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income-tax Act, 2025, section 516 - rounding off of total income and amounts payable or refundable (Income Tax Department page)",
+    "id": "S-ITA2025-516",
+    "kind": "STATUTE",
+    "note": "[official summary] Excerpt only. Used only to fill legal_basis.ita_2025; the later words of the section were not read.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometaxindia.gov.in/w/section-516-3"
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income-tax Act, 2025, section 156 - rebate of income-tax in case of certain individuals (Income Tax Department page)",
+    "id": "S-ITA2025-156",
+    "kind": "STATUTE",
+    "note": "[official summary] Excerpt only; used only to fill legal_basis.ita_2025.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometaxindia.gov.in/w/section-156-88"
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Rule that a person attains an age on the day preceding the birthday (relied on by the Team Lead's golden cases G19-G22)",
+    "id": "S-AGE-ATTAINMENT",
+    "kind": "OTHER",
+    "note": "Team Lead's stated understanding only; the legal authority was not read.",
+    "reading": "SECONDARY_SOURCE",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income-tax Act, 1961, section 16(ia): standard deduction from salary, 50,000 (old regime) and 75,000 (new regime) as remembered; consistent with golden cases G04 and G11",
+    "id": "S-SEC16IA-STANDARD-DEDUCTION",
+    "kind": "STATUTE",
+    "note": "Used ONLY to map the golden inputs to ICI heads inside vector derivations; LIABILITY itself never computes it.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income-tax Act, 1961, sections 80TTA (up to 10,000 of savings-account interest, individuals who are not senior citizens) and 80TTB (up to 50,000 of deposit interest, resident senior citizens) as remembered",
+    "id": "S-SEC80TTA-80TTB",
+    "kind": "STATUTE",
+    "note": "Used ONLY to map the golden inputs to ICI deductions inside vector derivations.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income-tax Act, 1961, section 80A(2): aggregate Chapter VI-A deductions may not exceed gross total income, as remembered",
+    "id": "S-SEC80A-2",
+    "kind": "STATUTE",
+    "note": "Basis of the clamp-and-warn behaviour in R-LIAB-03.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Income-tax Act, 1961, section 115BAC: Chapter VI-A deductions still allowed under the new regime (80CCD(2), 80CCH(2), 80JJAA as remembered)",
+    "id": "S-115BAC-NEW-REGIME-DEDUCTIONS",
+    "kind": "STATUTE",
+    "note": "Warning-only guard in the vendored contract check.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "TAXDESK ENGINEERING STANDARDS v1.0, section 2 (conventions)",
+    "id": "S-STANDARDS-V1-SEC2",
+    "kind": "STANDARD",
+    "note": "Read in full this session.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "TAXDESK ENGINEERING STANDARDS v1.0, section 5 (ICI v0.1)",
+    "id": "S-STANDARDS-V1-SEC5",
+    "kind": "STANDARD",
+    "note": "Read in full this session.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "DEV-04_TASK-INSTRUCTIONS_S1_v1 (scope and milestones of LIABILITY_FY2526)",
+    "id": "S-TASK-DEV04-S1",
+    "kind": "STANDARD",
+    "note": "Read in full this session.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "LEAD-TASK_DEV-04_1_golden_inputs.json (30 synthetic regression inputs G01-G30)",
+    "id": "S-LEAD-GOLDEN-DEV04-1",
+    "kind": "OTHER",
+    "note": "Read in full this session. Inputs only; no expected values were available.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "DEV-04 design decision recorded in ICI_0_1 CHANGELOG 0.1.0 (not a legal source)",
+    "id": "S-DEV04-DESIGN",
+    "kind": "OTHER",
+    "note": "Naming patterns chosen by the contract owner.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "DEV-04 sanity bound (not a legal source)",
+    "id": "S-DEV04-SANITY",
+    "kind": "OTHER",
+    "note": "Implausible-dob warning bound.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  }
+]

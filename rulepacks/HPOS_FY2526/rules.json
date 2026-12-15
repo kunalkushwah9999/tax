@@ -1,0 +1,584 @@
+[
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "0, 1 and 2 properties are computed; 3 is blocked unless the parameter is raised (test-only)"
+    ],
+    "formula": [
+      "1. period act / income_fy / assessment_year must equal the supported values, else SCOPE_BLOCKED PERIOD_NOT_SUPPORTED",
+      "2. count(house_properties) > max_properties_in_scope -> SCOPE_BLOCKED MORE_THAN_TWO_PROPERTIES"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-NOTIF-45-2026",
+        "S-TEAM-STANDARDS"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "max_properties_in_scope": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-NOTIF-45-2026",
+        "unit": "count",
+        "value": 2
+      },
+      "supported_act": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-TEAM-STANDARDS",
+        "unit": "text",
+        "value": "ITA_1961"
+      },
+      "supported_assessment_year": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-TEAM-STANDARDS",
+        "unit": "ay",
+        "value": "2026-27"
+      },
+      "supported_income_fy": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-TEAM-STANDARDS",
+        "unit": "fy",
+        "value": "2025-26"
+      }
+    },
+    "rule_id": "R-HPOS-01",
+    "statement": "Only FY 2025-26 / AY 2026-27 under the Income-tax Act 1961 for a resident individual (ROR) is computed. More properties than the parameter allows is SCOPE_BLOCKED. Regime must be OLD or NEW.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Scope gate: period, property count, regime"
+  },
+  {
+    "applies_if": "type = SELF_OCCUPIED",
+    "edge_cases": [
+      "self-occupied with zero rent but interest paid gives a loss under the head",
+      "two self-occupied houses",
+      "'cannot be occupied for any reason' (Finance Act 2025) is left to the caller's classification"
+    ],
+    "formula": [
+      "1. gross_annual_value = 0.00, municipal taxes not deducted, net_annual_value = 0.00, standard_deduction = 0.00",
+      "2. rent_received_or_receivable must be 0.00 (a house let in any part of the year is LET_OUT)",
+      "3. count(SELF_OCCUPIED) > max_self_occupied_nil -> SCOPE_BLOCKED MORE_THAN_TWO_SELF_OCCUPIED"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S23",
+        "S-ITA1961-S23-2025"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "max_self_occupied_nil": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S23",
+        "unit": "count",
+        "value": 2
+      }
+    },
+    "rule_id": "R-HPOS-02",
+    "statement": "A house the owner lives in, or cannot actually occupy, has nil annual value if it is not let in any part of the year and gives no other benefit. At most two houses get this at the owner's option.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Self-occupied house: nil annual value, at most two"
+  },
+  {
+    "applies_if": "type = DEEMED_LET_OUT",
+    "edge_cases": [
+      "third self-occupied house must be passed as DEEMED_LET_OUT by the caller"
+    ],
+    "formula": [
+      "1. gross_annual_value = ER (R-HPOS-04 step 2)",
+      "2. rent_received_or_receivable, unrealised_rent and vacancy_months must be 0 (else input error)"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S23"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {},
+    "rule_id": "R-HPOS-03",
+    "statement": "A house that is neither let nor self-occupied (including a third or later self-occupied house, which the owner designates) is taxed as if let: annual value is the expected rent.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Deemed let-out house"
+  },
+  {
+    "applies_if": "type = LET_OUT",
+    "edge_cases": [
+      "vacancy part of the year",
+      "no vacancy but rent below expected rent: expected rent wins",
+      "unrealised rent with conditions not met stays in R (warning)",
+      "the shortfall is assumed to be due to vacancy whenever vacancy_months > 0"
+    ],
+    "formula": [
+      "1. ER_base = max(municipal_value, fair_rent)",
+      "2. ER = min(ER_base, standard_rent) if standard_rent > 0.00, else ER_base (0.00 means no standard rent applies)",
+      "3. R = rent_received_or_receivable - unrealised_rent if unrealised_rent_conditions_met is true, else rent_received_or_receivable",
+      "4. if vacancy_months > 0 and R < ER then GAV = R, else GAV = max(ER, R)"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S23",
+        "S-ITA1961-RULE4",
+        "S-CBDT-HP-BOOKLET"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {},
+    "rule_id": "R-HPOS-04",
+    "statement": "Expected rent is the higher of municipal value and fair rent, held down to the standard rent where one applies. The annual value is the higher of expected and actual rent, but only the actual rent if vacancy made it fall short. Unrealised rent that meets the rule 4 conditions is left out of actual rent.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Gross annual value of a let-out house"
+  },
+  {
+    "applies_if": "type in LET_OUT, DEEMED_LET_OUT",
+    "edge_cases": [
+      "taxes equal to annual value gives nil",
+      "taxes above annual value is blocked, not floored"
+    ],
+    "formula": [
+      "1. taxes_deducted = municipal_taxes_paid (municipal_taxes_due_unpaid is ignored)",
+      "2. if taxes_deducted > gross annual value of the share -> SCOPE_BLOCKED MUNICIPAL_TAX_EXCEEDS_VALUE",
+      "3. net_annual_value = GAV_share - taxes_deducted"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S23",
+        "S-CBDT-HP-BOOKLET"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {},
+    "rule_id": "R-HPOS-05",
+    "statement": "Local taxes borne by the owner and actually paid in the year are deducted from the annual value. Taxes due but unpaid are not.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Municipal taxes"
+  },
+  {
+    "applies_if": "type in LET_OUT, DEEMED_LET_OUT",
+    "edge_cases": [
+      "rounding of a half paisa goes up"
+    ],
+    "formula": [
+      "1. standard_deduction = round_half_up(net_annual_value * std_deduction_percent / 100, 2)"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S24-A"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "std_deduction_percent": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S24-A",
+        "unit": "percent",
+        "value": "30"
+      }
+    },
+    "rule_id": "R-HPOS-06",
+    "statement": "Thirty per cent of the net annual value is deducted from a let-out or deemed let-out house. None for a self-occupied house (annual value nil).",
+    "status": "VERIFIED_FROM_PRIMARY",
+    "title": "Standard deduction 30%"
+  },
+  {
+    "applies_if": "type in LET_OUT, DEEMED_LET_OUT",
+    "edge_cases": [
+      "interest can exceed the annual value and make a loss",
+      "interest payable outside India without tax deduction (s.25) is not modelled"
+    ],
+    "formula": [
+      "1. interest_deduction = interest_paid_current_year + preconstruction_instalment (R-HPOS-09)"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S24",
+        "S-ITA1961-S115BAC"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {},
+    "rule_id": "R-HPOS-07",
+    "statement": "Interest payable for the year, plus the yearly instalment of pre-construction interest, is deducted in full, without a cap, in both regimes.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Interest on borrowed capital: let-out and deemed let-out"
+  },
+  {
+    "applies_if": "type = SELF_OCCUPIED",
+    "edge_cases": [
+      "cap boundary just below, at, just above",
+      "five-year window boundary",
+      "1 April 1999 boundary",
+      "no certificate falls back to 30,000",
+      "repair or renewal loans: 30,000"
+    ],
+    "formula": [
+      "1. claim = interest_paid_current_year + preconstruction_instalment",
+      "2. regime NEW: allowed = 0.00 (warning INTEREST_DISALLOWED_NEW_REGIME if claim > 0.00)",
+      "3. regime OLD: cap = sop_interest_cap_enhanced if loan_purpose = ACQUISITION_OR_CONSTRUCTION and start year of capital_borrowed_fy >= sop_enhanced_first_fy_start and end year of construction_year_end <= end year of capital_borrowed_fy + sop_enhanced_completion_years and lender_certificate_available, else sop_interest_cap_basic",
+      "4. allowed = min(claim, cap)",
+      "5. claim > 0.00 and loan_purpose = NONE -> input error LOAN_PURPOSE_REQUIRED; loan_purpose = MIXED -> SCOPE_BLOCKED MIXED_LOAN_PURPOSE"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S24",
+        "S-ITA1961-S115BAC",
+        "S-CBDT-HP-BOOKLET"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "sop_enhanced_completion_years": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S24",
+        "unit": "years",
+        "value": 5
+      },
+      "sop_enhanced_first_fy_start": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S24",
+        "unit": "year",
+        "value": 1999
+      },
+      "sop_interest_cap_basic": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S24",
+        "unit": "inr",
+        "value": "30000.00"
+      },
+      "sop_interest_cap_enhanced": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S24",
+        "unit": "inr",
+        "value": "200000.00"
+      }
+    },
+    "rule_id": "R-HPOS-08",
+    "statement": "For a self-occupied house the interest plus the pre-construction instalment is capped at 2,00,000 if the loan was for acquisition or construction taken on or after 1 April 1999, the work finished within five years from the end of the borrowing year, and a lender certificate exists; otherwise 30,000. Under the new regime nothing is allowed.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Interest on borrowed capital: self-occupied house"
+  },
+  {
+    "applies_if": "pre_construction_interest_total > 0.00",
+    "edge_cases": [
+      "first and fifth instalment years",
+      "sixth year gives nothing",
+      "the total must already be net of amounts allowed under other provisions (caller)"
+    ],
+    "formula": [
+      "1. k = (start year of the income FY) - (start year of construction_year_end) + 1",
+      "2. 1 <= k <= preconstruction_instalments: instalment = round_half_up(pre_construction_interest_total / preconstruction_instalments, 2)",
+      "3. k > preconstruction_instalments: instalment = 0.00 (warning PRECONSTRUCTION_INSTALMENTS_EXHAUSTED)",
+      "4. k < 1 (completion after the period) or construction_year_end missing -> input error"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S24",
+        "S-CBDT-HP-BOOKLET"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "preconstruction_instalments": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S24",
+        "unit": "count",
+        "value": 5
+      }
+    },
+    "rule_id": "R-HPOS-09",
+    "statement": "Interest for the period before the year the house was acquired or completed is deducted in five equal yearly instalments, starting with that year.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Pre-construction interest in five instalments"
+  },
+  {
+    "applies_if": "ownership_share_percent < 100",
+    "edge_cases": [
+      "50% owner",
+      "share must be above 0 and at most 100"
+    ],
+    "formula": [
+      "1. GAV_share = round_half_up(GAV * ownership_share_percent / 100, 2)"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S26"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {},
+    "rule_id": "R-HPOS-10",
+    "statement": "Where shares are definite, each owner is taxed on his own share. Rent-type amounts are entered for the whole house and scaled by the share; taxes paid and interest are the taxpayer's own and are not scaled.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Co-owned house"
+  },
+  {
+    "applies_if": "arrears_received > 0.00",
+    "edge_cases": [
+      "arrears for a house that is now self-occupied"
+    ],
+    "formula": [
+      "1. arrears_taxable = arrears_received - round_half_up(arrears_received * arrears_deduction_percent / 100, 2)",
+      "2. added to the income of that property, for any property type; amounts are the taxpayer's own (not scaled by share)"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S25A-S25B",
+        "S-CBDT-HP-BOOKLET"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "arrears_deduction_percent": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-CBDT-HP-BOOKLET",
+        "unit": "percent",
+        "value": "30"
+      }
+    },
+    "rule_id": "R-HPOS-11",
+    "statement": "Arrears of rent, and unrealised rent recovered later, are taxed in the year received, whether or not the person still owns the house, after a deduction of 30%.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Arrears of rent and unrealised rent received later"
+  },
+  {
+    "applies_if": "regime = OLD",
+    "edge_cases": [
+      "loss exactly at, just above and just below the cap"
+    ],
+    "formula": [
+      "1. net = sum of property incomes",
+      "2. loss = max(0, -net)",
+      "3. loss_set_off_allowed_current_year = min(loss, loss_setoff_cap)",
+      "4. loss_carry_forward_candidate = loss - loss_set_off_allowed_current_year",
+      "5. aggregation_amount = net if net >= 0 else -loss_set_off_allowed_current_year"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S71",
+        "S-ITA1961-S71B"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "loss_setoff_cap": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S71",
+        "unit": "inr",
+        "value": "200000.00"
+      }
+    },
+    "rule_id": "R-HPOS-12",
+    "statement": "Properties are netted inside the head. A net loss may be set off against other heads only up to 2,00,000 in the year; the rest is a carry-forward candidate (set off later against house property income only, for eight assessment years).",
+    "status": "VERIFIED_FROM_PRIMARY",
+    "title": "Net income of the head, and the two-lakh set-off cap"
+  },
+  {
+    "applies_if": "regime = NEW",
+    "edge_cases": [
+      "let-out interest above rent under the new regime"
+    ],
+    "formula": [
+      "1. loss_set_off_allowed_current_year = 0.00",
+      "2. loss_carry_forward_candidate = 0.00",
+      "3. loss_lapsed_new_regime = loss (warning HP_LOSS_LAPSES_NEW_REGIME if loss > 0.00)",
+      "4. aggregation_amount = max(net, 0.00)"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S115BAC",
+        "S-CBDT-HP-BOOKLET"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {},
+    "rule_id": "R-HPOS-13",
+    "statement": "Under the new regime a house property loss cannot be set off against any other head and is deemed given effect, so it is not carried forward (CBDT booklet). Interest on a let-out house is still deducted.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "New regime: house property loss"
+  },
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "components are kept separate for the later deduction pack"
+    ],
+    "formula": [
+      "1. interest_total = interest_savings + interest_deposits + interest_refund"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S115BAC"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {},
+    "rule_id": "R-HPOS-14",
+    "statement": "Savings, deposit and income-tax-refund interest is taxed at slab rates as income from other sources. No deduction here (80TTA / 80TTB belong to DEDVIA_FY2526).",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Interest income"
+  },
+  {
+    "applies_if": "dividends > 0.00",
+    "edge_cases": [
+      "expense just below, at, just above the 20% line",
+      "deemed dividend on buy-back (s.2(22)(f)) allows no deduction: caller must leave it out of the expense claim"
+    ],
+    "formula": [
+      "1. dividend_interest_deduction = min(dividend_interest_expense, round_half_up(dividends * dividend_interest_cap_percent / 100, 2))",
+      "2. dividends_taxable = dividends - dividend_interest_deduction"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S57-I"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "dividend_interest_cap_percent": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S57-I",
+        "unit": "percent",
+        "value": "20"
+      }
+    },
+    "rule_id": "R-HPOS-15",
+    "statement": "Dividend is taxed at slab rates. Only interest expense may be deducted against it, and not above 20% of the dividend.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Dividend income and interest expense"
+  },
+  {
+    "applies_if": "family_pension > 0.00",
+    "edge_cases": [
+      "pension at exactly three times the cap",
+      "same pension under the two regimes"
+    ],
+    "formula": [
+      "1. cap = family_pension_cap_new if regime = NEW else family_pension_cap_old",
+      "2. deduction = min(round_half_up(family_pension * family_pension_fraction, 2), cap)",
+      "3. family_pension_taxable = family_pension - deduction"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S57-IIA",
+        "S-ITD-PENSION-PAGE"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "family_pension_cap_new": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S57-IIA",
+        "unit": "inr",
+        "value": "25000.00"
+      },
+      "family_pension_cap_old": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S57-IIA",
+        "unit": "inr",
+        "value": "15000.00"
+      },
+      "family_pension_fraction": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S57-IIA",
+        "unit": "fraction",
+        "value": "1/3"
+      }
+    },
+    "rule_id": "R-HPOS-16",
+    "statement": "Family pension is taxed under other sources; the deduction is one third of it or a limit, whichever is less: 15,000 (old regime) or 25,000 (new regime).",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Family pension deduction"
+  },
+  {
+    "applies_if": "gifts_non_relative_total > 0.00",
+    "edge_cases": [
+      "49,999.99, 50,000.00, 50,000.01"
+    ],
+    "formula": [
+      "1. gifts_taxable = gifts_non_relative_total if gifts_non_relative_total > gift_threshold else 0.00"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S56-2-X",
+        "S-ITD-GIFTS-FAQ"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "gift_threshold": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-S56-2-X",
+        "unit": "inr",
+        "value": "50000.00"
+      }
+    },
+    "rule_id": "R-HPOS-17",
+    "statement": "Money received without consideration is taxable only if the total in the year exceeds 50,000, and then the whole amount is taxable. Gifts from relatives, at marriage, by will, in contemplation of death and from local authorities are exempt and must not be in the input total.",
+    "status": "VERIFIED_FROM_PRIMARY",
+    "title": "Gifts of money"
+  },
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "online game winnings (s.115BBJ) are not separated"
+    ],
+    "formula": [
+      "1. special = [{bucket: winnings_bucket, amount: winnings}]"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S115BB"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "winnings_bucket": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-TEAM-STANDARDS",
+        "unit": "bucket",
+        "value": "WINNINGS_115BB"
+      }
+    },
+    "rule_id": "R-HPOS-18",
+    "statement": "Winnings from lotteries, games and betting go to the special bucket WINNINGS_115BB as a gross amount with no deduction. The tax on them is computed in the liability pack.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Winnings"
+  },
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "property gifts, interest on compensation, machinery rent"
+    ],
+    "formula": [
+      "1. normal_rate = interest_total + dividends_taxable + family_pension_taxable + gifts_taxable",
+      "2. has_unmodelled_receipts = true -> SCOPE_BLOCKED UNMODELLED_OTHER_SOURCES"
+    ],
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-S115BAC"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {},
+    "rule_id": "R-HPOS-19",
+    "statement": "Everything taxed at slab rates from other sources is added into normal_rate. If the caller flags receipts this pack does not model, the case is SCOPE_BLOCKED.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Other sources total and unmodelled receipts"
+  }
+]

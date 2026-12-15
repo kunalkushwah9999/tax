@@ -1,0 +1,6201 @@
+[
+  {
+    "derivation": [
+      "No house: net 0.00, loss figures 0.00.",
+      "No other receipts: every component and normal_rate are 0.00; the winnings bucket is still listed with 0.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-12",
+      "R-HPOS-19"
+    ],
+    "title": "No house property and no other receipts",
+    "vector_id": "V-HPOS-001"
+  },
+  {
+    "derivation": [
+      "Expected rent = max(0.00, 0.00) = 0.00; standard rent 0.00 means none applies.",
+      "Actual rent 240000.00, no vacancy: GAV = max(0.00, 240000.00) = 240000.00.",
+      "NAV = 240000.00 - 12000.00 = 228000.00.",
+      "30% of 228000.00 = 68400.00.",
+      "Interest 150000.00 in full.",
+      "Income = 228000.00 - 68400.00 - 150000.00 = 9600.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "9600.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "9600.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "240000.00",
+              "income": "9600.00",
+              "interest_deduction": "150000.00",
+              "municipal_taxes_deducted": "12000.00",
+              "net_annual_value": "228000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "68400.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "150000.00",
+          "municipal_taxes_paid": "12000.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-04",
+      "R-HPOS-05",
+      "R-HPOS-06",
+      "R-HPOS-07"
+    ],
+    "title": "Let-out house, team lead example (rent 2,40,000, interest 1,50,000)",
+    "vector_id": "V-HPOS-002"
+  },
+  {
+    "derivation": [
+      "GAV 240000.00; NAV = 240000.00 - 12000.00 = 228000.00; 30% = 68400.00.",
+      "Income = 228000.00 - 68400.00 = 159600.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "159600.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "159600.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "240000.00",
+              "income": "159600.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "12000.00",
+              "net_annual_value": "228000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "68400.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "12000.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-04",
+      "R-HPOS-05",
+      "R-HPOS-06"
+    ],
+    "title": "Let-out house without a loan",
+    "vector_id": "V-HPOS-003"
+  },
+  {
+    "derivation": [
+      "Expected rent = max(300000.00, 280000.00) = 300000.00; actual 240000.00; no vacancy so GAV = max = 300000.00.",
+      "NAV = 300000.00 - 10000.00 = 290000.00; 30% = 87000.00; income = 290000.00 - 87000.00 = 203000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "203000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "203000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "300000.00",
+              "income": "203000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "10000.00",
+              "net_annual_value": "290000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "87000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "280000.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "10000.00",
+          "municipal_value": "300000.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-04"
+    ],
+    "title": "Expected rent above actual rent, no vacancy",
+    "vector_id": "V-HPOS-004"
+  },
+  {
+    "derivation": [
+      "max(300000.00, 320000.00) = 320000.00, but standard rent 250000.00 applies: expected rent = 250000.00.",
+      "Actual 240000.00 is lower, so GAV = 250000.00; NAV 250000.00; 30% = 75000.00; income = 175000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "175000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "175000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "250000.00",
+              "income": "175000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "250000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "75000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "320000.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "300000.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "250000.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-04"
+    ],
+    "title": "Standard rent holds expected rent down",
+    "vector_id": "V-HPOS-005"
+  },
+  {
+    "derivation": [
+      "Expected rent 100000.00; actual 240000.00 is higher: GAV = 240000.00.",
+      "30% = 72000.00; income = 240000.00 - 72000.00 = 168000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "168000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "168000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "240000.00",
+              "income": "168000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "240000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "72000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "100000.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-04"
+    ],
+    "title": "Actual rent above expected rent",
+    "vector_id": "V-HPOS-006"
+  },
+  {
+    "derivation": [
+      "Expected rent 240000.00; actual 180000.00 is lower and vacancy is 3 months: GAV = 180000.00.",
+      "NAV = 180000.00 - 6000.00 = 174000.00; 30% = 52200.00; income = 174000.00 - 52200.00 = 121800.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "121800.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "121800.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "180000.00",
+              "income": "121800.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "6000.00",
+              "net_annual_value": "174000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "52200.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "6000.00",
+          "municipal_value": "240000.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "180000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 3
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-04",
+      "R-HPOS-05"
+    ],
+    "title": "Vacant for three months: only the rent actually receivable counts",
+    "vector_id": "V-HPOS-007"
+  },
+  {
+    "derivation": [
+      "Expected rent 200000.00; actual 0.00 with 12 months vacancy: GAV = 0.00; NAV 0.00; 30% = 0.00.",
+      "Income = 0.00 - 0.00 - 100000.00 = -100000.00. Loss 100000.00, below the 200000.00 cap: all can be set off; carry-forward 0.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-100000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "100000.00",
+          "net": "-100000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-100000.00",
+              "interest_deduction": "100000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "100000.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "200000.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 12
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-04",
+      "R-HPOS-07",
+      "R-HPOS-12"
+    ],
+    "title": "Let house vacant all year with interest only: loss",
+    "vector_id": "V-HPOS-008"
+  },
+  {
+    "derivation": [
+      "Expected rent = max(200000.00, 220000.00) = 220000.00; no rent, so GAV = 220000.00.",
+      "NAV = 220000.00 - 20000.00 = 200000.00; 30% = 60000.00; income = 140000.00 (same arithmetic as the CBDT booklet's second-house example)."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "140000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "140000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "220000.00",
+              "income": "140000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "20000.00",
+              "net_annual_value": "200000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "60000.00",
+              "type": "DEEMED_LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "220000.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "20000.00",
+          "municipal_value": "200000.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "DEEMED_LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-03",
+      "R-HPOS-04",
+      "R-HPOS-05"
+    ],
+    "title": "Deemed let-out house (fair rent above municipal value)",
+    "vector_id": "V-HPOS-009"
+  },
+  {
+    "derivation": [
+      "Actual rent used = 240000.00 - 60000.00 = 180000.00; expected rent 0.00: GAV = 180000.00.",
+      "30% = 54000.00; income = 180000.00 - 54000.00 = 126000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "126000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "126000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "180000.00",
+              "income": "126000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "180000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "54000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "60000.00",
+          "unrealised_rent_conditions_met": true,
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-04"
+    ],
+    "title": "Unrealised rent left out when the rule 4 conditions are met",
+    "vector_id": "V-HPOS-010"
+  },
+  {
+    "derivation": [
+      "Conditions not met: actual rent stays 240000.00; GAV = 240000.00; 30% = 72000.00; income = 168000.00; warning raised."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "168000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "168000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "240000.00",
+              "income": "168000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "240000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "72000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "UNREALISED_RENT_CONDITIONS_NOT_MET"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "60000.00",
+          "unrealised_rent_conditions_met": false,
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-04"
+    ],
+    "title": "Unrealised rent stays in when the conditions are not met",
+    "vector_id": "V-HPOS-011"
+  },
+  {
+    "derivation": [
+      "Taxes actually paid 0.00 (15000.00 only due): nothing deducted. NAV = 240000.00; 30% = 72000.00; income = 168000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "168000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "168000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "240000.00",
+              "income": "168000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "240000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "72000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_due_unpaid": "15000.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-05"
+    ],
+    "title": "Municipal taxes due but not paid are not deducted",
+    "vector_id": "V-HPOS-012"
+  },
+  {
+    "boundary_of": "municipal taxes paid versus gross annual value (next vector is just above)",
+    "derivation": [
+      "GAV 12000.00; taxes 12000.00 are not above it: NAV = 0.00; 30% of 0.00 = 0.00; income 0.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "12000.00",
+              "income": "0.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "12000.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "12000.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "12000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-05"
+    ],
+    "title": "Municipal taxes paid equal the annual value",
+    "vector_id": "V-HPOS-013"
+  },
+  {
+    "derivation": [
+      "Taxes 12000.01 exceed GAV 12000.00: the pack does not choose between a negative value and a floor (Q-06)."
+    ],
+    "expected": {
+      "scope_blocked_code": "MUNICIPAL_TAX_EXCEEDS_VALUE",
+      "status": "SCOPE_BLOCKED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "12000.01",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "12000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "SCOPE_BLOCKED",
+    "rule_ids": [
+      "R-HPOS-05"
+    ],
+    "title": "Municipal taxes paid just above the annual value",
+    "vector_id": "V-HPOS-014"
+  },
+  {
+    "derivation": [
+      "Whole-house GAV 240000.00; 50% share = 120000.00.",
+      "Taxes paid by the taxpayer 6000.00: NAV = 120000.00 - 6000.00 = 114000.00; 30% = 34200.00.",
+      "Own interest 40000.00; income = 114000.00 - 34200.00 - 40000.00 = 39800.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "39800.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "39800.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "120000.00",
+              "income": "39800.00",
+              "interest_deduction": "40000.00",
+              "municipal_taxes_deducted": "6000.00",
+              "net_annual_value": "114000.00",
+              "property_id": "HP1",
+              "share_percent": "50",
+              "standard_deduction": "34200.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "40000.00",
+          "municipal_taxes_paid": "6000.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "50",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-10",
+      "R-HPOS-04",
+      "R-HPOS-05",
+      "R-HPOS-07"
+    ],
+    "title": "Co-owned let-out house, 50% share",
+    "vector_id": "V-HPOS-015"
+  },
+  {
+    "derivation": [
+      "Completed 2023-24, income year 2025-26: instalment number 2025 - 2023 + 1 = 3, within 1..5.",
+      "Instalment = 150000.00 / 5 = 30000.00; interest = 100000.00 + 30000.00 = 130000.00.",
+      "NAV 240000.00; 30% = 72000.00; income = 240000.00 - 72000.00 - 130000.00 = 38000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "38000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "38000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "240000.00",
+              "income": "38000.00",
+              "interest_deduction": "130000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "240000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "72000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "100000.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "150000.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-09",
+      "R-HPOS-07"
+    ],
+    "title": "Pre-construction interest, third instalment",
+    "vector_id": "V-HPOS-016"
+  },
+  {
+    "boundary_of": "five pre-construction instalments (last year)",
+    "derivation": [
+      "Completed 2021-22: instalment number 2025 - 2021 + 1 = 5, the last one: 150000.00 / 5 = 30000.00.",
+      "Income = 240000.00 - 72000.00 - 30000.00 = 138000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "138000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "138000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "240000.00",
+              "income": "138000.00",
+              "interest_deduction": "30000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "240000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "72000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": "2021-22",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "150000.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-09"
+    ],
+    "title": "Pre-construction interest, fifth (last) instalment",
+    "vector_id": "V-HPOS-017"
+  },
+  {
+    "boundary_of": "five pre-construction instalments (year after the last)",
+    "derivation": [
+      "Completed 2020-21: instalment number 2025 - 2020 + 1 = 6, beyond 5: instalment 0.00; income = 240000.00 - 72000.00 = 168000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "168000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "168000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "240000.00",
+              "income": "168000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "240000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "72000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "PRECONSTRUCTION_INSTALMENTS_EXHAUSTED"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": "2020-21",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "150000.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-09"
+    ],
+    "title": "Pre-construction interest, sixth year gives nothing",
+    "vector_id": "V-HPOS-018"
+  },
+  {
+    "derivation": [
+      "Annual value nil, no taxes, no 30%. Acquisition loan borrowed 2021-22, completed 2023-24 (within 5 years of the end of 2021-22), certificate held: cap 200000.00.",
+      "Allowed = min(150000.00, 200000.00) = 150000.00; income -150000.00; loss within the set-off cap."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-150000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "150000.00",
+          "net": "-150000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-150000.00",
+              "interest_deduction": "150000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2021-22",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "150000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-02",
+      "R-HPOS-08",
+      "R-HPOS-12"
+    ],
+    "title": "Self-occupied house, interest 1,50,000 within the cap",
+    "vector_id": "V-HPOS-019"
+  },
+  {
+    "boundary_of": "self-occupied interest cap 200000.00",
+    "derivation": [
+      "min(199999.00, 200000.00) = 199999.00; loss 199999.00 below the cap."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-199999.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "199999.00",
+          "net": "-199999.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-199999.00",
+              "interest_deduction": "199999.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2021-22",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "199999.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied interest just below the cap (199999.00)",
+    "vector_id": "V-HPOS-020"
+  },
+  {
+    "boundary_of": "self-occupied interest cap 200000.00",
+    "derivation": [
+      "min(200000.00, 200000.00) = 200000.00; loss 200000.00 equals the set-off cap: all set off."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-200000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "200000.00",
+          "net": "-200000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-200000.00",
+              "interest_deduction": "200000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2021-22",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "200000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied interest at the cap (200000.00)",
+    "vector_id": "V-HPOS-021"
+  },
+  {
+    "boundary_of": "self-occupied interest cap 200000.00",
+    "derivation": [
+      "min(200001.00, 200000.00) = 200000.00; warning that the cap bit; loss 200000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-200000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "200000.00",
+          "net": "-200000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-200000.00",
+              "interest_deduction": "200000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "SOP_INTEREST_CAPPED"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2021-22",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "200001.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied interest just above the cap (200001.00)",
+    "vector_id": "V-HPOS-022"
+  },
+  {
+    "derivation": [
+      "New regime: no deduction under s.24(b) for a self-occupied house: allowed 0.00; income 0.00; no loss."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "0.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "INTEREST_DISALLOWED_NEW_REGIME"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2021-22",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "150000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-08",
+      "R-HPOS-13"
+    ],
+    "title": "Self-occupied house under the new regime: no interest deduction",
+    "vector_id": "V-HPOS-023"
+  },
+  {
+    "boundary_of": "self-occupied basic cap 30000.00",
+    "derivation": [
+      "Repair loan: cap 30000.00; min(30000.00, 30000.00) = 30000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-30000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "30000.00",
+          "net": "-30000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-30000.00",
+              "interest_deduction": "30000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "30000.00",
+          "loan_purpose": "REPAIR_RENEWAL_RECONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied repair loan interest at 30,000",
+    "vector_id": "V-HPOS-024"
+  },
+  {
+    "boundary_of": "self-occupied basic cap 30000.00",
+    "derivation": [
+      "min(30001.00, 30000.00) = 30000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-30000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "30000.00",
+          "net": "-30000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-30000.00",
+              "interest_deduction": "30000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "SOP_INTEREST_CAPPED"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "30001.00",
+          "loan_purpose": "REPAIR_RENEWAL_RECONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied repair loan interest just above 30,000",
+    "vector_id": "V-HPOS-025"
+  },
+  {
+    "derivation": [
+      "Conditions on dates are met but no certificate: cap 30000.00; min(150000.00, 30000.00) = 30000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-30000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "30000.00",
+          "net": "-30000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-30000.00",
+              "interest_deduction": "30000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "SOP_INTEREST_CAPPED"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2021-22",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "150000.00",
+          "lender_certificate_available": false,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied acquisition loan without lender certificate falls back to 30,000",
+    "vector_id": "V-HPOS-026"
+  },
+  {
+    "boundary_of": "completion within five years from the end of the borrowing year (inside)",
+    "derivation": [
+      "Borrowed in 2018-19 (ends 31 Mar 2019); five years later is 31 Mar 2024; completion in 2023-24 ends 31 Mar 2024: inside. Cap 200000.00; allowed 150000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-150000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "150000.00",
+          "net": "-150000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-150000.00",
+              "interest_deduction": "150000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2018-19",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "150000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied: completed exactly five years after the end of the borrowing year",
+    "vector_id": "V-HPOS-027"
+  },
+  {
+    "boundary_of": "completion within five years from the end of the borrowing year (outside)",
+    "derivation": [
+      "Borrowed in 2017-18 (ends 31 Mar 2018); window ends 31 Mar 2023; completion in 2023-24 is later: cap 30000.00; allowed 30000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-30000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "30000.00",
+          "net": "-30000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-30000.00",
+              "interest_deduction": "30000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "SOP_INTEREST_CAPPED"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2017-18",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "150000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied: completed one year after the five-year window",
+    "vector_id": "V-HPOS-028"
+  },
+  {
+    "boundary_of": "loan borrowed on or after 1 April 1999 (on)",
+    "derivation": [
+      "FY 1999-00 starts 1 April 1999: eligible. Completed 2001-02, inside five years of 31 Mar 2000. Cap 200000.00; allowed 150000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-150000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "150000.00",
+          "net": "-150000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-150000.00",
+              "interest_deduction": "150000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "1999-00",
+          "construction_year_end": "2001-02",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "150000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied: loan borrowed in 1999-00 (on or after 1 April 1999)",
+    "vector_id": "V-HPOS-029"
+  },
+  {
+    "boundary_of": "loan borrowed on or after 1 April 1999 (before)",
+    "derivation": [
+      "FY 1998-99 ends 31 Mar 1999: before the cut-off. Cap 30000.00; allowed 30000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-30000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "30000.00",
+          "net": "-30000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-30000.00",
+              "interest_deduction": "30000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "SOP_INTEREST_CAPPED"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "1998-99",
+          "construction_year_end": "2000-01",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "150000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied: loan borrowed in 1998-99 (before 1 April 1999)",
+    "vector_id": "V-HPOS-030"
+  },
+  {
+    "derivation": [
+      "Instalment number 2025 - 2023 + 1 = 3: 250000.00 / 5 = 50000.00. Claim = 160000.00 + 50000.00 = 210000.00.",
+      "Borrowed 2020-21, completed 2023-24, certificate: cap 200000.00. Allowed = 200000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-200000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "200000.00",
+          "net": "-200000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-200000.00",
+              "interest_deduction": "200000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "SOP_INTEREST_CAPPED"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2020-21",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "160000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "250000.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-08",
+      "R-HPOS-09"
+    ],
+    "title": "Self-occupied: current interest plus pre-construction instalment share one cap",
+    "vector_id": "V-HPOS-031"
+  },
+  {
+    "derivation": [
+      "Each house: cap 200000.00 not reached; incomes -120000.00 and -90000.00; net -210000.00.",
+      "Loss 210000.00: set-off allowed min(210000.00, 200000.00) = 200000.00; carry-forward candidate 10000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-200000.00",
+          "loss_carry_forward_candidate": "10000.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "200000.00",
+          "net": "-210000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-120000.00",
+              "interest_deduction": "120000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            },
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-90000.00",
+              "interest_deduction": "90000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP2",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "HP_LOSS_SET_OFF_RESTRICTED"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2021-22",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "120000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        },
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2021-22",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "90000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP2",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-02",
+      "R-HPOS-08",
+      "R-HPOS-12"
+    ],
+    "title": "Two self-occupied houses, loss above the set-off cap",
+    "vector_id": "V-HPOS-032"
+  },
+  {
+    "derivation": [
+      "NAV 120000.00; 30% = 36000.00; interest 400000.00 in full (let-out).",
+      "Income = 120000.00 - 36000.00 - 400000.00 = -316000.00.",
+      "Set-off allowed = min(316000.00, 200000.00) = 200000.00; carry-forward candidate = 116000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-200000.00",
+          "loss_carry_forward_candidate": "116000.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "200000.00",
+          "net": "-316000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "120000.00",
+              "income": "-316000.00",
+              "interest_deduction": "400000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "120000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "36000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "HP_LOSS_SET_OFF_RESTRICTED"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "400000.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "120000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-07",
+      "R-HPOS-12"
+    ],
+    "title": "Let-out loss above the cap, old regime",
+    "vector_id": "V-HPOS-033"
+  },
+  {
+    "derivation": [
+      "Same income -316000.00 (interest on a let-out house is allowed in both regimes).",
+      "New regime: set-off 0.00, carry-forward candidate 0.00, loss shown as lapsed 316000.00; aggregation amount 0.00 (Q-01)."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "316000.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "-316000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "120000.00",
+              "income": "-316000.00",
+              "interest_deduction": "400000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "120000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "36000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "HP_LOSS_LAPSES_NEW_REGIME"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "400000.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "120000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-13"
+    ],
+    "title": "Same let-out loss under the new regime: no set-off, no carry-forward",
+    "vector_id": "V-HPOS-034"
+  },
+  {
+    "boundary_of": "house property loss set-off cap 200000.00",
+    "derivation": [
+      "120000.00 - 36000.00 - 283999.00 = -199999.00; set-off min(199999.00, 200000.00) = 199999.00; carry-forward 0.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-199999.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "199999.00",
+          "net": "-199999.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "120000.00",
+              "income": "-199999.00",
+              "interest_deduction": "283999.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "120000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "36000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "283999.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "120000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-12"
+    ],
+    "title": "Loss just below the cap (199999.00)",
+    "vector_id": "V-HPOS-035"
+  },
+  {
+    "boundary_of": "house property loss set-off cap 200000.00",
+    "derivation": [
+      "84000.00 - 284000.00 = -200000.00; set-off 200000.00; carry-forward 0.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-200000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "200000.00",
+          "net": "-200000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "120000.00",
+              "income": "-200000.00",
+              "interest_deduction": "284000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "120000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "36000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "284000.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "120000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-12"
+    ],
+    "title": "Loss at the cap (200000.00)",
+    "vector_id": "V-HPOS-036"
+  },
+  {
+    "boundary_of": "house property loss set-off cap 200000.00",
+    "derivation": [
+      "84000.00 - 284001.00 = -200001.00; set-off 200000.00; carry-forward candidate 1.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-200000.00",
+          "loss_carry_forward_candidate": "1.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "200000.00",
+          "net": "-200001.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "120000.00",
+              "income": "-200001.00",
+              "interest_deduction": "284001.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "120000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "36000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "HP_LOSS_SET_OFF_RESTRICTED"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "284001.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "120000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-12"
+    ],
+    "title": "Loss just above the cap (200001.00)",
+    "vector_id": "V-HPOS-037"
+  },
+  {
+    "derivation": [
+      "House 1: 240000.00 - 72000.00 = 168000.00. House 2: -150000.00 (cap not reached).",
+      "Net of the head = 168000.00 - 150000.00 = 18000.00: no loss."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "18000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "18000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "240000.00",
+              "income": "168000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "240000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "72000.00",
+              "type": "LET_OUT"
+            },
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "-150000.00",
+              "interest_deduction": "150000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP2",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        },
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2021-22",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "150000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP2",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-12",
+      "R-HPOS-08"
+    ],
+    "title": "Two houses: let-out income absorbs the self-occupied interest inside the head",
+    "vector_id": "V-HPOS-038"
+  },
+  {
+    "derivation": [
+      "House 1: 240000.00 - 72000.00 = 168000.00. House 2: 120000.00 - 36000.00 - 400000.00 = -316000.00.",
+      "Net of the head = 168000.00 - 316000.00 = -148000.00. Loss 148000.00 is below the 200000.00 cap: all can be set off; carry-forward 0.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "-148000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "148000.00",
+          "net": "-148000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "240000.00",
+              "income": "168000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "240000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "72000.00",
+              "type": "LET_OUT"
+            },
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "120000.00",
+              "income": "-316000.00",
+              "interest_deduction": "400000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "120000.00",
+              "property_id": "HP2",
+              "share_percent": "100",
+              "standard_deduction": "36000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        },
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "400000.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP2",
+          "rent_received_or_receivable": "120000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-12",
+      "R-HPOS-07"
+    ],
+    "title": "Two let-out houses: one earns, one makes a loss",
+    "vector_id": "V-HPOS-039"
+  },
+  {
+    "derivation": [
+      "House 1: 240000.00 - 72000.00 = 168000.00. House 2: expected rent 220000.00; less taxes 20000.00 = 200000.00; 30% = 60000.00; income 140000.00.",
+      "Net = 168000.00 + 140000.00 = 308000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "308000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "308000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "240000.00",
+              "income": "168000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "240000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "72000.00",
+              "type": "LET_OUT"
+            },
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "220000.00",
+              "income": "140000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "20000.00",
+              "net_annual_value": "200000.00",
+              "property_id": "HP2",
+              "share_percent": "100",
+              "standard_deduction": "60000.00",
+              "type": "DEEMED_LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        },
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "220000.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "20000.00",
+          "municipal_value": "200000.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP2",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "DEEMED_LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-03",
+      "R-HPOS-12"
+    ],
+    "title": "A let-out house and a deemed let-out house together",
+    "vector_id": "V-HPOS-040"
+  },
+  {
+    "derivation": [
+      "House 1: 120000.00 - 36000.00 - 400000.00 = -316000.00 (let-out interest allowed in both regimes).",
+      "House 2 (self-occupied): interest 150000.00 not allowed under the new regime: income 0.00.",
+      "Net -316000.00: no set-off, no carry-forward (Q-01); lapsed 316000.00; aggregation amount 0.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "316000.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "-316000.00",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "120000.00",
+              "income": "-316000.00",
+              "interest_deduction": "400000.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "120000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "36000.00",
+              "type": "LET_OUT"
+            },
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "0.00",
+              "income": "0.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP2",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "HP_LOSS_LAPSES_NEW_REGIME",
+        "INTEREST_DISALLOWED_NEW_REGIME"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "400000.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "120000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        },
+        {
+          "arrears_received": "0.00",
+          "capital_borrowed_fy": "2021-22",
+          "construction_year_end": "2023-24",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "150000.00",
+          "lender_certificate_available": true,
+          "loan_purpose": "ACQUISITION_OR_CONSTRUCTION",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP2",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-13",
+      "R-HPOS-08",
+      "R-HPOS-07"
+    ],
+    "title": "Two houses under the new regime: let-out loss lapses, self-occupied interest not allowed",
+    "vector_id": "V-HPOS-041"
+  },
+  {
+    "derivation": [
+      "Annual value nil, no interest. Amount recovered 80000.00 less 30% (24000.00) = 56000.00 taxable in the year of receipt, whether or not the house is still let."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "56000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "56000.00",
+          "properties": [
+            {
+              "arrears_taxable": "56000.00",
+              "gross_annual_value": "0.00",
+              "income": "56000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "0.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "0.00",
+              "type": "SELF_OCCUPIED"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "80000.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-11",
+      "R-HPOS-02"
+    ],
+    "title": "Unrealised rent recovered after the house became self-occupied",
+    "vector_id": "V-HPOS-042"
+  },
+  {
+    "derivation": [
+      "Rent part: 240000.00 - 72000.00 = 168000.00.",
+      "Arrears 50000.00 less 30% (15000.00) = 35000.00 taxable.",
+      "Income = 168000.00 + 35000.00 = 203000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "203000.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "203000.00",
+          "properties": [
+            {
+              "arrears_taxable": "35000.00",
+              "gross_annual_value": "240000.00",
+              "income": "203000.00",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "240000.00",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "72000.00",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "50000.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-11"
+    ],
+    "title": "Arrears of rent received: 30% deduction",
+    "vector_id": "V-HPOS-043"
+  },
+  {
+    "derivation": [
+      "30% of 100.15 = 30.045; half a paisa rounds up to 30.05 (half-up).",
+      "Income = 100.15 - 30.05 = 70.10."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "70.10",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "70.10",
+          "properties": [
+            {
+              "arrears_taxable": "0.00",
+              "gross_annual_value": "100.15",
+              "income": "70.10",
+              "interest_deduction": "0.00",
+              "municipal_taxes_deducted": "0.00",
+              "net_annual_value": "100.15",
+              "property_id": "HP1",
+              "share_percent": "100",
+              "standard_deduction": "30.05",
+              "type": "LET_OUT"
+            }
+          ]
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "100.15",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-06"
+    ],
+    "title": "Rounding: 30% of 100.15 is 30.045 and goes up",
+    "vector_id": "V-HPOS-044"
+  },
+  {
+    "derivation": [
+      "Three properties exceed max_properties_in_scope (2): blocked, no number is guessed (Q-02)."
+    ],
+    "expected": {
+      "scope_blocked_code": "MORE_THAN_TWO_PROPERTIES",
+      "status": "SCOPE_BLOCKED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "100000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        },
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP2",
+          "rent_received_or_receivable": "100000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        },
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP3",
+          "rent_received_or_receivable": "100000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "SCOPE_BLOCKED",
+    "rule_ids": [
+      "R-HPOS-01"
+    ],
+    "title": "Three house properties",
+    "vector_id": "V-HPOS-045"
+  },
+  {
+    "derivation": [
+      "Mixed loan purposes are not computed."
+    ],
+    "expected": {
+      "scope_blocked_code": "MIXED_LOAN_PURPOSE",
+      "status": "SCOPE_BLOCKED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "50000.00",
+          "loan_purpose": "MIXED",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "SCOPE_BLOCKED",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied house with mixed repair and acquisition loans",
+    "vector_id": "V-HPOS-046"
+  },
+  {
+    "derivation": [
+      "Only FY 2025-26 / AY 2026-27 is supported."
+    ],
+    "expected": {
+      "scope_blocked_code": "PERIOD_NOT_SUPPORTED",
+      "status": "SCOPE_BLOCKED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2025-26",
+        "income_fy": "2024-25",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "SCOPE_BLOCKED",
+    "rule_ids": [
+      "R-HPOS-01"
+    ],
+    "title": "Period outside the pack (FY 2024-25)",
+    "vector_id": "V-HPOS-047"
+  },
+  {
+    "derivation": [
+      "8000.00 + 52000.00 + 3000.00 = 63000.00, all taxed at slab rates."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "52000.00",
+            "interest_refund": "3000.00",
+            "interest_savings": "8000.00",
+            "interest_total": "63000.00"
+          },
+          "normal_rate": "63000.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "52000.00",
+        "interest_refund": "3000.00",
+        "interest_savings": "8000.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-14",
+      "R-HPOS-19"
+    ],
+    "title": "Savings, deposit and refund interest",
+    "vector_id": "V-HPOS-048"
+  },
+  {
+    "boundary_of": "dividend interest expense cap, 20% of dividend",
+    "derivation": [
+      "20% of 100000.00 = 20000.00; min(20000.01, 20000.00) = 20000.00; taxable 80000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "20000.00",
+            "dividends_gross": "100000.00",
+            "dividends_taxable": "80000.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "80000.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "DIVIDEND_INTEREST_CAPPED"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividend_interest_expense": "20000.01",
+        "dividends": "100000.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-15"
+    ],
+    "title": "Dividend interest expense just above 20% of dividend",
+    "vector_id": "V-HPOS-049"
+  },
+  {
+    "boundary_of": "dividend interest expense cap, 20% of dividend",
+    "derivation": [
+      "min(20000.00, 20000.00) = 20000.00; taxable 80000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "20000.00",
+            "dividends_gross": "100000.00",
+            "dividends_taxable": "80000.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "80000.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividend_interest_expense": "20000.00",
+        "dividends": "100000.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-15"
+    ],
+    "title": "Dividend interest expense exactly 20% of dividend",
+    "vector_id": "V-HPOS-050"
+  },
+  {
+    "boundary_of": "dividend interest expense cap, 20% of dividend",
+    "derivation": [
+      "min(19999.99, 20000.00) = 19999.99; taxable 100000.00 - 19999.99 = 80000.01."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "19999.99",
+            "dividends_gross": "100000.00",
+            "dividends_taxable": "80000.01",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "80000.01",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividend_interest_expense": "19999.99",
+        "dividends": "100000.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-15"
+    ],
+    "title": "Dividend interest expense just below 20% of dividend",
+    "vector_id": "V-HPOS-051"
+  },
+  {
+    "derivation": [
+      "One third of 30000.00 = 10000.00, below 15000.00: deduction 10000.00; taxable 20000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "10000.00",
+            "family_pension_gross": "30000.00",
+            "family_pension_taxable": "20000.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "20000.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "30000.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-16"
+    ],
+    "title": "Family pension 30,000, old regime (one third is below the limit)",
+    "vector_id": "V-HPOS-052"
+  },
+  {
+    "boundary_of": "family pension deduction, old regime limit 15000.00",
+    "derivation": [
+      "44997.00 / 3 = 14999.00 < 15000.00: deduction 14999.00; taxable 29998.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "14999.00",
+            "family_pension_gross": "44997.00",
+            "family_pension_taxable": "29998.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "29998.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "44997.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-16"
+    ],
+    "title": "Family pension 44,997 (just below three times the old limit)",
+    "vector_id": "V-HPOS-053"
+  },
+  {
+    "boundary_of": "family pension deduction, old regime limit 15000.00",
+    "derivation": [
+      "45000.00 / 3 = 15000.00 = limit: deduction 15000.00; taxable 30000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "15000.00",
+            "family_pension_gross": "45000.00",
+            "family_pension_taxable": "30000.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "30000.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "45000.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-16"
+    ],
+    "title": "Family pension 45,000 (one third equals the old limit)",
+    "vector_id": "V-HPOS-054"
+  },
+  {
+    "boundary_of": "family pension deduction, old regime limit 15000.00",
+    "derivation": [
+      "45003.00 / 3 = 15001.00 > 15000.00: deduction limited to 15000.00; taxable 30003.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "15000.00",
+            "family_pension_gross": "45003.00",
+            "family_pension_taxable": "30003.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "30003.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "45003.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-16"
+    ],
+    "title": "Family pension 45,003 (just above three times the old limit)",
+    "vector_id": "V-HPOS-055"
+  },
+  {
+    "derivation": [
+      "One third = 20000.00, below the new-regime limit 25000.00 (the old 15000.00 does not apply): deduction 20000.00; taxable 40000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "20000.00",
+            "family_pension_gross": "60000.00",
+            "family_pension_taxable": "40000.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "40000.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "60000.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-16"
+    ],
+    "title": "Family pension 60,000, new regime (one third is below 25,000)",
+    "vector_id": "V-HPOS-056"
+  },
+  {
+    "boundary_of": "family pension deduction, new regime limit 25000.00",
+    "derivation": [
+      "75000.00 / 3 = 25000.00 = limit: deduction 25000.00; taxable 50000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "25000.00",
+            "family_pension_gross": "75000.00",
+            "family_pension_taxable": "50000.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "50000.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "75000.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-16"
+    ],
+    "title": "Family pension 75,000, new regime (one third equals 25,000)",
+    "vector_id": "V-HPOS-057"
+  },
+  {
+    "boundary_of": "family pension deduction, new regime limit 25000.00",
+    "derivation": [
+      "75003.00 / 3 = 25001.00 > 25000.00: deduction limited to 25000.00; taxable 50003.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "25000.00",
+            "family_pension_gross": "75003.00",
+            "family_pension_taxable": "50003.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "50003.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "75003.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-16"
+    ],
+    "title": "Family pension 75,003, new regime (just above)",
+    "vector_id": "V-HPOS-058"
+  },
+  {
+    "boundary_of": "gift threshold 50000.00",
+    "derivation": [
+      "49999.99 does not exceed 50000.00: taxable 0.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "49999.99",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "49999.99",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-17"
+    ],
+    "title": "Gifts of 49,999.99 are not taxable",
+    "vector_id": "V-HPOS-059"
+  },
+  {
+    "boundary_of": "gift threshold 50000.00",
+    "derivation": [
+      "50000.00 does not exceed 50000.00 (the rule says 'exceeds'): taxable 0.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "50000.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "50000.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-17"
+    ],
+    "title": "Gifts of exactly 50,000.00 are not taxable",
+    "vector_id": "V-HPOS-060"
+  },
+  {
+    "boundary_of": "gift threshold 50000.00",
+    "derivation": [
+      "50000.01 exceeds 50000.00: the whole 50000.01 is taxable, not only the excess."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "50000.01",
+            "gifts_taxable": "50000.01",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "50000.01",
+          "special": [
+            {
+              "amount": "0.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "GIFTS_WHOLE_AMOUNT_TAXABLE"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "50000.01",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-HPOS-17",
+      "R-HPOS-19"
+    ],
+    "title": "Gifts of 50,000.01: the whole amount is taxable",
+    "vector_id": "V-HPOS-061"
+  },
+  {
+    "derivation": [
+      "Winnings 120000.00 are reported in WINNINGS_115BB; normal_rate stays 0.00; no tax is computed here."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "0.00",
+            "dividends_gross": "0.00",
+            "dividends_taxable": "0.00",
+            "family_pension_deduction": "0.00",
+            "family_pension_gross": "0.00",
+            "family_pension_taxable": "0.00",
+            "gifts_non_relative_total": "0.00",
+            "gifts_taxable": "0.00",
+            "interest_deposits": "0.00",
+            "interest_refund": "0.00",
+            "interest_savings": "0.00",
+            "interest_total": "0.00"
+          },
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "120000.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "120000.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-18"
+    ],
+    "title": "Winnings go to the special bucket",
+    "vector_id": "V-HPOS-062"
+  },
+  {
+    "derivation": [
+      "Interest 1000.00 + 2000.00 + 500.00 = 3500.00.",
+      "Dividend 10000.00: cap 20% = 2000.00; expense 1000.00 allowed; taxable 9000.00.",
+      "Family pension 30000.00: one third 10000.00 < 25000.00; taxable 20000.00.",
+      "Gifts 60000.00 > 50000.00: 60000.00 taxable.",
+      "normal_rate = 3500.00 + 9000.00 + 20000.00 + 60000.00 = 92500.00; winnings bucket 5000.00."
+    ],
+    "expected": {
+      "results": {
+        "house_property": {
+          "aggregation_amount": "0.00",
+          "loss_carry_forward_candidate": "0.00",
+          "loss_lapsed_new_regime": "0.00",
+          "loss_set_off_allowed_current_year": "0.00",
+          "net": "0.00",
+          "properties": []
+        },
+        "other_sources": {
+          "components": {
+            "dividend_interest_deduction": "1000.00",
+            "dividends_gross": "10000.00",
+            "dividends_taxable": "9000.00",
+            "family_pension_deduction": "10000.00",
+            "family_pension_gross": "30000.00",
+            "family_pension_taxable": "20000.00",
+            "gifts_non_relative_total": "60000.00",
+            "gifts_taxable": "60000.00",
+            "interest_deposits": "2000.00",
+            "interest_refund": "500.00",
+            "interest_savings": "1000.00",
+            "interest_total": "3500.00"
+          },
+          "normal_rate": "92500.00",
+          "special": [
+            {
+              "amount": "5000.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "GIFTS_WHOLE_AMOUNT_TAXABLE"
+      ]
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividend_interest_expense": "1000.00",
+        "dividends": "10000.00",
+        "family_pension": "30000.00",
+        "gifts_non_relative_total": "60000.00",
+        "interest_deposits": "2000.00",
+        "interest_refund": "500.00",
+        "interest_savings": "1000.00",
+        "winnings": "5000.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW"
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-HPOS-14",
+      "R-HPOS-15",
+      "R-HPOS-16",
+      "R-HPOS-17",
+      "R-HPOS-18",
+      "R-HPOS-19"
+    ],
+    "title": "All other-source items together, new regime",
+    "vector_id": "V-HPOS-063"
+  },
+  {
+    "derivation": [
+      "has_unmodelled_receipts is true: blocked."
+    ],
+    "expected": {
+      "scope_blocked_code": "UNMODELLED_OTHER_SOURCES",
+      "status": "SCOPE_BLOCKED"
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "has_unmodelled_receipts": true,
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "SCOPE_BLOCKED",
+    "rule_ids": [
+      "R-HPOS-19"
+    ],
+    "title": "Caller flags receipts the pack does not model",
+    "vector_id": "V-HPOS-064"
+  },
+  {
+    "derivation": [
+      "'1000' is not a string with two decimals."
+    ],
+    "expected": {
+      "error": {
+        "code": "INVALID_MONEY",
+        "field": "other_sources.interest_savings"
+      }
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "1000",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "NEGATIVE",
+    "rule_ids": [
+      "R-HPOS-14"
+    ],
+    "title": "Money without two decimals",
+    "vector_id": "V-HPOS-065"
+  },
+  {
+    "derivation": [
+      "Extra keys are rejected."
+    ],
+    "expected": {
+      "error": {
+        "code": "UNKNOWN_KEY",
+        "field": "extra"
+      }
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "extra": 1,
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "NEGATIVE",
+    "rule_ids": [
+      "R-HPOS-01"
+    ],
+    "title": "Unknown top-level key",
+    "vector_id": "V-HPOS-066"
+  },
+  {
+    "derivation": [
+      "'OLDER' is not an allowed regime."
+    ],
+    "expected": {
+      "error": {
+        "code": "INVALID_ENUM",
+        "field": "regime"
+      }
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLDER"
+    },
+    "kind": "NEGATIVE",
+    "rule_ids": [
+      "R-HPOS-01"
+    ],
+    "title": "Regime not OLD or NEW",
+    "vector_id": "V-HPOS-067"
+  },
+  {
+    "derivation": [
+      "A house with rent is LET_OUT."
+    ],
+    "expected": {
+      "error": {
+        "code": "INCONSISTENT_INPUT",
+        "field": "house_properties[0].rent_received_or_receivable"
+      }
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "1000.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "NEGATIVE",
+    "rule_ids": [
+      "R-HPOS-02"
+    ],
+    "title": "Self-occupied house with rent",
+    "vector_id": "V-HPOS-068"
+  },
+  {
+    "derivation": [
+      "2025 - 2026 + 1 = 0 is below 1."
+    ],
+    "expected": {
+      "error": {
+        "code": "CONSTRUCTION_AFTER_PERIOD",
+        "field": "house_properties[0].construction_year_end"
+      }
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": "2026-27",
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "100000.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "NEGATIVE",
+    "rule_ids": [
+      "R-HPOS-09"
+    ],
+    "title": "Pre-construction interest with completion after the income year",
+    "vector_id": "V-HPOS-069"
+  },
+  {
+    "derivation": [
+      "Interest claimed on a self-occupied house needs loan_purpose."
+    ],
+    "expected": {
+      "error": {
+        "code": "LOAN_PURPOSE_REQUIRED",
+        "field": "house_properties[0].loan_purpose"
+      }
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "50000.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "0.00",
+          "standard_rent": "0.00",
+          "type": "SELF_OCCUPIED",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "NEGATIVE",
+    "rule_ids": [
+      "R-HPOS-08"
+    ],
+    "title": "Self-occupied interest without a loan purpose",
+    "vector_id": "V-HPOS-070"
+  },
+  {
+    "derivation": [
+      "A deemed let-out house has no rent."
+    ],
+    "expected": {
+      "error": {
+        "code": "INCONSISTENT_INPUT",
+        "field": "house_properties[0].rent_received_or_receivable"
+      }
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "200000.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "1000.00",
+          "standard_rent": "0.00",
+          "type": "DEEMED_LET_OUT",
+          "unrealised_rent": "0.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "NEGATIVE",
+    "rule_ids": [
+      "R-HPOS-03"
+    ],
+    "title": "Deemed let-out house with rent",
+    "vector_id": "V-HPOS-071"
+  },
+  {
+    "derivation": [
+      "The pack will not guess whether the rule 4 conditions are met."
+    ],
+    "expected": {
+      "error": {
+        "code": "MISSING_FIELD",
+        "field": "house_properties[0].unrealised_rent_conditions_met"
+      }
+    },
+    "input": {
+      "as_of": "2026-12-08",
+      "house_properties": [
+        {
+          "arrears_received": "0.00",
+          "construction_year_end": null,
+          "fair_rent": "0.00",
+          "interest_paid_current_year": "0.00",
+          "municipal_taxes_paid": "0.00",
+          "municipal_value": "0.00",
+          "ownership_share_percent": "100",
+          "pre_construction_interest_total": "0.00",
+          "property_id": "HP1",
+          "rent_received_or_receivable": "240000.00",
+          "standard_rent": "0.00",
+          "type": "LET_OUT",
+          "unrealised_rent": "60000.00",
+          "vacancy_months": 0
+        }
+      ],
+      "other_sources": {
+        "dividends": "0.00",
+        "family_pension": "0.00",
+        "gifts_non_relative_total": "0.00",
+        "interest_deposits": "0.00",
+        "interest_refund": "0.00",
+        "interest_savings": "0.00",
+        "winnings": "0.00"
+      },
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD"
+    },
+    "kind": "NEGATIVE",
+    "rule_ids": [
+      "R-HPOS-04"
+    ],
+    "title": "Unrealised rent without the conditions flag",
+    "vector_id": "V-HPOS-072"
+  }
+]

@@ -1,0 +1,2436 @@
+{
+  "examples": [
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {
+            "80C": "0.00"
+          },
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": [
+              {
+                "amount": "0.00",
+                "bucket": "STCG_111A"
+              }
+            ]
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": [
+              {
+                "amount": "0.00",
+                "bucket": "WINNINGS_115BB"
+              }
+            ]
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V01"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "1200000.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V02"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {
+            "80TTB": "50000.00"
+          },
+          "chapter_via_allowed": "50000.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "75000.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "OLD",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "SENIOR",
+          "dob": "1965-07-15",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V03"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "600000.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "OLD",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "SUPER_SENIOR",
+          "dob": "1946-04-01",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V04"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "600000.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "OLD",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1966-04-02",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V05"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "600000.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "OLD",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "SENIOR",
+          "dob": "1966-04-01",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V06"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "10000.00",
+            "special": [
+              {
+                "amount": "20000.00",
+                "bucket": "STCG_111A"
+              },
+              {
+                "amount": "130000.00",
+                "bucket": "LTCG_112A"
+              },
+              {
+                "amount": "40000.00",
+                "bucket": "LTCG_112_NO_INDEX"
+              },
+              {
+                "amount": "50000.00",
+                "bucket": "LTCG_112_INDEXED_OPTION"
+              },
+              {
+                "amount": "5000.00",
+                "bucket": "VDA_115BBH"
+              }
+            ]
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "1000.00",
+            "special": [
+              {
+                "amount": "7000.00",
+                "bucket": "WINNINGS_115BB"
+              }
+            ]
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V07"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "-150000.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "950000.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "OLD",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [
+        "SET_OFF_PENDING"
+      ],
+      "id": "V08"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "800000.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "OLD",
+        "set_off": {
+          "applied": {
+            "HP_LOSS_AGAINST_SALARY": "150000.00"
+          },
+          "carry_forward_out": {
+            "HP_LOSS": "0.00"
+          }
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V09"
+    },
+    {
+      "doc": {
+        "by_regime": {
+          "NEW": {
+            "deductions": {
+              "by_section": {
+                "80CCD_2": "50000.00"
+              },
+              "chapter_via_allowed": "50000.00"
+            },
+            "exempt_income_for_rate": {
+              "agricultural": "0.00"
+            },
+            "heads": {
+              "business_profession": {
+                "net": "0.00",
+                "speculative_net": "0.00"
+              },
+              "capital_gains": {
+                "normal_rate": "0.00",
+                "special": []
+              },
+              "house_property": {
+                "net": "0.00"
+              },
+              "other_sources": {
+                "normal_rate": "0.00",
+                "special": []
+              },
+              "salary": {
+                "net": "1450000.00"
+              }
+            },
+            "set_off": {
+              "applied": {},
+              "carry_forward_out": {}
+            }
+          },
+          "OLD": {
+            "deductions": {
+              "by_section": {
+                "80C": "150000.00",
+                "80D": "25000.00"
+              },
+              "chapter_via_allowed": "175000.00"
+            },
+            "exempt_income_for_rate": {
+              "agricultural": "0.00"
+            },
+            "heads": {
+              "business_profession": {
+                "net": "0.00",
+                "speculative_net": "0.00"
+              },
+              "capital_gains": {
+                "normal_rate": "0.00",
+                "special": []
+              },
+              "house_property": {
+                "net": "0.00"
+              },
+              "other_sources": {
+                "normal_rate": "0.00",
+                "special": []
+              },
+              "salary": {
+                "net": "1450000.00"
+              }
+            },
+            "set_off": {
+              "applied": {},
+              "carry_forward_out": {}
+            }
+          }
+        },
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "120000.00"
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V10"
+    },
+    {
+      "doc": {
+        "by_regime": {
+          "NEW": {
+            "deductions": {
+              "by_section": {},
+              "chapter_via_allowed": "0.00"
+            },
+            "exempt_income_for_rate": {
+              "agricultural": "300000.00"
+            },
+            "heads": {
+              "business_profession": {
+                "net": "0.00",
+                "speculative_net": "0.00"
+              },
+              "capital_gains": {
+                "normal_rate": "0.00",
+                "special": []
+              },
+              "house_property": {
+                "net": "0.00"
+              },
+              "other_sources": {
+                "normal_rate": "0.00",
+                "special": []
+              },
+              "salary": {
+                "net": "700000.00"
+              }
+            },
+            "set_off": {
+              "applied": {},
+              "carry_forward_out": {}
+            }
+          },
+          "OLD": {
+            "deductions": {
+              "by_section": {},
+              "chapter_via_allowed": "0.00"
+            },
+            "exempt_income_for_rate": {
+              "agricultural": "300000.00"
+            },
+            "heads": {
+              "business_profession": {
+                "net": "0.00",
+                "speculative_net": "0.00"
+              },
+              "capital_gains": {
+                "normal_rate": "0.00",
+                "special": []
+              },
+              "house_property": {
+                "net": "0.00"
+              },
+              "other_sources": {
+                "normal_rate": "0.00",
+                "special": []
+              },
+              "salary": {
+                "net": "700000.00"
+              }
+            },
+            "set_off": {
+              "applied": {},
+              "carry_forward_out": {}
+            }
+          }
+        },
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V11"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "2026-03-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V12"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {
+            "80C": "150000.00",
+            "80D": "25000.00"
+          },
+          "chapter_via_allowed": "175000.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "OLD",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V13"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {
+            "80C": "150000.00",
+            "80D": "25000.00"
+          },
+          "chapter_via_allowed": "100000.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "OLD",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [
+        "CHAPTER_VIA_BELOW_SECTIONS"
+      ],
+      "id": "V14"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_2025",
+          "assessment_year": null,
+          "income_fy": null,
+          "tax_year": "2026-27"
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [],
+      "id": "V15"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "-40000.00",
+            "speculative_net": "-5000.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [
+        "SET_OFF_PENDING",
+        "SET_OFF_PENDING"
+      ],
+      "id": "V16"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {
+            "80C": "150000.00"
+          },
+          "chapter_via_allowed": "150000.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "VALID",
+      "expected_warning_codes": [
+        "NEW_REGIME_SECTION_NOT_IN_ALLOWED_LIST"
+      ],
+      "id": "V17"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "MISSING_KEY",
+      "expected_field": "heads",
+      "id": "I01"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": 1200000
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "BAD_MONEY",
+      "expected_field": "heads.salary.net",
+      "id": "I02"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "1200000.5"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "BAD_MONEY",
+      "expected_field": "heads.salary.net",
+      "id": "I03"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "-1.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "NEGATIVE_NOT_ALLOWED",
+      "expected_field": "heads.salary.net",
+      "id": "I04"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "gross": "100.00",
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "UNKNOWN_KEY",
+      "expected_field": "heads.salary.gross",
+      "id": "I05"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "BOTH",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "BAD_ENUM",
+      "expected_field": "regime",
+      "id": "I06"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1960-01-01",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "AGE_CATEGORY_MISMATCH",
+      "expected_field": "taxpayer.age_category",
+      "id": "I07"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2025-26",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "BAD_PERIOD",
+      "expected_field": "period.assessment_year",
+      "id": "I08"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": [
+              {
+                "amount": "1.00",
+                "bucket": "STCG_111A"
+              },
+              {
+                "amount": "2.00",
+                "bucket": "STCG_111A"
+              }
+            ]
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "DUPLICATE_BUCKET",
+      "expected_field": "heads.capital_gains.special",
+      "id": "I09"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": [
+              {
+                "amount": "1.00",
+                "bucket": "STCG_111A"
+              }
+            ]
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "BAD_BUCKET",
+      "expected_field": "heads.other_sources.special[0].bucket",
+      "id": "I10"
+    },
+    {
+      "doc": {
+        "by_regime": {
+          "NEW": {},
+          "OLD": {}
+        },
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "REGIME_CONFLICT",
+      "expected_field": "regime",
+      "id": "I11"
+    },
+    {
+      "doc": {
+        "by_regime": {
+          "NEW": {
+            "deductions": {
+              "by_section": {},
+              "chapter_via_allowed": "0.00"
+            },
+            "exempt_income_for_rate": {
+              "agricultural": "0.00"
+            },
+            "heads": {
+              "business_profession": {
+                "net": "0.00",
+                "speculative_net": "0.00"
+              },
+              "capital_gains": {
+                "normal_rate": "0.00",
+                "special": []
+              },
+              "house_property": {
+                "net": "0.00"
+              },
+              "other_sources": {
+                "normal_rate": "0.00",
+                "special": []
+              },
+              "salary": {
+                "net": "0.00"
+              }
+            },
+            "set_off": {
+              "applied": {},
+              "carry_forward_out": {}
+            }
+          }
+        },
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "MISSING_KEY",
+      "expected_field": "by_regime.OLD",
+      "id": "I12"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "-100000.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "OLD",
+        "set_off": {
+          "applied": {
+            "HP_LOSS_AGAINST_SALARY": "100000.00"
+          },
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "SET_OFF_AMBIGUOUS",
+      "expected_field": "set_off.applied",
+      "id": "I13"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "2026-04-01",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "DOB_AFTER_PERIOD_END",
+      "expected_field": "taxpayer.dob",
+      "id": "I14"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.2",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "BAD_VERSION",
+      "expected_field": "ici_version",
+      "id": "I15"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {
+            "80C": "150000.00"
+          },
+          "chapter_via_allowed": "200000.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "OLD",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "CHAPTER_VIA_EXCEEDS_SECTIONS",
+      "expected_field": "deductions.chapter_via_allowed",
+      "id": "I16"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "15-10-2000",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "BAD_DATE",
+      "expected_field": "taxpayer.dob",
+      "id": "I17"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "-5.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "NEGATIVE_NOT_ALLOWED",
+      "expected_field": "credits.tds",
+      "id": "I18"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": "2026-27"
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "BAD_PERIOD",
+      "expected_field": "period.tax_year",
+      "id": "I19"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": [
+              {
+                "amount": "-1.00",
+                "bucket": "LTCG_112A"
+              }
+            ]
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "NEGATIVE_NOT_ALLOWED",
+      "expected_field": "heads.capital_gains.special[0].amount",
+      "id": "I20"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": "0.00"
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {}
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "MISSING_KEY",
+      "expected_field": "heads.salary.net",
+      "id": "I21"
+    },
+    {
+      "doc": {
+        "credits": {
+          "advance_tax": "0.00",
+          "self_assessment_tax": "0.00",
+          "tcs": "0.00",
+          "tds": "0.00"
+        },
+        "deductions": {
+          "by_section": {},
+          "chapter_via_allowed": "0.00"
+        },
+        "exempt_income_for_rate": {
+          "agricultural": true
+        },
+        "heads": {
+          "business_profession": {
+            "net": "0.00",
+            "speculative_net": "0.00"
+          },
+          "capital_gains": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "house_property": {
+            "net": "0.00"
+          },
+          "other_sources": {
+            "normal_rate": "0.00",
+            "special": []
+          },
+          "salary": {
+            "net": "0.00"
+          }
+        },
+        "ici_version": "0.1",
+        "period": {
+          "act": "ITA_1961",
+          "assessment_year": "2026-27",
+          "income_fy": "2025-26",
+          "tax_year": null
+        },
+        "regime": "NEW",
+        "set_off": {
+          "applied": {},
+          "carry_forward_out": {}
+        },
+        "taxpayer": {
+          "age_category": "BELOW_60",
+          "dob": "1990-01-31",
+          "residency": "ROR",
+          "type": "INDIVIDUAL"
+        }
+      },
+      "expect": "INVALID",
+      "expected_error_code": "BAD_MONEY",
+      "expected_field": "exempt_income_for_rate.agricultural",
+      "id": "I22"
+    }
+  ],
+  "note": "Copied from rulepacks/_contracts/ICI_0_1/examples (version 0.1.0). Conformance data for the vendored check in ici_check.py."
+}

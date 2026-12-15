@@ -1,0 +1,37 @@
+{
+  "as_of": "2026-12-08",
+  "house_properties": [
+    {
+      "arrears_received": "0.00",
+      "construction_year_end": null,
+      "fair_rent": "0.00",
+      "interest_paid_current_year": "0.00",
+      "municipal_taxes_paid": "0.00",
+      "municipal_value": "200000.00",
+      "ownership_share_percent": "100",
+      "pre_construction_interest_total": "0.00",
+      "property_id": "HP1",
+      "rent_received_or_receivable": "1000.00",
+      "standard_rent": "0.00",
+      "type": "DEEMED_LET_OUT",
+      "unrealised_rent": "0.00",
+      "vacancy_months": 0
+    }
+  ],
+  "other_sources": {
+    "dividends": "0.00",
+    "family_pension": "0.00",
+    "gifts_non_relative_total": "0.00",
+    "interest_deposits": "0.00",
+    "interest_refund": "0.00",
+    "interest_savings": "0.00",
+    "winnings": "0.00"
+  },
+  "period": {
+    "act": "ITA_1961",
+    "assessment_year": "2026-27",
+    "income_fy": "2025-26",
+    "tax_year": null
+  },
+  "regime": "OLD"
+}

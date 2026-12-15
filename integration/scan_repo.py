@@ -444,7 +444,7 @@ def _scan_json(rel: str, text: str, ctx: dict, report: Reporter) -> None:
             if is_sources_json and isinstance(node.get("reading_level") or node.get("reading"), str):
                 lvl = node.get("reading_level") or node.get("reading")
                 if lvl == "PRIMARY_TEXT_READ":
-                    date_val = node.get("date_read") if "date_read" in node else node.get("date read")
+                    date_val = node.get("date_read") or node.get("date read") or node.get("checked_on")
                     if not isinstance(date_val, str) or not date_val.strip():
                         report.add("PRIMARY_TEXT_NO_DATE", f"source entry {node.get('id', '?')!r} missing date read")
             for k, v in node.items():

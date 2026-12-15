@@ -1,0 +1,672 @@
+[
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "A JSON number or boolean where money is expected",
+      "Unknown or missing keys",
+      "Both 'regime' and 'by_regime'",
+      "null for an unknown amount (unknown is not zero)"
+    ],
+    "formula": "1. Run the vendored ICI 0.1 validator (ici_check.py). 2. If any ERROR finding exists raise PackInputError(code, field) of the first finding in (field, code) order. 3. Pass WARNING findings through to the envelope warnings, except SET_OFF_PENDING which becomes a scope block (R-LIAB-02).",
+    "legal_basis": {
+      "ita_1961": [
+        "S-STANDARDS-V1-SEC5"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "acts": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-STANDARDS-V1-SEC2",
+        "value": [
+          "ITA_1961",
+          "ITA_2025"
+        ]
+      },
+      "age_categories": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-STANDARDS-V1-SEC5",
+        "value": [
+          "BELOW_60",
+          "SENIOR",
+          "SUPER_SENIOR"
+        ]
+      },
+      "earliest_plausible_dob": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-DEV04-SANITY",
+        "value": "1900-01-01"
+      },
+      "ici_version": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-STANDARDS-V1-SEC5",
+        "value": "0.1"
+      },
+      "money_pattern": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-STANDARDS-V1-SEC2",
+        "value": "^-?(0|[1-9][0-9]{0,14})\\.[0-9]{2}$"
+      },
+      "new_regime_allowed_sections": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "note": "Warning-only guard in the contract check; never used to compute a number.",
+        "source": "S-115BAC-NEW-REGIME-DEDUCTIONS",
+        "value": [
+          "80CCD_2",
+          "80CCH_2",
+          "80JJAA"
+        ]
+      },
+      "regimes": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-STANDARDS-V1-SEC5",
+        "value": [
+          "NEW",
+          "OLD"
+        ]
+      },
+      "residencies": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-STANDARDS-V1-SEC5",
+        "value": [
+          "ROR",
+          "RNOR",
+          "NON_RESIDENT"
+        ]
+      },
+      "section_key_pattern": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-DEV04-DESIGN",
+        "value": "^80[0-9A-Z]*(_[0-9A-Z]+)*$"
+      },
+      "set_off_key_pattern": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-DEV04-DESIGN",
+        "value": "^[A-Z][A-Z0-9_]*$"
+      },
+      "span_modulo": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-DEV04-SANITY",
+        "value": 100
+      },
+      "span_start_max": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-DEV04-SANITY",
+        "value": 2200
+      },
+      "span_start_min": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-DEV04-SANITY",
+        "value": 1900
+      },
+      "signed_money_fields": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-STANDARDS-V1-SEC2",
+        "value": [
+          "heads.house_property.net",
+          "heads.business_profession.net",
+          "heads.business_profession.speculative_net"
+        ]
+      },
+      "special_buckets_capital_gains": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-STANDARDS-V1-SEC5",
+        "value": [
+          "STCG_111A",
+          "LTCG_112A",
+          "LTCG_112_NO_INDEX",
+          "LTCG_112_INDEXED_OPTION",
+          "VDA_115BBH"
+        ]
+      },
+      "special_buckets_other_sources": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-STANDARDS-V1-SEC5",
+        "value": [
+          "WINNINGS_115BB"
+        ]
+      },
+      "taxpayer_types": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-STANDARDS-V1-SEC5",
+        "value": [
+          "INDIVIDUAL"
+        ]
+      }
+    },
+    "rule_id": "R-LIAB-01",
+    "statement": "LIABILITY_FY2526 accepts an ICI 0.1 document, either DUAL (both regimes under by_regime) or SINGLE (one regime). Anything that violates the contract is rejected with PackInputError; it is never repaired or guessed. Warnings of the contract check are passed through.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "The input is an ICI 0.1 document and passes the contract checks"
+  },
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "Rounded total income exactly 5000000.00 is computed",
+      "Rounded total income 5000010.00 is blocked",
+      "Block is evaluated on the rounded total income of each computed regime"
+    ],
+    "formula": "Reasons, in this priority order: PERIOD_NOT_SUPPORTED (act or income_fy differs from the supported ones); RESIDENCY_NOT_SUPPORTED (residency not in the supported list); SET_OFF_REQUIRED (any signed head negative, i.e. a loss before set-off); SPECIAL_RATE_INCOME_NOT_IN_M1 (any special-rate bucket with a non-zero amount); AGRICULTURAL_INCOME_NOT_IN_M1 (non-zero exempt_income_for_rate.agricultural); SURCHARGE_RANGE_NOT_IN_M1 (rounded total income of a computed regime above the surcharge-free limit). Zero-amount special buckets are ignored.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-TASK-DEV04-S1"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "supported_act": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-TASK-DEV04-S1",
+        "value": "ITA_1961"
+      },
+      "supported_income_fy": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-TASK-DEV04-S1",
+        "value": "2025-26"
+      },
+      "supported_residencies": {
+        "effective_from": "2026-12-06",
+        "effective_to": null,
+        "source": "S-TASK-DEV04-S1",
+        "value": [
+          "ROR"
+        ]
+      },
+      "surcharge_free_limit": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "note": "Surcharge applies to total income exceeding this amount; surcharge is milestone M2.",
+        "source": "S-ITD-TAX-RATES-INDVL",
+        "unit": "INR",
+        "value": "5000000.00"
+      }
+    },
+    "rule_id": "R-LIAB-02",
+    "statement": "M1 computes a resident (ROR) individual, ITA_1961, FY 2025-26, whose income is entirely normal-rate and whose rounded total income does not exceed the surcharge-free limit. Everything else returns SCOPE_BLOCKED with a reason code; nothing is guessed.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Scope of milestone M1"
+  },
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "Deductions equal to gross total income give zero",
+      "Deductions above gross total income are clamped and flagged"
+    ],
+    "formula": "gti = salary.net + house_property.net + business_profession.net + business_profession.speculative_net + capital_gains.normal_rate + other_sources.normal_rate. ti_before = max(0, gti - deductions.chapter_via_allowed). Warning DEDUCTIONS_EXCEED_GROSS_TOTAL_INCOME when chapter_via_allowed > gti.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-SEC80A-2"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {},
+    "rule_id": "R-LIAB-03",
+    "statement": "Gross total income is the sum of the normal-rate head amounts. Total income before rounding is gross total income less the Chapter VI-A total supplied by the producer, never below zero. If the supplied deductions exceed gross total income the result is clamped at zero and a warning is raised.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Gross total income and total income before rounding"
+  },
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "x...4.99 rupees: paise ignored then last figure 4 so it is lowered",
+      "x...5.00: raised by five",
+      "Exact multiples of ten are unchanged"
+    ],
+    "formula": "whole = ti_before with paise dropped (truncate toward zero); r = whole mod 10; if r >= 5 then ti = whole - r + 10 else ti = whole - r.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-288A"
+      ],
+      "ita_2025": [
+        "S-ITA2025-516"
+      ]
+    },
+    "parameters": {
+      "total_income_round_up_from_last_figure": {
+        "effective_from": "1966-04-01",
+        "effective_to": null,
+        "source": "S-ITA1961-288A",
+        "unit": "digit",
+        "value": "5"
+      },
+      "total_income_rounding_step": {
+        "effective_from": "1966-04-01",
+        "effective_to": null,
+        "source": "S-ITA1961-288A",
+        "unit": "INR",
+        "value": "10"
+      }
+    },
+    "rule_id": "R-LIAB-04",
+    "statement": "Total income is rounded to the nearest multiple of ten rupees: paise are ignored first, then a last figure of five or more raises the amount to the next multiple of ten and a last figure below five lowers it to the previous multiple. The rounded amount is deemed to be the total income for all later steps (slabs, rebate, thresholds).",
+    "status": "VERIFIED_FROM_PRIMARY",
+    "title": "Rounding of total income (section 288A)"
+  },
+  {
+    "applies_if": "regime == OLD",
+    "edge_cases": [
+      "dob 1966-04-01 is SENIOR for FY 2025-26",
+      "dob 1966-04-02 is BELOW_60",
+      "dob 1946-04-01 is SUPER_SENIOR",
+      "dob 1946-04-02 is SENIOR"
+    ],
+    "formula": "attained(n) = same calendar day n years after dob (29 Feb becomes 1 Mar) minus one day. SUPER_SENIOR if attained(80) <= last day of the year; else SENIOR if attained(60) <= last day of the year; else BELOW_60.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITD-TAX-RATES-INDVL",
+        "S-AGE-ATTAINMENT"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "age_attained_on_preceding_day": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "note": "Team Lead's golden cases G19-G22 assume it; legal authority not read.",
+        "source": "S-AGE-ATTAINMENT",
+        "value": true
+      },
+      "age_threshold_senior": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITD-TAX-RATES-INDVL",
+        "unit": "years",
+        "value": 60
+      },
+      "age_threshold_super_senior": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITD-TAX-RATES-INDVL",
+        "unit": "years",
+        "value": 80
+      }
+    },
+    "rule_id": "R-LIAB-05",
+    "statement": "In the old regime the basic exemption depends on the age category of a resident individual: below 60, senior (60 or more but less than 80) and super senior (80 or more) at any time during the previous year. The category supplied in the ICI document must equal the one derived from the date of birth, using the day-before-the-birthday attainment rule; otherwise the input is rejected.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Age category and the old-regime slab table"
+  },
+  {
+    "applies_if": "regime == NEW",
+    "edge_cases": [
+      "Income exactly on a slab edge",
+      "Ten rupees above a slab edge"
+    ],
+    "formula": "tax = sum over slabs of rate x (min(ti, upper) - lower) for ti above lower.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-115BAC-1A",
+        "S-ITD-TAX-RATES-INDVL"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "new_regime_slabs": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITD-TAX-RATES-INDVL",
+        "unit": "INR and percent",
+        "value": [
+          {
+            "lower": "0.00",
+            "rate_percent": "0",
+            "upper": "400000.00"
+          },
+          {
+            "lower": "400000.00",
+            "rate_percent": "5",
+            "upper": "800000.00"
+          },
+          {
+            "lower": "800000.00",
+            "rate_percent": "10",
+            "upper": "1200000.00"
+          },
+          {
+            "lower": "1200000.00",
+            "rate_percent": "15",
+            "upper": "1600000.00"
+          },
+          {
+            "lower": "1600000.00",
+            "rate_percent": "20",
+            "upper": "2000000.00"
+          },
+          {
+            "lower": "2000000.00",
+            "rate_percent": "25",
+            "upper": "2400000.00"
+          },
+          {
+            "lower": "2400000.00",
+            "rate_percent": "30",
+            "upper": null
+          }
+        ]
+      }
+    },
+    "rule_id": "R-LIAB-06",
+    "statement": "Tax on the rounded total income at the new-regime slab rates for FY 2025-26: nil up to 4 lakh, 5% to 8 lakh, 10% to 12 lakh, 15% to 16 lakh, 20% to 20 lakh, 25% to 24 lakh, 30% above.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Slab tax under the new regime (section 115BAC(1A))"
+  },
+  {
+    "applies_if": "regime == OLD",
+    "edge_cases": [
+      "Each age category's first slab edge",
+      "10 lakh edge"
+    ],
+    "formula": "Same slab summation as R-LIAB-06 using the table of the age category.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITD-TAX-RATES-INDVL",
+        "S-ITD-TAX-RATES-10Y"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "old_regime_slabs_below_60": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITD-TAX-RATES-INDVL",
+        "unit": "INR and percent",
+        "value": [
+          {
+            "lower": "0.00",
+            "rate_percent": "0",
+            "upper": "250000.00"
+          },
+          {
+            "lower": "250000.00",
+            "rate_percent": "5",
+            "upper": "500000.00"
+          },
+          {
+            "lower": "500000.00",
+            "rate_percent": "20",
+            "upper": "1000000.00"
+          },
+          {
+            "lower": "1000000.00",
+            "rate_percent": "30",
+            "upper": null
+          }
+        ]
+      },
+      "old_regime_slabs_senior": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITD-TAX-RATES-INDVL",
+        "unit": "INR and percent",
+        "value": [
+          {
+            "lower": "0.00",
+            "rate_percent": "0",
+            "upper": "300000.00"
+          },
+          {
+            "lower": "300000.00",
+            "rate_percent": "5",
+            "upper": "500000.00"
+          },
+          {
+            "lower": "500000.00",
+            "rate_percent": "20",
+            "upper": "1000000.00"
+          },
+          {
+            "lower": "1000000.00",
+            "rate_percent": "30",
+            "upper": null
+          }
+        ]
+      },
+      "old_regime_slabs_super_senior": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITD-TAX-RATES-INDVL",
+        "unit": "INR and percent",
+        "value": [
+          {
+            "lower": "0.00",
+            "rate_percent": "0",
+            "upper": "500000.00"
+          },
+          {
+            "lower": "500000.00",
+            "rate_percent": "20",
+            "upper": "1000000.00"
+          },
+          {
+            "lower": "1000000.00",
+            "rate_percent": "30",
+            "upper": null
+          }
+        ]
+      }
+    },
+    "rule_id": "R-LIAB-07",
+    "statement": "Tax on the rounded total income at the old-regime slab rates for FY 2025-26, by age category: below 60 nil to 2.5 lakh, 5% to 5 lakh, 20% to 10 lakh, 30% above; senior nil to 3 lakh then the same; super senior nil to 5 lakh, 20% to 10 lakh, 30% above.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Slab tax under the old regime"
+  },
+  {
+    "applies_if": "regime == NEW and ti <= new_rebate_income_limit",
+    "edge_cases": [
+      "Rounded total income exactly 1200000.00 (inclusive)",
+      "1200004 rounds to 1200000; 1200005 rounds to 1200010"
+    ],
+    "formula": "rebate = min(slab_tax, new_rebate_max).",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-87A",
+        "S-ITD-TAX-RATES-INDVL",
+        "S-FB2025-CL20"
+      ],
+      "ita_2025": [
+        "S-ITA2025-156"
+      ]
+    },
+    "parameters": {
+      "new_rebate_income_limit": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-87A",
+        "unit": "INR",
+        "value": "1200000.00"
+      },
+      "new_rebate_max": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-87A",
+        "unit": "INR",
+        "value": "60000.00"
+      }
+    },
+    "rule_id": "R-LIAB-08",
+    "statement": "A resident individual taxed under section 115BAC(1A) whose rounded total income does not exceed 12 lakh gets a rebate equal to the whole slab tax or 60,000, whichever is less. The rebate never exceeds the tax at the 115BAC(1A) slab rates.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Rebate under section 87A, new regime"
+  },
+  {
+    "applies_if": "regime == NEW and ti > new_rebate_income_limit",
+    "edge_cases": [
+      "Relief at 1200010: slab tax 60001.50 minus 10 gives 59991.50",
+      "Relief stops where slab tax equals excess: ti 1270580 still has 7.00, ti 1270590 has none"
+    ],
+    "formula": "excess = ti - new_rebate_income_limit; marginal_relief = max(0, slab_tax - excess).",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-87A",
+        "S-ITD-TAX-RATES-INDVL",
+        "S-FB2025-CL20"
+      ],
+      "ita_2025": [
+        "S-ITA2025-156"
+      ]
+    },
+    "parameters": {},
+    "rule_id": "R-LIAB-09",
+    "statement": "Where rounded total income exceeds 12 lakh and the slab tax exceeds the amount by which total income exceeds 12 lakh, the excess of the tax over that amount is deducted, so that the tax payable is only the excess income. Relief is computed on the slab tax before cess.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Marginal relief above the new-regime rebate limit (87A first proviso, clause (b))"
+  },
+  {
+    "applies_if": "regime == OLD and ti <= old_rebate_income_limit",
+    "edge_cases": [
+      "500000.00 inclusive",
+      "500010.00 has no rebate",
+      "Senior and super senior at 5 lakh have slab tax at most 10000 so the rebate takes it to nil"
+    ],
+    "formula": "rebate = min(slab_tax, old_rebate_max); marginal_relief = 0.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-87A",
+        "S-ITD-TAX-RATES-INDVL"
+      ],
+      "ita_2025": [
+        "S-ITA2025-156"
+      ]
+    },
+    "parameters": {
+      "old_rebate_income_limit": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-87A",
+        "unit": "INR",
+        "value": "500000.00"
+      },
+      "old_rebate_max": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-87A",
+        "unit": "INR",
+        "value": "12500.00"
+      }
+    },
+    "rule_id": "R-LIAB-10",
+    "statement": "A resident individual in the old regime whose rounded total income does not exceed 5 lakh gets a rebate equal to the whole slab tax or 12,500, whichever is less. There is no marginal relief: at 5 lakh plus ten rupees the rebate is lost entirely.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Rebate under section 87A, old regime"
+  },
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "ti exactly 5000000.00 has no surcharge"
+    ],
+    "formula": "surcharge = 0.00 while ti <= surcharge_free_limit.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITD-TAX-RATES-INDVL"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {},
+    "rule_id": "R-LIAB-11",
+    "statement": "Surcharge starts when total income exceeds 50 lakh. Milestone M1 therefore computes surcharge as 0.00 and blocks any input whose rounded total income is above the limit (R-LIAB-02). Slabs, caps and marginal relief of surcharge are milestone M2.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Surcharge (milestone M1 guard only)"
+  },
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "Cess on zero tax is zero"
+    ],
+    "formula": "cess = (tax_after_rebate + surcharge) x cess_rate / 100.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITD-TAX-RATES-INDVL"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "cess_rate_percent": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITD-TAX-RATES-INDVL",
+        "unit": "percent",
+        "value": "4"
+      }
+    },
+    "rule_id": "R-LIAB-12",
+    "statement": "Cess is 4% of the income-tax after rebate and marginal relief plus surcharge.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Health and education cess"
+  },
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "10.40 becomes 10.00",
+      "73403.20 becomes 73400.00",
+      "x.99 loses the paise before the last figure is read"
+    ],
+    "formula": "whole = liability with paise dropped; r = whole mod 10; if r >= 5 then rounded = whole - r + 10 else whole - r.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-288B",
+        "S-ITD-HOW-TO-ROUND"
+      ],
+      "ita_2025": [
+        "S-ITA2025-516"
+      ]
+    },
+    "parameters": {
+      "tax_round_up_from_last_figure": {
+        "effective_from": "2006-07-13",
+        "effective_to": null,
+        "source": "S-ITA1961-288B",
+        "unit": "digit",
+        "value": "5"
+      },
+      "tax_rounding_step": {
+        "effective_from": "2006-07-13",
+        "effective_to": null,
+        "source": "S-ITA1961-288B",
+        "unit": "INR",
+        "value": "10"
+      }
+    },
+    "rule_id": "R-LIAB-13",
+    "statement": "The amount payable is rounded to the nearest multiple of ten rupees: paise are ignored, then a last figure of five or more raises the amount to the next multiple of ten, otherwise it is lowered. LIABILITY rounds the whole tax liability (tax after rebate plus surcharge plus cess) once, not each head separately.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Rounding of the tax liability (section 288B)"
+  },
+  {
+    "applies_if": "document kind is DUAL",
+    "edge_cases": [
+      "Equal liabilities",
+      "One regime has more deductions but a higher slab tax"
+    ],
+    "formula": "difference = |liability_NEW_rounded - liability_OLD_rounded|; cheaper = NEW if liability_NEW_rounded < liability_OLD_rounded, OLD if greater, EQUAL otherwise.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-TASK-DEV04-S1"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {},
+    "rule_id": "R-LIAB-14",
+    "statement": "For a DUAL document the regime with the smaller rounded tax liability is reported with the difference and the arithmetic reasons in plain words. It is a comparison of two supplied figures, not advice; equal figures give EQUAL.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Regime comparison (arithmetic only)"
+  }
+]

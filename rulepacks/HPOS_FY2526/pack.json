@@ -1,0 +1,43 @@
+{
+  "claims": {
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "created_on": "2026-12-08",
+  "depends_on_contracts": [
+    "ICI_0_1"
+  ],
+  "kind": "RULES",
+  "milestone": "M1",
+  "owner": "DEV-01",
+  "pack_id": "HPOS_FY2526",
+  "period": {
+    "act": "ITA_1961",
+    "assessment_year": "2026-27",
+    "income_fy": "2025-26",
+    "tax_year": null
+  },
+  "scope_in": [
+    "resident individual, FY 2025-26, Income-tax Act 1961, old and new regime",
+    "house property: self-occupied, let-out, deemed let-out; co-ownership; municipal taxes; 30% deduction; interest incl. self-occupied cap and pre-construction instalments; arrears and unrealised rent; loss and the set-off cap; 0, 1 or 2 properties",
+    "other sources: savings, deposit and refund interest; dividend with interest expense; family pension; money gifts; winnings bucket"
+  ],
+  "scope_out": [
+    "more than two properties (blocked)",
+    "NRI, RNOR, HUF",
+    "capital gains, business income, slab tax, rebate and regime choice (other packs)",
+    "brought-forward losses (set-off pack)",
+    "Chapter VI-A deductions (DEDVIA_FY2526)",
+    "property gifts, interest on compensation, machinery rent, interest payable outside India"
+  ],
+  "status": "DRAFT_UNAPPROVED",
+  "tested_with": {
+    "command": "python3 -m unittest -v",
+    "python": "3.12"
+  },
+  "title": "House property and other sources, FY 2025-26",
+  "version": "0.1.0"
+}

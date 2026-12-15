@@ -1,0 +1,173 @@
+[
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, s.23 (annual value; proviso on municipal taxes; sub-ss (2), (3), (4))",
+    "id": "S-ITA1961-S23",
+    "kind": "STATUTE",
+    "note": "[official summary] Direct fetch of the Act pages is blocked by the site (bot detection); text was seen only as search-result fragments of the official page. Seen: 23(3) (not let, no other benefit), 23(4) 'more than two houses' with option for two and the rest treated as let, the tax proviso (borne by owner, actually paid). 23(1)(a)-(c) wording and 23(2) full text not read; complemented by S-CBDT-HP-BOOKLET and the Department page on let-out property.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometaxindia.gov.in/w/section-23-217"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Finance Act 2025 change to s.23(2): nil annual value also where owner cannot actually occupy the house for any reason",
+    "id": "S-ITA1961-S23-2025",
+    "kind": "STATUTE",
+    "note": "[official summary] One fragment only and the wording reads like a summary, not statute. Effective date (AY 2026-27) is from my memory and NOT confirmed.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometaxindia.gov.in/w/section-23-64"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, s.24 (deductions: (a) 30%, (b) interest, provisos on 30,000 / 2,00,000, certificate, pre-construction instalments)",
+    "id": "S-ITA1961-S24",
+    "kind": "STATUTE",
+    "note": "[official summary] Direct fetch of the Act pages is blocked by the site (bot detection); text was seen only as search-result fragments of the official page. Seen: (a) 'thirty per cent of the annual value'; first proviso 30,000; aggregate of first and second provisos not above two lakh; certificate proviso; instalments 'for the said previous year and for each of the four immediately succeeding'. The 1 April 1999 / five-year completion wording was read in the CBDT booklet and in a court judgment quoting s.24, not in the Act page.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometaxindia.gov.in/w/section-24-215"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, s.24(a) (deduction of thirty per cent of the annual value)",
+    "id": "S-ITA1961-S24-A",
+    "kind": "STATUTE",
+    "note": "Clause (a), 'a sum equal to thirty per cent of the annual value', was seen in a fragment of the official Act page (versions listed under S-ITA1961-S24). Only this clause.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": "https://www.incometaxindia.gov.in/w/section-24-61"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, s.26 (co-owned property, definite shares)",
+    "id": "S-ITA1961-S26",
+    "kind": "STATUTE",
+    "note": "[official summary] Only the booklet's paragraph 4 was read (share definite and ascertainable: each owner's income determined by share). Section text not read.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://incometaxindia.gov.in/Booklets%20%20Pamphlets/e-Pdf__COMPUTATION-OF-INCOME-FROM-HOUSE-PROPERTY.pdf"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, arrears of rent / unrealised rent received later (section numbers 25A / 25B / 25AA NOT confirmed)",
+    "id": "S-ITA1961-S25A-S25B",
+    "kind": "STATUTE",
+    "note": "[official summary] Booklet says: taxed in the year of receipt whether or not still owner, after a deduction of 30%. Which section number carries this was not read.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://incometaxindia.gov.in/Booklets%20%20Pamphlets/e-Pdf__COMPUTATION-OF-INCOME-FROM-HOUSE-PROPERTY.pdf"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Rules 1962, rule 4 (unrealised rent excluded from actual rent)",
+    "id": "S-ITA1961-RULE4",
+    "kind": "RULE",
+    "note": "[official summary] The four conditions (bona fide tenancy, tenant vacated or steps taken, tenant not in other property of owner, legal steps taken or useless) were read as listed in the booklet; the rule text was not read.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://incometaxindia.gov.in/Booklets%20%20Pamphlets/e-Pdf__COMPUTATION-OF-INCOME-FROM-HOUSE-PROPERTY.pdf"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, s.71(3A) (house property loss set off against other heads capped at two lakh rupees)",
+    "id": "S-ITA1961-S71",
+    "kind": "STATUTE",
+    "note": "Sentence assembled from two adjacent fragments of the official page (section-71-59 and section-71-63); the whole of s.71 was not read.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": "https://www.incometaxindia.gov.in/w/section-71-59"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, s.71B (carry forward of house property loss)",
+    "id": "S-ITA1961-S71B",
+    "kind": "STATUTE",
+    "note": "[official summary] Fragment only: unabsorbed loss carried forward and set off against house property income. The eight-assessment-year limit comes from the CBDT booklet.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometaxindia.gov.in/w/section-71b-29"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, s.115BAC (new regime: no s.24(b) for self-occupied; no set-off of house property loss; loss deemed given effect)",
+    "id": "S-ITA1961-S115BAC",
+    "kind": "STATUTE",
+    "note": "[official summary] Direct fetch of the Act pages is blocked by the site (bot detection); text was seen only as search-result fragments of the official page. Seen: 2(i) names 'clause (b) of section 24 (in respect of the property referred to in sub-section (2) of section 23)'; 2(ii) 'without set off of any loss'; (3) loss 'deemed to have been given full effect to and no further deduction ... for any subsequent year'. The words of 2(ii)(b) (house property loss) came from an ITAT order quoting the Act. The version of 2(i) in force for AY 2026-27 was not read in full.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometaxindia.gov.in/w/section-115bac-5"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, s.57(iia) and its proviso (family pension: one third or 15,000; 25,000 under s.115BAC(1A))",
+    "id": "S-ITA1961-S57-IIA",
+    "kind": "STATUTE",
+    "note": "Clause (iia) and the proviso for 'clause (ii) of sub-section (1A) of section 115BAC' read on the official site (fragments of the English text). Explanation of 'family pension' read on the same site.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": "https://www.incometaxindia.gov.in/w/section-57-63"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, s.57(i) (dividend: only interest expense, not above 20% of dividend income)",
+    "id": "S-ITA1961-S57-I",
+    "kind": "STATUTE",
+    "note": "[official summary] One fragment ('other than deduction on account of interest expense ... shall not exceed twenty per cent of the dividend income'). A further proviso (no deduction for dividend of the nature in s.2(22)(f)) was also seen.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometaxindia.gov.in/w/section-57-64"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, s.56(2)(x)(a) (money received without consideration above 50,000; exempt cases)",
+    "id": "S-ITA1961-S56-2-X",
+    "kind": "STATUTE",
+    "note": "Clause (a) 'the aggregate value of which exceeds fifty thousand rupees, the whole of the aggregate value' and the provisos (relative, marriage, will or inheritance, contemplation of death, local authority) read as fragments of the official page.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": "https://incometaxindia.gov.in/w/section-56-62"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income Tax Department, FAQs on gifts received by an individual or HUF",
+    "id": "S-ITD-GIFTS-FAQ",
+    "kind": "OFFICIAL_PAGE",
+    "note": "[official summary] Confirms: once the total in the year exceeds 50,000 the whole amount is taxed, not the excess; friends are not relatives.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometaxindia.gov.in/documents/d/guest/faqs-on-gifts-received-by-an-individual-or-huf"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income Tax Department, page 'Income from pension' (family pension deduction)",
+    "id": "S-ITD-PENSION-PAGE",
+    "kind": "OFFICIAL_PAGE",
+    "note": "[official summary] States: lower of one-third or Rs 15,000; under the new regime Rs 25,000.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://incometaxindia.gov.in/income-from-pension"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Income-tax Act 1961, s.115BB (winnings from lottery, games, betting)",
+    "id": "S-ITA1961-S115BB",
+    "kind": "STATUTE",
+    "note": "Not read this session. The pack only names the bucket and passes the amount through; no rate or deduction rule is coded.",
+    "reading": "MEMORY_ONLY",
+    "url": "https://www.incometaxindia.gov.in/"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "CBDT booklet 'Computation of Income from House Property' (Dec 2021, AY 2021-22 illustrations)",
+    "id": "S-CBDT-HP-BOOKLET",
+    "kind": "OFFICIAL_PAGE",
+    "note": "[official summary] Read in full. The booklet says it is not an exhaustive statement of law and it predates FY 2025-26, so it cannot confirm FY 2025-26 amounts.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://incometaxindia.gov.in/Booklets%20%20Pamphlets/e-Pdf__COMPUTATION-OF-INCOME-FROM-HOUSE-PROPERTY.pdf"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "Notification 45/2026 (GSR 226(E), 30 March 2026): AY 2026-27 ITR-1 with two house properties",
+    "id": "S-NOTIF-45-2026",
+    "kind": "NOTIFICATION",
+    "note": "Not opened. Cited only as listed in the founder's own source register (source_register.md, entry T10 in tax_platform_startup_v1_8).",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-04/Notification%20No.45_2026.pdf"
+  },
+  {
+    "checked_on": "2026-12-08",
+    "citation": "TaxDesk Engineering Standards v1.0 (2026-12-06), sections 2-5",
+    "id": "S-TEAM-STANDARDS",
+    "kind": "STANDARD",
+    "note": "Team document: period object, envelope, ICI buckets.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  }
+]
