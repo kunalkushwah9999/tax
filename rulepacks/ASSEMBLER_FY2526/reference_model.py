@@ -866,6 +866,19 @@ def _normalize_scope_blocks(pack_id: str, sb: Any) -> list[dict[str, Any]]:
     return out
 
 
+def _scope_blocks_from_pack(env: dict[str, Any], default_code: str, default_reason: str) -> list[dict[str, Any]]:
+    """Extract normalized scope blocks from a pack envelope, promoting INPUT_REJECTED errors."""
+    sb = _normalize_scope_blocks(env["pack_id"], env.get("scope_blocked"))
+    if sb:
+        return sb
+    res = env.get("results")
+    err = res.get("error") if isinstance(res, dict) else None
+    if isinstance(err, dict) and err.get("code"):
+        reason = err.get("message") or err.get("message_key") or err["code"]
+        return [{"code": str(err["code"])[:64], "pack_id": env["pack_id"], "reason": str(reason)[:500], "detail": err}]
+    return [{"code": default_code, "pack_id": env["pack_id"], "reason": default_reason, "detail": None}]
+
+
 def _normalize_warnings(pack_id: str, warns: list[Any], default_regime: str) -> list[dict[str, Any]]:
     out = []
     for w in warns:
@@ -883,18 +896,26 @@ def _normalize_warnings(pack_id: str, warns: list[Any], default_regime: str) -> 
 
 
 def _normalize_pack_for_cr(env: dict[str, Any]) -> dict[str, Any]:
-    """Remove any internal helper metadata (like _regime) and guarantee closed 7-key upstream envelope."""
+    """Remove internal metadata (_regime) and normalize any rejected pack to SCOPE_BLOCKED for CR-04."""
     clean_res = copy.deepcopy(env.get("results"))
     if isinstance(clean_res, dict) and "_regime" in clean_res:
         clean_res.pop("_regime", None)
+    status = env["status"]
+    clean_sb = copy.deepcopy(env.get("scope_blocked"))
+    if status not in ("CALCULATED_UNAPPROVED", "SCOPE_BLOCKED"):
+        err = clean_res.get("error") if isinstance(clean_res, dict) else None
+        status = "SCOPE_BLOCKED"
+        clean_res = None
+        if not clean_sb:
+            clean_sb = [err] if isinstance(err, dict) else [{"code": f"{env['pack_id']}_BLOCKED"}]
     return {
         "pack_id": env["pack_id"],
         "pack_version": env["pack_version"],
-        "status": env["status"],
+        "status": status,
         "results": clean_res,
         "workings": copy.deepcopy(env.get("workings", [])),
         "warnings": copy.deepcopy(env.get("warnings", [])),
-        "scope_blocked": copy.deepcopy(env.get("scope_blocked")),
+        "scope_blocked": clean_sb,
     }
 
 
@@ -973,8 +994,18 @@ def _extract_request(doc: Any, cfg: dict[str, Any]) -> tuple[str, dict[str, Any]
     if unknown:
         raise PackInputError("INPUT_UNKNOWN_FIELD", f"$.{unknown[0]}", f"Unknown assembler field {unknown[0]!r}")
     as_of = doc.get("as_of", cfg["default_as_of_date"])
-    if not isinstance(as_of, str) or len(as_of) != 10:
+    if (
+        not isinstance(as_of, str)
+        or len(as_of) != 10
+        or not as_of.isascii()
+        or as_of[4] != "-"
+        or as_of[7] != "-"
+    ):
         raise PackInputError("INPUT_TYPE", "$.as_of", "as_of must be YYYY-MM-DD")
+    try:
+        date.fromisoformat(as_of)
+    except ValueError as exc:
+        raise PackInputError("INPUT_TYPE", "$.as_of", f"Invalid as_of date: {exc}") from exc
     if "return_input" in doc and "ici" in doc:
         raise PackInputError("INPUT_CONFLICTING_FIELDS", "$", "Cannot provide both return_input and ici")
     if "return_input" in doc:
@@ -1044,9 +1075,7 @@ def _assemble_return_input(
     sal_env = mods["salexemp"].run(_build_salexemp_input(ri_doc))
     executed_packs.append(sal_env)
     if sal_env["status"] != "CALCULATED_UNAPPROVED":
-        sb = _normalize_scope_blocks(sal_env["pack_id"], sal_env["scope_blocked"]) or [
-            {"code": "SALEXEMP_BLOCKED", "pack_id": sal_env["pack_id"], "reason": "Blocked by SALEXEMP_FY2526", "detail": None}
-        ]
+        sb = _scope_blocks_from_pack(sal_env, "SALEXEMP_BLOCKED", "Blocked by SALEXEMP_FY2526")
         all_warnings.extend(_normalize_warnings(sal_env["pack_id"], sal_env["warnings"], "BOTH" if reg_pref == "BOTH" else reg_pref))
         return _finalize_cr(
             status="SCOPE_BLOCKED",
@@ -1084,9 +1113,7 @@ def _assemble_return_input(
         all_warnings.extend(_normalize_warnings(h_env["pack_id"], h_env["warnings"], reg))
         if h_env["status"] != "CALCULATED_UNAPPROVED":
             executed_packs.append(last_hpos_env)
-            sb = _normalize_scope_blocks(h_env["pack_id"], h_env["scope_blocked"]) or [
-                {"code": "HPOS_BLOCKED", "pack_id": h_env["pack_id"], "reason": f"Blocked by HPOS_FY2526 ({reg})", "detail": None}
-            ]
+            sb = _scope_blocks_from_pack(h_env, "HPOS_BLOCKED", f"Blocked by HPOS_FY2526 ({reg})")
             return _finalize_cr(
                 status="SCOPE_BLOCKED",
                 regime_mode=regime_mode,
@@ -1149,9 +1176,7 @@ def _assemble_return_input(
     executed_packs.append(setoff_env)
     all_warnings.extend(_normalize_warnings(setoff_env["pack_id"], setoff_env["warnings"], "BOTH" if reg_pref == "BOTH" else reg_pref))
     if setoff_env["status"] != "CALCULATED_UNAPPROVED":
-        sb = _normalize_scope_blocks(setoff_env["pack_id"], setoff_env["scope_blocked"]) or [
-            {"code": "SETOFF_BLOCKED", "pack_id": setoff_env["pack_id"], "reason": "Blocked by SETOFF_FY2526", "detail": None}
-        ]
+        sb = _scope_blocks_from_pack(setoff_env, "SETOFF_BLOCKED", "Blocked by SETOFF_FY2526")
         return _finalize_cr(
             status="SCOPE_BLOCKED",
             regime_mode=regime_mode,
@@ -1175,9 +1200,7 @@ def _assemble_return_input(
     executed_packs.append(ded_env)
     all_warnings.extend(_normalize_warnings(ded_env["pack_id"], ded_env["warnings"], "BOTH" if reg_pref == "BOTH" else reg_pref))
     if ded_env["status"] != "CALCULATED_UNAPPROVED":
-        sb = _normalize_scope_blocks(ded_env["pack_id"], ded_env["scope_blocked"]) or [
-            {"code": "DEDVIA_BLOCKED", "pack_id": ded_env["pack_id"], "reason": "Blocked by DEDVIA_FY2526", "detail": None}
-        ]
+        sb = _scope_blocks_from_pack(ded_env, "DEDVIA_BLOCKED", "Blocked by DEDVIA_FY2526")
         return _finalize_cr(
             status="SCOPE_BLOCKED",
             regime_mode=regime_mode,
@@ -1289,7 +1312,7 @@ def _assemble_ici(
     executed_packs: list[dict[str, Any]] = [setoff_env]
     all_warnings = _normalize_warnings(setoff_env["pack_id"], setoff_env["warnings"], "BOTH" if regime_mode == "DUAL" else active_regimes[0])
     if setoff_env["status"] != "CALCULATED_UNAPPROVED":
-        sb = _normalize_scope_blocks(setoff_env["pack_id"], setoff_env["scope_blocked"])
+        sb = _scope_blocks_from_pack(setoff_env, "SETOFF_BLOCKED", "Blocked by SETOFF_FY2526")
         return _finalize_cr(
             status="SCOPE_BLOCKED",
             regime_mode=regime_mode,
@@ -1314,7 +1337,7 @@ def _assemble_ici(
         executed_packs.append(ded_env)
         all_warnings.extend(_normalize_warnings(ded_env["pack_id"], ded_env["warnings"], "BOTH" if regime_mode == "DUAL" else active_regimes[0]))
         if ded_env["status"] != "CALCULATED_UNAPPROVED":
-            sb = _normalize_scope_blocks(ded_env["pack_id"], ded_env["scope_blocked"])
+            sb = _scope_blocks_from_pack(ded_env, "DEDVIA_BLOCKED", "Blocked by DEDVIA_FY2526")
             return _finalize_cr(
                 status="SCOPE_BLOCKED",
                 regime_mode=regime_mode,
@@ -1397,9 +1420,7 @@ def _finish_with_liability(
     executed_packs.append(liab_env)
     all_warnings.extend(_normalize_warnings(liab_env["pack_id"], liab_env["warnings"], "BOTH" if regime_mode == "DUAL" else active_regimes[0]))
     if liab_env["status"] != "CALCULATED_UNAPPROVED":
-        sb = _normalize_scope_blocks(liab_env["pack_id"], liab_env["scope_blocked"]) or [
-            {"code": "LIABILITY_BLOCKED", "pack_id": liab_env["pack_id"], "reason": "Blocked by LIABILITY_FY2526", "detail": None}
-        ]
+        sb = _scope_blocks_from_pack(liab_env, "LIABILITY_BLOCKED", "Blocked by LIABILITY_FY2526")
         return _finalize_cr(
             status="SCOPE_BLOCKED",
             regime_mode=regime_mode,

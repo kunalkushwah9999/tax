@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "status": "DRAFT_NEEDS_LAWYER_REVIEW",
+  "parameters": {
+    "retention.client_working_papers_years": {
+      "value": 8,
+      "alternative_value": 10,
+      "unit": "years",
+      "ita_1961": "NEEDS_VERIFICATION",
+      "ita_2025": "UNMAPPED",
+      "dpdp_2023": "NEEDS_VERIFICATION",
+      "reading_level": "NEEDS_VERIFICATION",
+      "note": "Matches app/config/params.json legal_parameters default=8 / alternative=10."
+    },
+    "retention.audit_trail_years": {
+      "value": 8,
+      "alternative_value": 10,
+      "unit": "years",
+      "reading_level": "NEEDS_VERIFICATION"
+    },
+    "erasure.cooling_off_days": {
+      "value": 7,
+      "unit": "days",
+      "reading_level": "SECONDARY_SOURCE"
+    },
+    "consent.minimum_age_years": {
+      "value": 18,
+      "unit": "years",
+      "reading_level": "MEMORY_ONLY"
+    }
+  }
+}

@@ -292,6 +292,21 @@ class AssemblerPackTests(unittest.TestCase):
             disk_entry = pm_mod.build_entry_from_dir(ROOT, f"rulepacks/{e['pack_id']}")
             self.assertEqual(e["manifest_sha256"], disk_entry["manifest_sha256"], msg=f"Stale manifest digest for {e['pack_id']}")
 
+    def test_ici_upstream_rejection_normalized_to_scope_blocked(self) -> None:
+        ici_dir = ROOT / "rulepacks" / "_contracts" / "ICI_0_1" / "examples" / "valid"
+        for fname, exp_code in (
+            ("V07_single_new_all_special_buckets.json", "CG_NORMAL_RATE_UNSUPPORTED"),
+            ("V15_single_ita2025_shape.json", "ACT_MISMATCH"),
+        ):
+            doc = json.loads((ici_dir / fname).read_text(encoding="utf-8"), parse_float=Decimal)
+            res = asm.run({"ici": doc})
+            self.assertEqual(res["status"], "SCOPE_BLOCKED", msg=fname)
+            ok_cr, cr_errs, _ = self.mods["compute_result"].validate(res)
+            self.assertTrue(ok_cr, msg=f"{fname}: {cr_errs}")
+            self.assertEqual(res["scope_blocked"][0]["code"], exp_code, msg=fname)
+            self.assertEqual(res["packs"][0]["status"], "SCOPE_BLOCKED", msg=fname)
+            self.assertIsNone(res["packs"][0]["results"], msg=fname)
+
 
 if __name__ == "__main__":
     unittest.main()

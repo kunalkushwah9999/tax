@@ -1,0 +1,18 @@
+# Status: UNTESTED_ON_TARGET
+[Unit]
+Description=TaxDesk Isolated Engine Smoke Check Service (ENGINE_PROTOCOL_V1)
+After=network.target
+
+[Service]
+Type=oneshot
+User=taxdesk
+Group=taxdesk
+WorkingDirectory=/opt/taxdesk
+ExecStart=/usr/bin/python3 -I -B -m unittest discover -s /opt/taxdesk/integration/engine -p "test*.py"
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

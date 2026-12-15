@@ -1,0 +1,22 @@
+# Status: UNTESTED_ON_TARGET
+[Unit]
+Description=TaxDesk HTTP API and Same-Origin Web Workbench
+After=network.target
+
+[Service]
+Type=simple
+User=taxdesk
+Group=taxdesk
+WorkingDirectory=/opt/taxdesk
+ExecStart=/usr/bin/python3 -I -B /opt/taxdesk/integration/platform/server.py --host 127.0.0.1 --port 8790 --db /var/lib/taxdesk/taxdesk.sqlite
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/taxdesk /var/log/taxdesk
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

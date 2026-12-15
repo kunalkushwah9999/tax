@@ -34,12 +34,12 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `S3` — `ASSEMBLER_FY2526` (`35` files, `9/9` tests across 30 golden + 12 ITR + Fraction oracle, `26/26` mutants) + `integration/engine/` (`ENGINE_PROTOCOL_V1` worker, live manifest pinning, `5/5` tests, `22/22` mutants)
 - [x] `S4/S5` — Platform HTTP backend + persistence + auth/RBAC/tenancy/audit server (`integration/platform/`: `28` integration manifest files, all `36` OpenAPI endpoints, `ENGINE_PROTOCOL_V1` worker pool, `6/6` functional & REST attack suites OK, `24/24` mutants killed; Java tests `SKIPPED_NO_JDK` per `Q11-001`)
 - [x] `S6` — Web UI (`web/`: `15` manifest files, strict CSP, `SC01..SC09`, bilingual `en`/`hi` `DRAFT_TRANSLATION`, Indian string formatting, `2/2` static/HTTP tests OK, `22/22` mutants killed, `scan_repo: CLEAN`)
-- [ ] `S7` — Security, privacy & ops (`docs/privacy/` DPDP drafts, `ops/` templates, `integration/contract_tests/`, `PROPOSALS/` for `DEV-09`)
+- [x] `S7` — Security, privacy & ops (`docs/privacy/` DPDP drafts, `ops/` templates, `integration/contract_tests/`, `integration/run_all_tests.py` `16/16` suites `221` tests OK, `ASSEMBLER` `10/10` + `26/26` mutants, `PROPOSALS/` for `DEV-09`/`DEV-10`)
 - [ ] `S8` — Full-stack live E2E + automated browser verification on running server + `web/` UI
 
 ## READY_FOR_REVIEW
 
-S6 complete on `neon/work` (commits up to `783df41` + S6 commit)
+S7 complete on `neon/work` (commits up to `a1f5147` + S7 commit)
 
 ## Decisions
 
@@ -80,4 +80,8 @@ S6 complete on `neon/work` (commits up to `783df41` + S6 commit)
 
 ### Next
 
-Start `S7` (`docs/privacy/` DPDP notice/retention/breach drafts, `ops/` VM/Nginx/systemd/backup/loadtest templates, `integration/contract_tests/`, and `DEV-09` proposals under `contrib/DEV-11/PROPOSALS/`).
+- **S7 Complete (`docs/privacy/`, `ops/`, `integration/contract_tests/`, `ASSEMBLER` fix):** Added `docs/privacy/` (`7` manifest files, `DRAFT - needs lawyer review`), `ops/` (`13` manifest files, `UNTESTED_ON_TARGET`), `integration/contract_tests/` (`17` valid + `22` invalid frozen `ICI_0_1` matrix), `integration/run_all_tests.py` (`16/16` suites, `221` tests OK), fixed `ASSEMBLER_FY2526` `V07`/`V15` `SCOPE_BLOCKED` promotion & `as_of` date check (`10/10` tests, `26/26` mutants, `35` manifest files), and staged protected-path `PROPOSALS/`. Reports: `contrib/DEV-11/S7_PRIVACY_OPS_CONTRACTS_REPORT.md`, `_HANDOFF.md`.
+
+### Next (`S8`)
+
+Run live `integration/platform/server.py` full-stack server + `web/` UI and perform automated headless browser E2E verification, final full audit, and push `S8`.
