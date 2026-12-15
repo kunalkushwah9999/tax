@@ -1,0 +1,40 @@
+{
+  "pack_id": "RETURN_INPUT_V1",
+  "version": "1.0.0",
+  "kind": "SPEC",
+  "milestone": "S1.1",
+  "owner": "DEV-11",
+  "created_on": "2026-12-15",
+  "status": "DRAFT_UNAPPROVED",
+  "depends_on_contracts": [
+    "ICI_0_1"
+  ],
+  "title": "Return Input V1 - whole-return taxpayer input contract for UI, API, and engine host",
+  "period": {
+    "act": "ITA_1961",
+    "income_fy": "2025-26",
+    "assessment_year": "2026-27",
+    "tax_year": null
+  },
+  "claims": {
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "scope_in": [
+    "Closed JSON contract for all 30 golden cases, HPOS inputs, Stage A salary inputs, DEDVIA claims, credits, and filing context",
+    "Pure validate(), validate_json(), compute(), and from_golden_case() functions"
+  ],
+  "scope_out": [
+    "Computing any head income, exemption, deduction, set-off, or tax liability",
+    "Taxpayers other than INDIVIDUAL (HUF, firm, company)",
+    "Storing PII (PAN, Aadhaar, taxpayer name, email) inside compute payloads",
+    "Any claim of legal correctness or CA approval"
+  ],
+  "tested_with": {
+    "command": "python -I -B -m unittest discover -s rulepacks\\_contracts\\RETURN_INPUT_V1 -p \"test*.py\"",
+    "python": "3.14"
+  }
+}

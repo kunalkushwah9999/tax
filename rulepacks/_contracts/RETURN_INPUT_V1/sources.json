@@ -1,0 +1,38 @@
+[
+  {
+    "id": "SRC-RI-01",
+    "title": "TaxDesk Golden Cases v0.1 input specification (taxdesk/golden_cases_v0.json)",
+    "issuer": "TaxDesk sealed baseline repository artifact",
+    "citation": "taxdesk/golden_cases_v0.json (30 cases G01..G30, schema golden-inputs-v0.1)",
+    "date_read": "2026-12-15",
+    "reading_level": "EXCERPT",
+    "supports": "Required golden input blocks, 19 screening boolean flags, fact_status UNKNOWN handling, and unmodelled_income shape"
+  },
+  {
+    "id": "SRC-RI-02",
+    "title": "ICI 0.1.0 Income Components Interface Specification (rulepacks/_contracts/ICI_0_1/SPEC.md)",
+    "issuer": "TaxDesk DEV-04 accepted specification",
+    "citation": "rulepacks/_contracts/ICI_0_1/SPEC.md v0.1.0",
+    "date_read": "2026-12-15",
+    "reading_level": "SECONDARY_SOURCE",
+    "supports": "Money string pattern, ITA_1961/ITA_2025 period alignment, DOB preceding-day age derivation, and validator findings structure"
+  },
+  {
+    "id": "SRC-RI-03",
+    "title": "HPOS_FY2526 and DEDVIA_FY2526 Stage A pack input specifications",
+    "issuer": "TaxDesk DEV-01 M1 artifacts",
+    "citation": "HPOS_FY2526 reference_impl.py & rulepacks/DEDVIA_FY2526/SPEC.md",
+    "date_read": "2026-12-15",
+    "reading_level": "SECONDARY_SOURCE",
+    "supports": "house_properties 19 field definitions, other_sources 9 fields, and Chapter VI-A claims/context structure"
+  },
+  {
+    "id": "SRC-RI-04",
+    "title": "Income-tax Act 1961 Section 2(9) (Assessment Year) and senior age attainment boundary rules",
+    "issuer": "Income-tax Act 1961 (statute reference pending primary fetch)",
+    "citation": "ITA 1961 s.2(9), s.139(1), s.139(4); ITA 2025 UNMAPPED pending official forms",
+    "date_read": "2026-12-15",
+    "reading_level": "NEEDS_VERIFICATION",
+    "supports": "FY/AY period structure, age threshold category attainment on preceding day, and belated filing due-date rules (R16)"
+  }
+]

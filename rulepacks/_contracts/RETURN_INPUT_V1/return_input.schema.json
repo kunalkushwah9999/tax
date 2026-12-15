@@ -1,0 +1,474 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RETURN_INPUT_V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "return_input_version",
+    "period",
+    "taxpayer",
+    "regime",
+    "filing",
+    "salary_by_employer",
+    "interest",
+    "house_properties",
+    "other_sources",
+    "deductions",
+    "exempt_income_for_rate",
+    "credits",
+    "fact_status",
+    "completeness",
+    "screening"
+  ],
+  "properties": {
+    "return_input_version": { "const": "1.0" },
+    "period": { "$ref": "#/$defs/period" },
+    "taxpayer": { "$ref": "#/$defs/taxpayer" },
+    "regime": { "$ref": "#/$defs/regime" },
+    "filing": { "$ref": "#/$defs/filing" },
+    "salary_by_employer": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/employer_salary" }
+    },
+    "interest": { "$ref": "#/$defs/interest" },
+    "house_properties": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/house_property" }
+    },
+    "other_sources": { "$ref": "#/$defs/other_sources" },
+    "deductions": { "$ref": "#/$defs/deductions" },
+    "exempt_income_for_rate": { "$ref": "#/$defs/exempt_income_for_rate" },
+    "credits": { "$ref": "#/$defs/credits" },
+    "fact_status": { "$ref": "#/$defs/fact_status" },
+    "completeness": { "$ref": "#/$defs/completeness" },
+    "screening": { "$ref": "#/$defs/screening" },
+    "unmodelled_income": {
+      "anyOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/unmodelled_income_item" }
+      ]
+    }
+  },
+  "$defs": {
+    "money": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,14})\\.[0-9]{2}$"
+    },
+    "nullable_money": {
+      "anyOf": [
+        { "$ref": "#/$defs/money" },
+        { "type": "null" }
+      ]
+    },
+    "iso_date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "fy_span": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "fact_state": { "enum": ["CONFIRMED", "UNKNOWN"] },
+    "regime": { "enum": ["NEW", "OLD", "BOTH"] },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["act", "income_fy", "assessment_year", "tax_year"],
+      "properties": {
+        "act": { "enum": ["ITA_1961", "ITA_2025"] },
+        "income_fy": { "anyOf": [{ "$ref": "#/$defs/fy_span" }, { "type": "null" }] },
+        "assessment_year": { "anyOf": [{ "$ref": "#/$defs/fy_span" }, { "type": "null" }] },
+        "tax_year": { "anyOf": [{ "$ref": "#/$defs/fy_span" }, { "type": "null" }] }
+      }
+    },
+    "taxpayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "residency", "dob"],
+      "properties": {
+        "type": { "enum": ["INDIVIDUAL"] },
+        "residency": { "enum": ["ROR", "RNOR", "NON_RESIDENT"] },
+        "dob": { "$ref": "#/$defs/iso_date" }
+      }
+    },
+    "filing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["return_type", "filing_date", "due_date"],
+      "properties": {
+        "return_type": { "enum": ["ORIGINAL", "BELATED", "REVISED", "UNKNOWN"] },
+        "filing_date": { "anyOf": [{ "$ref": "#/$defs/iso_date" }, { "type": "null" }] },
+        "due_date": { "anyOf": [{ "$ref": "#/$defs/iso_date" }, { "type": "null" }] }
+      }
+    },
+    "employer_salary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "gross_salary_before_standard_deduction"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "gross_salary_before_standard_deduction": { "$ref": "#/$defs/nullable_money" },
+        "employer_type": { "enum": ["CENTRAL_STATE_GOVT", "PSU", "PRIVATE", "OTHER"] },
+        "basic_plus_da": { "$ref": "#/$defs/money" },
+        "hra_received": { "$ref": "#/$defs/money" },
+        "rent_paid": { "$ref": "#/$defs/money" },
+        "metro_city": { "type": "boolean" },
+        "professional_tax": { "$ref": "#/$defs/money" },
+        "lta_claimed": { "$ref": "#/$defs/money" },
+        "other_exemptions": { "$ref": "#/$defs/money" },
+        "employer_nps_80ccd2": { "$ref": "#/$defs/money" }
+      }
+    },
+    "interest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eligible_savings", "eligible_bank_fd", "nonqualifying_deposit"],
+      "properties": {
+        "eligible_savings": { "$ref": "#/$defs/nullable_money" },
+        "eligible_bank_fd": { "$ref": "#/$defs/nullable_money" },
+        "nonqualifying_deposit": { "$ref": "#/$defs/nullable_money" }
+      }
+    },
+    "house_property": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "property_id",
+        "type",
+        "ownership_share_percent",
+        "rent_received_or_receivable",
+        "municipal_value",
+        "fair_rent",
+        "standard_rent",
+        "vacancy_months",
+        "municipal_taxes_paid",
+        "unrealised_rent",
+        "arrears_received",
+        "interest_paid_current_year",
+        "pre_construction_interest_total",
+        "construction_year_end"
+      ],
+      "properties": {
+        "property_id": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["SELF_OCCUPIED", "LET_OUT", "DEEMED_LET_OUT"] },
+        "ownership_share_percent": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" },
+        "rent_received_or_receivable": { "$ref": "#/$defs/money" },
+        "municipal_value": { "$ref": "#/$defs/money" },
+        "fair_rent": { "$ref": "#/$defs/money" },
+        "standard_rent": { "$ref": "#/$defs/money" },
+        "vacancy_months": { "type": "integer", "minimum": 0, "maximum": 12 },
+        "municipal_taxes_paid": { "$ref": "#/$defs/money" },
+        "unrealised_rent": { "$ref": "#/$defs/money" },
+        "arrears_received": { "$ref": "#/$defs/money" },
+        "interest_paid_current_year": { "$ref": "#/$defs/money" },
+        "pre_construction_interest_total": { "$ref": "#/$defs/money" },
+        "construction_year_end": { "anyOf": [{ "$ref": "#/$defs/fy_span" }, { "type": "null" }] },
+        "loan_purpose": { "enum": ["NONE", "ACQUISITION_OR_CONSTRUCTION", "REPAIR_RENEWAL_RECONSTRUCTION", "MIXED"] },
+        "capital_borrowed_fy": { "anyOf": [{ "$ref": "#/$defs/fy_span" }, { "type": "null" }] },
+        "lender_certificate_available": { "type": "boolean" },
+        "unrealised_rent_conditions_met": { "anyOf": [{ "type": "boolean" }, { "type": "null" }] },
+        "municipal_taxes_due_unpaid": { "$ref": "#/$defs/money" }
+      }
+    },
+    "other_sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interest_savings",
+        "interest_deposits",
+        "interest_refund",
+        "dividends",
+        "family_pension",
+        "gifts_non_relative_total",
+        "winnings"
+      ],
+      "properties": {
+        "interest_savings": { "$ref": "#/$defs/nullable_money" },
+        "interest_deposits": { "$ref": "#/$defs/nullable_money" },
+        "interest_refund": { "$ref": "#/$defs/money" },
+        "dividends": { "$ref": "#/$defs/money" },
+        "family_pension": { "$ref": "#/$defs/money" },
+        "gifts_non_relative_total": { "$ref": "#/$defs/money" },
+        "winnings": { "$ref": "#/$defs/money" },
+        "dividend_interest_expense": { "$ref": "#/$defs/money" },
+        "has_unmodelled_receipts": { "type": "boolean" }
+      }
+    },
+    "deductions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["80C", "80D", "80CCD_1B"],
+      "properties": {
+        "80C": { "$ref": "#/$defs/nullable_money" },
+        "80D": { "$ref": "#/$defs/nullable_money" },
+        "80CCD_1B": { "$ref": "#/$defs/nullable_money" },
+        "chapter_via": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["claims"],
+          "properties": {
+            "claims": {
+              "type": "object",
+              "propertyNames": { "pattern": "^80[0-9A-Z]*(_[0-9A-Z]+)*$" },
+              "additionalProperties": { "type": "object" }
+            },
+            "context": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "salary_basic_da": { "$ref": "#/$defs/money" },
+                "employer_type": { "enum": ["CENTRAL_STATE_GOVT", "PSU", "PRIVATE", "OTHER"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "exempt_income_for_rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agricultural"],
+      "properties": {
+        "agricultural": { "$ref": "#/$defs/money" }
+      }
+    },
+    "credits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tds", "tcs", "advance_tax", "self_assessment_tax"],
+      "properties": {
+        "tds": { "$ref": "#/$defs/nullable_money" },
+        "tcs": { "$ref": "#/$defs/nullable_money" },
+        "advance_tax": { "$ref": "#/$defs/nullable_money" },
+        "self_assessment_tax": { "$ref": "#/$defs/nullable_money" }
+      }
+    },
+    "fact_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["salary", "interest", "house_property", "other_sources", "deductions", "credits"],
+      "properties": {
+        "salary": { "$ref": "#/$defs/fact_state" },
+        "interest": { "$ref": "#/$defs/fact_state" },
+        "house_property": { "$ref": "#/$defs/fact_state" },
+        "other_sources": { "$ref": "#/$defs/fact_state" },
+        "deductions": { "$ref": "#/$defs/fact_state" },
+        "credits": { "$ref": "#/$defs/fact_state" }
+      }
+    },
+    "completeness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["income_completeness", "deduction_inventory_complete"],
+      "properties": {
+        "income_completeness": { "$ref": "#/$defs/fact_state" },
+        "deduction_inventory_complete": { "type": "boolean" }
+      }
+    },
+    "screening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "business_income",
+        "capital_gains",
+        "house_property_income",
+        "family_pension",
+        "foreign_income",
+        "foreign_assets",
+        "foreign_signing_authority",
+        "company_director",
+        "unlisted_equity",
+        "deferred_esop_tax",
+        "tds_194N",
+        "brought_forward_losses",
+        "carry_forward_losses",
+        "vda_income",
+        "lottery_or_special_rate_income",
+        "agricultural_income",
+        "salary_exemptions_or_professional_tax",
+        "employer_nps_deduction",
+        "other_unmodelled_income_or_deduction"
+      ],
+      "properties": {
+        "business_income": { "type": "boolean" },
+        "capital_gains": { "type": "boolean" },
+        "house_property_income": { "type": "boolean" },
+        "family_pension": { "type": "boolean" },
+        "foreign_income": { "type": "boolean" },
+        "foreign_assets": { "type": "boolean" },
+        "foreign_signing_authority": { "type": "boolean" },
+        "company_director": { "type": "boolean" },
+        "unlisted_equity": { "type": "boolean" },
+        "deferred_esop_tax": { "type": "boolean" },
+        "tds_194N": { "type": "boolean" },
+        "brought_forward_losses": { "type": "boolean" },
+        "carry_forward_losses": { "type": "boolean" },
+        "vda_income": { "type": "boolean" },
+        "lottery_or_special_rate_income": { "type": "boolean" },
+        "agricultural_income": { "type": "boolean" },
+        "salary_exemptions_or_professional_tax": { "type": "boolean" },
+        "employer_nps_deduction": { "type": "boolean" },
+        "other_unmodelled_income_or_deduction": { "type": "boolean" }
+      }
+    },
+    "unmodelled_income_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "amount"],
+      "properties": {
+        "type": { "type": "string", "minLength": 1 },
+        "amount": { "$ref": "#/$defs/money" }
+      }
+    }
+  },
+  "x-parameters": {
+    "return_input_version": {
+      "kind": "CONTRACT_POLICY",
+      "value": "1.0",
+      "reading_level": "SECONDARY_SOURCE",
+      "effective_from": "2025-04-01",
+      "effective_to": "2026-03-31"
+    },
+    "acts": {
+      "kind": "LEGAL",
+      "value": ["ITA_1961", "ITA_2025"],
+      "citations": { "ITA_1961": "Income-tax Act, 1961", "ITA_2025": "Income-tax Act, 2025" },
+      "reading_level": "NEEDS_VERIFICATION",
+      "effective_from": "2025-04-01",
+      "effective_to": null
+    },
+    "taxpayer_types": {
+      "kind": "LEGAL",
+      "value": ["INDIVIDUAL"],
+      "citations": { "ITA_1961": "s.2(31)", "ITA_2025": "UNMAPPED" },
+      "reading_level": "NEEDS_VERIFICATION",
+      "effective_from": "2025-04-01",
+      "effective_to": "2026-03-31"
+    },
+    "residencies": {
+      "kind": "LEGAL",
+      "value": ["ROR", "RNOR", "NON_RESIDENT"],
+      "citations": { "ITA_1961": "s.6", "ITA_2025": "UNMAPPED" },
+      "reading_level": "NEEDS_VERIFICATION",
+      "effective_from": "2025-04-01",
+      "effective_to": "2026-03-31"
+    },
+    "regimes": {
+      "kind": "LEGAL",
+      "value": ["NEW", "OLD", "BOTH"],
+      "citations": { "ITA_1961": "s.115BAC(1A)", "ITA_2025": "UNMAPPED" },
+      "reading_level": "NEEDS_VERIFICATION",
+      "effective_from": "2025-04-01",
+      "effective_to": "2026-03-31"
+    },
+    "fact_status_values": {
+      "kind": "PRODUCT_POLICY",
+      "value": ["CONFIRMED", "UNKNOWN"],
+      "reading_level": "EXCERPT"
+    },
+    "return_types": {
+      "kind": "LEGAL",
+      "value": ["ORIGINAL", "BELATED", "REVISED", "UNKNOWN"],
+      "citations": { "ITA_1961": "s.139(1), s.139(4), s.139(5)", "ITA_2025": "UNMAPPED" },
+      "reading_level": "MEMORY_ONLY"
+    },
+    "employer_types": {
+      "kind": "LEGAL",
+      "value": ["CENTRAL_STATE_GOVT", "PSU", "PRIVATE", "OTHER"],
+      "citations": { "ITA_1961": "s.10(10AA), s.80CCD(2)", "ITA_2025": "UNMAPPED" },
+      "reading_level": "NEEDS_VERIFICATION"
+    },
+    "house_property_types": {
+      "kind": "LEGAL",
+      "value": ["SELF_OCCUPIED", "LET_OUT", "DEEMED_LET_OUT"],
+      "citations": { "ITA_1961": "s.23", "ITA_2025": "UNMAPPED" },
+      "reading_level": "SECONDARY_SOURCE"
+    },
+    "loan_purposes": {
+      "kind": "LEGAL",
+      "value": ["NONE", "ACQUISITION_OR_CONSTRUCTION", "REPAIR_RENEWAL_RECONSTRUCTION", "MIXED"],
+      "citations": { "ITA_1961": "s.24(b)", "ITA_2025": "UNMAPPED" },
+      "reading_level": "SECONDARY_SOURCE"
+    },
+    "age_threshold_senior": {
+      "kind": "LEGAL",
+      "value": 60,
+      "unit": "years",
+      "citations": { "ITA_1961": "Finance Act 2025 / First Schedule", "ITA_2025": "UNMAPPED" },
+      "reading_level": "NEEDS_VERIFICATION"
+    },
+    "age_threshold_super_senior": {
+      "kind": "LEGAL",
+      "value": 80,
+      "unit": "years",
+      "citations": { "ITA_1961": "Finance Act 2025 / First Schedule", "ITA_2025": "UNMAPPED" },
+      "reading_level": "NEEDS_VERIFICATION"
+    },
+    "age_attained_on_preceding_day": {
+      "kind": "LEGAL",
+      "value": true,
+      "citations": { "ITA_1961": "CBDT Circular 28/2016 (cited via ICI_0_1)", "ITA_2025": "UNMAPPED" },
+      "reading_level": "NEEDS_VERIFICATION"
+    },
+    "earliest_plausible_dob": {
+      "kind": "PRODUCT_POLICY",
+      "value": "1900-01-01",
+      "reading_level": "SECONDARY_SOURCE"
+    },
+    "fy_end_month": { "kind": "LEGAL", "value": 3, "reading_level": "NEEDS_VERIFICATION" },
+    "fy_end_day": { "kind": "LEGAL", "value": 31, "reading_level": "NEEDS_VERIFICATION" },
+    "ownership_percent_max": { "kind": "PRODUCT_POLICY", "value": "100", "reading_level": "SECONDARY_SOURCE" },
+    "vacancy_months_max": { "kind": "LEGAL", "value": 12, "citations": { "ITA_1961": "s.23(1)(c)", "ITA_2025": "UNMAPPED" }, "reading_level": "SECONDARY_SOURCE" },
+    "money_pattern": {
+      "kind": "PRODUCT_POLICY",
+      "value": "^(0|[1-9][0-9]{0,14})\\.[0-9]{2}$",
+      "reading_level": "SECONDARY_SOURCE"
+    },
+    "signed_money_pattern": {
+      "kind": "PRODUCT_POLICY",
+      "value": "^-?(0|[1-9][0-9]{0,14})\\.[0-9]{2}$",
+      "reading_level": "SECONDARY_SOURCE"
+    },
+    "section_key_pattern": {
+      "kind": "PRODUCT_POLICY",
+      "value": "^80[0-9A-Z]*(_[0-9A-Z]+)*$",
+      "reading_level": "SECONDARY_SOURCE"
+    },
+    "max_input_bytes": { "kind": "PRODUCT_POLICY", "value": 1048576, "reading_level": "SECONDARY_SOURCE" },
+    "max_json_depth": { "kind": "PRODUCT_POLICY", "value": 64, "reading_level": "SECONDARY_SOURCE" },
+    "max_nodes": { "kind": "PRODUCT_POLICY", "value": 20000, "reading_level": "SECONDARY_SOURCE" },
+    "max_list_items": { "kind": "PRODUCT_POLICY", "value": 50, "reading_level": "SECONDARY_SOURCE" },
+    "screening_flags": {
+      "kind": "PRODUCT_POLICY",
+      "value": [
+        "business_income",
+        "capital_gains",
+        "house_property_income",
+        "family_pension",
+        "foreign_income",
+        "foreign_assets",
+        "foreign_signing_authority",
+        "company_director",
+        "unlisted_equity",
+        "deferred_esop_tax",
+        "tds_194N",
+        "brought_forward_losses",
+        "carry_forward_losses",
+        "vda_income",
+        "lottery_or_special_rate_income",
+        "agricultural_income",
+        "salary_exemptions_or_professional_tax",
+        "employer_nps_deduction",
+        "other_unmodelled_income_or_deduction"
+      ],
+      "reading_level": "EXCERPT"
+    },
+    "fact_status_blocks": {
+      "kind": "PRODUCT_POLICY",
+      "value": ["salary", "interest", "house_property", "other_sources", "deductions", "credits"],
+      "reading_level": "SECONDARY_SOURCE"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# DECISIONS - RETURN_INPUT_V1
+
+| ID | Choice | Alternative | Why |
+|---|---|---|---|
+| `D-RI-01` | Unified closed Stage A schema holding golden fields + `HPOS` (`house_properties`, `other_sources`) + optional `salary` details / `chapter_via` claims + `credits` + `filing`, paired with pure `from_golden_case()` converter | Separate mini-schema for golden cases only | `S2` engine host and API need one canonical contract (`S1.1` spec) covering all Stage A packs without breaking golden validation. |
+| `D-RI-02` | Explicit `fact_status` (`CONFIRMED` / `UNKNOWN`) per block gating `null` money values (`CONFIRMED` forbids `null`; `UNKNOWN` allows `null` + emits warning) | Converting `null` to `"0.00"` or rejecting `G29`/`G30` as schema errors | Preserves `G01` vs `G29`/`G30` semantic rule: confirmed zero differs from unknown missing facts (`S3.5`/`R11`). |
+| `D-RI-03` | Consistency check between `interest.*` and `other_sources.interest_savings`/`interest_deposits` when `fact_status.interest == "CONFIRMED"` (`other_sources.interest_refund` remains distinct) | Duplicate unlinked fields or dropping `interest.*` | Prevents silent double-counting while retaining `golden_cases_v0.json` and `HPOS_FY2526` field names (`OQ-RI-01`). |
+| `D-RI-04` | Store enum allowlists, age thresholds, limits (`1 MiB`, depth `64`), and money/date patterns under `return_input.schema.json` `x-parameters` | Hardcoding numbers in `reference_model.py` | Enforces `R8` and `integration/scan_repo.py` zero legal/policy literal rule inside `.py` contract code. |
+| `D-RI-05` | Require explicit `filing` block (`ORIGINAL`/`BELATED`/`REVISED`/`UNKNOWN`) triggering `R16` warning on `BELATED`; `from_golden_case()` sets `UNKNOWN` for arithmetic cases | Making `filing` optional/absent | Prevents UI/API callers from accidentally omitting filing status needed by `R16` and `SETOFF` carry-forward (`OQ-RI-02`). |

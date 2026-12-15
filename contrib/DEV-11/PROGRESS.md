@@ -1,6 +1,6 @@
 # PROGRESS - DEV-11 (Gemini 4 Neon)
 
-Updated: 2026-12-15 05:54 IST   Mode: A   Branch: neon/work   Base: origin/main 220c374
+Updated: 2026-12-15 06:08 IST   Mode: A   Branch: neon/work   Base: origin/main 220c374
 
 ## Seal
 
@@ -25,7 +25,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 
 - [x] `S0` — Orientation, baseline, state files (2026-12-15, commit `d1dc9ba` / `80759f7` pushed to `origin/neon/work`, 5 files added in `contrib/DEV-11/`)
 - [x] `S1.0` — Repo self-scan & manifest tools (`integration/scan_repo.py`, `integration/make_manifest.py`, `integration/tests/`: `20/20` tests, `30/30` mutants, `manifest OK: 9 files`, `scan_repo: CLEAN`, commit `d4b8f02` pushed to `origin/neon/work`)
-- [ ] `S1.1` — `RETURN_INPUT_V1` contract (`rulepacks/_contracts/RETURN_INPUT_V1/` + 30 golden-case mapper/validation)
+- [x] `S1.1` — `RETURN_INPUT_V1` contract (`rulepacks/_contracts/RETURN_INPUT_V1/`: `16` valid, `24` invalid, `6/6` unittest OK covering all `30` golden cases, `29/29` mutants killed, `53` manifest files OK, `scan_repo: CLEAN`, commit pending)
 - [ ] `S1.2` — `COMPUTE_RESULT_V1` contract (`rulepacks/_contracts/COMPUTE_RESULT_V1/` + real pack envelope embedding)
 - [ ] `S1.3` — `ICI_0_1_1` contract (`rulepacks/_contracts/ICI_0_1_1/`, `CHANGE_LIST.md`, 0.1->0.1.1 converter + contract tests)
 - [ ] `S1.4` — `PACK_MANIFEST_V1` contract (`rulepacks/_contracts/PACK_MANIFEST_V1/`)
@@ -40,7 +40,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 
 ## READY_FOR_REVIEW
 
-S1.0 after commit `d4b8f02` (pushed to `origin/neon/work`)
+S1.1 pending commit (updating with pushed commit SHA immediately upon S1.1 push)
 
 ## Decisions
 
@@ -64,4 +64,4 @@ S1.0 after commit `d4b8f02` (pushed to `origin/neon/work`)
 
 ## NEXT ACTION
 
-Start `S1.1` (`rulepacks/_contracts/RETURN_INPUT_V1/`) after `git fetch origin`: read `taxdesk/golden_cases_v0.json`, `rulepacks/_contracts/ICI_0_1/SPEC.md`, `DEDVIA_FY2526`, `SETOFF_FY2526`, and unpacked scratch `HPOS`/`LIABILITY` inputs, then follow Quality Lock (`DESIGN.md` -> schema + `validate(doc)` + converter for all 30 golden cases -> >=15 valid / >=20 invalid examples -> discoverable tests + >=20 mutants -> manifest + scan + report).
+Start `S1.2` (`rulepacks/_contracts/COMPUTE_RESULT_V1/`) after `git fetch origin`: inspect real output envelopes of `DEDVIA_FY2526`, `SETOFF_FY2526`, and `HPOS_FY2526`/`LIABILITY_FY2526`, then design & validate `COMPUTE_RESULT_V1` schema, `12+` valid / `12+` invalid examples, loss-less pack envelope embedding tests, hostile inputs, seeded determinism, `>= 20` mutants, manifest, and report.

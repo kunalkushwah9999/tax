@@ -1,0 +1,73 @@
+{
+  "schema_version": "scenarios-v1",
+  "scenarios": [
+    {
+      "id": "S-RI-01",
+      "purpose": "Valid confirmed salary + age boundary derivation",
+      "example": "examples/valid/V04_old_senior_boundary.json",
+      "expected_valid": true,
+      "expected_age_category": "SENIOR",
+      "derivation": "1966-04-01 attains 60 on preceding day 2026-03-31 <= FY25-26 end"
+    },
+    {
+      "id": "S-RI-02",
+      "purpose": "Valid multi-employer salary aggregation using Decimal",
+      "example": "examples/valid/V03_multi_employer_salary_opts.json",
+      "expected_valid": true,
+      "expected_total_gross_salary": "1300000.00",
+      "derivation": "800000.00 + 500000.00 = 1300000.00"
+    },
+    {
+      "id": "S-RI-03",
+      "purpose": "Belated filing triggers R16 warning cleanly",
+      "example": "examples/valid/V06_belated_return_r16.json",
+      "expected_valid": true,
+      "expected_warnings": [
+        "BELATED_REGIME_CHOICE_NEEDS_CA"
+      ],
+      "derivation": "filing.return_type == BELATED raises BELATED_REGIME_CHOICE_NEEDS_CA"
+    },
+    {
+      "id": "S-RI-04",
+      "purpose": "Unknown interest allows null with INCOMPLETE_FACTS warning",
+      "example": "examples/valid/V13_unknown_interest_null.json",
+      "expected_valid": true,
+      "expected_warnings": [
+        "INCOMPLETE_FACTS"
+      ],
+      "derivation": "fact_status.interest == UNKNOWN permits null money without coercion to 0.00"
+    },
+    {
+      "id": "S-RI-05",
+      "purpose": "Reject trailing newline / float / negative / inconsistent interest",
+      "invalid_examples": {
+        "I01_wrong_version.json": "BAD_VERSION",
+        "I02_missing_period.json": "MISSING_KEY",
+        "I03_unknown_top_key.json": "UNKNOWN_KEY",
+        "I04_float_salary.json": "BAD_MONEY",
+        "I05_one_decimal_interest.json": "BAD_MONEY",
+        "I06_negative_deduction.json": "NEGATIVE_NOT_ALLOWED",
+        "I07_negative_zero_credit.json": "BAD_MONEY",
+        "I08_scientific_notation_money.json": "BAD_MONEY",
+        "I09_trailing_newline_money.json": "BAD_MONEY",
+        "I10_unicode_digits_money.json": "BAD_MONEY",
+        "I11_leading_zero_money.json": "BAD_MONEY",
+        "I12_null_with_confirmed_interest.json": "UNKNOWN_VALUE_WITH_CONFIRMED_STATUS",
+        "I13_bad_regime_enum.json": "BAD_ENUM",
+        "I14_ita1961_with_tax_year.json": "BAD_PERIOD",
+        "I15_ay_not_following_fy.json": "BAD_PERIOD",
+        "I16_dob_after_period_end.json": "DOB_AFTER_PERIOD_END",
+        "I17_invalid_dob_calendar.json": "BAD_DATE",
+        "I18_duplicate_employer_id.json": "DUPLICATE_EMPLOYER_ID",
+        "I19_inconsistent_interest_os.json": "INCONSISTENT_INTEREST",
+        "I20_inconsistent_hp_self_occupied_rent.json": "INCONSISTENT_INPUT",
+        "I21_inconsistent_deduction_claims.json": "INCONSISTENT_DEDUCTION",
+        "I22_inconsistent_original_filing_date.json": "INCONSISTENT_FILING_DATE",
+        "I23_screening_wrong_type.json": "WRONG_TYPE",
+        "I24_boolean_money.json": "BAD_MONEY"
+      },
+      "expected_valid": false,
+      "derivation": "All 24 invalid fixtures produce their declared ERROR finding code"
+    }
+  ]
+}
