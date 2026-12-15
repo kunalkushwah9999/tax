@@ -1,0 +1,64 @@
+{
+  "sources_version": "0.1.0",
+  "pack_id": "CG_FY2526",
+  "retrieved": "2026-12-15",
+  "reading_levels": [
+    "PRIMARY_TEXT_READ",
+    "EXCERPT",
+    "SECONDARY_SOURCE",
+    "OFFICIAL_SUMMARY_READ",
+    "MEMORY_ONLY",
+    "NEEDS_VERIFICATION"
+  ],
+  "note": "No full bare Act text was opened verbatim in this session. OFFICIAL_SUMMARY_READ = official PIB/ITD summary read via search_web on 2026-12-15; SECONDARY_SOURCE = secondary tax articles via search_web; NEEDS_VERIFICATION = ambiguous/order-dependent points awaiting CA decision.",
+  "sources": {
+    "SRC_PIB_BUDGET2024_CG": {
+      "title": "Union Budget 2024 / Finance (No. 2) Act, 2024 Capital Gains Rates and Holding Periods",
+      "issuer": "PIB / Income Tax Department",
+      "url": "https://www.pib.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "used_for": "12m/24m holding periods, s.111A 20%, s.112 12.5% and pre-23-Jul-2024 20% option"
+    },
+    "SRC_ITD_112A": {
+      "title": "Income Tax Department - Section 112A LTCG on Listed Equity Shares and Units",
+      "issuer": "Income Tax Department, Government of India",
+      "url": "https://www.incometaxindia.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "used_for": "Rs 1,25,000 exemption limit, 12.5% rate, acquisition and transfer STT requirement"
+    },
+    "SRC_ITD_50AA": {
+      "title": "Income Tax Department - Section 50AA Special Provision for Specified Mutual Funds",
+      "issuer": "Income Tax Department, Government of India",
+      "url": "https://www.incometaxindia.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "used_for": "Deemed short-term capital gains on specified mutual funds"
+    },
+    "SRC_SETOFF_SECONDARY": {
+      "title": "Section 70 Intra-Head Capital Loss Set-Off Rules and Optimal Ordering",
+      "issuer": "Secondary tax commentary",
+      "url": "https://www.incometaxindia.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "STCL against STCG/LTCG and LTCL against LTCG only (RD-CG-01)"
+    },
+    "SRC_ITR_SCHED_CG": {
+      "title": "ITR Schedule CG / CYLA Ordering on 112A Exemption Threshold vs Loss Set-Off",
+      "issuer": "Secondary tax commentary on ITD e-filing utility",
+      "url": "https://www.incometaxindia.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "NEEDS_VERIFICATION",
+      "used_for": "RD-CG-02 loss set-off before vs after Rs 1,25,000 s.112A threshold"
+    },
+    "SRC_MEMORY_HOLDING_DAYS": {
+      "title": "Leap-year calendar-months vs 365/730-day holding boundary",
+      "issuer": "Internal legal question",
+      "url": "",
+      "retrieved": "2026-12-15",
+      "reading_level": "NEEDS_VERIFICATION",
+      "used_for": "RD-CG-04"
+    }
+  }
+}

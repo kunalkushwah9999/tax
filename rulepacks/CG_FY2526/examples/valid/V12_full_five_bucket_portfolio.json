@@ -1,0 +1,45 @@
+{
+  "act": "ITA_1961",
+  "period": "FY2025-26",
+  "rows": [
+    {
+      "asset_class": "OTHER_ASSET",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "proceeds": "120000.00",
+      "term": "SHORT"
+    },
+    {
+      "asset_class": "LISTED_EQUITY",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "proceeds": "130000.00",
+      "stt_paid": true,
+      "term": "SHORT"
+    },
+    {
+      "asset_class": "OTHER_ASSET",
+      "cost": "80000.00",
+      "eligible_for_indexation_option": true,
+      "expenses": "0.00",
+      "indexed_cost": "100000.00",
+      "proceeds": "140000.00",
+      "term": "LONG"
+    },
+    {
+      "asset_class": "UNLISTED_SHARES",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "proceeds": "150000.00",
+      "term": "LONG"
+    },
+    {
+      "asset_class": "EQUITY_MF_UNITS",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "proceeds": "260000.00",
+      "stt_paid": true,
+      "term": "LONG"
+    }
+  ]
+}

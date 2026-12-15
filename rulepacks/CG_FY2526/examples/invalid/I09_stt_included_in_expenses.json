@@ -1,0 +1,15 @@
+{
+  "act": "ITA_1961",
+  "period": "FY2025-26",
+  "rows": [
+    {
+      "asset_class": "LISTED_EQUITY",
+      "cost": "80000.00",
+      "expenses": "100.00",
+      "is_stt_excluded": false,
+      "proceeds": "100000.00",
+      "stt_paid": true,
+      "term": "SHORT"
+    }
+  ]
+}

@@ -1,0 +1,377 @@
+{
+  "schema_version": "0.1.0",
+  "pack_id": "CG_FY2526",
+  "note": "32 hand-derived scenarios written before executing code against them.",
+  "scenarios": [
+    {
+      "id": "CG-01",
+      "title": "All zero rows",
+      "derivation": "0 rows -> all buckets 0.00, net_taxable_total 0.00, carried_forward 0.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "rows": []},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "net_taxable_total": "0.00", "cf_stcl": "0.00", "cf_ltcl": "0.00"}
+    },
+    {
+      "id": "CG-02",
+      "title": "Single STCG_111A listed equity gain",
+      "derivation": "LISTED_EQUITY held 2025-05-01 -> 2025-06-01 (SHORT), stt_paid=true -> STCG_111A. Gain = 50000 - 40000 - 200 = 9800.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "LISTED_EQUITY", "lot_date": "2025-05-01", "sale_date": "2025-06-01", "stt_paid": true, "proceeds": "50000.00", "cost": "40000.00", "expenses": "200.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_111A": "9800.00"}, "net_taxable_total": "9800.00"}
+    },
+    {
+      "id": "CG-03",
+      "title": "Off-market SHORT equity without STT routes to STCG_NORMAL",
+      "derivation": "LISTED_EQUITY SHORT stt_paid=false -> STCG_NORMAL (9800.00).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "LISTED_EQUITY", "lot_date": "2025-05-01", "sale_date": "2025-06-01", "stt_paid": false, "proceeds": "50000.00", "cost": "40000.00", "expenses": "200.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_NORMAL": "9800.00"}, "net_taxable_total": "9800.00"}
+    },
+    {
+      "id": "CG-04",
+      "title": "LTCG_112A one paisa below exemption threshold (124999.99)",
+      "derivation": "Gross gain = 224999.99 - 100000.00 = 124999.99 <= 125000.00 -> exemption 124999.99, net 0.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "LISTED_EQUITY", "lot_date": "2020-01-01", "sale_date": "2025-07-01", "stt_paid": true, "stt_paid_on_acquisition": true, "proceeds": "224999.99", "cost": "100000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112A": "0.00"}, "exemption_112a_used": "124999.99", "net_taxable_total": "0.00"}
+    },
+    {
+      "id": "CG-05",
+      "title": "LTCG_112A gain exactly at exemption threshold (125000.00)",
+      "derivation": "Gross gain = 225000.00 - 100000.00 = 125000.00 -> exemption 125000.00, net 0.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "LISTED_EQUITY", "lot_date": "2020-01-01", "sale_date": "2025-07-01", "stt_paid": true, "stt_paid_on_acquisition": true, "proceeds": "225000.00", "cost": "100000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112A": "0.00"}, "exemption_112a_used": "125000.00", "net_taxable_total": "0.00"}
+    },
+    {
+      "id": "CG-06",
+      "title": "LTCG_112A gain at threshold + 0.01 (125000.01)",
+      "derivation": "Gross gain = 125000.01 -> exemption 125000.00, net LTCG_112A = 0.01.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "LISTED_EQUITY", "lot_date": "2020-01-01", "sale_date": "2025-07-01", "stt_paid": true, "stt_paid_on_acquisition": true, "proceeds": "225000.01", "cost": "100000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112A": "0.01"}, "exemption_112a_used": "125000.00", "net_taxable_total": "0.01"}
+    },
+    {
+      "id": "CG-07",
+      "title": "Unlisted shares LTCG_112_NO_INDEX (no 112A exemption)",
+      "derivation": "UNLISTED_SHARES held >24m (2022-01-01 -> 2025-07-01): gain 40000.00 -> LTCG_112_NO_INDEX = 40000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "UNLISTED_SHARES", "lot_date": "2022-01-01", "sale_date": "2025-07-01", "proceeds": "140000.00", "cost": "100000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_NO_INDEX": "40000.00"}, "net_taxable_total": "40000.00"}
+    },
+    {
+      "id": "CG-08",
+      "title": "LTCG_112_INDEXED_OPTION uses indexed_cost when explicitly permitted",
+      "derivation": "eligible_for_indexation_option=true, indexed_cost=120000.00, proceeds=200000.00, expenses=5000.00 -> 75000.00 in LTCG_112_INDEXED_OPTION.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "OTHER_ASSET", "lot_date": "2015-04-01", "sale_date": "2025-07-01", "eligible_for_indexation_option": true, "proceeds": "200000.00", "cost": "80000.00", "indexed_cost": "120000.00", "expenses": "5000.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_INDEXED_OPTION": "75000.00"}, "net_taxable_total": "75000.00"}
+    },
+    {
+      "id": "CG-09",
+      "title": "SPECIFIED_MF_50AA held 5 years still deemed SHORT -> STCG_NORMAL",
+      "derivation": "s.50AA overrides holding period; 2020-01-01 -> 2025-07-01 with term=LONG emits warning DEEMED_SHORT_50AA_APPLIED and routes 30000.00 to STCG_NORMAL.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "SPECIFIED_MF_50AA", "lot_date": "2020-01-01", "sale_date": "2025-07-01", "term": "LONG", "proceeds": "130000.00", "cost": "100000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_NORMAL": "30000.00"}, "warning_codes": ["DEEMED_SHORT_50AA_APPLIED"]}
+    },
+    {
+      "id": "CG-10",
+      "title": "Loss bigger than gain carries forward unabsorbed STCL",
+      "derivation": "STCG_111A +20000, STCG_NORMAL -50000 -> STCL 20000 absorbs STCG_111A to 0.00; 30000.00 STCL carried forward.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "LISTED_EQUITY", "lot_date": "2025-04-10", "sale_date": "2025-06-10", "stt_paid": true, "proceeds": "120000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "OTHER_ASSET", "lot_date": "2025-04-10", "sale_date": "2025-06-10", "proceeds": "50000.00", "cost": "100000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "net_taxable_total": "0.00", "cf_stcl": "30000.00", "cf_ltcl": "0.00", "warning_codes": ["CARRY_FORWARD_NEEDS_TIMELY_RETURN"]}
+    },
+    {
+      "id": "CG-11",
+      "title": "STCL crosses over to absorb LTCG_112_NO_INDEX",
+      "derivation": "STCL 30000 absorbs 30000 of 50000 LTCG_112_NO_INDEX -> net 20000.00, CF 0.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "LISTED_EQUITY", "lot_date": "2025-04-10", "sale_date": "2025-06-10", "stt_paid": true, "proceeds": "70000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "lot_date": "2022-01-01", "sale_date": "2025-07-01", "proceeds": "150000.00", "cost": "100000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_NO_INDEX": "20000.00"}, "net_taxable_total": "20000.00", "cf_stcl": "0.00"}
+    },
+    {
+      "id": "CG-12",
+      "title": "LTCL cannot offset STCG (carries forward LTCL)",
+      "derivation": "LTCL 40000 cannot touch STCG_111A 60000 -> net STCG_111A = 60000.00, cf_ltcl = 40000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "LISTED_EQUITY", "lot_date": "2025-04-10", "sale_date": "2025-06-10", "stt_paid": true, "proceeds": "160000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "lot_date": "2022-01-01", "sale_date": "2025-07-01", "proceeds": "60000.00", "cost": "100000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_111A": "60000.00"}, "net_taxable_total": "60000.00", "cf_ltcl": "40000.00"}
+    },
+    {
+      "id": "CG-13",
+      "title": "Two buckets with mixed signs (same-bucket netting before cross-bucket)",
+      "derivation": "STCG_111A: +30000 - 10000 = +20000. LTCG_112_NO_INDEX: -50000 + 20000 = -30000 (LTCL). LTCL cannot offset STCG -> net STCG_111A 20000.00, cf_ltcl 30000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "LISTED_EQUITY", "lot_date": "2025-04-10", "sale_date": "2025-06-10", "stt_paid": true, "proceeds": "130000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "LISTED_EQUITY", "lot_date": "2025-04-15", "sale_date": "2025-06-15", "stt_paid": true, "proceeds": "90000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "lot_date": "2022-01-01", "sale_date": "2025-07-01", "proceeds": "50000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "lot_date": "2022-02-01", "sale_date": "2025-07-15", "proceeds": "120000.00", "cost": "100000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_111A": "20000.00"}, "net_taxable_total": "20000.00", "cf_ltcl": "30000.00"}
+    },
+    {
+      "id": "CG-14",
+      "title": "Simultaneous STCL + LTCL + STCG + LTCG matches STCL->STCG first and LTCL->LTCG",
+      "derivation": "STCG_NORMAL -25000, STCG_111A +25000, LTCG_112A -30000 (from loss row), LTCG_112_NO_INDEX +40000. STCL wipes STCG_111A, LTCL leaves 10000 in LTCG_112_NO_INDEX.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "OTHER_ASSET", "term": "SHORT", "proceeds": "75000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "LISTED_EQUITY", "term": "SHORT", "stt_paid": true, "proceeds": "125000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "LISTED_EQUITY", "term": "LONG", "stt_paid": true, "stt_paid_on_acquisition": true, "proceeds": "70000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "term": "LONG", "proceeds": "140000.00", "cost": "100000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_NO_INDEX": "10000.00"}, "net_taxable_total": "10000.00", "cf_stcl": "0.00", "cf_ltcl": "0.00"}
+    },
+    {
+      "id": "CG-15",
+      "title": "ADR-011 RD-CG-01 LTCG_112_NO_INDEX vs LTCG_112A absorption order",
+      "derivation": "LTCG_112_INDEXED_OPTION -100000, LTCG_112_NO_INDEX +100000, LTCG_112A +100000. Default ASSESSEE_BENEFICIAL wipes 112_NO_INDEX first, 112A exempt -> net 0.00; REVERSE_BUCKET_ORDER wipes 112A first -> net 100000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "OTHER_ASSET", "term": "LONG", "eligible_for_indexation_option": true, "proceeds": "100000.00", "cost": "150000.00", "indexed_cost": "200000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "term": "LONG", "proceeds": "200000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "EQUITY_MF_UNITS", "term": "LONG", "stt_paid": true, "proceeds": "200000.00", "cost": "100000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "net_taxable_total": "0.00", "order_dependent": true, "alternative_total": "100000.00", "warning_codes": ["ORDER_DEPENDENT"]}
+    },
+    {
+      "id": "CG-16",
+      "title": "ADR-011 RD-CG-01 STCL against STCG_111A (20%) vs LTCG_112_NO_INDEX (12.5%)",
+      "derivation": "STCL -50000 (OTHER_ASSET SHORT), STCG_111A +50000, LTCG_112_NO_INDEX +50000. ASSESSEE_BENEFICIAL absorbs STCG_111A leaving LTCG_112_NO_INDEX 50000.00; REVERSE_BUCKET_ORDER absorbs LTCG leaving STCG_111A 50000.00. Triggers ORDER_DEPENDENT.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "OTHER_ASSET", "term": "SHORT", "proceeds": "50000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "LISTED_EQUITY", "term": "SHORT", "stt_paid": true, "proceeds": "150000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "term": "LONG", "proceeds": "150000.00", "cost": "100000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_111A": "0.00", "LTCG_112_NO_INDEX": "50000.00"}, "order_dependent": true}
+    },
+    {
+      "id": "CG-17",
+      "title": "ADR-011 RD-CG-02 loss before vs after 112A exemption (100k gain, 100k LTCL)",
+      "derivation": "LTCG_112A +100000, LTCG_112_NO_INDEX -100000. LOSS_BEFORE_112A_EXEMPTION yields net 0.00, cf_ltcl 0.00; EXEMPTION_112A_BEFORE_LOSS yields net 0.00, cf_ltcl 100000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "EQUITY_MF_UNITS", "term": "LONG", "stt_paid": true, "proceeds": "200000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "term": "LONG", "proceeds": "100000.00", "cost": "200000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "net_taxable_total": "0.00", "cf_ltcl": "0.00", "order_dependent": true, "alt_cf_ltcl": "100000.00"}
+    },
+    {
+      "id": "CG-18",
+      "title": "ADR-011 RD-CG-02 partial 112A exemption preservation (200k gain, 100k LTCL)",
+      "derivation": "LTCG_112A +200000, LTCL 100000. Default leaves 100000 < 125k -> net 0.00, CF 0.00. Alternative exempts 125k leaving 75k taxable excess, absorbs 75k LTCL -> CF LTCL 25000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "EQUITY_MF_UNITS", "term": "LONG", "stt_paid": true, "proceeds": "300000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "term": "LONG", "proceeds": "100000.00", "cost": "200000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "net_taxable_total": "0.00", "cf_ltcl": "0.00", "order_dependent": true, "alt_cf_ltcl": "25000.00"}
+    },
+    {
+      "id": "CG-19",
+      "title": "RD-CG-02 switched to EXEMPTION_112A_BEFORE_LOSS",
+      "derivation": "Same as CG-17 with RD-CG-02 overridden -> cf_ltcl 100000.00, alternative cf_ltcl 0.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "readings": {"RD-CG-02": "EXEMPTION_112A_BEFORE_LOSS"},
+        "rows": [
+          {"asset_class": "EQUITY_MF_UNITS", "term": "LONG", "stt_paid": true, "proceeds": "200000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "term": "LONG", "proceeds": "100000.00", "cost": "200000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "net_taxable_total": "0.00", "cf_ltcl": "100000.00", "order_dependent": true, "alt_cf_ltcl": "0.00"}
+    },
+    {
+      "id": "CG-20",
+      "title": "ADR-011 RD-CG-03 acquisition STT omitted on LISTED_EQUITY LONG",
+      "derivation": "LISTED_EQUITY LONG stt_paid=true, stt_paid_on_acquisition omitted, gain 200000.00 -> default LTCG_112A net 75000.00 vs alt LTCG_112_NO_INDEX net 200000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "LISTED_EQUITY", "term": "LONG", "stt_paid": true, "proceeds": "300000.00", "cost": "100000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112A": "75000.00"}, "net_taxable_total": "75000.00", "order_dependent": true, "alternative_total": "200000.00"}
+    },
+    {
+      "id": "CG-21",
+      "title": "Explicit stt_paid_on_acquisition=false routes to LTCG_112_NO_INDEX without ambiguity",
+      "derivation": "LISTED_EQUITY LONG stt_paid=true, stt_paid_on_acquisition=false -> LTCG_112_NO_INDEX 200000.00, order_dependent false.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "LISTED_EQUITY", "term": "LONG", "stt_paid": true, "stt_paid_on_acquisition": false, "proceeds": "300000.00", "cost": "100000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_NO_INDEX": "200000.00"}, "net_taxable_total": "200000.00", "order_dependent": false}
+    },
+    {
+      "id": "CG-22",
+      "title": "Notification 60/2018 exempt acquisition keeps LTCG_112A eligibility",
+      "derivation": "stt_paid=true, stt_paid_on_acquisition=false, stt_exempt_notification_60_2018=true -> LTCG_112A 75000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "LISTED_EQUITY", "term": "LONG", "stt_paid": true, "stt_paid_on_acquisition": false, "stt_exempt_notification_60_2018": true, "proceeds": "300000.00", "cost": "100000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112A": "75000.00"}, "order_dependent": false}
+    },
+    {
+      "id": "CG-23",
+      "title": "Same-day trade classifies STCG_111A",
+      "derivation": "lot_date == sale_date == 2025-08-12, stt_paid=true -> SHORT STCG_111A 5000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "LISTED_EQUITY", "lot_date": "2025-08-12", "sale_date": "2025-08-12", "stt_paid": true, "proceeds": "55000.00", "cost": "50000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_111A": "5000.00"}}
+    },
+    {
+      "id": "CG-24",
+      "title": "Leap-day 2024-02-29 unlisted 24m clamp (2026-02-28 SHORT vs 2026-03-01 LONG)",
+      "derivation": "Row 1 (2024-02-29 -> 2026-02-28) SHORT -> STCG_NORMAL 10000.00. Row 2 (2024-02-29 -> 2026-03-01) LONG -> LTCG_112_NO_INDEX 15000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "UNLISTED_SHARES", "lot_date": "2024-02-29", "sale_date": "2026-02-28", "proceeds": "110000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "lot_date": "2024-02-29", "sale_date": "2026-03-01", "proceeds": "115000.00", "cost": "100000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_NORMAL": "10000.00", "LTCG_112_NO_INDEX": "15000.00"}, "order_dependent": false}
+    },
+    {
+      "id": "CG-25",
+      "title": "ADR-011 RD-CG-04 leap-year 731-day boundary (2023-05-10 -> 2025-05-10)",
+      "derivation": "UNLISTED_SHARES 2023-05-10 -> 2025-05-10 (731d > 730d, yet 24 calendar months). CALENDAR_MONTHS -> STCG_NORMAL 50000.00; EXACT_DAYS_365_730 -> LTCG_112_NO_INDEX 50000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "UNLISTED_SHARES", "lot_date": "2023-05-10", "sale_date": "2025-05-10", "proceeds": "150000.00", "cost": "100000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_NORMAL": "50000.00"}, "order_dependent": true}
+    },
+    {
+      "id": "CG-26",
+      "title": "Exact 12-month boundary vs 12m + 1d for listed equity",
+      "derivation": "2024-05-10 -> 2025-05-10 (SHORT STCG_111A 5000.00); 2024-05-09 -> 2025-05-10 (LONG LTCG_112A 130000 -> net 5000.00 after 125k).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "LISTED_EQUITY", "lot_date": "2024-05-10", "sale_date": "2025-05-10", "stt_paid": true, "proceeds": "105000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "LISTED_EQUITY", "lot_date": "2024-05-09", "sale_date": "2025-05-10", "stt_paid": true, "stt_paid_on_acquisition": true, "proceeds": "230000.00", "cost": "100000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_111A": "5000.00", "LTCG_112A": "5000.00"}}
+    },
+    {
+      "id": "CG-27",
+      "title": "EQUITY_MF_UNITS requires only transfer STT under s.112A",
+      "derivation": "EQUITY_MF_UNITS LONG stt_paid=true without stt_paid_on_acquisition -> LTCG_112A cleanly, order_dependent false.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "EQUITY_MF_UNITS", "lot_date": "2023-01-01", "sale_date": "2025-07-01", "stt_paid": true, "proceeds": "250000.00", "cost": "100000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112A": "25000.00"}, "order_dependent": false}
+    },
+    {
+      "id": "CG-28",
+      "title": "Ready matched row without lot_date/sale_date uses explicit term",
+      "derivation": "Explicit term LONG, LISTED_EQUITY, stt_paid=true, stt_paid_on_acquisition=true -> LTCG_112A (150000 - 125000 = 25000.00).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "LISTED_EQUITY", "term": "LONG", "stt_paid": true, "stt_paid_on_acquisition": true, "proceeds": "250000.00", "cost": "100000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112A": "25000.00"}}
+    },
+    {
+      "id": "CG-29",
+      "title": "Full 5-bucket mixed portfolio",
+      "derivation": "STCG_NORMAL +20k, STCG_111A +30k, LTCG_112_INDEXED_OPTION +40k, LTCG_112_NO_INDEX +50k, LTCG_112A +160k (-125k = +35k) -> net_taxable_total = 175000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "OTHER_ASSET", "term": "SHORT", "proceeds": "120000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "LISTED_EQUITY", "term": "SHORT", "stt_paid": true, "proceeds": "130000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "OTHER_ASSET", "term": "LONG", "eligible_for_indexation_option": true, "proceeds": "140000.00", "cost": "80000.00", "indexed_cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "UNLISTED_SHARES", "term": "LONG", "proceeds": "150000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "EQUITY_MF_UNITS", "term": "LONG", "stt_paid": true, "proceeds": "260000.00", "cost": "100000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "net_taxable_total": "175000.00"}
+    },
+    {
+      "id": "CG-30",
+      "title": "Historical row in_current_fy=false excluded with warning",
+      "derivation": "Row 1 (2024-08-01, in_current_fy=false) excluded; Row 2 (2025-07-01) gain 10000.00 in STCG_111A.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [
+          {"asset_class": "LISTED_EQUITY", "lot_date": "2024-01-01", "sale_date": "2024-08-01", "in_current_fy": false, "stt_paid": true, "proceeds": "500000.00", "cost": "100000.00", "expenses": "0.00"},
+          {"asset_class": "LISTED_EQUITY", "lot_date": "2025-05-01", "sale_date": "2025-07-01", "in_current_fy": true, "stt_paid": true, "proceeds": "110000.00", "cost": "100000.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_111A": "10000.00"}, "warning_codes": ["HISTORICAL_ROW_EXCLUDED"]}
+    },
+    {
+      "id": "CG-31",
+      "title": "Brought-forward losses trigger BROUGHT_FORWARD_UNSUPPORTED",
+      "derivation": "ADR-012 M1 guard: non-empty brought_forward_losses returns SCOPE_BLOCKED BROUGHT_FORWARD_UNSUPPORTED.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "brought_forward_losses": [{"ay": "2024-25", "kind": "LTCL", "amount": "50000.00"}],
+        "rows": []
+      },
+      "expected": {"status": "SCOPE_BLOCKED", "scope_code": "BROUGHT_FORWARD_UNSUPPORTED"}
+    },
+    {
+      "id": "CG-32",
+      "title": "Indexation supplied without indexation option blocks cleanly",
+      "derivation": "indexed_cost when eligible_for_indexation_option=false -> SCOPE_BLOCKED INDEXATION_NOT_ALLOWED_FOR_BUCKET.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "rows": [{"asset_class": "UNLISTED_SHARES", "term": "LONG", "proceeds": "200000.00", "cost": "100000.00", "indexed_cost": "140000.00", "expenses": "0.00"}]
+      },
+      "expected": {"status": "SCOPE_BLOCKED", "scope_code": "INDEXATION_NOT_ALLOWED_FOR_BUCKET"}
+    }
+  ]
+}
