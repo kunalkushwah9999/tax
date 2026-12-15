@@ -1,0 +1,295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taxdesk.local/contracts/COMPUTE_RESULT_V1/compute_result.schema.json",
+  "title": "TaxDesk COMPUTE_RESULT_V1 Contract Schema",
+  "description": "Canonical engine compute result envelope for FY2025-26 / AY2026-27 resident individual (DRAFT_UNAPPROVED).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "compute_result_version",
+    "period",
+    "assessment_year",
+    "status",
+    "regime_mode",
+    "filing_timeliness",
+    "inputs_complete",
+    "input_sha256",
+    "claims",
+    "pack_manifest",
+    "packs",
+    "by_regime",
+    "comparison",
+    "workings",
+    "warnings",
+    "open_questions",
+    "scope_blocked"
+  ],
+  "x-parameters": {
+    "contract_id": "COMPUTE_RESULT_V1",
+    "contract_version": "0.1.0",
+    "compute_result_version": "1.0",
+    "period": "FY2025-26",
+    "assessment_year": "AY2026-27",
+    "max_json_bytes": 1048576,
+    "max_json_depth": 32,
+    "min_packs": 1,
+    "max_packs": 20,
+    "max_workings": 500,
+    "max_warnings": 200,
+    "max_open_questions": 100,
+    "max_scope_blocked": 100,
+    "max_summary_lines": 20,
+    "max_text_len": 500,
+    "max_id_len": 64,
+    "max_version_len": 40,
+    "sha256_hex_length": 64,
+    "disclaimer_text": "DRAFT - not reviewed by a CA - not for filing",
+    "belated_suppression_code": "BELATED_REGIME_CHOICE_NEEDS_CA",
+    "banned_belated_phrases": [
+      "saves",
+      "save rs",
+      "cheaper",
+      "lower tax",
+      "lower figure",
+      "better regime",
+      "recommended regime",
+      "opt for",
+      "switch to"
+    ],
+    "reading": "PRIMARY_TEXT_READ",
+    "citation": "Repository app/api/openapi.json, app/docs/API_CONVENTIONS.md, rulepacks/DEDVIA_FY2526, rulepacks/SETOFF_FY2526, HPOS_FY2526, LIABILITY_FY2526"
+  },
+  "properties": {
+    "compute_result_version": { "type": "string", "enum": ["1.0"] },
+    "period": { "type": "string", "enum": ["FY2025-26"] },
+    "assessment_year": { "type": "string", "enum": ["AY2026-27"] },
+    "status": { "type": "string", "enum": ["CALCULATED_UNAPPROVED", "SCOPE_BLOCKED"] },
+    "regime_mode": { "type": "string", "enum": ["SINGLE_NEW", "SINGLE_OLD", "DUAL"] },
+    "filing_timeliness": { "type": "string", "enum": ["ON_TIME", "BELATED", "REVISED", "UNKNOWN"] },
+    "inputs_complete": { "type": "boolean" },
+    "input_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approved",
+        "filing_ready",
+        "ca_reviewed",
+        "production_ready",
+        "independent_ca_approved",
+        "measured_scale_claim",
+        "official_utility_verified",
+        "public_release_authorized"
+      ],
+      "properties": {
+        "approved": { "type": "boolean", "enum": [false] },
+        "filing_ready": { "type": "boolean", "enum": [false] },
+        "ca_reviewed": { "type": "boolean", "enum": [false] },
+        "production_ready": { "type": "boolean", "enum": [false] },
+        "independent_ca_approved": { "type": "boolean", "enum": [false] },
+        "measured_scale_claim": { "type": "boolean", "enum": [false] },
+        "official_utility_verified": { "type": "boolean", "enum": [false] },
+        "public_release_authorized": { "type": "boolean", "enum": [false] }
+      }
+    },
+    "pack_manifest": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/packManifestEntry" }
+    },
+    "packs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/packEnvelope" }
+    },
+    "by_regime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["NEW", "OLD"],
+      "properties": {
+        "NEW": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/regimeSummary" }] },
+        "OLD": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/regimeSummary" }] }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cheaper_regime",
+        "difference_rupees",
+        "recommendation_suppressed",
+        "suppression_reason",
+        "summary_lines",
+        "disclaimer"
+      ],
+      "properties": {
+        "cheaper_regime": { "type": ["string", "null"], "enum": ["NEW", "OLD", "EQUAL", null] },
+        "difference_rupees": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/money" }] },
+        "recommendation_suppressed": { "type": "boolean" },
+        "suppression_reason": { "type": ["string", "null"] },
+        "summary_lines": { "type": "array", "items": { "type": "string" } },
+        "disclaimer": { "type": "string", "enum": ["DRAFT - not reviewed by a CA - not for filing"] }
+      }
+    },
+    "workings": {
+      "type": "array",
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/workingStep" }
+    },
+    "warnings": {
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/warningItem" }
+    },
+    "open_questions": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/openQuestionItem" }
+    },
+    "scope_blocked": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/scopeBlockedItem" }
+    }
+  },
+  "$defs": {
+    "money": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$"
+    },
+    "packManifestEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pack_id", "pack_version", "manifest_sha256"],
+      "properties": {
+        "pack_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "pack_version": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "manifest_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "packEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pack_id",
+        "pack_version",
+        "status",
+        "results",
+        "workings",
+        "warnings",
+        "scope_blocked"
+      ],
+      "properties": {
+        "pack_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "pack_version": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["CALCULATED_UNAPPROVED", "SCOPE_BLOCKED"] },
+        "results": { "type": ["object", "null"] },
+        "workings": { "type": ["object", "array"] },
+        "warnings": { "type": "array" },
+        "scope_blocked": { "type": ["null", "object", "array"] }
+      }
+    },
+    "regimeSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regime",
+        "status",
+        "gross_total_income",
+        "chapter_via_deductions",
+        "total_income_before_rounding",
+        "total_income_rounded",
+        "slab_tax",
+        "special_rate_tax",
+        "rebate_87a",
+        "marginal_relief",
+        "tax_after_rebate",
+        "surcharge",
+        "cess",
+        "total_tax",
+        "taxes_paid",
+        "net_tax_payable",
+        "refund_due"
+      ],
+      "properties": {
+        "regime": { "type": "string", "enum": ["NEW", "OLD"] },
+        "status": { "type": "string", "enum": ["CALCULATED_UNAPPROVED", "SCOPE_BLOCKED"] },
+        "gross_total_income": { "$ref": "#/$defs/money" },
+        "chapter_via_deductions": { "$ref": "#/$defs/money" },
+        "total_income_before_rounding": { "$ref": "#/$defs/money" },
+        "total_income_rounded": { "$ref": "#/$defs/money" },
+        "slab_tax": { "$ref": "#/$defs/money" },
+        "special_rate_tax": { "$ref": "#/$defs/money" },
+        "rebate_87a": { "$ref": "#/$defs/money" },
+        "marginal_relief": { "$ref": "#/$defs/money" },
+        "tax_after_rebate": { "$ref": "#/$defs/money" },
+        "surcharge": { "$ref": "#/$defs/money" },
+        "cess": { "$ref": "#/$defs/money" },
+        "total_tax": { "$ref": "#/$defs/money" },
+        "taxes_paid": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/money" }] },
+        "net_tax_payable": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/money" }] },
+        "refund_due": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/money" }] }
+      }
+    },
+    "workingStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["step_id", "pack_id", "regime", "rule_id", "label", "values"],
+      "properties": {
+        "step_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "pack_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "regime": { "type": "string", "enum": ["NEW", "OLD", "BOTH", "NONE"] },
+        "rule_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "values": { "type": "object" }
+      }
+    },
+    "warningItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "severity", "pack_id", "regime", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "severity": { "type": "string", "enum": ["INFO", "WARNING", "ACTION_REQUIRED"] },
+        "pack_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "regime": { "type": "string", "enum": ["NEW", "OLD", "BOTH", "NONE"] },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 }
+      }
+    },
+    "openQuestionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "question",
+        "reading_used",
+        "alternative_reading",
+        "amount_used",
+        "alternative_amount",
+        "status"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "question": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "reading_used": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "alternative_reading": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "amount_used": { "$ref": "#/$defs/money" },
+        "alternative_amount": { "$ref": "#/$defs/money" },
+        "status": { "type": "string", "enum": ["NEEDS_CA_REVIEW", "UNRESOLVED"] }
+      }
+    },
+    "scopeBlockedItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "pack_id", "reason", "detail"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "pack_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "detail": { "type": ["object", "null"] }
+      }
+    }
+  }
+}

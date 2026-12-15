@@ -1,0 +1,61 @@
+[
+  {
+    "id": "S-CR-OPENAPI",
+    "kind": "CONTRACT",
+    "citation": "Repository app/api/openapi.json schemas ComputeResult, Envelope, PackRef, Claims, RunStatus",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Read ComputeResult, ComputeRun, ComputeRunFull, Envelope, PackRef, Problem, Claims, RunStatus directly from app/api/openapi.json."
+  },
+  {
+    "id": "S-CR-API-CONV",
+    "kind": "CONTRACT",
+    "citation": "Repository app/docs/API_CONVENTIONS.md sections 1-4 (money strings, strict JSON, claims lock, error model)",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Read directly in this session."
+  },
+  {
+    "id": "S-CR-ADR013",
+    "kind": "CONTRACT",
+    "citation": "Repository app/docs/ADR-013_engine-hosting.md (pipeline sidecar envelope checking & ENGINE_CONTRACT_VIOLATION)",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Read in full in this session."
+  },
+  {
+    "id": "S-CR-UPSTREAM-PACKS",
+    "kind": "OTHER",
+    "citation": "Observed runtime envelopes of DEDVIA_FY2526, SETOFF_FY2526, HPOS_FY2526, LIABILITY_FY2526",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Executed directly on sample valid and SCOPE_BLOCKED vectors to verify exact 7 envelope keys and type variations (results: null, scope_blocked: dict vs list, workings: dict vs list)."
+  },
+  {
+    "id": "S-CR-BELATED-139-4",
+    "kind": "STATUTE",
+    "citation": "Income-tax Act, 1961, s. 115BAC(1A) / s. 139(4) default new regime restriction on belated filers (Act 2025: UNMAPPED)",
+    "reading": "NEEDS_VERIFICATION",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Enforces Hard Rule (8) / R16 fail-closed UI/contract guard against showing old-vs-new savings on BELATED filings; statute text requires independent CA review."
+  },
+  {
+    "id": "S-CR-TAX-SETTLEMENT",
+    "kind": "OTHER",
+    "citation": "Standard arithmetic identity total_tax - taxes_paid == net_tax_payable - refund_due",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Pure arithmetic identity enforced by COMPUTE_RESULT_V1 contract validator."
+  }
+]

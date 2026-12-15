@@ -1,0 +1,124 @@
+[
+  {
+    "id": "CR-S01",
+    "description": "DUAL ON_TIME NEW lower by 39000.00",
+    "derivation": "117000.00 - 78000.00 = 39000.00; payable 78000.00 - 60000.00 = 18000.00",
+    "expect_valid": true,
+    "expected_status": "CALCULATED_UNAPPROVED",
+    "expected_suppressed": false,
+    "file": "examples/valid/V01_on_time_dual_new_lower.json"
+  },
+  {
+    "id": "CR-S02",
+    "description": "DUAL ON_TIME OLD lower by 52000.00 with refunds",
+    "derivation": "156000.00 - 104000.00 = 52000.00; refund NEW 200000 - 156000 = 44000.00",
+    "expect_valid": true,
+    "expected_status": "CALCULATED_UNAPPROVED",
+    "expected_suppressed": false,
+    "file": "examples/valid/V02_on_time_dual_old_lower.json"
+  },
+  {
+    "id": "CR-S03",
+    "description": "DUAL ON_TIME tie 0.00",
+    "derivation": "0.00 - 0.00 = 0.00 -> EQUAL",
+    "expect_valid": true,
+    "expected_status": "CALCULATED_UNAPPROVED",
+    "expected_suppressed": false,
+    "file": "examples/valid/V03_on_time_dual_equal_tax.json"
+  },
+  {
+    "id": "CR-S04",
+    "description": "BELATED R16 comparison suppression",
+    "derivation": "BELATED forces suppression=true, null cheaper_regime/difference_rupees, code BELATED_REGIME_CHOICE_NEEDS_CA",
+    "expect_valid": true,
+    "expected_status": "CALCULATED_UNAPPROVED",
+    "expected_suppressed": true,
+    "file": "examples/valid/V04_belated_suppressed_r16.json"
+  },
+  {
+    "id": "CR-S05",
+    "description": "SINGLE_NEW omits OLD and suppresses comparison",
+    "derivation": "SINGLE_NEW requires OLD=null and suppression=true",
+    "expect_valid": true,
+    "expected_status": "CALCULATED_UNAPPROVED",
+    "expected_suppressed": true,
+    "file": "examples/valid/V05_single_new_suppressed.json"
+  },
+  {
+    "id": "CR-S06",
+    "description": "Unknown taxes_paid propagates null settlement",
+    "derivation": "taxes_paid=null => net_tax_payable=null, refund_due=null",
+    "expect_valid": true,
+    "expected_status": "CALCULATED_UNAPPROVED",
+    "expected_suppressed": true,
+    "file": "examples/valid/V08_taxes_paid_unknown_nulls.json"
+  },
+  {
+    "id": "CR-S07",
+    "description": "ORDER_DEPENDENT carries ADR-011 open_questions both amounts",
+    "derivation": "ORDER_DEPENDENT warning requires >=1 open_questions item with amount_used and alternative_amount",
+    "expect_valid": true,
+    "expected_status": "CALCULATED_UNAPPROVED",
+    "expected_suppressed": false,
+    "file": "examples/valid/V09_order_dependent_open_questions.json"
+  },
+  {
+    "id": "CR-S08",
+    "description": "SCOPE_BLOCKED with upstream null results envelope",
+    "derivation": "SCOPE_BLOCKED requires non-empty scope_blocked and suppresses recommendation",
+    "expect_valid": true,
+    "expected_status": "SCOPE_BLOCKED",
+    "expected_suppressed": true,
+    "file": "examples/valid/V10_scope_blocked_vda_present.json"
+  },
+  {
+    "id": "CR-S09",
+    "description": "Live DEDVIA + SETOFF + HPOS + LIABILITY 4-pack bundle",
+    "derivation": "Verifies all 4 pipeline packs pass closed 7-key envelope validation",
+    "expect_valid": true,
+    "expected_status": "CALCULATED_UNAPPROVED",
+    "expected_suppressed": false,
+    "file": "examples/valid/V13_embedded_dedvia_setoff_real_envelopes.json"
+  },
+  {
+    "id": "CR-S10",
+    "description": "Exact zero net payable and zero refund when paid==tax",
+    "derivation": "62400.00 - 62400.00 = 0.00 -> both payable and refund 0.00",
+    "expect_valid": true,
+    "expected_status": "CALCULATED_UNAPPROVED",
+    "expected_suppressed": false,
+    "file": "examples/valid/V14_exact_zero_settlement.json"
+  },
+  {
+    "id": "CR-S11",
+    "description": "Rejects claim flag approved=true",
+    "derivation": "Hard rule 1: claims flags must all be false",
+    "expect_valid": false,
+    "expected_error_code": "CLAIM_FLAG_MUST_BE_FALSE",
+    "file": "examples/invalid/I01_approved_claim_true.json"
+  },
+  {
+    "id": "CR-S12",
+    "description": "Rejects belated recommendation savings string",
+    "derivation": "Hard rule 8: BELATED must never show old saves Rs X",
+    "expect_valid": false,
+    "expected_error_code": "BELATED_SAVINGS_TEXT_FORBIDDEN",
+    "file": "examples/invalid/I05_belated_saves_rs_text.json"
+  },
+  {
+    "id": "CR-S13",
+    "description": "Rejects 1-paisa comparison difference error",
+    "derivation": "39000.01 != abs(78000.00 - 117000.00)",
+    "expect_valid": false,
+    "expected_error_code": "COMPARISON_DIFF_MISMATCH",
+    "file": "examples/invalid/I07_dual_wrong_difference.json"
+  },
+  {
+    "id": "CR-S14",
+    "description": "Rejects ORDER_DEPENDENT without open_questions",
+    "derivation": "ADR-011 requires both alternative numbers when ORDER_DEPENDENT appears",
+    "expect_valid": false,
+    "expected_error_code": "ORDER_DEPENDENT_NEEDS_OPEN_QUESTIONS",
+    "file": "examples/invalid/I11_order_dependent_no_open_questions.json"
+  }
+]

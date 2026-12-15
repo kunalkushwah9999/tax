@@ -1,0 +1,599 @@
+{
+  "compute_result_version": "1.0",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "status": "CALCULATED_UNAPPROVED",
+  "regime_mode": "DUAL",
+  "filing_timeliness": "ON_TIME",
+  "inputs_complete": true,
+  "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "pack_manifest": [
+    {
+      "pack_id": "DEDVIA_FY2526",
+      "pack_version": "0.1.0",
+      "manifest_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "pack_id": "LIABILITY_FY2526",
+      "pack_version": "0.1.0",
+      "manifest_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  ],
+  "packs": [
+    {
+      "pack_id": "DEDVIA_FY2526",
+      "pack_version": "0.1.0",
+      "status": "CALCULATED_UNAPPROVED",
+      "results": {
+        "document_type": "SINGLE",
+        "claim_flags": {
+          "approved": false,
+          "filing_ready": false,
+          "ca_reviewed": false,
+          "production_ready": false,
+          "independent_ca_approved": false,
+          "performance_measured": false
+        },
+        "by_regime": {
+          "OLD": {
+            "regime": "OLD",
+            "gross_total_income": "1700000.00",
+            "special_rate_income_excluded": "0.00",
+            "deduction_base": "1700000.00",
+            "lines": [
+              {
+                "id": "80C",
+                "label": "Section 80C (investments and payments)",
+                "claimed": "180000.00",
+                "allowed": "150000.00",
+                "supportable": "150000.00",
+                "line_status": "CAPPED",
+                "cap_applied": "150000.00",
+                "cap_reason": "SECTION_CAP_80C",
+                "cap_reason_text": "Section 80C is capped at its limit.",
+                "cap_steps": [
+                  {
+                    "code": "SECTION_CAP_80C",
+                    "limit": "150000.00",
+                    "rate": null,
+                    "before": "180000.00",
+                    "after": "150000.00"
+                  }
+                ],
+                "proof_status": "HAVE",
+                "proof_hint": "ELSS: Mutual-fund account statement showing the ELSS purchases (3-year lock-in). | PPF: PPF passbook or bank statement showing the financial-year deposits.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80C"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80CCC",
+                "label": "Section 80CCC (annuity / pension plan of an insurer)",
+                "claimed": "0.00",
+                "allowed": "0.00",
+                "supportable": "0.00",
+                "line_status": "NOT_CLAIMED",
+                "cap_applied": null,
+                "cap_reason": null,
+                "cap_reason_text": null,
+                "cap_steps": [],
+                "proof_status": "NOT_APPLICABLE",
+                "proof_hint": "Insurer's annuity or pension plan premium receipt and statement for the financial year.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80CCC"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80CCD_1",
+                "label": "Section 80CCD(1) (own NPS contribution)",
+                "claimed": "0.00",
+                "allowed": "0.00",
+                "supportable": "0.00",
+                "line_status": "NOT_CLAIMED",
+                "cap_applied": null,
+                "cap_reason": null,
+                "cap_reason_text": null,
+                "cap_steps": [],
+                "proof_status": "NOT_APPLICABLE",
+                "proof_hint": "NPS Tier-I contribution statement (CRA / eNPS) for the financial year; salary slips showing basic + DA.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80CCD1",
+                  "CIT_80CCE"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80CCD_1B",
+                "label": "Section 80CCD(1B) (additional own NPS contribution)",
+                "claimed": "50000.00",
+                "allowed": "50000.00",
+                "supportable": "50000.00",
+                "line_status": "ALLOWED",
+                "cap_applied": null,
+                "cap_reason": null,
+                "cap_reason_text": null,
+                "cap_steps": [],
+                "proof_status": "HAVE",
+                "proof_hint": "NPS Tier-I statement showing your own contribution beyond the amount claimed under 80CCD(1).",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80CCD1B"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80CCD_2",
+                "label": "Section 80CCD(2) (employer NPS contribution)",
+                "claimed": "30000.00",
+                "allowed": "30000.00",
+                "supportable": "30000.00",
+                "line_status": "ALLOWED",
+                "cap_applied": null,
+                "cap_reason": null,
+                "cap_reason_text": null,
+                "cap_steps": [],
+                "proof_status": "HAVE",
+                "proof_hint": "Form 16 / salary slips showing the employer's NPS contribution (it must also be included in salary).",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80CCD2"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80D_SELF_FAMILY",
+                "label": "Section 80D - self, spouse, dependent children",
+                "claimed": "40000.00",
+                "allowed": "40000.00",
+                "supportable": "40000.00",
+                "line_status": "ALLOWED",
+                "cap_applied": null,
+                "cap_reason": null,
+                "cap_reason_text": null,
+                "cap_steps": [],
+                "proof_status": "HAVE",
+                "proof_hint": "Insurer's premium receipt or health-insurance certificate (policy number, period, non-cash payment); preventive check-up bill; medical bills and doctor's advice for an uninsured senior citizen.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80D",
+                  "CIT_AGE_CATEGORY"
+                ],
+                "workings": {
+                  "bucket_limit": "50000.00",
+                  "senior_limit_applies": true,
+                  "preventive_kept": "0.00"
+                }
+              },
+              {
+                "id": "80D_PARENTS",
+                "label": "Section 80D - parents",
+                "claimed": "55000.00",
+                "allowed": "50000.00",
+                "supportable": "50000.00",
+                "line_status": "CAPPED",
+                "cap_applied": "50000.00",
+                "cap_reason": "BUCKET_CAP_80D_PARENTS",
+                "cap_reason_text": "80D limit for parents (higher if a parent is a senior citizen).",
+                "cap_steps": [
+                  {
+                    "code": "BUCKET_CAP_80D_PARENTS",
+                    "limit": "50000.00",
+                    "rate": null,
+                    "before": "55000.00",
+                    "after": "50000.00"
+                  }
+                ],
+                "proof_status": "HAVE",
+                "proof_hint": "Insurer's premium receipt for the parents' policy (non-cash payment), proof of a parent's age if senior, preventive check-up bill, medical bills for an uninsured senior parent.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80D",
+                  "CIT_AGE_CATEGORY"
+                ],
+                "workings": {
+                  "bucket_limit": "50000.00",
+                  "senior_limit_applies": true,
+                  "preventive_kept": "5000.00"
+                }
+              },
+              {
+                "id": "80DD",
+                "label": "Section 80DD (dependant with disability)",
+                "claimed": "75000.00",
+                "allowed": "75000.00",
+                "supportable": "75000.00",
+                "line_status": "ALLOWED",
+                "cap_applied": null,
+                "cap_reason": null,
+                "cap_reason_text": null,
+                "cap_steps": [],
+                "proof_status": "HAVE",
+                "proof_hint": "Disability certificate from the prescribed medical authority (Form 10-IA, MEMORY_ONLY), proof of the dependant's relationship and of the expenditure or deposit.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80DD"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80DDB",
+                "label": "Section 80DDB (specified diseases)",
+                "claimed": "90000.00",
+                "allowed": "80000.00",
+                "supportable": "80000.00",
+                "line_status": "CAPPED",
+                "cap_applied": null,
+                "cap_reason": "NET_OF_REIMBURSEMENT_80DDB",
+                "cap_reason_text": "Amounts reimbursed by an insurer or employer are deducted.",
+                "cap_steps": [
+                  {
+                    "code": "NET_OF_REIMBURSEMENT_80DDB",
+                    "limit": null,
+                    "rate": null,
+                    "before": "90000.00",
+                    "after": "80000.00"
+                  }
+                ],
+                "proof_status": "HAVE",
+                "proof_hint": "Specialist's prescription for a specified disease (Form 10-I, MEMORY_ONLY), medical bills, insurer / employer reimbursement statement.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80DDB"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80E",
+                "label": "Section 80E (education loan interest)",
+                "claimed": "60000.00",
+                "allowed": "60000.00",
+                "supportable": "60000.00",
+                "line_status": "ALLOWED",
+                "cap_applied": null,
+                "cap_reason": null,
+                "cap_reason_text": null,
+                "cap_steps": [],
+                "proof_status": "HAVE",
+                "proof_hint": "Lender's interest certificate for the financial year (interest part only, not principal).",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80E"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80GGC",
+                "label": "Section 80GGC (political contributions)",
+                "claimed": "10000.00",
+                "allowed": "10000.00",
+                "supportable": "10000.00",
+                "line_status": "ALLOWED",
+                "cap_applied": null,
+                "cap_reason": null,
+                "cap_reason_text": null,
+                "cap_steps": [],
+                "proof_status": "HAVE",
+                "proof_hint": "Receipt from the registered political party or electoral trust and bank / UPI proof (cash is not allowed); party name and PAN for the return.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80GGC"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80TTA",
+                "label": "Section 80TTA (savings account interest)",
+                "claimed": "0.00",
+                "allowed": "0.00",
+                "supportable": "0.00",
+                "line_status": "NOT_CLAIMED",
+                "cap_applied": null,
+                "cap_reason": null,
+                "cap_reason_text": null,
+                "cap_steps": [],
+                "proof_status": "NOT_APPLICABLE",
+                "proof_hint": "Bank / post-office savings interest certificate; AIS / Form 26AS interest entries.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80TTA",
+                  "CIT_AGE_CATEGORY"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80TTB",
+                "label": "Section 80TTB (deposit interest, senior citizen)",
+                "claimed": "70000.00",
+                "allowed": "50000.00",
+                "supportable": "50000.00",
+                "line_status": "CAPPED",
+                "cap_applied": "50000.00",
+                "cap_reason": "CAP_80TTB",
+                "cap_reason_text": "80TTB is capped.",
+                "cap_steps": [
+                  {
+                    "code": "CAP_80TTB",
+                    "limit": "50000.00",
+                    "rate": null,
+                    "before": "70000.00",
+                    "after": "50000.00"
+                  }
+                ],
+                "proof_status": "HAVE",
+                "proof_hint": "Bank / post-office interest certificate for deposits (savings, fixed, recurring); AIS / Form 26AS interest entries.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80TTB",
+                  "CIT_AGE_CATEGORY"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80U",
+                "label": "Section 80U (taxpayer with disability)",
+                "claimed": "125000.00",
+                "allowed": "125000.00",
+                "supportable": "125000.00",
+                "line_status": "ALLOWED",
+                "cap_applied": null,
+                "cap_reason": null,
+                "cap_reason_text": null,
+                "cap_steps": [],
+                "proof_status": "HAVE",
+                "proof_hint": "Disability certificate from the prescribed medical authority (Form 10-IA, MEMORY_ONLY).",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80U"
+                ],
+                "workings": {}
+              },
+              {
+                "id": "80GG",
+                "label": "Section 80GG (rent paid, no HRA)",
+                "claimed": "120000.00",
+                "allowed": "0.00",
+                "supportable": "0.00",
+                "line_status": "NOT_ALLOWED",
+                "cap_applied": "0.00",
+                "cap_reason": "NOT_ELIGIBLE_HRA_RECEIVED",
+                "cap_reason_text": "80GG is not allowed if you receive HRA.",
+                "cap_steps": [
+                  {
+                    "code": "NOT_ELIGIBLE_HRA_RECEIVED",
+                    "limit": "0.00",
+                    "rate": null,
+                    "before": "120000.00",
+                    "after": "0.00"
+                  }
+                ],
+                "proof_status": "HAVE",
+                "proof_hint": "Rent receipts or agreement, landlord name (and PAN where required), Form 10BA declaration; Form 16 showing no HRA.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80GG"
+                ],
+                "workings": {
+                  "adjusted_total_income": "980000.00"
+                }
+              },
+              {
+                "id": "80G",
+                "label": "Section 80G (donations)",
+                "claimed": "120000.00",
+                "allowed": "69000.00",
+                "supportable": "69000.00",
+                "line_status": "CAPPED",
+                "cap_applied": null,
+                "cap_reason": "RATE_HALF_80G",
+                "cap_reason_text": "For 50% donations only half of the eligible amount is deductible.",
+                "cap_steps": [
+                  {
+                    "code": "QUALIFYING_LIMIT_80G",
+                    "limit": "98000.00",
+                    "rate": null,
+                    "before": "120000.00",
+                    "after": "118000.00"
+                  },
+                  {
+                    "code": "RATE_HALF_80G",
+                    "limit": null,
+                    "rate": "0.50",
+                    "before": "118000.00",
+                    "after": "69000.00"
+                  }
+                ],
+                "proof_status": "HAVE",
+                "proof_hint": "Donation receipt with the donee's 80G registration details (Form 10BE, MEMORY_ONLY); bank / UPI proof for non-cash payment; donee PAN, transaction reference and IFSC for the return.",
+                "missing_details": {},
+                "citation_ids": [
+                  "CIT_80G"
+                ],
+                "workings": {
+                  "adjusted_gross_total_income": "980000.00",
+                  "qualifying_limit": "98000.00"
+                }
+              }
+            ],
+            "claimed_total": "1025000.00",
+            "sum_after_section_caps": "789000.00",
+            "overall_limit_reduction": "0.00",
+            "chapter_via_allowed": "789000.00",
+            "supportable_sum_after_section_caps": "789000.00",
+            "supportable_overall_limit_reduction": "0.00",
+            "supportable_chapter_via": "789000.00"
+          }
+        },
+        "chapter_via_allowed": "789000.00"
+      },
+      "workings": {
+        "parameter_period": "FY2025-26",
+        "by_regime": {
+          "OLD": {
+            "readings_used": {
+              "RD-01": "VDA_EXCLUDED",
+              "RD-02": "80GG_FIRST",
+              "RD-03": "HUNDRED_FIRST",
+              "RD-04": "OPTIMAL",
+              "RD-05": "GTI"
+            },
+            "alternatives": [],
+            "alternative_total": null,
+            "evaluation_order": [
+              "80C",
+              "80CCC",
+              "80CCD_1",
+              "80CCD_1B",
+              "80CCD_2",
+              "80D",
+              "80DD",
+              "80DDB",
+              "80E",
+              "80GGC",
+              "80TTA",
+              "80TTB",
+              "80U",
+              "80GG",
+              "80G"
+            ],
+            "combined_cap_80CCE": "150000.00",
+            "special_rate_buckets_excluded": [
+              "LTCG_112A",
+              "LTCG_112_INDEXED_OPTION",
+              "LTCG_112_NO_INDEX",
+              "STCG_111A",
+              "VDA_115BBH",
+              "WINNINGS_115BB"
+            ]
+          }
+        },
+        "alternative_total": null
+      },
+      "warnings": [
+        {
+          "code": "DONEE_ELIGIBILITY_NOT_CHECKED",
+          "severity": "INFO",
+          "regime": "OLD",
+          "section": "80G",
+          "message": "The donee's eligibility and donation class are taken as stated, not checked."
+        }
+      ],
+      "scope_blocked": []
+    },
+    {
+      "pack_id": "LIABILITY_FY2526",
+      "pack_version": "0.1.0",
+      "status": "CALCULATED_UNAPPROVED",
+      "results": {
+        "NEW": {
+          "total_tax": "78000.00"
+        },
+        "OLD": {
+          "total_tax": "117000.00"
+        }
+      },
+      "workings": [
+        {
+          "step": "L-NEW-01",
+          "rule_id": "R-LIAB-03",
+          "text": "Slab tax",
+          "values": {
+            "total": "78000.00"
+          }
+        }
+      ],
+      "warnings": [],
+      "scope_blocked": null
+    }
+  ],
+  "by_regime": {
+    "NEW": {
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "gross_total_income": "1000000.00",
+      "chapter_via_deductions": "50000.00",
+      "total_income_before_rounding": "950000.00",
+      "total_income_rounded": "950000.00",
+      "slab_tax": "75000.00",
+      "special_rate_tax": "0.00",
+      "rebate_87a": "\\u0967\\u0966.00",
+      "marginal_relief": "0.00",
+      "tax_after_rebate": "75000.00",
+      "surcharge": "0.00",
+      "cess": "3000.00",
+      "total_tax": "78000.00",
+      "taxes_paid": "60000.00",
+      "net_tax_payable": "18000.00",
+      "refund_due": "0.00"
+    },
+    "OLD": {
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "gross_total_income": "1000000.00",
+      "chapter_via_deductions": "50000.00",
+      "total_income_before_rounding": "950000.00",
+      "total_income_rounded": "950000.00",
+      "slab_tax": "112500.00",
+      "special_rate_tax": "0.00",
+      "rebate_87a": "0.00",
+      "marginal_relief": "0.00",
+      "tax_after_rebate": "112500.00",
+      "surcharge": "0.00",
+      "cess": "4500.00",
+      "total_tax": "117000.00",
+      "taxes_paid": "60000.00",
+      "net_tax_payable": "57000.00",
+      "refund_due": "0.00"
+    }
+  },
+  "comparison": {
+    "cheaper_regime": "NEW",
+    "difference_rupees": "39000.00",
+    "recommendation_suppressed": false,
+    "suppression_reason": null,
+    "summary_lines": [
+      "NEW total_tax 78000.00; OLD total_tax 117000.00 (unapproved draft)."
+    ],
+    "disclaimer": "DRAFT - not reviewed by a CA - not for filing"
+  },
+  "workings": [
+    {
+      "step_id": "W-01",
+      "pack_id": "DEDVIA_FY2526",
+      "regime": "BOTH",
+      "rule_id": "R-DED-01",
+      "label": "Standard deduction applied",
+      "values": {
+        "new": "75000.00",
+        "old": "50000.00"
+      }
+    },
+    {
+      "step_id": "W-02",
+      "pack_id": "LIABILITY_FY2526",
+      "regime": "NEW",
+      "rule_id": "R-LIAB-03",
+      "label": "New regime slab plus cess",
+      "values": {
+        "total_tax": "78000.00"
+      }
+    }
+  ],
+  "warnings": [],
+  "open_questions": [],
+  "scope_blocked": []
+}

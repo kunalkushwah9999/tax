@@ -64,4 +64,8 @@ S1.1 after commit `9317c4d` (pushed to `origin/neon/work`)
 
 ## NEXT ACTION
 
-Start `S1.2` (`rulepacks/_contracts/COMPUTE_RESULT_V1/`) after `git fetch origin`: inspect real output envelopes of `DEDVIA_FY2526`, `SETOFF_FY2526`, and `HPOS_FY2526`/`LIABILITY_FY2526`, then design & validate `COMPUTE_RESULT_V1` schema, `12+` valid / `12+` invalid examples, loss-less pack envelope embedding tests, hostile inputs, seeded determinism, `>= 20` mutants, manifest, and report.
+- **S1.2 Complete (`COMPUTE_RESULT_V1`):** Built `rulepacks/_contracts/COMPUTE_RESULT_V1/` (`49` files + `MANIFEST.sha256`, `SPEC/DESIGN/DECISIONS/GAPS/OPEN_QUESTIONS`, `compute_result.schema.json` with `x-parameters`, `reference_model.py`, `14` valid + `22` invalid + `14` scenarios, `to_openapi_compute_result()`), `7` unit/oracle/hostile/live tests OK, `32/32` mutants killed, `scan_repo.py` CLEAN (0 findings), seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` intact. Reports: `contrib/DEV-11/S1_2_COMPUTE_RESULT_REPORT.md`, `_HANDOFF.md`.
+
+### Next
+
+Start `S1.3` (`rulepacks/_contracts/ICI_0_1_1/`): design backwards-compatible minor schema upgrade from `ICI_0_1`, validate against all 30 golden cases + `ICI_0_1` examples, add credit/timeliness fields needed by `S3` & `S6`, test with hostile inputs + Fraction/property checks + `>= 20` mutants, build manifest, scan, commit & push.
