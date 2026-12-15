@@ -1,5 +1,9 @@
 # TaxDesk Offline Stdlib Load Test Kit (`ops/loadtest/`)
 
-**Status: NOT_REPRESENTATIVE (DEV-10 synthetic benchmark tool, stdlib only).**
+**Status: NOT_REPRESENTATIVE (`DEV-10` synthetic benchmark harness, Python stdlib only).**
 
-Measures single-host loopback HTTP latency/throughput across 4 core scenarios (`anonymous_compute`, `register_login`, `return_compute`, `returns_list`) using Python stdlib (`http.client`, `concurrent.futures`). Outputs include mandatory honest metadata (`measured_on`, `hardware`, `tool`, `status: "NOT_REPRESENTATIVE"`) and never assert production capacity targets.
+Executes TaxDesk HTTP scenarios (`anonymous_compute`, `register`, `login`, `return_compute`, `returns_list`) using stdlib `http.client`, `concurrent.futures`, and `random.Random(seed)`.
+
+- Supports `--ramp-stages` (e.g. `1:2s,2:8s`), `--think-ms`, `--seed`, `--server-pid` (reads Linux `/proc/<pid>` CPU/RSS; `SKIPPED_NO_PROC` on non-Linux hosts), `--target-hardware-note`, and `--self-test`.
+- Reports `p50_ms`, `p95_ms`, `p99_ms`, `max_ms`, `error_rate`, separate `rate_limited_429_count`, `measured_on`, `hardware` (`cpu_model`, `logical_cores`, `ram_bytes`), `tool_version`, and `target` (`localhost` vs `remote`).
+- Marks every report `NOT_REPRESENTATIVE` unless `--target-hardware-note` is supplied, and enforces an automated capacity-claim sentence guard rejecting `"supports N users"` phrasing.
