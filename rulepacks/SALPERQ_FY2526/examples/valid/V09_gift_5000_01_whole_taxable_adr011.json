@@ -1,0 +1,14 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "DUAL",
+  "perquisites_by_employer": [
+    {
+      "id": "E1",
+      "gift_vouchers": {
+        "non_cash_gift_value": "5000.01",
+        "cash_gift_value": "0.00"
+      }
+    }
+  ]
+}

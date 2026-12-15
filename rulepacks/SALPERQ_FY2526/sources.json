@@ -1,0 +1,62 @@
+[
+  {
+    "id": "S-PERQ-17-2-VII",
+    "kind": "STATUTE",
+    "citation": "Income-tax Act, 1961, s.17(2)(vii): aggregate employer contribution to RPF, NPS (s.80CCD(1)), and approved superannuation fund exceeding Rs 7,50,000 treated as taxable perquisite in both regimes; Act 2025: UNMAPPED",
+    "reading": "SECONDARY_SOURCE",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Grounded via search summaries on 2026-12-15 (omnivoo / csmllp); full bare Act text not opened; NEEDS_VERIFICATION by CA."
+  },
+  {
+    "id": "S-PERQ-RULE3-7-III",
+    "kind": "RULE",
+    "citation": "Income-tax Rules, 1962, Rule 3(7)(iii): free food/non-alcoholic beverages exempt up to Rs 50 per meal (tea/snacks and remote-area food exempt) under OLD regime; Act 2025 / draft 2026 rules UNMAPPED",
+    "reading": "SECONDARY_SOURCE",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Grounded via search summaries on 2026-12-15 (hungerbox / tibs / omnivoo); 115BAC meal-voucher disallowance flagged ADR-011; NEEDS_VERIFICATION by CA."
+  },
+  {
+    "id": "S-PERQ-RULE3-7-IV",
+    "kind": "RULE",
+    "citation": "Income-tax Rules, 1962, Rule 3(7)(iv): aggregate non-cash gifts/vouchers/tokens up to Rs 5,000 nil-valued; above Rs 5,000 strict reading taxes whole amount (alternative excess-only flagged ADR-011); cash gifts 100% taxable; Act 2025: UNMAPPED",
+    "reading": "SECONDARY_SOURCE",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Grounded via search summaries on 2026-12-15 (upstox / silviaconsulting / indiankanoon / quicko); NEEDS_VERIFICATION by CA."
+  },
+  {
+    "id": "S-PERQ-115BAC",
+    "kind": "STATUTE",
+    "citation": "Income-tax Act, 1961, s.115BAC(1A) interaction with Rule 3(7)(iii) meal exemption and s.17(2) inclusions; Act 2025: UNMAPPED",
+    "reading": "SECONDARY_SOURCE",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Grounded via search summaries on 2026-12-15 (indiafilings / consultease); requires CA confirmation."
+  },
+  {
+    "id": "S-PERQ-ICI01",
+    "kind": "CONTRACT",
+    "citation": "Frozen contract rulepacks/_contracts/ICI_0_1/SPEC.md (heads.salary.net non-negative 2-decimal money)",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Directly inspected in workspace."
+  },
+  {
+    "id": "S-PERQ-RI01",
+    "kind": "CONTRACT",
+    "citation": "Repo contract rulepacks/_contracts/RETURN_INPUT_V1/SPEC.md",
+    "reading": "PRIMARY_TEXT_READ",
+    "date_read": "2026-12-15",
+    "checked_on": "2026-12-15",
+    "url": null,
+    "note": "Directly inspected in workspace."
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "OLD",
+  "perquisites_by_employer": [
+    {
+      "id": "E1",
+      "free_meals": {
+        "meal_count": true,
+        "employer_cost_total": "100.00",
+        "employee_recovered": "0.00",
+        "is_tea_snacks_or_remote": false
+      }
+    }
+  ]
+}

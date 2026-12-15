@@ -1,0 +1,11 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "DUAL",
+  "perquisites_by_employer": [
+    {
+      "id": "E1",
+      "esop_or_rsu_claimed": true
+    }
+  ]
+}

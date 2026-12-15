@@ -1,0 +1,15 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "NEW",
+  "perquisites_by_employer": [
+    {
+      "id": "E1",
+      "employer_fund_contributions": {
+        "rpf": "\uff11\uff10\uff10.\uff10\uff10",
+        "nps": "0.00",
+        "superannuation": "0.00"
+      }
+    }
+  ]
+}

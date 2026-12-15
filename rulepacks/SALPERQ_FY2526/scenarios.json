@@ -1,0 +1,175 @@
+[
+  {
+    "id": "PERQ-S01",
+    "description": "Zero employers -> 0.00",
+    "derivation": "0.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_total": {
+      "NEW": "0.00"
+    },
+    "file": "examples/valid/V01_zero_perquisites_new.json"
+  },
+  {
+    "id": "PERQ-S02",
+    "description": "Exact 750000.00 fund cap exempt BOTH",
+    "derivation": "400k+250k+100k = 750k <= 750k -> 0.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_total": {
+      "NEW": "0.00",
+      "OLD": "0.00"
+    },
+    "file": "examples/valid/V02_fund_exact_750k_exempt_dual.json"
+  },
+  {
+    "id": "PERQ-S03",
+    "description": "750000.01 fund -> 0.01 taxable BOTH",
+    "derivation": "750000.01 - 750000.00 = 0.01",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_total": {
+      "NEW": "0.01",
+      "OLD": "0.01"
+    },
+    "file": "examples/valid/V03_fund_750000_01_one_paisa_over.json"
+  },
+  {
+    "id": "PERQ-S04",
+    "description": "Two employers fund 500k + 400k -> 150k excess",
+    "derivation": "900000 - 750000 = 150000.00 (E1=0, E2=150000)",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_total": {
+      "NEW": "150000.00",
+      "OLD": "150000.00"
+    },
+    "file": "examples/valid/V04_fund_two_employers_aggregate_excess.json"
+  },
+  {
+    "id": "PERQ-S05",
+    "description": "Free meals 200 meals cost 14k rec 1k (OLD vs NEW ADR-011)",
+    "derivation": "OLD=14000-10000-1000=3000.00; NEW=13000.00 (alt=3000.00)",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_total": {
+      "NEW": "13000.00",
+      "OLD": "3000.00"
+    },
+    "expected_alt": {
+      "NEW": "3000.00"
+    },
+    "file": "examples/valid/V05_meals_old_50_per_meal_exempt_vs_new.json"
+  },
+  {
+    "id": "PERQ-S06",
+    "description": "Meals exact 50/meal -> 0.00 OLD",
+    "derivation": "5000 - 100*50 = 0.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_total": {
+      "OLD": "0.00"
+    },
+    "file": "examples/valid/V06_meals_exact_50_per_meal_zero_old.json"
+  },
+  {
+    "id": "PERQ-S07",
+    "description": "Tea/snacks or remote meals exempt BOTH",
+    "derivation": "is_tea_snacks_or_remote=true -> 0.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_total": {
+      "NEW": "0.00",
+      "OLD": "0.00"
+    },
+    "file": "examples/valid/V07_meals_tea_snacks_remote_exempt_dual.json"
+  },
+  {
+    "id": "PERQ-S08",
+    "description": "Gift exact 5000.00 exempt BOTH",
+    "derivation": "5000.00 <= 5000.00 -> 0.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_total": {
+      "NEW": "0.00",
+      "OLD": "0.00"
+    },
+    "file": "examples/valid/V08_gift_non_cash_exact_5000_exempt_dual.json"
+  },
+  {
+    "id": "PERQ-S09",
+    "description": "Gift 5000.01 -> whole 5000.01 taxable (alt 0.01)",
+    "derivation": "5000.01 > 5000 -> whole 5000.01 (alt excess 0.01)",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_total": {
+      "NEW": "5000.01",
+      "OLD": "5000.01"
+    },
+    "expected_alt": {
+      "NEW": "0.01",
+      "OLD": "0.01"
+    },
+    "file": "examples/valid/V09_gift_5000_01_whole_taxable_adr011.json"
+  },
+  {
+    "id": "PERQ-S10",
+    "description": "Two employers gift aggregate 6000 + 1000 cash -> 7000 (alt 2000)",
+    "derivation": "non-cash=6000>5000 -> 6000+1000=7000.00 (alt=1000+1000=2000.00)",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_total": {
+      "NEW": "7000.00",
+      "OLD": "7000.00"
+    },
+    "expected_alt": {
+      "NEW": "2000.00",
+      "OLD": "2000.00"
+    },
+    "file": "examples/valid/V10_gift_two_employers_aggregate_6000_plus_cash.json"
+  },
+  {
+    "id": "PERQ-S11",
+    "description": "Combined 3 perks with base salary 10L",
+    "derivation": "fund=150k, gift_cash=2k, meal OLD=1.5k / NEW=6.5k -> OLD=153500.00, NEW=158500.00",
+    "expect_status": "CALCULATED_UNAPPROVED",
+    "expected_total": {
+      "NEW": "158500.00",
+      "OLD": "153500.00"
+    },
+    "expected_alt": {
+      "NEW": "153500.00"
+    },
+    "file": "examples/valid/V11_mixed_three_perks_with_base_salary.json"
+  },
+  {
+    "id": "PERQ-S12",
+    "description": "ESOP/RSU -> SCOPE_BLOCKED ESOP_RSU_USE_ESOP_PACK",
+    "derivation": "esop_or_rsu_claimed=true -> blocked",
+    "expect_status": "SCOPE_BLOCKED",
+    "expected_block_code": "ESOP_RSU_USE_ESOP_PACK",
+    "file": "examples/valid/V12_esop_rsu_scope_blocked.json"
+  },
+  {
+    "id": "PERQ-S13",
+    "description": "Other perquisites -> SCOPE_BLOCKED PERQUISITE_NOT_MODELLED",
+    "derivation": "motor_car, rent_free_accommodation -> blocked",
+    "expect_status": "SCOPE_BLOCKED",
+    "expected_block_code": "PERQUISITE_NOT_MODELLED",
+    "file": "examples/valid/V13_unmodelled_motor_car_scope_blocked.json"
+  },
+  {
+    "id": "PERQ-S14",
+    "description": "17(2)(viia) accretion -> SCOPE_BLOCKED PERQUISITE_NOT_MODELLED",
+    "derivation": "has_accretion_17_2_viia=true -> blocked",
+    "expect_status": "SCOPE_BLOCKED",
+    "expected_block_code": "PERQUISITE_NOT_MODELLED",
+    "file": "examples/valid/V14_17_2_viia_accretion_scope_blocked.json"
+  },
+  {
+    "id": "PERQ-S15",
+    "description": "Meal recovery exceeding cost rejected",
+    "derivation": "3000 > 2000 -> INCONSISTENT_MEAL_RECOVERY",
+    "expect_status": "INPUT_REJECTED",
+    "expected_error": "INCONSISTENT_MEAL_RECOVERY",
+    "file": "examples/invalid/I05_meal_recovery_exceeds_cost.json"
+  },
+  {
+    "id": "PERQ-S16",
+    "description": "21 employers exceeds max_employers=20",
+    "derivation": "21 > 20 -> ARRAY_BOUNDS",
+    "expect_status": "INPUT_REJECTED",
+    "expected_error": "ARRAY_BOUNDS",
+    "file": "examples/invalid/I12_too_many_employers_21.json"
+  }
+]
