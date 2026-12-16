@@ -105,6 +105,24 @@ class PlatformApiTests(unittest.TestCase):
             cmp4 = b4["packs"][-1]["results"]["comparison"]
             self.assertTrue(cmp4["recommendation_suppressed"])
             self.assertEqual(cmp4["suppression_reason"], "BELATED_REGIME_CHOICE_NEEDS_CA")
+
+            # Live SALPERQ s.17(2)(vii) NPS excess + ADR-011 meals/gifts over TCP
+            v13_doc = json.loads((REPO_ROOT / "rulepacks" / "ASSEMBLER_FY2526" / "examples" / "valid" / "V13_salperq_nps_excess_17_2_vii.json").read_text(encoding="utf-8"))
+            conn.request("POST", "/api/v1/compute", body=json.dumps({"ici": v13_doc}).encode("utf-8"), headers={"Content-Type": "application/json; charset=utf-8"})
+            r5 = conn.getresponse()
+            b5 = json.loads(r5.read())
+            self.assertEqual(r5.status, 200)
+            self.assertEqual(b5["status"], "CALCULATED_UNAPPROVED")
+            self.assertEqual(b5["packs"][0]["pack_id"], "SALPERQ_FY2526")
+            self.assertEqual(b5["packs"][-1]["results"]["by_regime"]["OLD"]["total_tax"], "179400.00")
+
+            v14_doc = json.loads((REPO_ROOT / "rulepacks" / "ASSEMBLER_FY2526" / "examples" / "valid" / "V14_salperq_meals_gifts_adr011.json").read_text(encoding="utf-8"))
+            conn.request("POST", "/api/v1/compute", body=json.dumps({"ici": v14_doc}).encode("utf-8"), headers={"Content-Type": "application/json; charset=utf-8"})
+            r6 = conn.getresponse()
+            b6 = json.loads(r6.read())
+            self.assertEqual(r6.status, 200)
+            self.assertEqual(b6["packs"][-1]["results"]["by_regime"]["NEW"]["total_tax"], "99680.00")
+            self.assertTrue(any(q["id"] == "OQ-PERQ-NEW" for q in b6["packs"][-1]["results"]["open_questions"]))
             conn.close()
         finally:
             srv.shutdown()

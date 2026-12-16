@@ -121,6 +121,7 @@
       "money_zero": {"value": "0.00", "source": "PRODUCT_POLICY"},
       "pipeline_pack_order": {
         "value": [
+          "SALPERQ_FY2526",
           "SALEXEMP_FY2526",
           "HPOS_FY2526",
           "SETOFF_FY2526",
@@ -132,6 +133,7 @@
       "pack_relative_dirs": {
         "value": {
           "ASSEMBLER_FY2526": "rulepacks/ASSEMBLER_FY2526",
+          "SALPERQ_FY2526": "rulepacks/SALPERQ_FY2526",
           "SALEXEMP_FY2526": "rulepacks/SALEXEMP_FY2526",
           "HPOS_FY2526": "rulepacks/HPOS_FY2526",
           "SETOFF_FY2526": "rulepacks/SETOFF_FY2526",

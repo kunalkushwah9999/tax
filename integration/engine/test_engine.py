@@ -27,7 +27,7 @@ class EngineIntegrationTests(unittest.TestCase):
     def test_orchestrator_pins_and_computes_return_input_and_ici(self) -> None:
         orch = Orchestrator(REPO_ROOT)
         self.assertEqual(len(orch.bundle_sha256), 64)
-        self.assertEqual(len(orch.pack_ref_list), 5)
+        self.assertEqual(len(orch.pack_ref_list), 6)
 
         ri_doc = json.loads(
             (REPO_ROOT / "rulepacks" / "ASSEMBLER_FY2526" / "examples" / "valid" / "V02_on_time_dual_old_lower_hra_nps.json").read_text(encoding="utf-8"),

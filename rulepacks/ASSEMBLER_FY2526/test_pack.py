@@ -74,7 +74,7 @@ class AssemblerPackTests(unittest.TestCase):
         for path in valid_files:
             raw = path.read_bytes()
             res = asm.run_json(raw)
-            if path.name.startswith("V12_scope_blocked"):
+            if "_scope_blocked" in path.name:
                 self.assertEqual(res["status"], "SCOPE_BLOCKED", msg=path.name)
             else:
                 self.assertEqual(res["status"], "CALCULATED_UNAPPROVED", msg=f"{path.name} -> {res.get('scope_blocked')}")
@@ -152,6 +152,26 @@ class AssemblerPackTests(unittest.TestCase):
                 r = asm.run_json((PACK_DIR / "examples" / "valid" / "V05_hp_let_out_loss_setoff_cf.json").read_bytes())
                 self.assertEqual(r["by_regime"]["NEW"]["gross_total_income"], vec["expected_new_gti"])
                 self.assertEqual(r["by_regime"]["OLD"]["gross_total_income"], vec["expected_old_gti"])
+            elif vid == "V-ASM-17":
+                r = asm.run_json((PACK_DIR / "examples" / "valid" / "V13_salperq_nps_excess_17_2_vii.json").read_bytes())
+                self.assertEqual(r["status"], "CALCULATED_UNAPPROVED")
+                self.assertEqual(r["by_regime"]["NEW"]["total_tax"], vec["expected_new_tax"])
+                self.assertEqual(r["by_regime"]["OLD"]["total_tax"], vec["expected_old_tax"])
+                self.assertEqual(r["by_regime"]["NEW"]["gross_total_income"], "1275000.00")
+            elif vid == "V-ASM-18":
+                r = asm.run_json((PACK_DIR / "examples" / "valid" / "V14_salperq_meals_gifts_adr011.json").read_bytes())
+                self.assertEqual(r["status"], "CALCULATED_UNAPPROVED")
+                self.assertEqual(r["by_regime"]["NEW"]["total_tax"], vec["expected_new_tax"])
+                self.assertEqual(r["by_regime"]["OLD"]["total_tax"], vec["expected_old_tax"])
+                oqs = {item["id"]: item for item in r["open_questions"]}
+                self.assertIn("OQ-PERQ-NEW", oqs)
+                self.assertIn("OQ-PERQ-OLD", oqs)
+                self.assertEqual(oqs["OQ-PERQ-NEW"]["alternative_amount"], vec["expected_new_alt_tax"])
+                self.assertEqual(oqs["OQ-PERQ-OLD"]["alternative_amount"], vec["expected_old_alt_tax"])
+            elif vid == "V-ASM-19":
+                r = asm.run_json((PACK_DIR / "examples" / "valid" / "V15_scope_blocked_salperq_esop.json").read_bytes())
+                self.assertEqual(r["status"], "SCOPE_BLOCKED")
+                self.assertEqual(r["scope_blocked"][0]["code"], vec["expected_scope_code"])
 
     def test_all_30_golden_cases_and_no_fake_approval(self) -> None:
         self.assertEqual(self.golden["approved_case_count"], 0)
@@ -282,11 +302,34 @@ class AssemblerPackTests(unittest.TestCase):
         # Oversized payload > max_input_bytes
         big = '{"x":"' + ("a" * asm.PARAMS["max_input_bytes"]) + '"}'
         self.assertEqual(asm.run_json(big)["status"], "INPUT_REJECTED")
+        # Hostile salary_perquisites type / unknown employer / conflicting with ici
+        v01_obj = json.loads(base_str)
+        self.assertEqual(asm.run({"return_input": v01_obj, "salary_perquisites": "not_a_list"})["status"], "INPUT_REJECTED")
+        self.assertEqual(asm.run({"return_input": v01_obj, "salary_perquisites": [{"id": "NO_SUCH_EMP"}]})["status"], "INPUT_REJECTED")
+        v11_obj = json.loads((PACK_DIR / "examples" / "valid" / "V11_openapi_direct_ici_dual.json").read_text(encoding="utf-8"))
+        self.assertEqual(asm.run({"ici": v11_obj["ici"], "salary_perquisites": []})["status"], "INPUT_REJECTED")
+
+    def test_salperq_nps_excess_fraction_oracle_property(self) -> None:
+        base = json.loads((PACK_DIR / "examples" / "valid" / "V13_salperq_nps_excess_17_2_vii.json").read_text(encoding="utf-8"))
+        for nps_excess in (0, 1, 50000, 150000, 400000):
+            doc = copy.deepcopy(base)
+            doc["regime"] = "NEW"
+            doc["salary_by_employer"][0]["employer_nps_80ccd2"] = f"{750000 + nps_excess}.00"
+            res = asm.run(doc)
+            self.assertEqual(res["status"], "CALCULATED_UNAPPROVED")
+            gross_eff = 1200000 + nps_excess
+            ti_before_ded = max(0, gross_eff - 75000)
+            # 14% of 1000000 basic_plus_da = 140000 80CCD(2), NEW regime
+            expected_gti = ti_before_ded
+            self.assertEqual(res["by_regime"]["NEW"]["gross_total_income"], f"{expected_gti}.00")
+            # Subtract 140000 deduction before feeding Fraction slab oracle
+            oracle_tax = _fraction_tax_new_fy2526((expected_gti - 140000) + 75000)
+            self.assertEqual(Decimal(res["by_regime"]["NEW"]["total_tax"]), oracle_tax)
 
     def test_live_pack_manifest_hashes_verified(self) -> None:
         res = asm.run_json((PACK_DIR / "examples" / "valid" / "V01_on_time_dual_new_lower.json").read_bytes())
         pm_mod = self.mods["pack_manifest"]
-        expected_ids = {"SALEXEMP_FY2526", "HPOS_FY2526", "SETOFF_FY2526", "DEDVIA_FY2526", "LIABILITY_FY2526"}
+        expected_ids = {"SALPERQ_FY2526", "SALEXEMP_FY2526", "HPOS_FY2526", "SETOFF_FY2526", "DEDVIA_FY2526", "LIABILITY_FY2526"}
         self.assertEqual({e["pack_id"] for e in res["pack_manifest"]}, expected_ids)
         for e in res["pack_manifest"]:
             disk_entry = pm_mod.build_entry_from_dir(ROOT, f"rulepacks/{e['pack_id']}")

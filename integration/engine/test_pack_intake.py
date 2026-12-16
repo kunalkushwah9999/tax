@@ -313,16 +313,19 @@ class PackIntakeGateTests(unittest.TestCase):
 
             cfg_path = troot / "integration" / "engine" / "config.json"
             cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-            new_head = {"dir": "rulepacks/OSRC_TEST_FY2526", "stage": "HEAD", "order_index": 2, "fn": "run", "contract_ver": "0.1"}
             old_pipe = list(cfg["pipeline"])
-            cfg["pipeline"] = [old_pipe[0], old_pipe[1], new_head] + [
-                {**row, "order_index": idx + 3} for idx, row in enumerate(old_pipe[2:])
+            head_items = [row for row in old_pipe if row["stage"] == "HEAD"]
+            tail_items = [row for row in old_pipe if row["stage"] != "HEAD"]
+            ins_idx = len(head_items)
+            new_head = {"dir": "rulepacks/OSRC_TEST_FY2526", "stage": "HEAD", "order_index": ins_idx, "fn": "run", "contract_ver": "0.1"}
+            cfg["pipeline"] = head_items + [new_head] + [
+                {**row, "order_index": ins_idx + 1 + idx} for idx, row in enumerate(tail_items)
             ]
             cfg_path.write_bytes(json.dumps(cfg, indent=2).encode("utf-8"))
 
             self.assertTrue(evaluate_pack(dummy_dir, repo_root=troot)["overall_ok"])
             orch = Orchestrator(repo_root=troot, config=copy.deepcopy(cfg))
-            self.assertEqual(len(orch.pack_ref_list), 6)
+            self.assertEqual(len(orch.pack_ref_list), len(old_pipe) + 1)
             self.assertIn("OSRC_TEST_FY2526", [p["pack_id"] for p in orch.pack_ref_list])
 
 

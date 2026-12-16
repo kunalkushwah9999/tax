@@ -2,7 +2,7 @@
 
 Status: DRAFT_UNAPPROVED (0/30 golden cases and 0/12 ITR-form cases independently approved).
 Pipeline order (ADR-012):
-  RETURN_INPUT_V1 -> (SALEXEMP_FY2526 + HPOS_FY2526) -> SETOFF_FY2526 -> DEDVIA_FY2526 -> LIABILITY_FY2526 -> COMPUTE_RESULT_V1
+  RETURN_INPUT_V1 -> (SALPERQ_FY2526 -> SALEXEMP_FY2526 + HPOS_FY2526) -> SETOFF_FY2526 -> DEDVIA_FY2526 -> LIABILITY_FY2526 -> COMPUTE_RESULT_V1
 Also supports direct ICI_0_1 / ICI_0_1_1 pipeline requests ({ici, ...}) for OpenAPI /compute boundaries.
 """
 from __future__ import annotations
@@ -123,6 +123,10 @@ def _mods() -> dict[str, Any]:
         "pack_manifest": _load_isolated(
             "taxdesk_asm_pack_manifest_v1",
             RULEPACKS_DIR / "_contracts" / "PACK_MANIFEST_V1" / "reference_model.py",
+        ),
+        "salperq": _load_isolated(
+            "taxdesk_asm_salperq_fy2526",
+            RULEPACKS_DIR / "SALPERQ_FY2526" / "reference_model.py",
         ),
         "salexemp": _load_isolated(
             "taxdesk_asm_salexemp_fy2526",
@@ -514,12 +518,53 @@ def _check_return_input_scope(ri_doc: dict[str, Any], cfg: dict[str, Any]) -> tu
     return blocks, inputs_complete, warnings
 
 
-def _build_salexemp_input(ri_doc: dict[str, Any]) -> dict[str, Any]:
+def _build_salperq_input(
+    ri_doc: dict[str, Any],
+    sal_perq_override: list[Any] | None,
+    salperq_mod: Any,
+) -> dict[str, Any]:
+    if sal_perq_override is None:
+        return salperq_mod.from_return_input(ri_doc)
+    ri_base_by_id = {
+        emp["id"]: (ZERO_STR if emp.get("gross_salary_before_standard_deduction") is None else emp["gross_salary_before_standard_deduction"])
+        for emp in ri_doc["salary_by_employer"]
+    }
+    rows: list[Any] = []
+    for item in copy.deepcopy(sal_perq_override):
+        if isinstance(item, dict):
+            eid = item.get("id")
+            if isinstance(eid, str) and eid not in ri_base_by_id:
+                raise PackInputError(
+                    "INPUT_CONFLICTING_FIELDS",
+                    "$.salary_perquisites",
+                    f"Employer {eid!r} missing from return_input.salary_by_employer",
+                )
+            if "base_salary_before_perquisites" not in item and eid in ri_base_by_id:
+                item["base_salary_before_perquisites"] = ri_base_by_id[eid]
+        rows.append(item)
+    return {
+        "period": cfg_period_str(ri_doc),
+        "act": ri_doc["period"]["act"],
+        "regime": "DUAL" if ri_doc["regime"] == "BOTH" else ri_doc["regime"],
+        "perquisites_by_employer": rows,
+    }
+
+
+def _build_salexemp_input(
+    ri_doc: dict[str, Any],
+    gross_override_by_emp: Mapping[str, str] | None = None,
+    regime_override: str | None = None,
+) -> dict[str, Any]:
     rows = []
     for emp in ri_doc["salary_by_employer"]:
+        gross_val = (
+            gross_override_by_emp[emp["id"]]
+            if gross_override_by_emp is not None and emp["id"] in gross_override_by_emp
+            else emp["gross_salary_before_standard_deduction"]
+        )
         row: dict[str, Any] = {
             "id": emp["id"],
-            "gross_salary_before_standard_deduction": emp["gross_salary_before_standard_deduction"],
+            "gross_salary_before_standard_deduction": gross_val,
         }
         pt = emp.get("professional_tax")
         if pt is not None and Decimal(pt) > ZERO:
@@ -539,11 +584,53 @@ def _build_salexemp_input(ri_doc: dict[str, Any]) -> dict[str, Any]:
         if lta > ZERO or other_ex > ZERO:
             row["has_unmodelled_exemptions_or_perquisites"] = True
         rows.append(row)
+    reg_out = regime_override if regime_override is not None else ("DUAL" if ri_doc["regime"] == "BOTH" else ri_doc["regime"])
     return {
         "period": cfg_period_str(ri_doc),
         "act": ri_doc["period"]["act"],
-        "regime": "DUAL" if ri_doc["regime"] == "BOTH" else ri_doc["regime"],
+        "regime": reg_out,
         "salary_by_employer": rows,
+    }
+
+
+def _run_salexemp_stage(
+    ri_doc: dict[str, Any],
+    salperq_by_reg: Mapping[str, dict[str, str]],
+    active_regimes: tuple[str, ...],
+    regime_mode: str,
+    salexemp_mod: Any,
+) -> dict[str, Any]:
+    if regime_mode != "DUAL" or salperq_by_reg["NEW"] == salperq_by_reg["OLD"]:
+        return salexemp_mod.run(_build_salexemp_input(ri_doc, salperq_by_reg[active_regimes[0]]))
+
+    sal_new = salexemp_mod.run(_build_salexemp_input(ri_doc, salperq_by_reg["NEW"], regime_override="NEW"))
+    if sal_new["status"] != "CALCULATED_UNAPPROVED":
+        return sal_new
+    sal_old = salexemp_mod.run(_build_salexemp_input(ri_doc, salperq_by_reg["OLD"], regime_override="OLD"))
+    if sal_old["status"] != "CALCULATED_UNAPPROVED":
+        return sal_old
+
+    merged_warnings = list(sal_new["warnings"])
+    for w in sal_old["warnings"]:
+        if w not in merged_warnings:
+            merged_warnings.append(w)
+    return {
+        "pack_id": sal_new["pack_id"],
+        "pack_version": sal_new["pack_version"],
+        "status": "CALCULATED_UNAPPROVED",
+        "results": {
+            "regime_mode": "DUAL",
+            "employer_count": sal_new["results"]["employer_count"],
+            "form16_tds_total": sal_new["results"]["form16_tds_total"],
+            "by_regime": {
+                "NEW": copy.deepcopy(sal_new["results"]["by_regime"]["NEW"]),
+                "OLD": copy.deepcopy(sal_old["results"]["by_regime"]["OLD"]),
+            },
+            "claims": copy.deepcopy(sal_new["results"]["claims"]),
+        },
+        "workings": list(sal_new["workings"]) + list(sal_old["workings"]),
+        "warnings": merged_warnings,
+        "scope_blocked": [],
     }
 
 
@@ -750,7 +837,26 @@ def _flatten_pack_workings(packs: list[dict[str, Any]], max_items: int) -> list[
             )
             seq += 1
             continue
-        if pid == "SALEXEMP_FY2526":
+        if pid == "SALPERQ_FY2526":
+            for reg, rdata in p["results"]["by_regime"].items():
+                vals: dict[str, Any] = {
+                    "total_taxable_perquisites": rdata["total_taxable_perquisites"],
+                    "order_dependent": str(bool(rdata["order_dependent"])).lower(),
+                }
+                if "alternative_total" in rdata:
+                    vals["alternative_total"] = rdata["alternative_total"]
+                steps.append(
+                    {
+                        "step_id": f"W-{seq:04d}",
+                        "pack_id": pid,
+                        "regime": reg,
+                        "rule_id": "R-PERQ-01..03",
+                        "label": f"{reg} taxable perquisites (s.17(2))",
+                        "values": vals,
+                    }
+                )
+                seq += 1
+        elif pid == "SALEXEMP_FY2526":
             for reg, rdata in p["results"]["by_regime"].items():
                 steps.append(
                     {
@@ -983,13 +1089,118 @@ def _evaluate_order_dependent(
     return open_qs[: cfg["max_oq_out"]]
 
 
-def _extract_request(doc: Any, cfg: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, Any] | None, str, str | None, bool | None]:
+def _evaluate_salperq_order_dependent(
+    perq_env: dict[str, Any],
+    perq_in: dict[str, Any],
+    ri_doc: dict[str, Any],
+    hpos_by_reg: dict[str, dict[str, Any]],
+    taxpayer_ici: dict[str, Any],
+    credits_ici: dict[str, str],
+    ch_via: dict[str, Any],
+    liab_res_by_reg: dict[str, Any],
+    mods: dict[str, Any],
+    cfg: dict[str, Any],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Compute alternative tax under ADR-011 whenever SALPERQ emits order_dependent=true."""
+    open_qs: list[dict[str, Any]] = []
+    warnings_out: list[dict[str, Any]] = []
+    blocks_out: list[dict[str, Any]] = []
+
+    res = perq_env.get("results") or {}
+    by_reg = res.get("by_regime") or {}
+    alt_params = copy.deepcopy(mods["salperq"].PARAMS)
+    alt_params["meal_exemption_allowed_new"] = not bool(alt_params["meal_exemption_allowed_new"])
+    alt_params["gift_taxable_whole_above_threshold"] = not bool(alt_params["gift_taxable_whole_above_threshold"])
+    alt_perq = mods["salperq"].run(perq_in, params=alt_params)
+    if alt_perq["status"] != "CALCULATED_UNAPPROVED":
+        blocks_out.extend(_scope_blocks_from_pack(alt_perq, "SALPERQ_ALT_BLOCKED", "Alternative SALPERQ reading blocked"))
+        return open_qs, warnings_out, blocks_out
+
+    for reg, rdata in by_reg.items():
+        if not rdata.get("order_dependent") or reg not in liab_res_by_reg:
+            continue
+        alt_rows = alt_perq["results"]["by_regime"][reg]["salary_by_employer"]
+        alt_gross = {row["id"]: row["gross_salary_before_standard_deduction"] for row in alt_rows}
+        alt_sal = mods["salexemp"].run(_build_salexemp_input(ri_doc, alt_gross, regime_override=reg))
+        if alt_sal["status"] != "CALCULATED_UNAPPROVED":
+            blocks_out.extend(_scope_blocks_from_pack(alt_sal, "SALEXEMP_ALT_BLOCKED", "Alternative SALEXEMP reading blocked"))
+            continue
+
+        hp_res = hpos_by_reg[reg]["house_property"]
+        os_res = hpos_by_reg[reg]["other_sources"]
+        os_special = [item for item in os_res["special"] if Decimal(item["amount"]) > ZERO]
+        alt_pre_ici = {
+            "ici_version": cfg["expected_ici_version"],
+            "period": copy.deepcopy(ri_doc["period"]),
+            "taxpayer": copy.deepcopy(taxpayer_ici),
+            "regime": reg,
+            "heads": {
+                "salary": {"net": alt_sal["results"]["by_regime"][reg]["heads"]["salary"]["net"]},
+                "house_property": {"net": hp_res["aggregation_amount"]},
+                "business_profession": {"net": ZERO_STR, "speculative_net": ZERO_STR},
+                "capital_gains": {"normal_rate": ZERO_STR, "special": []},
+                "other_sources": {"normal_rate": os_res["normal_rate"], "special": os_special},
+            },
+            "set_off": {"applied": {}, "carry_forward_out": {}},
+            "deductions": {"chapter_via_allowed": ZERO_STR, "by_section": {}},
+            "exempt_income_for_rate": {"agricultural": ri_doc["exempt_income_for_rate"]["agricultural"]},
+            "credits": copy.deepcopy(credits_ici),
+        }
+        alt_setoff = mods["setoff"].run({"ici": alt_pre_ici})
+        if alt_setoff["status"] != "CALCULATED_UNAPPROVED":
+            blocks_out.extend(_scope_blocks_from_pack(alt_setoff, "SETOFF_ALT_BLOCKED", "Alternative SETOFF reading blocked"))
+            continue
+        alt_post = copy.deepcopy(alt_setoff["results"]["document"])
+        alt_ded = mods["dedvia"].run(_to_dedvia_ici(alt_post, ch_via, cfg))
+        if alt_ded["status"] != "CALCULATED_UNAPPROVED":
+            blocks_out.extend(_scope_blocks_from_pack(alt_ded, "DEDVIA_ALT_BLOCKED", "Alternative DEDVIA reading blocked"))
+            continue
+        sec_map, tot_chvia = _dedvia_to_ici_sections(alt_ded["results"]["by_regime"][reg])
+        alt_final = copy.deepcopy(alt_post)
+        alt_final["deductions"] = {"chapter_via_allowed": tot_chvia, "by_section": sec_map}
+        alt_liab = mods["liability"].run(alt_final)
+        if alt_liab["status"] != "CALCULATED_UNAPPROVED":
+            blocks_out.extend(_scope_blocks_from_pack(alt_liab, "LIABILITY_ALT_BLOCKED", "Alternative LIABILITY reading blocked"))
+            continue
+
+        used_perq = rdata["total_taxable_perquisites"]
+        alt_perq_tot = rdata["alternative_total"]
+        used_tax = liab_res_by_reg[reg]["tax_liability_rounded"]
+        alt_tax = alt_liab["results"][reg]["tax_liability_rounded"]
+        warnings_out.append(
+            {
+                "code": "ORDER_DEPENDENT",
+                "severity": "WARNING",
+                "pack_id": "SALPERQ_FY2526",
+                "regime": reg,
+                "message": f"{reg} perquisite reading ({used_perq} vs {alt_perq_tot}) changes total tax ({used_tax} vs {alt_tax}).",
+            }
+        )
+        open_qs.append(
+            {
+                "id": f"OQ-PERQ-{reg}",
+                "question": (
+                    f"Perquisite valuation reading (SALPERQ_FY2526, {reg}): "
+                    f"default taxable perquisites {used_perq} -> tax {used_tax}; "
+                    f"alternative {alt_perq_tot} -> tax {alt_tax}."
+                )[:500],
+                "reading_used": f"perquisites={used_perq}",
+                "alternative_reading": f"perquisites={alt_perq_tot}",
+                "amount_used": used_tax,
+                "alternative_amount": alt_tax,
+                "status": "NEEDS_CA_REVIEW",
+            }
+        )
+    return open_qs, warnings_out, blocks_out
+
+
+def _extract_request(doc: Any, cfg: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, Any] | None, list[Any] | None, str, str | None, bool | None]:
     """Identify request shape cleanly: direct RETURN_INPUT_V1 or wrapper {return_input / ici}."""
     if not isinstance(doc, dict):
         raise PackInputError("INPUT_NOT_OBJECT", "$", "Assembler input must be a JSON object")
     if "return_input_version" in doc:
-        return "return_input", doc, None, cfg["default_as_of_date"], None, None
-    allowed_wrapper = {"return_input", "chapter_via", "as_of", "ici", "filing_timeliness", "inputs_complete"}
+        return "return_input", doc, None, None, cfg["default_as_of_date"], None, None
+    allowed_wrapper = {"return_input", "salary_perquisites", "chapter_via", "as_of", "ici", "filing_timeliness", "inputs_complete"}
     unknown = sorted(k for k in doc if k not in allowed_wrapper)
     if unknown:
         raise PackInputError("INPUT_UNKNOWN_FIELD", f"$.{unknown[0]}", f"Unknown assembler field {unknown[0]!r}")
@@ -1012,18 +1223,24 @@ def _extract_request(doc: Any, cfg: dict[str, Any]) -> tuple[str, dict[str, Any]
         cv = doc.get("chapter_via")
         if cv is not None and not isinstance(cv, dict):
             raise PackInputError("INPUT_TYPE", "$.chapter_via", "chapter_via must be an object")
-        return "return_input", doc["return_input"], cv, as_of, None, None
+        sp = doc.get("salary_perquisites")
+        if sp is not None and not isinstance(sp, list):
+            raise PackInputError("INPUT_TYPE", "$.salary_perquisites", "salary_perquisites must be a list")
+        return "return_input", doc["return_input"], cv, sp, as_of, None, None
     if "ici" in doc:
+        if "salary_perquisites" in doc:
+            raise PackInputError("INPUT_CONFLICTING_FIELDS", "$.salary_perquisites", "Cannot provide salary_perquisites with direct ici")
         cv = doc.get("chapter_via")
         if cv is not None and not isinstance(cv, dict):
             raise PackInputError("INPUT_TYPE", "$.chapter_via", "chapter_via must be an object")
-        return "ici", doc["ici"], cv, as_of, doc.get("filing_timeliness"), doc.get("inputs_complete")
+        return "ici", doc["ici"], cv, None, as_of, doc.get("filing_timeliness"), doc.get("inputs_complete")
     raise PackInputError("INPUT_MISSING_FIELD", "$", "Expected return_input_version, return_input, or ici")
 
 
 def _assemble_return_input(
     ri_doc_raw: dict[str, Any],
     chapter_via_override: dict[str, Any] | None,
+    sal_perq_override: list[Any] | None,
     as_of: str,
     mods: dict[str, Any],
     cfg: dict[str, Any],
@@ -1037,7 +1254,16 @@ def _assemble_return_input(
         raise PackInputError(first["code"], first["field"], first["message"])
 
     ri_doc = copy.deepcopy(ri_doc_raw)
-    input_sha256 = _canonical_sha256({"return_input": ri_doc, "chapter_via": chapter_via_override, "as_of": as_of})
+    input_sha256 = _canonical_sha256(
+        {
+            "return_input": ri_doc,
+            "salary_perquisites": sal_perq_override,
+            "chapter_via": chapter_via_override,
+            "as_of": as_of,
+        }
+        if sal_perq_override is not None
+        else {"return_input": ri_doc, "chapter_via": chapter_via_override, "as_of": as_of}
+    )
     reg_pref = ri_doc["regime"]
     regime_mode = "DUAL" if reg_pref == "BOTH" else f"SINGLE_{reg_pref}"
     active_regimes = ("NEW", "OLD") if reg_pref == "BOTH" else (reg_pref,)
@@ -1071,8 +1297,34 @@ def _assemble_return_input(
         )
 
     executed_packs: list[dict[str, Any]] = []
+    # Stage 1a0: SALPERQ_FY2526 (s.17(2) perquisites feeding SALEXEMP)
+    perq_in = _build_salperq_input(ri_doc, sal_perq_override, mods["salperq"])
+    perq_env = mods["salperq"].run(perq_in)
+    executed_packs.append(perq_env)
+    all_warnings.extend(_normalize_warnings(perq_env["pack_id"], perq_env["warnings"], "BOTH" if reg_pref == "BOTH" else reg_pref))
+    if perq_env["status"] != "CALCULATED_UNAPPROVED":
+        sb = _scope_blocks_from_pack(perq_env, "SALPERQ_BLOCKED", "Blocked by SALPERQ_FY2526")
+        return _finalize_cr(
+            status="SCOPE_BLOCKED",
+            regime_mode=regime_mode,
+            filing_timeliness=filing_timeliness,
+            inputs_complete=inputs_complete,
+            input_sha256=input_sha256,
+            packs=executed_packs,
+            by_regime=by_regime,
+            warnings=all_warnings,
+            open_questions=[],
+            scope_blocked=sb,
+            mods=mods,
+            cfg=cfg,
+        )
+    salperq_by_reg = {
+        reg: {row["id"]: row["gross_salary_before_standard_deduction"] for row in perq_env["results"]["by_regime"][reg]["salary_by_employer"]}
+        for reg in active_regimes
+    }
+
     # Stage 1a: SALEXEMP_FY2526
-    sal_env = mods["salexemp"].run(_build_salexemp_input(ri_doc))
+    sal_env = _run_salexemp_stage(ri_doc, salperq_by_reg, active_regimes, regime_mode, mods["salexemp"])
     executed_packs.append(sal_env)
     if sal_env["status"] != "CALCULATED_UNAPPROVED":
         sb = _scope_blocks_from_pack(sal_env, "SALEXEMP_BLOCKED", "Blocked by SALEXEMP_FY2526")
@@ -1230,6 +1482,15 @@ def _assemble_return_input(
         final_ici=final_ici,
         post_setoff_ici=post_setoff_ici,
         ded_env=ded_env,
+        perq_ctx={
+            "perq_env": perq_env,
+            "perq_in": perq_in,
+            "ri_doc": ri_doc,
+            "hpos_by_reg": hpos_by_reg,
+            "taxpayer_ici": taxpayer_ici,
+            "credits_ici": credits_ici,
+            "ch_via": ch_via,
+        },
         taxes_paid_str=taxes_paid_str,
         executed_packs=executed_packs,
         all_warnings=all_warnings,
@@ -1364,6 +1625,7 @@ def _assemble_ici(
         final_ici=final_ici,
         post_setoff_ici=post_setoff_ici,
         ded_env=ded_env,
+        perq_ctx=None,
         taxes_paid_str=taxes_paid_str,
         executed_packs=executed_packs,
         all_warnings=all_warnings,
@@ -1383,6 +1645,7 @@ def _finish_with_liability(
     final_ici: dict[str, Any],
     post_setoff_ici: dict[str, Any],
     ded_env: dict[str, Any] | None,
+    perq_ctx: dict[str, Any] | None,
     taxes_paid_str: str | None,
     executed_packs: list[dict[str, Any]],
     all_warnings: list[dict[str, Any]],
@@ -1444,8 +1707,40 @@ def _finish_with_liability(
             liab_by_reg[reg] = l_res[reg]
 
     open_qs: list[dict[str, Any]] = []
-    if ded_env is not None and any(w["code"] in ("ORDER_DEPENDENT", "READING_AMBIGUOUS") for w in all_warnings):
-        open_qs = _evaluate_order_dependent(ded_env, post_setoff_ici, liab_by_reg, liab_mod, cfg)
+    if perq_ctx is not None:
+        p_res = perq_ctx["perq_env"].get("results") or {}
+        if any(bool(rb.get("order_dependent")) for rb in (p_res.get("by_regime") or {}).values()):
+            pq_oqs, pq_warns, pq_blocks = _evaluate_salperq_order_dependent(
+                perq_ctx["perq_env"],
+                perq_ctx["perq_in"],
+                perq_ctx["ri_doc"],
+                perq_ctx["hpos_by_reg"],
+                perq_ctx["taxpayer_ici"],
+                perq_ctx["credits_ici"],
+                perq_ctx["ch_via"],
+                liab_by_reg,
+                mods,
+                cfg,
+            )
+            if pq_blocks:
+                return _finalize_cr(
+                    status="SCOPE_BLOCKED",
+                    regime_mode=regime_mode,
+                    filing_timeliness=filing_timeliness,
+                    inputs_complete=inputs_complete,
+                    input_sha256=input_sha256,
+                    packs=executed_packs,
+                    by_regime=by_regime,
+                    warnings=all_warnings,
+                    open_questions=[],
+                    scope_blocked=pq_blocks,
+                    mods=mods,
+                    cfg=cfg,
+                )
+            all_warnings.extend(pq_warns)
+            open_qs.extend(pq_oqs)
+    if ded_env is not None and any(w["code"] in ("ORDER_DEPENDENT", "READING_AMBIGUOUS") and w.get("pack_id") == "DEDVIA_FY2526" for w in all_warnings):
+        open_qs.extend(_evaluate_order_dependent(ded_env, post_setoff_ici, liab_by_reg, liab_mod, cfg))
 
     return _finalize_cr(
         status="CALCULATED_UNAPPROVED",
@@ -1512,9 +1807,9 @@ def run(doc: Any, params: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg = PARAMS if params is None else params
     mods = _mods()
     try:
-        kind, payload, ch_via, as_of, ft_arg, ic_arg = _extract_request(doc, cfg)
+        kind, payload, ch_via, sal_perq, as_of, ft_arg, ic_arg = _extract_request(doc, cfg)
         if kind == "return_input":
-            return _assemble_return_input(payload, ch_via, as_of, mods, cfg)
+            return _assemble_return_input(payload, ch_via, sal_perq, as_of, mods, cfg)
         return _assemble_ici(payload, ch_via, ft_arg, ic_arg, mods, cfg)
     except PackInputError as exc:
         return {

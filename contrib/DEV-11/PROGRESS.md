@@ -1,6 +1,6 @@
 # PROGRESS - DEV-11 (Gemini 4 Neon)
 
-Updated: 2026-12-15 16:35 IST   Mode: A   Branch: neon/work   Base: origin/main 69fb91c
+Updated: 2026-12-16 13:55 IST   Mode: A   Branch: neon/work   Base: origin/main 59a3b08 (merged fast-forward from 8dc64dd)
 
 ## Seal
 
@@ -18,6 +18,22 @@ Updated: 2026-12-15 16:35 IST   Mode: A   Branch: neon/work   Base: origin/main 
 | `app` (S1) | `python -I app\tests\run_all.py` | 181 | FAIL (`127` passed, `1` failed `T-HYG-03`, `53` skipped `SKIPPED_NO_JDK`); `mutations_s1.py`: `93/127` killed (`34` Java-only survived); `make_manifest.py --check` `manifest OK` |
 | `docs/security` | `python -I docs\security\tests\run_all.py` | 350 | FAIL (`342` passed, `1` failed CRLF byte length, `7` `[WinError 1314]` symlink errors); `test_checker.py` `244/244`; `--docs` mutations `46/46`; `check_threat_model.py` `--no-baseline` `80/81` killed (`1` equiv `M072`); default `check_mutations.py` exit `2` on baseline; `verify_source_claims.py --repo .` exit `1`; `make_manifest.py --verify` `RESULT: OK` |
 | `qa` | `python -I -B -m unittest discover -s qa\tests -p "test*.py"` | 80* (+hang) | `test_properties.py` `11/11` PASS; `test_hostile.py` `27/27` PASS; `test_units.py` `38/39` (`1` fail Windows path sep); `test_verify_delivery.py` `3` PASS then hung on `vd_run.py` `taskkill` in sandbox; `check_mutations.py --validate` `97` edits OK (full execution NOT RUN due to baseline hang); `verify_delivery.py . --static-only` `REJECT` (`S1:29 S2:4 S3:5 W:1`) |
+
+## Session 2 start
+
+Date: 2026-12-16 13:15 IST   Python: `Python 3.12.10`   Merged: `origin/main` `59a3b08` (fast-forward from `8dc64dd`; clean merge, 0 conflicts).
+*(Note: prior uncommitted `qa/` modifications on `dev-03/work` from `2026-12-15` preserved untouched in local `git stash@{0}` before switching to `neon/work`.)*
+
+| check | command | result |
+|---|---|---|
+| Seal check | `git rev-parse HEAD:taxdesk` | `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` (OK) |
+| Full test runner | `python -I -B integration\run_all_tests.py` | `SUMMARY: 16/16 suites PASSED; failed=[]` (`259` tests across 16 suites: `integration/tests` 22, `RETURN_INPUT_V1` 8, `COMPUTE_RESULT_V1` 9, `ICI_0_1_1` 10, `PACK_MANIFEST_V1` 7, `ENGINE_PROTOCOL_V1` 7, `HPOS_FY2526` 118, `SALEXEMP_FY2526` 10, `SETOFF_FY2526` 2, `LIABILITY_FY2526` 35, `ASSEMBLER_FY2526` 10, `integration/engine` 9, `integration/platform` 6, `integration/contract_tests` 1, `web/tests` 2, `ops/tests` 3) |
+| Repo scan | `python -I -B integration\scan_repo.py` | `scan_repo: CLEAN (0 findings)` |
+
+Work order (Session 2): `U0` (wire `SALPERQ_FY2526` [done] -> `SALEXEMP` M2 -> `HPOS` M3 -> `DEDVIA` intake report) -> `U2` (coverage matrix) -> `U3` (`workings` model) -> `U4` (`prepush.cmd`/`prepush.py`) -> `U5` (known-gap burn-down) -> `T1` -> `T2` -> `T3` -> `T4` -> `T5` -> `T7`. Holding `U00`, `U1`, `T6`, `N6` until scan-fixed developer SHAs / main pack landings / `freeze v1.1` arrive.
+
+- **`U0.1` Complete (`SALPERQ_FY2526` wiring):** Verified `pack_intake.py` PASS, wired into `config.json` + `ASSEMBLER_FY2526` + `RETURN_INPUT_V1/proposals/v1_1/` + live API tests (`16/16` suites `260` tests OK, `ASSEMBLER` `29/29` mutants, `scan_repo: CLEAN`). Report: `contrib/DEV-11/U0_SALPERQ_REPORT.md`, `_HANDOFF.md`.
+- **Next (`U0.2`):** Re-verify `SALEXEMP_FY2526` M2 wiring (`from_return_input`, M2 schedules/workings, `RETURN_INPUT_V1/proposals/v1_1/`).
 
 ## Steps
 
@@ -40,6 +56,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `N3` — Pack Intake Gate (`integration/engine/pack_intake.py` read-only 7-gate checker, reading-level histogram, 12-vector hostile suite, table & `--json` output, `integration/engine/PACK_WIRING_GUIDE.md`; `integration/engine` `9/9` tests, `23/23` intake mutants + `22/22` engine mutants killed)
 - [x] `N4` — Contract/Pipeline Wiring Plan (`contrib/DEV-11/WIRING_PLAN.md` + `contrib/DEV-11/PROPOSALS/DEV06_M2_API_AND_PACK_HOOKS.md` + additive `v1.1` drafts under `RETURN_INPUT_V1`, `ICI_0_1_1`, `COMPUTE_RESULT_V1` `proposals/v1_1/` keeping all existing valid examples valid)
 - [x] `N5` — Windows one-click runner (`integration/run_taxdesk.cmd` + CRLF/no-PowerShell test in `integration/tests/test_run_taxdesk_cmd.py`; verified live `cmd.exe --test-only` `16/16` suites / `233` tests, `30/30` mutants killed, `37` manifest files)
+- [x] `U0.1` — Wired `SALPERQ_FY2526` (`v0.1.0`, `pack_intake.py` PASS) into `integration/engine/config.json`, `ASSEMBLER_FY2526` (`R-ASM-04`, per-regime `SALEXEMP` merge, `ADR-011` `OQ-PERQ-*`, `V13..V15`, `29/29` mutants, `38` manifest files), `RETURN_INPUT_V1/proposals/v1_1/` (`58` manifest files, `29/29` mutants), and `integration/platform/test_platform.py` (`16/16` suites / `260` tests PASS, `scan_repo: CLEAN`)
 
 ## READY_FOR_REVIEW
 

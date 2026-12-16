@@ -29,7 +29,7 @@ MUTANTS: list[tuple[str, str, str]] = [
     ("15_skip_80ttb_auto", 'elif age_cat in ("SENIOR", "SUPER_SENIOR") and (sav + fd) > ZERO:', 'elif False and (sav + fd) > ZERO:'),
     ("16_drop_80ttb_fd", 'claims["80TTB"] = {"interest_income": _money_str(sav + fd), "proof": "UNKNOWN"}', 'claims["80TTB"] = {"interest_income": _money_str(sav), "proof": "UNKNOWN"}'),
     ("17_break_hp_aggregation", '"house_property": {"net": hp_res["aggregation_amount"]}', '"house_property": {"net": hp_res["net"]}'),
-    ("18_skip_order_dependent_oq", 'if ded_env is not None and any(w["code"] in ("ORDER_DEPENDENT", "READING_AMBIGUOUS") for w in all_warnings):', 'if False:'),
+    ("18_skip_order_dependent_oq", 'if ded_env is not None and any(w["code"] in ("ORDER_DEPENDENT", "READING_AMBIGUOUS") and w.get("pack_id") == "DEDVIA_FY2526" for w in all_warnings):', 'if False:'),
     ("19_wrong_oq_alt_tax", '"alternative_amount": alt_tax,', '"alternative_amount": used_tax,'),
     ("20_flip_claims_true", 'def _false_claims() -> dict[str, bool]:\n    return {k: False for k in CLAIMS_KEYS}', 'def _false_claims() -> dict[str, bool]:\n    return {k: (k == "approved") for k in CLAIMS_KEYS}'),
     ("21_accept_bom", 'if raw.startswith(b"\\xef\\xbb\\xbf"):', 'if False:'),
@@ -38,6 +38,9 @@ MUTANTS: list[tuple[str, str, str]] = [
     ("24_accept_unknown_wrapper_key", 'if unknown:\n        raise PackInputError("INPUT_UNKNOWN_FIELD"', 'if False:\n        raise PackInputError("INPUT_UNKNOWN_FIELD"'),
     ("25_accept_lta_unblocked", 'if lta > ZERO or other_ex > ZERO:', 'if False and (lta > ZERO or other_ex > ZERO):'),
     ("26_break_salexemp_std_only", 'return _finalize_cr(\n            status="SCOPE_BLOCKED",', 'return _finalize_cr(\n            status="CALCULATED_UNAPPROVED",'),
+    ("27_skip_salperq_gross_feed", '        gross_val = (\n            gross_override_by_emp[emp["id"]]\n            if gross_override_by_emp is not None and emp["id"] in gross_override_by_emp\n            else emp["gross_salary_before_standard_deduction"]\n        )', '        gross_val = emp["gross_salary_before_standard_deduction"]'),
+    ("28_skip_salperq_stage_block", 'if perq_env["status"] != "CALCULATED_UNAPPROVED":', 'if False:'),
+    ("29_skip_salperq_order_dep", 'if any(bool(rb.get("order_dependent")) for rb in (p_res.get("by_regime") or {}).values()):', 'if False:'),
 ]
 
 
@@ -95,6 +98,15 @@ def _run_probe(mod: types.ModuleType, cache: dict[str, object]) -> None:
     ri_lta["salary_by_employer"][0]["lta_claimed"] = "10000.00"
     assert mod.run(ri_lta)["status"] == "SCOPE_BLOCKED"
 
+    # SALPERQ 17(2)(vii) NPS excess, ADR-011 meals/gifts, and ESOP block
+    r13 = mod.run_json(cache["v13"])
+    assert r13["status"] == "CALCULATED_UNAPPROVED" and r13["by_regime"]["OLD"]["total_tax"] == "179400.00"
+    r14 = mod.run_json(cache["v14"])
+    assert r14["status"] == "CALCULATED_UNAPPROVED" and r14["by_regime"]["NEW"]["total_tax"] == "99680.00"
+    assert any(q["id"] == "OQ-PERQ-NEW" for q in r14["open_questions"])
+    r15 = mod.run_json(cache["v15"])
+    assert r15["status"] == "SCOPE_BLOCKED" and r15["scope_blocked"][0]["code"] == "ESOP_RSU_USE_ESOP_PACK"
+
     # Hostile checks
     assert mod.run_json(cache["i01"])["status"] == "INPUT_REJECTED"
     assert mod.run_json(b"\xef\xbb\xbf" + cache["v01"])["status"] == "INPUT_REJECTED"
@@ -112,6 +124,9 @@ def main() -> int:
         "v03": (PACK_DIR / "examples" / "valid" / "V03_belated_r16_suppressed.json").read_bytes(),
         "v05": (PACK_DIR / "examples" / "valid" / "V05_hp_let_out_loss_setoff_cf.json").read_bytes(),
         "v08": (PACK_DIR / "examples" / "valid" / "V08_order_dependent_80g_80gg_adr011.json").read_bytes(),
+        "v13": (PACK_DIR / "examples" / "valid" / "V13_salperq_nps_excess_17_2_vii.json").read_bytes(),
+        "v14": (PACK_DIR / "examples" / "valid" / "V14_salperq_meals_gifts_adr011.json").read_bytes(),
+        "v15": (PACK_DIR / "examples" / "valid" / "V15_scope_blocked_salperq_esop.json").read_bytes(),
         "i01": (PACK_DIR / "examples" / "invalid" / "I01_unknown_wrapper_key.json").read_bytes(),
     }
 

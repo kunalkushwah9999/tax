@@ -139,6 +139,31 @@
       "expected_status": "CALCULATED_UNAPPROVED",
       "expected_new_gti": "1425000.00",
       "expected_old_gti": "1250000.00"
+    },
+    {
+      "id": "V-ASM-17",
+      "source": "SALPERQ_17_2_VII_NPS_EXCESS",
+      "derivation": "Base salary 1200000, basic+DA 1000000, employer NPS 900000 -> s.17(2)(vii) excess above 750000 = 150000 -> gross 1350000. NEW: 1350000 - 75000 std - 140000 80CCD(2) = TI 1135000 <= 12L -> 87A rebate -> 0.00. OLD: 1350000 - 50000 std - 100000 80CCD(2) = TI 1200000 -> slab 172500 + 4% cess 6900 = 179400.00.",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_new_tax": "0.00",
+      "expected_old_tax": "179400.00"
+    },
+    {
+      "id": "V-ASM-18",
+      "source": "SALPERQ_MEALS_GIFTS_ADR011",
+      "derivation": "Base salary 1500000 + meals (100, cost 10000, rec 2000) + non-cash gift 6000. Primary: NEW perq 8000+6000=14000 (gross 1514000, TI 1439000 -> slab 95850 + 4% = 99684 -> 99680.00); OLD perq 3000+6000=9000 (gross 1509000, TI 1459000 -> slab 250200 + 4% = 260208 -> 260210.00). Alternative (meals exempt NEW, gift excess-only): both perq 3000+1000=4000 -> NEW TI 1429000 -> 98120.00; OLD TI 1454000 -> 258650.00.",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_new_tax": "99680.00",
+      "expected_old_tax": "260210.00",
+      "expected_new_alt_tax": "98120.00",
+      "expected_old_alt_tax": "258650.00"
+    },
+    {
+      "id": "V-ASM-19",
+      "source": "SALPERQ_ESOP_SCOPE_BLOCKED",
+      "derivation": "Wrapper salary_perquisites with esop_or_rsu_claimed=true -> SALPERQ_FY2526 blocks with ESOP_RSU_USE_ESOP_PACK.",
+      "expected_status": "SCOPE_BLOCKED",
+      "expected_scope_code": "ESOP_RSU_USE_ESOP_PACK"
     }
   ]
 }

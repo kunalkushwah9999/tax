@@ -11,7 +11,7 @@ Status: **PROPOSED_ADDITIVE_DRAFT** (`DRAFT_UNAPPROVED`, backward-compatible wit
   - `cg_exemptions_54` (`{section, claimed_amount}`)
   - `esop_deferrals` (`{eligible_startup_deferred_tax}`)
   - `business_profession` (`{scheme, gross_turnover_digital, gross_turnover_cash, declared_profit, speculative_net, opt_out_10iea}`)
-  - `salary_perquisites_ext` (`{allowances_10_14, perquisites_17_2, gratuity_10_10, leave_encashment_10_10aa}`)
+  - `salary_perquisites_ext` (`{allowances_10_14, perquisites_17_2, gratuity_10_10, leave_encashment_10_10aa, rpf_contribution, superannuation_contribution, free_meals, gift_vouchers, other_perquisites, has_accretion_17_2_viia, esop_or_rsu_claimed}`)
   - `other_sources_ext` (`{online_games_net, deemed_dividend}`)
   - `advance_tax_installments` (`{q1_jun15, q2_sep15, q3_dec15, q4_mar15}`)
   - `director_din_details` (`{has_active_din, unlisted_shares_held}`)

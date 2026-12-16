@@ -14,6 +14,7 @@ CORE_MODEL_PATH = CONTRACT_DIR / "reference_model.py"
 
 RE_MONEY = re.compile(r"^(?:0|[1-9][0-9]*)\.[0-9]{2}$")
 RE_AY = re.compile(r"^[0-9]{4}-[0-9]{2}$")
+MAX_ITEMS_MEAL_COUNT = 2000
 
 ADDITIVE_BLOCKS = {
     "capital_gains": ("stcg_normal", "stcg_111a", "ltcg_112a", "ltcg_112", "cg_property_count"),
@@ -22,7 +23,19 @@ ADDITIVE_BLOCKS = {
     "cg_exemptions_54": ("section", "claimed_amount"),
     "esop_deferrals": ("eligible_startup_deferred_tax",),
     "business_profession": ("scheme", "gross_turnover_digital", "gross_turnover_cash", "declared_profit", "speculative_net", "opt_out_10iea"),
-    "salary_perquisites_ext": ("allowances_10_14", "perquisites_17_2", "gratuity_10_10", "leave_encashment_10_10aa"),
+    "salary_perquisites_ext": (
+        "allowances_10_14",
+        "perquisites_17_2",
+        "gratuity_10_10",
+        "leave_encashment_10_10aa",
+        "rpf_contribution",
+        "superannuation_contribution",
+        "free_meals",
+        "gift_vouchers",
+        "other_perquisites",
+        "has_accretion_17_2_viia",
+        "esop_or_rsu_claimed",
+    ),
     "other_sources_ext": ("online_games_net", "deemed_dividend"),
     "advance_tax_installments": ("q1_jun15", "q2_sep15", "q3_dec15", "q4_mar15"),
     "director_din_details": ("has_active_din", "unlisted_shares_held"),
@@ -137,6 +150,38 @@ def validate_v1_1(doc: Any) -> list[dict[str, str]]:
             for bf in ("has_active_din", "unlisted_shares_held"):
                 if bf in val and not isinstance(val[bf], bool):
                     findings.append({"severity": "ERROR", "code": "BAD_BOOL", "field": f"{blk}.{bf}", "message": "Expected boolean"})
+        elif blk == "salary_perquisites_ext":
+            for mf in ("allowances_10_14", "perquisites_17_2", "gratuity_10_10", "leave_encashment_10_10aa", "rpf_contribution", "superannuation_contribution"):
+                if mf in val:
+                    _check_money_str(val[mf], f"{blk}.{mf}", findings)
+            for bf in ("has_accretion_17_2_viia", "esop_or_rsu_claimed"):
+                if bf in val and not isinstance(val[bf], bool):
+                    findings.append({"severity": "ERROR", "code": "BAD_BOOL", "field": f"{blk}.{bf}", "message": "Expected boolean"})
+            if "free_meals" in val:
+                fm = val["free_meals"]
+                if _validate_dict_closed(fm, ("meal_count", "employer_cost_total", "employee_recovered", "is_tea_snacks_or_remote"), f"{blk}.free_meals", findings):
+                    mc = fm.get("meal_count")
+                    if isinstance(mc, bool) or not isinstance(mc, int) or mc < 0 or mc > MAX_ITEMS_MEAL_COUNT:
+                        findings.append({"severity": "ERROR", "code": "BAD_INT", "field": f"{blk}.free_meals.meal_count", "message": f"Expected meal_count 0..{MAX_ITEMS_MEAL_COUNT}"})
+                    for mf in ("employer_cost_total", "employee_recovered"):
+                        if mf in fm:
+                            _check_money_str(fm[mf], f"{blk}.free_meals.{mf}", findings)
+                        else:
+                            findings.append({"severity": "ERROR", "code": "MISSING_KEY", "field": f"{blk}.free_meals.{mf}", "message": f"Missing {mf}"})
+                    if not isinstance(fm.get("is_tea_snacks_or_remote"), bool):
+                        findings.append({"severity": "ERROR", "code": "BAD_BOOL", "field": f"{blk}.free_meals.is_tea_snacks_or_remote", "message": "Expected boolean"})
+            if "gift_vouchers" in val:
+                gv = val["gift_vouchers"]
+                if _validate_dict_closed(gv, ("non_cash_gift_value", "cash_gift_value"), f"{blk}.gift_vouchers", findings):
+                    for mf in ("non_cash_gift_value", "cash_gift_value"):
+                        if mf in gv:
+                            _check_money_str(gv[mf], f"{blk}.gift_vouchers.{mf}", findings)
+                        else:
+                            findings.append({"severity": "ERROR", "code": "MISSING_KEY", "field": f"{blk}.gift_vouchers.{mf}", "message": f"Missing {mf}"})
+            if "other_perquisites" in val:
+                op = val["other_perquisites"]
+                if not isinstance(op, list) or any(not isinstance(x, str) or not x.strip() for x in op):
+                    findings.append({"severity": "ERROR", "code": "BAD_TYPE", "field": f"{blk}.other_perquisites", "message": "Expected list of non-empty strings"})
         else:
             for k, mv in val.items():
                 _check_money_str(mv, f"{blk}.{k}", findings)

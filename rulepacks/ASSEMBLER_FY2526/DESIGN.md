@@ -5,12 +5,13 @@
 `ASSEMBLER_FY2526` acts as a pure, stateless, deterministic orchestrator connecting contracts and rulepacks without duplicating tax law formulas inside orchestration code.
 
 ```
-  Input (RETURN_INPUT_V1 / {return_input, chapter_via} / {ici})
+  Input (RETURN_INPUT_V1 / {return_input, salary_perquisites, chapter_via} / {ici})
      │
      ├─► Stage 0: Parse strictly (no floats, no dup keys, bounds from rules.json)
      │             Verify scope gates (residency, screening flags, fact_status completeness)
      │
      ├─► Stage 1 (Head Packs):
+     │     ├─► SALPERQ_FY2526  (NEW / OLD / DUAL) -> s.17(2) perquisites + ADR-011 alternative_total
      │     ├─► SALEXEMP_FY2526 (NEW / OLD / DUAL) -> salary.net + warnings + workings
      │     └─► HPOS_FY2526     (per regime)       -> house_property.aggregation_amount + other_sources
      │

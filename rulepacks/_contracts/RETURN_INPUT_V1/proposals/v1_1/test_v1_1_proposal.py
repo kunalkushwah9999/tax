@@ -41,8 +41,22 @@ class ReturnInputV11ProposalTests(unittest.TestCase):
         v11["brought_forward_losses"] = [{"assessment_year": "2024-25", "kind": "STCL", "amount": "20000.00"}]
         v11["business_profession"] = {"scheme": "44ADA", "gross_turnover_digital": "1200000.00", "declared_profit": "600000.00", "opt_out_10iea": False}
         v11["advance_tax_installments"] = {"q1_jun15": "1000.00", "q2_sep15": "2000.00", "q3_dec15": "3000.00", "q4_mar15": "4000.00"}
+        v11["salary_perquisites_ext"] = {
+            "rpf_contribution": "50000.00",
+            "superannuation_contribution": "100000.00",
+            "free_meals": {"meal_count": 100, "employer_cost_total": "10000.00", "employee_recovered": "2000.00", "is_tea_snacks_or_remote": False},
+            "gift_vouchers": {"non_cash_gift_value": "6000.00", "cash_gift_value": "0.00"},
+            "other_perquisites": [],
+            "has_accretion_17_2_viia": False,
+            "esop_or_rsu_claimed": False,
+        }
         errs = [f for f in validate_v1_1(v11) if f["severity"] == "ERROR"]
         self.assertEqual(errs, [], msg=errs)
+
+        # Reject bad meal_count / float inside salary_perquisites_ext
+        bad_meal = copy.deepcopy(v11)
+        bad_meal["salary_perquisites_ext"]["free_meals"]["meal_count"] = True
+        self.assertGreater(len([f for f in validate_v1_1(bad_meal) if f["severity"] == "ERROR"]), 0)
 
         # Reject float money in additive block
         bad_flt = copy.deepcopy(v11)
