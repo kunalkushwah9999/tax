@@ -863,7 +863,132 @@ def _liab_to_regime_summary(regime: str, l_reg: dict[str, Any], taxes_paid_str: 
     return out
 
 
-def _flatten_pack_workings(packs: list[dict[str, Any]], max_items: int) -> list[dict[str, Any]]:
+_PARAM_CATALOG_CACHE: dict[Path, dict[str, dict[str, dict[str, Any]]]] = {}
+MAX_PARAM_VAL_LEN = 120
+
+
+def _param_val_str(val: Any) -> str:
+    if isinstance(val, Decimal):
+        return str(val)
+    if isinstance(val, bool):
+        return "true" if val else "false"
+    if isinstance(val, list):
+        return f"{len(val)}_items"
+    if isinstance(val, dict):
+        return "mapping"
+    return str(val)[:MAX_PARAM_VAL_LEN]
+
+
+def _load_param_catalog(rulepacks_dir: Path | None = None) -> dict[str, dict[str, dict[str, Any]]]:
+    """Load cited parameter metadata (id, value, citations, reading_level) from wired packs."""
+    base = RULEPACKS_DIR if rulepacks_dir is None else rulepacks_dir
+    if base in _PARAM_CATALOG_CACHE:
+        return _PARAM_CATALOG_CACHE[base]
+    cat: dict[str, dict[str, dict[str, Any]]] = {}
+
+    # 1. SALPERQ_FY2526
+    sp_dir = base / "SALPERQ_FY2526"
+    sp_pack = json.loads((sp_dir / "pack.json").read_text(encoding="utf-8"), parse_float=Decimal)
+    sp_params = json.loads((sp_dir / sp_pack["params_file"]).read_text(encoding="utf-8"), parse_float=Decimal)
+    cat["SALPERQ_FY2526"] = {}
+    for pk, pv in sp_params.get("parameters", {}).items():
+        cat["SALPERQ_FY2526"][pk] = {
+            "id": pk,
+            "value": _param_val_str(pv.get("value")),
+            "citations": [str(pv.get("citation_1961", "UNMAPPED"))],
+            "reading_level": str(pv.get("reading_level", "NEEDS_VERIFICATION")),
+        }
+
+    # 2. Rules + sources packs: SALEXEMP_FY2526, HPOS_FY2526, LIABILITY_FY2526
+    for pid in ("SALEXEMP_FY2526", "HPOS_FY2526", "LIABILITY_FY2526"):
+        pdir = base / pid
+        rules = json.loads((pdir / "rules.json").read_text(encoding="utf-8"), parse_float=Decimal)
+        sources = json.loads((pdir / "sources.json").read_text(encoding="utf-8"), parse_float=Decimal)
+        smap = {row["id"]: row for row in sources if isinstance(row, dict) and "id" in row}
+        cat[pid] = {}
+        for rule in rules:
+            lb = rule.get("legal_basis", {}).get("ita_1961", [])
+            for pk, pv in (rule.get("parameters") or {}).items():
+                src = smap.get(pv.get("source"), {})
+                cits = [str(src["citation"])] if src.get("citation") else ([str(x) for x in lb] or ["UNMAPPED"])
+                rl = str(src.get("reading") or "NEEDS_VERIFICATION")
+                cat[pid][pk] = {
+                    "id": pk,
+                    "value": _param_val_str(pv.get("value")),
+                    "citations": cits,
+                    "reading_level": rl,
+                }
+
+    # 3. SETOFF_FY2526
+    so_pack = json.loads((base / "SETOFF_FY2526" / "pack.json").read_text(encoding="utf-8"), parse_float=Decimal)
+    cat["SETOFF_FY2526"] = {}
+    for pk, pv in so_pack.get("legal_parameters", {}).items():
+        c1961 = pv.get("citations", {}).get("IT_ACT_1961", {})
+        cat["SETOFF_FY2526"][pk] = {
+            "id": pk,
+            "value": _param_val_str(pv.get("value")),
+            "citations": [str(c1961.get("ref", "UNMAPPED"))],
+            "reading_level": str(c1961.get("reading_level", "NEEDS_VERIFICATION")),
+        }
+
+    # 4. DEDVIA_FY2526
+    dv_dir = base / "DEDVIA_FY2526"
+    dv_pack = json.loads((dv_dir / "pack.json").read_text(encoding="utf-8"), parse_float=Decimal)
+    dv_src = json.loads((dv_dir / "sources.json").read_text(encoding="utf-8"), parse_float=Decimal)
+    dv_cits = dv_src.get("citations", {})
+    cat["DEDVIA_FY2526"] = {}
+    for pk, pv in dv_pack.get("parameters", {}).get("legal", {}).items():
+        refs = []
+        for cid in pv.get("citations", []):
+            cent = dv_cits.get(cid, {})
+            act1 = cent.get("act_1961", {})
+            refs.append(str(act1.get("ref") or cid))
+        cat["DEDVIA_FY2526"][pk] = {
+            "id": pk,
+            "value": _param_val_str(pv.get("value")),
+            "citations": refs or ["UNMAPPED"],
+            "reading_level": str(pv.get("reading_level", "NEEDS_VERIFICATION")),
+        }
+
+    _PARAM_CATALOG_CACHE[base] = cat
+    return cat
+
+
+def _select_step_params(pack_id: str, param_ids: tuple[str, ...], cat: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
+    pmap = cat.get(pack_id, {})
+    return [copy.deepcopy(pmap[pid]) for pid in param_ids if pid in pmap]
+
+
+def _ici_head_numbers(blk: Mapping[str, Any]) -> tuple[str, str, str, str, str, str, str]:
+    h = blk["heads"]
+    sal = Decimal(h["salary"]["net"])
+    hp = Decimal(h["house_property"]["net"])
+    biz = Decimal(h["business_profession"]["net"]) + Decimal(h["business_profession"]["speculative_net"])
+    cg_norm = Decimal(h["capital_gains"]["normal_rate"])
+    cg_spec = sum((Decimal(x["amount"]) for x in h["capital_gains"].get("special", [])), ZERO)
+    os_norm = Decimal(h["other_sources"]["normal_rate"])
+    os_spec = sum((Decimal(x["amount"]) for x in h["other_sources"].get("special", [])), ZERO)
+    spec_tot = cg_spec + os_spec
+    tot = sal + hp + biz + cg_norm + os_norm + spec_tot
+    return (
+        _money_str(sal),
+        _money_str(hp),
+        _money_str(biz),
+        _money_str(cg_norm),
+        _money_str(os_norm),
+        _money_str(spec_tot),
+        _money_str(tot),
+    )
+
+
+def _flatten_pack_workings(
+    packs: list[dict[str, Any]],
+    max_items: int,
+    *,
+    explain_ctx: Mapping[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    ctx = explain_ctx or {}
+    cat = _load_param_catalog()
     steps: list[dict[str, Any]] = []
     seq = 1
     for p in packs:
@@ -876,16 +1001,43 @@ def _flatten_pack_workings(packs: list[dict[str, Any]], max_items: int) -> list[
                     "regime": "BOTH",
                     "rule_id": f"R-{pid.split('_')[0]}-GATE",
                     "label": f"{pid} returned {p['status']}",
-                    "values": {"status": p["status"]},
+                    "values": {
+                        "status": p["status"],
+                        "inputs": {},
+                        "outputs": {"status": p["status"]},
+                        "parameters": [],
+                        "pii_redacted": True,
+                    },
                 }
             )
             seq += 1
             continue
         if pid == "SALPERQ_FY2526":
             for reg, rdata in p["results"]["by_regime"].items():
+                gross_tot = sum(
+                    (Decimal(row["gross_salary_before_standard_deduction"]) for row in rdata.get("salary_by_employer", [])),
+                    ZERO,
+                )
+                perq_tot = Decimal(rdata["total_taxable_perquisites"])
+                base_tot = ctx.get("salperq_base_total")
+                if base_tot is None:
+                    base_tot = _money_str(max(ZERO, gross_tot - perq_tot))
                 vals: dict[str, Any] = {
                     "total_taxable_perquisites": rdata["total_taxable_perquisites"],
                     "order_dependent": str(bool(rdata["order_dependent"])).lower(),
+                    "inputs": {
+                        "base_salary_total": str(base_tot),
+                    },
+                    "outputs": {
+                        "total_taxable_perquisites": rdata["total_taxable_perquisites"],
+                        "gross_salary_total": _money_str(gross_tot),
+                    },
+                    "parameters": _select_step_params(
+                        "SALPERQ_FY2526",
+                        ("fund_excess_threshold", "meal_exempt_per_meal", "gift_exempt_threshold"),
+                        cat,
+                    ),
+                    "pii_redacted": True,
                 }
                 if "alternative_total" in rdata:
                     vals["alternative_total"] = rdata["alternative_total"]
@@ -902,6 +1054,11 @@ def _flatten_pack_workings(packs: list[dict[str, Any]], max_items: int) -> list[
                 seq += 1
         elif pid == "SALEXEMP_FY2526":
             for reg, rdata in p["results"]["by_regime"].items():
+                param_keys = (
+                    ("standard_deduction_new", "professional_tax_allowed_new", "hra_allowed_new")
+                    if reg == "NEW"
+                    else ("standard_deduction_old", "professional_tax_cap", "hra_metro_ratio", "gratuity_statutory_ceiling")
+                )
                 steps.append(
                     {
                         "step_id": f"W-{seq:04d}",
@@ -922,35 +1079,80 @@ def _flatten_pack_workings(packs: list[dict[str, Any]], max_items: int) -> list[
                             "standard_deduction": rdata["standard_deduction"],
                             "professional_tax": rdata["professional_tax"],
                             "salary_net": rdata["salary_net"],
+                            "inputs": {
+                                "gross_total": rdata["gross_total"],
+                            },
+                            "outputs": {
+                                "total_s10_exempt": rdata.get("total_s10_exempt", ZERO_STR),
+                                "gross_after_exemptions": rdata.get("gross_after_exemptions", rdata["gross_total"]),
+                                "standard_deduction": rdata["standard_deduction"],
+                                "professional_tax": rdata["professional_tax"],
+                                "salary_net": rdata["salary_net"],
+                            },
+                            "parameters": _select_step_params("SALEXEMP_FY2526", param_keys, cat),
+                            "pii_redacted": True,
                         },
                     }
                 )
                 seq += 1
         elif pid == "HPOS_FY2526":
-            hp = p["results"]["house_property"]
-            osr = p["results"]["other_sources"]
-            reg = p["results"].get("_regime", "BOTH")
-            steps.append(
-                {
-                    "step_id": f"W-{seq:04d}",
-                    "pack_id": pid,
-                    "regime": reg,
-                    "rule_id": "R-HPOS-01..19",
-                    "label": f"{reg} house property & other sources",
-                    "values": {
-                        "hp_net": hp["net"],
-                        "hp_aggregation": hp["aggregation_amount"],
-                        "hp_cf_candidate": hp["loss_carry_forward_candidate"],
-                        "hp_lapsed_new": hp["loss_lapsed_new_regime"],
-                        "os_normal_rate": osr["normal_rate"],
-                    },
-                }
-            )
-            seq += 1
+            hpos_map = ctx.get("hpos_by_reg")
+            if isinstance(hpos_map, Mapping) and hpos_map:
+                h_items = [(reg, hpos_map[reg]) for reg in ("NEW", "OLD") if reg in hpos_map]
+            else:
+                res_hp = p["results"] or {}
+                h_items = [(res_hp.get("_regime", "BOTH"), res_hp)]
+            for reg, hres in h_items:
+                hp = hres["house_property"]
+                osr = hres["other_sources"]
+                os_spec = sum((Decimal(item["amount"]) for item in osr.get("special", [])), ZERO)
+                hp_os_tot = Decimal(hp["aggregation_amount"]) + Decimal(osr["normal_rate"]) + os_spec
+                param_keys = (
+                    "std_deduction_percent",
+                    "sop_interest_cap_enhanced",
+                    "loss_setoff_cap",
+                    "family_pension_cap_new" if reg == "NEW" else "family_pension_cap_old",
+                )
+                steps.append(
+                    {
+                        "step_id": f"W-{seq:04d}",
+                        "pack_id": pid,
+                        "regime": reg,
+                        "rule_id": "R-HPOS-01..19",
+                        "label": f"{reg} house property & other sources",
+                        "values": {
+                            "hp_net": hp["net"],
+                            "hp_aggregation": hp["aggregation_amount"],
+                            "hp_cf_candidate": hp["loss_carry_forward_candidate"],
+                            "hp_lapsed_new": hp["loss_lapsed_new_regime"],
+                            "os_normal_rate": osr["normal_rate"],
+                            "inputs": {
+                                "hp_net": hp["net"],
+                                "os_normal_rate": osr["normal_rate"],
+                                "os_special_total": _money_str(os_spec),
+                            },
+                            "outputs": {
+                                "hp_aggregation": hp["aggregation_amount"],
+                                "os_normal_rate": osr["normal_rate"],
+                                "os_special_total": _money_str(os_spec),
+                                "hp_and_os_total": _money_str(hp_os_tot),
+                            },
+                            "parameters": _select_step_params("HPOS_FY2526", param_keys, cat),
+                            "pii_redacted": True,
+                        },
+                    }
+                )
+                seq += 1
         elif pid == "SETOFF_FY2526":
             doc = p["results"]["document"]
+            pre_doc = ctx.get("pre_ici")
             reg_items = [("NEW", doc["by_regime"]["NEW"]), ("OLD", doc["by_regime"]["OLD"])] if "by_regime" in doc else [(doc["regime"], doc)]
             for reg, blk in reg_items:
+                pre_blk = blk
+                if isinstance(pre_doc, Mapping):
+                    pre_blk = pre_doc["by_regime"][reg] if "by_regime" in pre_doc and reg in pre_doc["by_regime"] else pre_doc
+                p_sal, p_hp, p_biz, p_cg, p_osn, p_oss, p_tot = _ici_head_numbers(pre_blk)
+                q_sal, q_hp, q_biz, q_cg, q_osn, q_oss, q_tot = _ici_head_numbers(blk)
                 steps.append(
                     {
                         "step_id": f"W-{seq:04d}",
@@ -961,12 +1163,43 @@ def _flatten_pack_workings(packs: list[dict[str, Any]], max_items: int) -> list[
                         "values": {
                             "applied": blk["set_off"]["applied"],
                             "carry_forward_out": blk["set_off"]["carry_forward_out"],
+                            "inputs": {
+                                "salary_net": p_sal,
+                                "hp_net": p_hp,
+                                "business_net": p_biz,
+                                "cg_normal": p_cg,
+                                "os_normal": p_osn,
+                                "os_special": p_oss,
+                                "pre_setoff_total": p_tot,
+                            },
+                            "outputs": {
+                                "post_salary": q_sal,
+                                "post_hp": q_hp,
+                                "post_business": q_biz,
+                                "post_cg_normal": q_cg,
+                                "post_os_normal": q_osn,
+                                "special_rate_total": q_oss,
+                                "post_setoff_gti": q_tot,
+                            },
+                            "parameters": _select_step_params("SETOFF_FY2526", ("HP_INTER_HEAD_ALLOWED", "HP_INTER_HEAD_CAP"), cat),
+                            "pii_redacted": True,
                         },
                     }
                 )
                 seq += 1
         elif pid == "DEDVIA_FY2526":
+            post_ici = ctx.get("post_setoff_ici")
             for reg, blk in p["results"]["by_regime"].items():
+                spec_tot = ZERO
+                pre_doc = ctx.get("pre_ici")
+                if isinstance(pre_doc, Mapping):
+                    rb = pre_doc["by_regime"][reg] if "by_regime" in pre_doc and reg in pre_doc["by_regime"] else pre_doc
+                    spec_tot = Decimal(_ici_head_numbers(rb)[5])
+                gti_val = Decimal(blk["deduction_base"]) + spec_tot
+                if isinstance(post_ici, Mapping):
+                    rb2 = post_ici["by_regime"][reg] if "by_regime" in post_ici and reg in post_ici["by_regime"] else post_ici
+                    gti_val = Decimal(_ici_head_numbers(rb2)[6])
+                ti_after = max(ZERO, gti_val - Decimal(blk["chapter_via_allowed"]))
                 steps.append(
                     {
                         "step_id": f"W-{seq:04d}",
@@ -977,6 +1210,20 @@ def _flatten_pack_workings(packs: list[dict[str, Any]], max_items: int) -> list[
                         "values": {
                             "deduction_base": blk["deduction_base"],
                             "chapter_via_allowed": blk["chapter_via_allowed"],
+                            "inputs": {
+                                "gti": _money_str(gti_val),
+                                "deduction_base": blk["deduction_base"],
+                            },
+                            "outputs": {
+                                "chapter_via_allowed": blk["chapter_via_allowed"],
+                                "total_income_after_dedvia": _money_str(ti_after),
+                            },
+                            "parameters": _select_step_params(
+                                "DEDVIA_FY2526",
+                                ("L_80C_CAP", "L_80CCD1B_CAP", "L_80CCD2_RATE_NEW_ALL", "L_80D_SELF_FAMILY_BASE", "L_80TTA_CAP", "L_80TTB_CAP"),
+                                cat,
+                            ),
+                            "pii_redacted": True,
                         },
                     }
                 )
@@ -985,6 +1232,13 @@ def _flatten_pack_workings(packs: list[dict[str, Any]], max_items: int) -> list[
             res = p["results"] or {}
             for reg in ("NEW", "OLD"):
                 if reg in res:
+                    r = res[reg]
+                    spec_tax = sum((Decimal(x["tax"]) for x in r.get("tax_on_special_rate", [])), ZERO)
+                    param_keys = (
+                        ("new_regime_slabs", "new_rebate_max", "cess_rate_percent", "total_income_rounding_step", "tax_rounding_step")
+                        if reg == "NEW"
+                        else ("old_regime_slabs_below_60", "old_rebate_max", "cess_rate_percent", "total_income_rounding_step", "tax_rounding_step")
+                    )
                     steps.append(
                         {
                             "step_id": f"W-{seq:04d}",
@@ -993,12 +1247,28 @@ def _flatten_pack_workings(packs: list[dict[str, Any]], max_items: int) -> list[
                             "rule_id": "R-LIAB-03..09",
                             "label": f"{reg} slab, 87A rebate/relief, cess & total tax",
                             "values": {
-                                "total_income_rounded": res[reg]["total_income_rounded"],
-                                "slab_tax": res[reg]["tax_on_normal_income"],
-                                "rebate_87a": res[reg]["rebate_87a"],
-                                "marginal_relief": res[reg]["marginal_relief"],
-                                "cess": res[reg]["cess"],
-                                "total_tax": res[reg]["tax_liability_rounded"],
+                                "total_income_rounded": r["total_income_rounded"],
+                                "slab_tax": r["tax_on_normal_income"],
+                                "rebate_87a": r["rebate_87a"],
+                                "marginal_relief": r["marginal_relief"],
+                                "cess": r["cess"],
+                                "total_tax": r["tax_liability_rounded"],
+                                "inputs": {
+                                    "total_income_before_rounding": r["total_income_before_rounding"],
+                                    "total_income_rounded": r["total_income_rounded"],
+                                },
+                                "outputs": {
+                                    "slab_tax": r["tax_on_normal_income"],
+                                    "special_rate_tax": _money_str(spec_tax),
+                                    "rebate_87a": r["rebate_87a"],
+                                    "marginal_relief": r["marginal_relief"],
+                                    "tax_after_rebate": r["tax_after_rebate"],
+                                    "surcharge": r["surcharge"],
+                                    "cess": r["cess"],
+                                    "total_tax": r["tax_liability_rounded"],
+                                },
+                                "parameters": _select_step_params("LIABILITY_FY2526", param_keys, cat),
+                                "pii_redacted": True,
                             },
                         }
                     )
@@ -1380,6 +1650,9 @@ def _assemble_return_input(
     executed_packs: list[dict[str, Any]] = []
     # Stage 1a0: SALPERQ_FY2526 (s.17(2) perquisites feeding SALEXEMP)
     perq_in = _build_salperq_input(ri_doc, sal_perq_override, mods["salperq"])
+    salperq_base_total = _money_str(
+        sum((Decimal(row.get("base_salary_before_perquisites", ZERO_STR)) for row in perq_in.get("perquisites_by_employer", []) if isinstance(row, dict)), ZERO)
+    )
     perq_env = mods["salperq"].run(perq_in)
     executed_packs.append(perq_env)
     all_warnings.extend(_normalize_warnings(perq_env["pack_id"], perq_env["warnings"], "BOTH" if reg_pref == "BOTH" else reg_pref))
@@ -1504,6 +1777,12 @@ def _assemble_return_input(
         pre_ici["regime"] = reg_pref
         pre_ici.update(_head_block(reg_pref))
 
+    explain_ctx: dict[str, Any] = {
+        "salperq_base_total": salperq_base_total,
+        "hpos_by_reg": copy.deepcopy(hpos_by_reg),
+        "pre_ici": copy.deepcopy(pre_ici),
+    }
+
     # Stage 2: SETOFF_FY2526
     setoff_env = mods["setoff"].run({"ici": pre_ici})
     executed_packs.append(setoff_env)
@@ -1523,8 +1802,10 @@ def _assemble_return_input(
             scope_blocked=sb,
             mods=mods,
             cfg=cfg,
+            explain_ctx=explain_ctx,
         )
     post_setoff_ici = copy.deepcopy(setoff_env["results"]["document"])
+    explain_ctx["post_setoff_ici"] = copy.deepcopy(post_setoff_ici)
 
     # Stage 3: DEDVIA_FY2526
     ch_via = copy.deepcopy(chapter_via_override) if chapter_via_override is not None else _auto_chapter_via_from_ri(ri_doc, age_cat)
@@ -1547,6 +1828,7 @@ def _assemble_return_input(
             scope_blocked=sb,
             mods=mods,
             cfg=cfg,
+            explain_ctx=explain_ctx,
         )
 
     final_ici = copy.deepcopy(post_setoff_ici)
@@ -1584,6 +1866,7 @@ def _assemble_return_input(
         by_regime=by_regime,
         mods=mods,
         cfg=cfg,
+        explain_ctx=explain_ctx,
     )
 
 
@@ -1719,6 +2002,7 @@ def _assemble_ici(
         by_regime=by_regime,
         mods=mods,
         cfg=cfg,
+        explain_ctx={"pre_ici": copy.deepcopy(ici_doc), "post_setoff_ici": copy.deepcopy(post_setoff_ici)},
     )
 
 
@@ -1739,6 +2023,7 @@ def _finish_with_liability(
     by_regime: dict[str, Any],
     mods: dict[str, Any],
     cfg: dict[str, Any],
+    explain_ctx: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run LIABILITY_FY2526 and assemble canonical COMPUTE_RESULT_V1 output."""
     ici_chk = mods["ici_0_1"].validate(final_ici)
@@ -1758,6 +2043,7 @@ def _finish_with_liability(
             scope_blocked=blocks,
             mods=mods,
             cfg=cfg,
+            explain_ctx=explain_ctx,
         )
 
     liab_mod = mods["liability"]
@@ -1779,6 +2065,7 @@ def _finish_with_liability(
             scope_blocked=sb,
             mods=mods,
             cfg=cfg,
+            explain_ctx=explain_ctx,
         )
 
     l_res = liab_env["results"]
@@ -1819,6 +2106,7 @@ def _finish_with_liability(
                     scope_blocked=pq_blocks,
                     mods=mods,
                     cfg=cfg,
+                    explain_ctx=explain_ctx,
                 )
             all_warnings.extend(pq_warns)
             open_qs.extend(pq_oqs)
@@ -1838,6 +2126,7 @@ def _finish_with_liability(
         scope_blocked=[],
         mods=mods,
         cfg=cfg,
+        explain_ctx=explain_ctx,
     )
 
 
@@ -1855,6 +2144,7 @@ def _finalize_cr(
     scope_blocked: list[dict[str, Any]],
     mods: dict[str, Any],
     cfg: dict[str, Any],
+    explain_ctx: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     cr_packs = [_normalize_pack_for_cr(p) for p in packs]
     cr_manifest = _deduplicate_manifest(cr_packs, cfg)
@@ -1873,7 +2163,7 @@ def _finalize_cr(
         "packs": cr_packs,
         "by_regime": by_regime,
         "comparison": comp,
-        "workings": _flatten_pack_workings(packs, cfg["max_workings_out"]),
+        "workings": _flatten_pack_workings(packs, cfg["max_workings_out"], explain_ctx=explain_ctx),
         "warnings": warnings[: cfg["max_warnings_out"]],
         "open_questions": open_questions[: cfg["max_oq_out"]],
         "scope_blocked": scope_blocked[: cfg["max_sb_out"]],

@@ -50,6 +50,9 @@ def _fraction_tax_new_fy2526(gross_sal: int, age_cat: str = "BELOW_60") -> Decim
     return Decimal(f"{rounded}.00")
 
 
+import re as _re
+
+
 class AssemblerPackTests(unittest.TestCase):
     """Tests for ASSEMBLER_FY2526 pipeline composition, contracts, golden corpus, and adversarial robustness."""
 
@@ -378,6 +381,136 @@ class AssemblerPackTests(unittest.TestCase):
             self.assertEqual(res["scope_blocked"][0]["code"], exp_code, msg=fname)
             self.assertEqual(res["packs"][0]["status"], "SCOPE_BLOCKED", msg=fname)
             self.assertIsNone(res["packs"][0]["results"], msg=fname)
+
+    def test_u3_workings_sum_to_totals_no_float_no_pii_and_citations(self) -> None:
+        allowed_rl = {
+            "PRIMARY_TEXT_READ",
+            "EXCERPT",
+            "SECONDARY_SOURCE",
+            "OFFICIAL_SUMMARY_READ",
+            "MEMORY_ONLY",
+            "NEEDS_VERIFICATION",
+        }
+        stage_rank = {
+            "SALPERQ_FY2526": 1,
+            "SALEXEMP_FY2526": 2,
+            "HPOS_FY2526": 3,
+            "SETOFF_FY2526": 4,
+            "DEDVIA_FY2526": 5,
+            "LIABILITY_FY2526": 6,
+        }
+        pan_re = _re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
+
+        def _assert_no_float_or_pii(node: object, path: str, forbidden: tuple[str, ...]) -> None:
+            self.assertFalse(isinstance(node, float), msg=f"Float found in workings at {path}")
+            if isinstance(node, str):
+                self.assertIsNone(pan_re.search(node), msg=f"PAN-like string at {path}: {node}")
+                self.assertNotIn("@", node, msg=f"Email-like string at {path}: {node}")
+                for bad in forbidden:
+                    self.assertNotIn(bad, node, msg=f"PII substring {bad!r} leaked at {path}")
+            elif isinstance(node, dict):
+                for k, v in node.items():
+                    _assert_no_float_or_pii(v, f"{path}.{k}", forbidden)
+            elif isinstance(node, list):
+                for idx, item in enumerate(node):
+                    _assert_no_float_or_pii(item, f"{path}[{idx}]", forbidden)
+
+        # Verify all CALCULATED_UNAPPROVED golden cases + key multi-pack valid fixtures
+        targets: list[tuple[str, dict, tuple[str, ...]]] = []
+        for gcase in self.golden["cases"]:
+            dob = str(gcase.get("dob", ""))
+            targets.append((gcase["case_id"], asm.run_golden_case(gcase), (dob,) if dob else ()))
+        for fname in sorted((PACK_DIR / "examples" / "valid").glob("*.json")):
+            if "_scope_blocked" in fname.name:
+                continue
+            targets.append((fname.name, asm.run_json(fname.read_bytes()), ("1995-06-15", "1990-01-01")))
+
+        for label, res, pii_tokens in targets:
+            workings = res["workings"]
+            self.assertGreaterEqual(len(workings), 1, msg=label)
+            _assert_no_float_or_pii(workings, label, pii_tokens)
+            prev_rank = 0
+            for idx, st in enumerate(workings, start=1):
+                self.assertEqual(st["step_id"], f"W-{idx:04d}", msg=label)
+                vals = st["values"]
+                self.assertTrue(vals.get("pii_redacted") is True, msg=label)
+                self.assertIn("inputs", vals, msg=label)
+                self.assertIn("outputs", vals, msg=label)
+                self.assertIn("parameters", vals, msg=label)
+                rank = stage_rank.get(st["pack_id"], 0)
+                if res["status"] == "CALCULATED_UNAPPROVED" and rank > 0:
+                    self.assertGreaterEqual(rank, prev_rank, msg=f"{label}: out-of-order stage {st['pack_id']}")
+                    prev_rank = rank
+                    self.assertGreater(len(vals["parameters"]), 0, msg=f"{label}/{st['pack_id']}: empty parameters")
+                    for pm in vals["parameters"]:
+                        self.assertIn("id", pm)
+                        self.assertGreater(len(pm["citations"]), 0)
+                        self.assertIn(pm["reading_level"], allowed_rl)
+
+            if res["status"] != "CALCULATED_UNAPPROVED":
+                continue
+
+            for reg in ("NEW", "OLD"):
+                reg_sum = res["by_regime"][reg]
+                if reg_sum is None:
+                    continue
+                by_pack = {st["pack_id"]: st["values"] for st in workings if st["regime"] == reg}
+                if "SALPERQ_FY2526" in by_pack and "SALEXEMP_FY2526" in by_pack:
+                    sp = by_pack["SALPERQ_FY2526"]
+                    sx = by_pack["SALEXEMP_FY2526"]
+                    self.assertEqual(
+                        Decimal(sp["inputs"]["base_salary_total"]) + Decimal(sp["outputs"]["total_taxable_perquisites"]),
+                        Decimal(sp["outputs"]["gross_salary_total"]),
+                        msg=f"{label}/{reg} SALPERQ sum mismatch",
+                    )
+                    self.assertEqual(sp["outputs"]["gross_salary_total"], sx["inputs"]["gross_total"], msg=f"{label}/{reg} SALPERQ->SALEXEMP")
+                    rem_sal = max(
+                        Decimal("0.00"),
+                        Decimal(sx["inputs"]["gross_total"])
+                        - Decimal(sx["outputs"]["total_s10_exempt"])
+                        - Decimal(sx["outputs"]["standard_deduction"])
+                        - Decimal(sx["outputs"]["professional_tax"]),
+                    )
+                    self.assertEqual(rem_sal, Decimal(sx["outputs"]["salary_net"]), msg=f"{label}/{reg} SALEXEMP sum mismatch")
+                    self.assertEqual(sx["outputs"]["salary_net"], by_pack["SETOFF_FY2526"]["inputs"]["salary_net"])
+                if "HPOS_FY2526" in by_pack:
+                    hp = by_pack["HPOS_FY2526"]
+                    self.assertEqual(
+                        Decimal(hp["outputs"]["hp_aggregation"]) + Decimal(hp["outputs"]["os_normal_rate"]) + Decimal(hp["outputs"]["os_special_total"]),
+                        Decimal(hp["outputs"]["hp_and_os_total"]),
+                        msg=f"{label}/{reg} HPOS sum mismatch",
+                    )
+                    self.assertEqual(hp["outputs"]["hp_aggregation"], by_pack["SETOFF_FY2526"]["inputs"]["hp_net"])
+                so = by_pack["SETOFF_FY2526"]
+                self.assertEqual(
+                    Decimal(so["inputs"]["salary_net"])
+                    + Decimal(so["inputs"]["hp_net"])
+                    + Decimal(so["inputs"]["business_net"])
+                    + Decimal(so["inputs"]["cg_normal"])
+                    + Decimal(so["inputs"]["os_normal"])
+                    + Decimal(so["inputs"]["os_special"]),
+                    Decimal(so["inputs"]["pre_setoff_total"]),
+                    msg=f"{label}/{reg} SETOFF pre total mismatch",
+                )
+                self.assertEqual(so["outputs"]["post_setoff_gti"], reg_sum["gross_total_income"], msg=f"{label}/{reg} SETOFF->GTI")
+                li = by_pack["LIABILITY_FY2526"]
+                if "DEDVIA_FY2526" in by_pack:
+                    dv = by_pack["DEDVIA_FY2526"]
+                    self.assertEqual(dv["inputs"]["gti"], reg_sum["gross_total_income"], msg=f"{label}/{reg} DEDVIA GTI")
+                    self.assertEqual(
+                        max(Decimal("0.00"), Decimal(dv["inputs"]["gti"]) - Decimal(dv["outputs"]["chapter_via_allowed"])),
+                        Decimal(dv["outputs"]["total_income_after_dedvia"]),
+                        msg=f"{label}/{reg} DEDVIA sum mismatch",
+                    )
+                    self.assertEqual(dv["outputs"]["total_income_after_dedvia"], li["inputs"]["total_income_before_rounding"], msg=f"{label}/{reg} DEDVIA->LIAB")
+                else:
+                    # Direct ICI path without chapter_via override skips DEDVIA cleanly
+                    self.assertEqual(
+                        max(Decimal("0.00"), Decimal(so["outputs"]["post_setoff_gti"]) - Decimal(reg_sum["chapter_via_deductions"])),
+                        Decimal(li["inputs"]["total_income_before_rounding"]),
+                        msg=f"{label}/{reg} SETOFF->LIAB direct ICI mismatch",
+                    )
+                self.assertEqual(li["outputs"]["total_tax"], reg_sum["total_tax"], msg=f"{label}/{reg} LIAB->total_tax")
 
 
 if __name__ == "__main__":

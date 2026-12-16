@@ -43,6 +43,13 @@ MUTANTS: list[tuple[str, str, str]] = [
     ("29_skip_salperq_order_dep", 'if any(bool(rb.get("order_dependent")) for rb in (p_res.get("by_regime") or {}).values()):', 'if False:'),
     ("30_skip_salexemp_m2_forward", '        for key in SALEXEMP_M2_FIELDS:\n            if key in ext:\n                row[key] = copy.deepcopy(ext[key])', '        for key in SALEXEMP_M2_FIELDS:\n            if False and key in ext:\n                row[key] = copy.deepcopy(ext[key])'),
     ("31_skip_hpos_unmodelled_cat", '    if unmodelled_category is not None:\n        out["unmodelled_category"] = unmodelled_category', '    if False and unmodelled_category is not None:\n        out["unmodelled_category"] = unmodelled_category'),
+    ("32_drop_workings_inputs", '                    "inputs": {\n                        "base_salary_total": str(base_tot),\n                    },', '                    "inputs": {},'),
+    ("33_drop_workings_parameters", '                    "parameters": _select_step_params(\n                        "SALPERQ_FY2526",\n                        ("fund_excess_threshold", "meal_exempt_per_meal", "gift_exempt_threshold"),\n                        cat,\n                    ),', '                    "parameters": [],'),
+    ("34_drop_workings_hpos_dual", '            if isinstance(hpos_map, Mapping) and hpos_map:\n                h_items = [(reg, hpos_map[reg]) for reg in ("NEW", "OLD") if reg in hpos_map]', '            if False and isinstance(hpos_map, Mapping) and hpos_map:\n                h_items = []'),
+    ("35_drop_workings_pii_redacted", '                            "parameters": _select_step_params("SALEXEMP_FY2526", param_keys, cat),\n                            "pii_redacted": True,', '                            "parameters": _select_step_params("SALEXEMP_FY2526", param_keys, cat),\n                            "pii_redacted": False,'),
+    ("36_corrupt_dedvia_ti_after", '                ti_after = max(ZERO, gti_val - Decimal(blk["chapter_via_allowed"]))', '                ti_after = gti_val'),
+    ("37_skip_pre_ici_in_setoff", '                if isinstance(pre_doc, Mapping):\n                    pre_blk = pre_doc["by_regime"][reg] if "by_regime" in pre_doc and reg in pre_doc["by_regime"] else pre_doc', '                if False and isinstance(pre_doc, Mapping):\n                    pre_blk = blk'),
+    ("38_drop_liab_workings_outputs", '                                "outputs": {\n                                    "slab_tax": r["tax_on_normal_income"],', '                                "outputs": {\n                                    "slab_tax": ZERO_STR,'),
 ]
 
 
@@ -114,6 +121,19 @@ def _run_probe(mod: types.ModuleType, cache: dict[str, object]) -> None:
     assert r17["status"] == "CALCULATED_UNAPPROVED" and r17["by_regime"]["NEW"]["total_tax"] == "97500.00" and r17["by_regime"]["OLD"]["total_tax"] == "195000.00"
     r18 = mod.run_json(cache["v18"])
     assert r18["status"] == "SCOPE_BLOCKED" and "WINNINGS_115BBJ_ONLINE_GAMING" in r18["scope_blocked"][0]["reason"]
+
+    # U3 explainability / workings reconciliation checks (on V17 DUAL + V02 DUAL + V18 SCOPE_BLOCKED)
+    for res_w in (r2, r17):
+        steps = res_w["workings"]
+        by_n = {s["pack_id"]: s["values"] for s in steps if s["regime"] == "NEW"}
+        by_o = {s["pack_id"]: s["values"] for s in steps if s["regime"] == "OLD"}
+        assert "HPOS_FY2526" in by_n and "HPOS_FY2526" in by_o
+        assert len(by_n["SALPERQ_FY2526"]["inputs"]) > 0 and len(by_n["SALPERQ_FY2526"]["parameters"]) > 0
+        assert all(s["values"].get("pii_redacted") is True for s in steps)
+        assert by_o["DEDVIA_FY2526"]["outputs"]["total_income_after_dedvia"] == by_o["LIABILITY_FY2526"]["inputs"]["total_income_before_rounding"]
+        assert by_n["LIABILITY_FY2526"]["outputs"]["slab_tax"] == res_w["by_regime"]["NEW"]["slab_tax"]
+        if res_w is r17:
+            assert by_o["SETOFF_FY2526"]["inputs"]["hp_net"] == "-200000.00"
 
     # Hostile checks
     assert mod.run_json(cache["i01"])["status"] == "INPUT_REJECTED"
