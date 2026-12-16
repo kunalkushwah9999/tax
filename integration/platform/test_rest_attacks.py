@@ -402,7 +402,7 @@ class RestAttackTests(unittest.TestCase):
             PARAMS["http.read_timeout_ms"] = 120
             with socket.create_connection(("127.0.0.1", port), timeout=5.0) as slow_sock:  # not money
                 slow_sock.sendall(b"POST /api/v1/compute HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 50\r\n\r\n{")
-                slow_resp = slow_sock.recv(4096).decode("utf-8")
+                slow_resp = b"".join(iter(lambda: slow_sock.recv(4096), b"")).decode("utf-8")
                 self.assertIn("408 ", slow_resp)
                 self.assertIn("REQUEST_TIMEOUT", slow_resp)
             PARAMS["http.read_timeout_ms"] = orig_timeout

@@ -621,49 +621,75 @@ class TaxDeskStore:
         window_ms = 15 * 60 * 1000
         ip_k = self._ip_tag(ip)
 
+        pw_target: str | None = None
+        user_id_cand: str | None = None
+        pre_fail_reason: str | None = None
         with self._lock:
             ip_hits = [t for t in self._ip_failures.get(ip_k, []) if t > now - window_ms]
             self._ip_failures[ip_k] = ip_hits
             if len(ip_hits) >= max_ip_fail:
-                verify_password(password, self._dummy_hash)
+                pre_fail_reason = "IP_LOCKED"
+            else:
+                user = self._conn.execute("SELECT id, password_hash, locked_until_ms FROM users WHERE email_lc = ?", (email_lc,)).fetchone()
+                if user is None:
+                    pre_fail_reason = "NO_USER"
+                else:
+                    locked_until = user["locked_until_ms"]
+                    if locked_until is not None and int(locked_until) > now:
+                        pre_fail_reason = "ACC_LOCKED"
+                    else:
+                        user_id_cand = str(user["id"])
+                        pw_target = str(user["password_hash"])
+
+        if pre_fail_reason is not None or pw_target is None:
+            verify_password(password, self._dummy_hash)
+            with self._lock:
+                if pre_fail_reason == "NO_USER":
+                    self._ip_failures.setdefault(ip_k, []).append(self.now_ms())
                 raise RequestEdgeError(401, "UNAUTHENTICATED", "Authentication failed")
 
-            user = self._conn.execute("SELECT * FROM users WHERE email_lc = ?", (email_lc,)).fetchone()
+        # Run slow PBKDF2 verification outside self._lock so concurrent API reads/logins do not serialize
+        ok_pw = verify_password(password, pw_target)
+        now2 = self.now_ms()
+        with self._lock:
+            ip_hits = [t for t in self._ip_failures.get(ip_k, []) if t > now2 - window_ms]
+            self._ip_failures[ip_k] = ip_hits
+            if len(ip_hits) >= max_ip_fail:
+                raise RequestEdgeError(401, "UNAUTHENTICATED", "Authentication failed")
+
+            user = self._conn.execute("SELECT * FROM users WHERE id = ?", (user_id_cand,)).fetchone()
             if user is None:
-                verify_password(password, self._dummy_hash)
-                self._ip_failures[ip_k].append(now)
+                self._ip_failures[ip_k].append(now2)
+                raise RequestEdgeError(401, "UNAUTHENTICATED", "Authentication failed")
+            locked_until2 = user["locked_until_ms"]
+            if locked_until2 is not None and int(locked_until2) > now2:
                 raise RequestEdgeError(401, "UNAUTHENTICATED", "Authentication failed")
 
-            locked_until = user["locked_until_ms"]
-            if locked_until is not None and int(locked_until) > now:
-                verify_password(password, self._dummy_hash)
-                raise RequestEdgeError(401, "UNAUTHENTICATED", "Authentication failed")
-
-            ok_pw = verify_password(password, str(user["password_hash"]))
-            if not ok_pw or user["status"] != "ACTIVE":
+            ok_pw_final = ok_pw and (pw_target == str(user["password_hash"]))
+            if not ok_pw_final or user["status"] != "ACTIVE":
                 fails = int(user["failed_logins"]) + 1
-                new_lock = (now + window_ms) if fails >= max_acc_fail else None
+                new_lock = (now2 + window_ms) if fails >= max_acc_fail else None
                 self._begin()
                 try:
                     self._conn.execute(
                         "UPDATE users SET failed_logins = ?, locked_until_ms = ?, updated_at = ? WHERE id = ?",
-                        (fails, new_lock, _utc_iso(now), user["id"]),
+                        (fails, new_lock, _utc_iso(now2), user["id"]),
                     )
                     m_row = self._conn.execute("SELECT tenant_id, role FROM memberships WHERE user_id = ? AND status = 'ACTIVE' ORDER BY created_at ASC LIMIT 1", (user["id"],)).fetchone()
                     if m_row:
                         self._append_audit(
                             tenant_id=m_row["tenant_id"], actor_user_id=user["id"], actor_role=m_row["role"],
                             action="auth.login", resource_type="session", resource_id=None,
-                            outcome="DENY", request_id=request_id, ip=ip, ts_ms=now,
+                            outcome="DENY", request_id=request_id, ip=ip, ts_ms=now2,
                         )
                     self._commit()
                 except Exception:
                     self._rollback()
-                self._ip_failures[ip_k].append(now)
+                self._ip_failures[ip_k].append(now2)
                 raise RequestEdgeError(401, "UNAUTHENTICATED", "Authentication failed")
 
             if int(user["totp_enabled"]) == 1:
-                if not totp_code or not verify_totp_code(str(user["totp_secret"]), totp_code, now_s=now // 1000):
+                if not totp_code or not verify_totp_code(str(user["totp_secret"]), totp_code, now_s=now2 // 1000):
                     raise RequestEdgeError(401, "TOTP_REQUIRED", "Valid TOTP code is required")
 
             m_row = self._conn.execute(
@@ -680,18 +706,18 @@ class TaxDeskStore:
             try:
                 self._conn.execute(
                     "UPDATE users SET failed_logins = 0, locked_until_ms = NULL, last_login_at = ?, updated_at = ? WHERE id = ?",
-                    (_utc_iso(now), _utc_iso(now), user["id"]),
+                    (_utc_iso(now2), _utc_iso(now2), user["id"]),
                 )
                 if prior_token_hash is not None:
                     self._conn.execute(
                         "UPDATE sessions SET revoked_ms = ? WHERE token_hash = ? AND revoked_ms IS NULL",
-                        (now, prior_token_hash),
+                        (now2, prior_token_hash),
                     )
                 tok = self._issue_session(str(user["id"]), str(m_row["tenant_id"]), str(m_row["role"]), str(m_row["kind"]), ip)
                 self._append_audit(
                     tenant_id=str(m_row["tenant_id"]), actor_user_id=str(user["id"]), actor_role=str(m_row["role"]),
                     action="auth.login", resource_type="session", resource_id=None,
-                    outcome="ALLOW", request_id=request_id, ip=ip, ts_ms=now,
+                    outcome="ALLOW", request_id=request_id, ip=ip, ts_ms=now2,
                 )
                 self._commit()
                 return tok
@@ -825,12 +851,17 @@ class TaxDeskStore:
                 raise
 
     def change_password(self, *, ctx: dict[str, Any], current_password: str, new_password: str, request_id: str, ip: str) -> None:
-        now = self.now_ms()
         with self._lock:
             row = self._conn.execute("SELECT password_hash FROM users WHERE id = ?", (ctx["user_id"],)).fetchone()
-            if row is None or not verify_password(current_password, str(row["password_hash"])):
-                raise RequestEdgeError(401, "UNAUTHENTICATED", "Current password incorrect")
-            new_h = hash_password(new_password, self.pbkdf2_iterations)
+            old_h = str(row["password_hash"]) if row is not None else None
+        if old_h is None or not verify_password(current_password, old_h):
+            raise RequestEdgeError(401, "UNAUTHENTICATED", "Current password incorrect")
+        new_h = hash_password(new_password, self.pbkdf2_iterations)
+        now = self.now_ms()
+        with self._lock:
+            row2 = self._conn.execute("SELECT password_hash FROM users WHERE id = ?", (ctx["user_id"],)).fetchone()
+            if row2 is None or str(row2["password_hash"]) != old_h:
+                raise RequestEdgeError(409, "CONFLICT", "Concurrent credential update; retry")
             self._begin()
             try:
                 self._conn.execute("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", (new_h, _utc_iso(now), ctx["user_id"]))

@@ -109,6 +109,7 @@ class EngineWorkerPool:
         self.request_timeout_ms = request_timeout_ms if request_timeout_ms is not None else max(int(PARAMS["compute.deadline_ms"]), 5000)
         self._worker_mod = _load_worker_mod()
         self._asm_mod = _load_assembler_mod()
+        self._cr_mod = self._asm_mod._mods()["compute_result"]
         self._pool: queue.LifoQueue[Any] = queue.LifoQueue(maxsize=self.size)
         self._clients: list[Any] = []
         for _ in range(self.size):
@@ -118,6 +119,55 @@ class EngineWorkerPool:
         self._lock = threading.Lock()
         self._closed = False
         self._workers_started = 0
+
+    def _project_openapi_fast(self, cr_doc: dict[str, Any], *, run_id: str | None, duration_ms: int | None) -> dict[str, Any]:
+        """Validate COMPUTE_RESULT_V1 and project OpenAPI envelope without redundant copy.deepcopy overhead."""
+        cr_mod = self._cr_mod
+        ok, errs, _ = cr_mod.validate(cr_doc)
+        if not ok:
+            first = errs[0]
+            raise RequestEdgeError(502, "ENGINE_CONTRACT_VIOLATION", f"{first['code']} {first['path']}: {first['message']}")
+        packs_out = []
+        for item in cr_doc["packs"]:
+            env = dict(item)
+            if env["results"] is None:
+                env["results"] = {"_scope_blocked_results_null": True}
+            packs_out.append(env)
+        projected: dict[str, Any] = {
+            "status": cr_doc["status"],
+            "input_sha256": cr_doc["input_sha256"],
+            "packs": packs_out,
+            "claims": dict(OPENAPI_CLAIMS_FALSE),
+        }
+        if run_id is not None:
+            if not isinstance(run_id, str) or not cr_mod.RE_RUN_ID.fullmatch(run_id):
+                raise RequestEdgeError(502, "ENGINE_CONTRACT_VIOLATION", f"Invalid run_id {run_id!r}")
+            projected["run_id"] = run_id
+        if duration_ms is not None:
+            if isinstance(duration_ms, bool) or not isinstance(duration_ms, int) or duration_ms < 0:
+                raise RequestEdgeError(502, "ENGINE_CONTRACT_VIOLATION", "Invalid duration_ms")
+            projected["duration_ms"] = duration_ms
+        if len(packs_out) < 20:
+            packs_out.append(
+                {
+                    "pack_id": self._asm_mod.PACK_ID,
+                    "pack_version": self._asm_mod.PACK_VERSION,
+                    "status": cr_doc["status"],
+                    "results": {
+                        "regime_mode": cr_doc["regime_mode"],
+                        "filing_timeliness": cr_doc["filing_timeliness"],
+                        "inputs_complete": cr_doc["inputs_complete"],
+                        "by_regime": cr_doc["by_regime"],
+                        "comparison": cr_doc["comparison"],
+                        "open_questions": cr_doc["open_questions"],
+                        "pack_manifest": cr_doc["pack_manifest"],
+                    },
+                    "workings": cr_doc["workings"],
+                    "warnings": cr_doc["warnings"],
+                    "scope_blocked": cr_doc["scope_blocked"],
+                }
+            )
+        return projected
 
     def alive_count(self) -> int:
         # Report configured pool slots cleanly (workers lazy-start on first compute/ping)
@@ -188,7 +238,7 @@ class EngineWorkerPool:
             cr_doc = resp.get("result")
             if not isinstance(cr_doc, dict) or cr_doc.get("status") not in ("CALCULATED_UNAPPROVED", "SCOPE_BLOCKED"):
                 raise RequestEdgeError(502, "ENGINE_CONTRACT_VIOLATION", "Engine returned non-contract envelope")
-            projected = self._asm_mod.to_openapi_envelope(cr_doc, run_id=run_id, duration_ms=dur_ms)
+            projected = self._project_openapi_fast(cr_doc, run_id=run_id, duration_ms=dur_ms)
             pack_refs = [{"pack_id": p["pack_id"], "pack_version": p["pack_version"]} for p in cr_doc.get("pack_manifest", [])]
             return projected, pack_refs
         except RequestEdgeError:
