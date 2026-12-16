@@ -1,0 +1,21 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "buckets": {
+    "LTCG_112_INDEXED_OPTION": "5000000.00"
+  },
+  "claims": [
+    {
+      "id": "V05_CGAS_LATE",
+      "section": "54",
+      "bucket": "LTCG_112_INDEXED_OPTION",
+      "transfer_date": "2025-07-01",
+      "gain_amount": "5000000.00",
+      "reinvestment_mode": "PURCHASE",
+      "invested_amount": "1000000.00",
+      "investment_date": "2025-09-01",
+      "cgas_deposited": "4000000.00",
+      "cgas_deposited_on_time": false
+    }
+  ]
+}

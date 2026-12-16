@@ -1,0 +1,20 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "buckets": {
+    "STCG_111A": "500000.00"
+  },
+  "claims": [
+    {
+      "id": "I10_111A_54F",
+      "section": "54F",
+      "bucket": "STCG_111A",
+      "transfer_date": "2025-07-01",
+      "gain_amount": "500000.00",
+      "net_consideration": "1000000.00",
+      "reinvestment_mode": "PURCHASE",
+      "invested_amount": "500000.00",
+      "investment_date": "2025-08-01"
+    }
+  ]
+}

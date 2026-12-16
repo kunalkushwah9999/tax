@@ -1,0 +1,47 @@
+{
+  "pack_id": "CG_EXEMPT_FY2526",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "DEV-02",
+  "scope": {
+    "taxpayer_types": ["INDIVIDUAL"],
+    "residency": ["ROR", "RNOR", "NON_RESIDENT"],
+    "includes": [
+      "Reinvestment exemptions under ss.54, 54F, 54EC, and 54B using user-declared amounts and dates",
+      "Finance Act 2023 Rs 10 crore caps on s.54 and s.54F, s.54EC Rs 50 lakh aggregate cap, and s.54F proportionate formula",
+      "CGAS deposit flag & timely-deposit rule u/s 139(1) for ss.54, 54F, 54B (blocked cleanly on s.54EC)",
+      "Time-window checks per section from parameters and bucket-gain capping",
+      "ADR-011 ORDER_DEPENDENT counterfactuals on pre-sale construction timing and multi-bucket 54EC allocation",
+      "Explicit notice that post-filing lock-in & unutilized CGAS clawback are not tracked",
+      "Section 8 adapters (from_return_input, to_ici_part)"
+    ],
+    "excludes": [
+      "Unsourced exemption sections (54D, 54G, 54GA, 54GB, 54EE) -> SCOPE_BLOCKED UNSUPPORTED_EXEMPTION_SECTION",
+      "Post-filing holding-period lock-in (3y/5y) and unutilized CGAS clawback in subsequent years",
+      "Non-individual taxpayers (HUF, firm, company)"
+    ]
+  },
+  "interface": {
+    "module": "reference_model.py",
+    "functions": [
+      "run",
+      "run_json",
+      "compute",
+      "from_return_input",
+      "to_ici_part"
+    ]
+  },
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  }
+}

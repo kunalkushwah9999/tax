@@ -1,0 +1,19 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "buckets": {
+    "LTCG_112_NO_INDEX": "2000000.00"
+  },
+  "claims": [
+    {
+      "id": "V12_PRECON",
+      "section": "54",
+      "bucket": "LTCG_112_NO_INDEX",
+      "transfer_date": "2025-12-01",
+      "gain_amount": "2000000.00",
+      "reinvestment_mode": "CONSTRUCTION",
+      "invested_amount": "2500000.00",
+      "investment_date": "2025-06-01"
+    }
+  ]
+}

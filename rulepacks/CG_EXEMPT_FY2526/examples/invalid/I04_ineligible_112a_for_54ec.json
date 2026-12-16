@@ -1,0 +1,19 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "buckets": {
+    "LTCG_112A": "1000000.00"
+  },
+  "claims": [
+    {
+      "id": "I04_112A_54EC",
+      "section": "54EC",
+      "bucket": "LTCG_112A",
+      "transfer_date": "2025-07-01",
+      "gain_amount": "1000000.00",
+      "reinvestment_mode": "SPECIFIED_BONDS",
+      "invested_amount": "1000000.00",
+      "investment_date": "2025-08-01"
+    }
+  ]
+}
