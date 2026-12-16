@@ -77,26 +77,35 @@ class PrepushGateTests(unittest.TestCase):
             self.assertFalse(prepush.is_dev11_allowed_path(forbidden), msg=f"Should reject {forbidden}")
 
     def test_prepush_passes_and_fails_on_every_gate(self) -> None:
-        ok_rep = prepush.run_prepush(REPO_ROOT, runner=_fake_runner_factory())
-        self.assertTrue(ok_rep["overall_ok"], msg=ok_rep)
-        self.assertEqual(ok_rep["status"], "PASS")
-        self.assertEqual(len(ok_rep["checks"]), 6)
+        with tempfile.TemporaryDirectory() as td:
+            mock_root = Path(td)
+            demo_dir = mock_root / "rulepacks" / "DEMO_PACK"
+            demo_dir.mkdir(parents=True)
+            (demo_dir / "MANIFEST.sha256").write_text("", encoding="utf-8")
+            (demo_dir / "make_manifest.py").write_text("pass\n", encoding="utf-8")
 
-        for bad_key, overrides in (
-            ("git_clean", {"status": (0, " M integration/prepush.py\n", "")}),
-            ("taxdesk_seal", {"seal": (0, "0" * 40 + "\n", "")}),
-            ("dev11_namespace", {"diff": (0, "rulepacks/HPOS_FY2526/reference_model.py\n", "")}),
-            ("manifests", {"manifest": (1, "manifest FAIL: 1 problem(s)\n", "")}),
-            ("scan_repo", {"scan": (1, "scan_repo: 1 finding(s)\n", "")}),
-            ("run_all_tests", {"tests": (1, "SUMMARY: 15/16 suites PASSED; failed=['ops/tests']\n", "")}),
-        ):
-            rep = prepush.run_prepush(REPO_ROOT, runner=_fake_runner_factory(overrides))
-            self.assertFalse(rep["overall_ok"], msg=bad_key)
-            self.assertEqual(rep["status"], "FAIL", msg=bad_key)
-            by_name = {c["check"]: c["ok"] for c in rep["checks"]}
-            self.assertFalse(by_name[bad_key], msg=f"{bad_key} should have failed")
+            ok_rep = prepush.run_prepush(mock_root, runner=_fake_runner_factory())
+            self.assertTrue(ok_rep["overall_ok"], msg=ok_rep)
+            self.assertEqual(ok_rep["status"], "PASS")
+            self.assertEqual(len(ok_rep["checks"]), 6)
+
+            for bad_key, overrides in (
+                ("git_clean", {"status": (0, " M integration/prepush.py\n", "")}),
+                ("taxdesk_seal", {"seal": (0, "0" * 40 + "\n", "")}),
+                ("dev11_namespace", {"diff": (0, "rulepacks/HPOS_FY2526/reference_model.py\n", "")}),
+                ("manifests", {"manifest": (1, "manifest FAIL: 1 problem(s)\n", "")}),
+                ("scan_repo", {"scan": (1, "scan_repo: 1 finding(s)\n", "")}),
+                ("run_all_tests", {"tests": (1, "SUMMARY: 15/16 suites PASSED; failed=['ops/tests']\n", "")}),
+            ):
+                rep = prepush.run_prepush(mock_root, runner=_fake_runner_factory(overrides))
+                self.assertFalse(rep["overall_ok"], msg=bad_key)
+                self.assertEqual(rep["status"], "FAIL", msg=bad_key)
+                by_name = {c["check"]: c["ok"] for c in rep["checks"]}
+                self.assertFalse(by_name[bad_key], msg=f"{bad_key} should have failed")
 
     def test_live_manifests_seal_and_namespace_on_repo(self) -> None:
+        if not (REPO_ROOT / "rulepacks").is_dir() or not (REPO_ROOT / ".git").exists():
+            self.skipTest("Isolated integration copy lacks rulepacks/.git")
         # Run live non-test checks directly against workspace (--allow-dirty so uncommitted tests are accepted)
         ok_m, msg_m = prepush.check_all_manifests(REPO_ROOT)
         self.assertTrue(ok_m, msg=msg_m)

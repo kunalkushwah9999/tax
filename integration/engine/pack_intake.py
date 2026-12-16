@@ -568,13 +568,29 @@ def _check_run_and_contracts(pack_dir: Path, pack_doc: dict[str, Any] | None) ->
 
     inv_dir = pack_dir / "examples" / "invalid"
     inv_checked = 0
+    run_json_fn = getattr(mod, "run_json", None)
     if inv_dir.is_dir():
         for ipath in sorted(inv_dir.glob("*.json"))[:30]:
             inv_checked += 1
+            strict_err = ""
+            idoc = None
             try:
-                idoc = json.loads(ipath.read_text(encoding="utf-8"), parse_float=Decimal)
-            except Exception:
+                idoc = _parse_json_strict(ipath)
+            except Exception as exc:
+                strict_err = str(exc)
+
+            if strict_err:
+                if callable(run_json_fn):
+                    try:
+                        iout = run_json_fn(ipath.read_bytes())
+                    except Exception:
+                        continue
+                    if isinstance(iout, dict) and iout.get("status") == "CALCULATED_UNAPPROVED":
+                        hostile_issues.append(f"invalid/{ipath.name} wrongly CALCULATED_UNAPPROVED (run_json)")
+                elif "duplicate" in strict_err.lower():
+                    hostile_issues.append(f"invalid/{ipath.name} uses duplicate JSON key text without reference_model.run_json()")
                 continue
+
             try:
                 iout = run_fn(idoc)
             except Exception:

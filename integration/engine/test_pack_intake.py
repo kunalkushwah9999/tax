@@ -293,6 +293,27 @@ class PackIntakeGateTests(unittest.TestCase):
             _rewrite_manifest(p)
             self.assertFalse(evaluate_pack(p, repo_root=REPO_ROOT)["checks"][6]["ok"])
 
+            # 24: Raw-text duplicate-key invalid fixture checked via run_json()
+            # (validates when run_json rejects duplicate keys even though parsed dict would pass run(dict),
+            # and fails if run_json wrongly computes CALCULATED_UNAPPROVED)
+            p = _clone("c21_dup_key_run_json")
+            inv_dup = sorted((p / "examples" / "invalid").glob("*.json"))[0]
+            v01_txt = sorted((p / "examples" / "valid").glob("*.json"))[0].read_text(encoding="utf-8")
+            dup_txt = v01_txt.replace('"period":', '"period": "FY2025-26", "period":', 1)
+            inv_dup.write_bytes(dup_txt.encode("utf-8"))
+            _rewrite_manifest(p)
+            self.assertTrue(evaluate_pack(p, repo_root=REPO_ROOT)["checks"][5]["ok"])
+
+            rm = (p / "reference_model.py").read_text(encoding="utf-8")
+            hook21 = (
+                "\nimport json as _json21\n"
+                "def run_json(raw, params=None):\n"
+                "    return run(_json21.loads(raw.decode('utf-8')), params=params)\n"
+            )
+            (p / "reference_model.py").write_bytes((rm + hook21).encode("utf-8"))
+            _rewrite_manifest(p)
+            self.assertFalse(evaluate_pack(p, repo_root=REPO_ROOT)["checks"][5]["ok"])
+
     def test_plain_head_pack_config_only_registration_needs_zero_engine_code_edit(self) -> None:
         ign = shutil.ignore_patterns("__pycache__", "*.pyc")
         with tempfile.TemporaryDirectory() as td:

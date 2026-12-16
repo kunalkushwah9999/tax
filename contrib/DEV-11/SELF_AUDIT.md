@@ -60,3 +60,13 @@ Every entry below records a value produced or pinned by **our own unapproved dra
 | `ADR-011` alternative tax readings (`DEDVIA` `G-04` `RD-03`/`RD-04`, `SETOFF` `G-03` `E2`, `ASSEMBLER` `OQ-RD-02`) | Emits both `amount_used` and `alternative_amount` for unresolved statutory order/cap ambiguities. | Both branches are outputs computed under draft interpretations awaiting CA ruling. | `SNAPSHOT_NOT_EXPECTED_VALUE` |
 | All leaf rulepacks (`HPOS`, `LIABILITY`, `SALEXEMP`, `SETOFF`, `DEDVIA`) `scenarios.json` & `examples/valid/*.json` | Checked internally against author-written `Fraction` oracles and `ICI_0_1` structure (`DEV-01`..`DEV-05`, `DEV-11`). | Author/Fraction oracle checks internal mathematical consistency only — NOT CA or ITR-utility truth. | `SNAPSHOT_NOT_EXPECTED_VALUE` |
 | Local performance numbers (`S8` `bench_sandbox.py`, `ops/loadtest/load_runner.py`, `SETOFF` `p95` ms) | Observed loopback latency/throughput on Windows developer laptop (`i5-1235U`, SQLite WAL). | Point-in-time hardware telemetry (`NOT_REPRESENTATIVE`), not Oracle VM capacity proof. | `SNAPSHOT_NOT_EXPECTED_VALUE` (`NOT_REPRESENTATIVE`) |
+
+## 3. Session 2 (`U5`) Gap Burn-Down Re-Check (`2026-12-16`)
+
+Burned down all actionable **H/M** gaps inside `DEV-11` write boundaries (`U5`):
+- **`G-INT-02` [M] (`integration/scan_repo.py`):** Extended `ASSIGNMENT_RE` (`6+` chars + `signing_key`/`master_key`/`encryption_key`/`passphrase`/`auth_token`), added `Bearer`/`Basic` token rules, and eliminated prior-line hash suppression bypass (`M31`, `M32` added to `check_mutations.py`).
+- **`G-ENG-01` [M] (`integration/engine/pack_intake.py`):** Fixed Gate 6 (`6_RUN_HOSTILE_INPUTS`) so raw-text duplicate-key invalid fixtures are checked via `_parse_json_strict` + `run_json` rather than silently collapsed in dict parsing (mutant `24_skip_invalid_strict_json`).
+- **`G-ENG-02` / `G-PLT-01` [M] (`integration/engine/worker.py`, `integration/platform/server.py`):** Switched worker subprocess `stderr` from unread `PIPE` to `DEVNULL` and enabled `warm_workers=True` default in `create_server()` to eliminate cold-spawn `503 OVERLOADED` races under loopback load tests.
+- **External H/M Proposals:** Documented `DEV-01` `DEDVIA_FY2526` intake/M2 blockers (`contrib/DEV-11/PROPOSALS/DEV01_DEDVIA_INTAKE_AND_M2_FIX.md`) and `DEV-06`/`DEV-07`/`DEV-09`/CA items (`contrib/DEV-11/PROPOSALS/EXTERNAL_H_M_GAPS_DEV07_DEV09_DEV06.md`).
+- **Remaining Baseline Truth:** `0/30` golden cases and `0/12` ITR cases approved (`SNAPSHOT_NOT_EXPECTED_VALUE` remains in effect everywhere).
+

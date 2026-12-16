@@ -106,10 +106,12 @@ class ScanRepoTests(unittest.TestCase):
             ("SECRET_PRIVATE_KEY", "-----BEGIN " + "PRIVATE KEY-----\n"),
             ("SECRET_TOKEN", "key = " + "AK" + "IA" + "0123456789ABCDEF\n"),
             ("SECRET_TOKEN", "tok = " + "gh" + "p_" + "A" * 36 + "\n"),
+            ("SECRET_TOKEN", "auth = 'Bea" + "rer AbCdEf1234567890GhIj'\n"),
             ("SECRET_JWT", "jwt = eyJ" + "hbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\n"),
             ("SECRET_ASSIGNMENT", 'api_' + 'key = "R9kL2pQ8zX1vM4nT"\n'),
-            ("SECRET_HEX_BLOB", "blob = " + ("a1b2c3d4" * 6) + "\n"),
-            ("SECRET_BASE64_BLOB", "raw = " + "QmFzZTY0U2VjcmV0" + "VG9rZW5CbG9iMTIzNDU2Nzg5MFBhc3M=" + "\n"),
+            ("SECRET_ASSIGNMENT", 'signing_' + 'key = "Xy9Kp2"\n'),
+            ("SECRET_HEX_BLOB", "# commit\nblob = " + ("a1b2c3d4" * 6) + "\n"),
+            ("SECRET_BASE64_BLOB", "# hash\nraw = " + "QmFzZTY0U2VjcmV0" + "VG9rZW5CbG9iMTIzNDU2Nzg5MFBhc3M=" + "\n"),
         ]
         for expected_code, text in secrets:
             with tempfile.TemporaryDirectory() as td:

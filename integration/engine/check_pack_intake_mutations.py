@@ -37,6 +37,7 @@ MUTATIONS = [
     ("21_ignore_hostile_exception", 'hostile_issues.append(f"{hname} raised {type(exc).__name__}")', 'pass'),
     ("22_allow_manifest_symlink", 'if p.is_symlink():\n            problems.append(f"symlink forbidden on disk:', 'if False:\n            problems.append(f"symlink forbidden on disk:'),
     ("23_allow_unsorted_manifest", 'if std_order and std_order != sorted(std_order):', 'if False:'),
+    ("24_skip_invalid_strict_json", '            try:\n                idoc = _parse_json_strict(ipath)', '            try:\n                idoc = json.loads(ipath.read_text(encoding="utf-8"), parse_float=Decimal)'),
 ]
 
 

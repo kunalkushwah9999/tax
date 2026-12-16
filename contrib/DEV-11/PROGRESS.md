@@ -1,6 +1,6 @@
 # PROGRESS - DEV-11 (Gemini 4 Neon)
 
-Updated: 2026-12-16 14:52 IST   Mode: A   Branch: neon/work   Base: origin/main 59a3b08 (merged fast-forward from 8dc64dd)
+Updated: 2026-12-16 15:10 IST   Mode: A   Branch: neon/work   Base: origin/main 59a3b08 (merged fast-forward from 8dc64dd)
 
 ## Seal
 
@@ -38,8 +38,9 @@ Work order (Session 2): `U0` [complete: `SALPERQ` + `SALEXEMP` M2 + `HPOS` M3 + 
 - **`U0.4` Complete (`DEDVIA_FY2526` M2 intake audit):** Pushed `90decbd` to `origin/neon/work`. Report: `contrib/DEV-11/U0_DEDVIA_INTAKE_REPORT.md`, `_HANDOFF.md`.
 - **`U2` Complete (`ASSEMBLER` coverage matrix):** Pushed `c6001b1` to `origin/neon/work`. Report: `contrib/DEV-11/U2_COVERAGE_MATRIX_REPORT.md`, `_HANDOFF.md`.
 - **`U3` Complete (Explain / Workings model):** Pushed `f974bfa` to `origin/neon/work`. Report: `contrib/DEV-11/U3_WORKINGS_REPORT.md`, `_HANDOFF.md`.
-- **`U4` Complete (Local Pre-Push Gate):** Built `integration/prepush.py` + `integration/prepush.cmd` (clean tree, seal, `DEV-11` namespace, `14/14` manifests, `scan_repo`, `run_all_tests`), `26/26` integration tests, `22/22` mutants, live `PREPUSH: PASS`, `scan_repo: CLEAN`. Report: `contrib/DEV-11/U4_PREPUSH_GATE_REPORT.md`, `_HANDOFF.md`.
-- **Next (`U5`):** Read `contrib/DEV-11/SELF_AUDIT.md` and `GAPS.md` under `integration/` and `rulepacks/ASSEMBLER_FY2526/`; fix H/M items in `DEV-11` paths and file proposals for external items.
+- **`U4` Complete (Local Pre-Push Gate):** Pushed `6472fa6` to `origin/neon/work`. Report: `contrib/DEV-11/U4_PREPUSH_GATE_REPORT.md`, `_HANDOFF.md`.
+- **`U5` Complete (Known-Gap Burn-Down):** Fixed `G-INT-02` (`scan_repo.py` short/Bearer secrets & hash bypass; `32/32` mutants), `G-ENG-01` (`pack_intake.py` Gate 6 raw duplicate-key `run_json` check; `24/24` mutants), `G-ENG-02`/`G-PLT-01` (worker `stderr=DEVNULL` + `create_server(warm_workers=True)` default; `22/22` engine + `24/24` platform mutants), isolated `test_prepush.py`, and filed external `PROPOSALS/` for `DEV-01`/`06`/`07`/`09` (`PREPUSH: PASS`). Report: `contrib/DEV-11/U5_GAP_BURNDOWN_REPORT.md`, `_HANDOFF.md`.
+- **Next (`T1`):** End-to-End HTTP regression suite over real server (`POST /api/v1/compute` + stored return flow) across all `30` golden and `12` ITR cases with `>= 20` mutants.
 
 ## Steps
 
@@ -69,6 +70,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `U2` — Built `integration/engine/coverage_matrix.py`, `test_coverage_matrix.py` (`13/13` engine tests), and `check_coverage_matrix_mutations.py` (`22/22` mutants), generating `contrib/DEV-11/COVERAGE_MATRIX.{md,json}` (`25/30` golden calc, `2/12` ITR calc, `0` approved, `40` manifest files, `16/16` suites PASS, `scan_repo: CLEAN`)
 - [x] `U3` — Added `U3` explainability metadata (`inputs`, `outputs`, live pack `parameters` with `citations` and `reading_level`, `pii_redacted: true`, dual `HPOS` steps) to `ASSEMBLER_FY2526` `workings` with zero numeric output changes (`12/12` tests, `38/38` mutants, `41` manifest files, updated `bundle_sha256` in `COVERAGE_MATRIX.{md,json}`, `16/16` suites PASS, `scan_repo: CLEAN`)
 - [x] `U4` — Built `integration/prepush.py` + `integration/prepush.cmd` (`git_clean`, `taxdesk_seal`, `dev11_namespace`, `14/14` `manifests`, `scan_repo`, `run_all_tests`), `test_prepush.py` (`26/26` tests), `check_prepush_mutations.py` (`22/22` mutants), `44` manifest files, live `PREPUSH: PASS` (`16/16` suites PASS, `scan_repo: CLEAN`)
+- [x] `U5` — Burned down H/M gaps in `DEV-11` paths (`scan_repo.py` `G-INT-02` `32/32` mutants, `pack_intake.py` `G-ENG-01` `24/24` mutants, `worker.py`/`server.py` `G-ENG-02`/`G-PLT-01`, `test_prepush.py` isolation) and wrote external proposals under `contrib/DEV-11/PROPOSALS/` + updated `SELF_AUDIT.md` & `integration/GAPS.md` (`PREPUSH: PASS`)
 
 ## READY_FOR_REVIEW
 

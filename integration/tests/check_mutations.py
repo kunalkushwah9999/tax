@@ -49,6 +49,8 @@ MUTANTS: list[tuple[str, str, str, str, str]] = [
     ("M28", "scan_repo.py", "if not isinstance(date_val, str) or not date_val.strip():", "if False:", "allow PRIMARY_TEXT_READ without date_read"),
     ("M29", "scan_repo.py", 'if not ctx["invalid"] and not FORBIDDEN_LIST_RE.search(index.line_text(ln)):', "if False:", "ignore TO-DO/FIX-ME markers"),
     ("M30", "scan_repo.py", 'if re.fullmatch(r"[A-Z][A-Z0-9_]{3,}", v) and v not in ALLOWED_READING_LEVELS:', "if False:", "accept unknown reading_level"),
+    ("M31", "scan_repo.py", 'r"""\\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|master[_-]?key|encryption[_-]?key|passphrase|auth[_-]?token|token|client[_-]?secret)\\b["\']?\\s*[:=]\\s*["\']([^"\'\\s]{6,})["\']""",', 'r"""\\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|token|client[_-]?secret)\\b["\']?\\s*[:=]\\s*["\']([^"\'\\s]{8,})["\']""",', "regress G-INT-02 short custom secret regex"),
+    ("M32", "scan_repo.py", '                same_line = index.line_text(ln)\n                if not SRI_CONTEXT_RE.search(same_line):', '                same_line = index.line_text(ln - 1) + "\\n" + index.line_text(ln)\n                if not HASH_CONTEXT_RE.search(same_line):', "regress prior-line hash suppression bypass on base64"),
 ]
 
 

@@ -96,7 +96,7 @@ class EngineWorkerClient:
             [sys.executable, "-I", "-B", worker_script, "--repo-root", str(self.repo_root)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
         )
         self._calls_served = 0
 

@@ -105,7 +105,7 @@ class _RequestHandler(BaseHTTPRequestHandler):
         self._handle_method("DELETE")
 
 
-def create_server(host: str = "127.0.0.1", port: int = 8790, db_path: str = ":memory:", *, pbkdf2_iterations: int | None = None, warm_workers: bool = False) -> TaxDeskHTTPServer:
+def create_server(host: str = "127.0.0.1", port: int = 8790, db_path: str = ":memory:", *, pbkdf2_iterations: int | None = None, warm_workers: bool = True) -> TaxDeskHTTPServer:
     store = TaxDeskStore(db_path=db_path, pbkdf2_iterations=pbkdf2_iterations)
     pool = EngineWorkerPool(repo_root=REPO_ROOT)
     if warm_workers:

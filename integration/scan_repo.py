@@ -93,10 +93,12 @@ TOKEN_RES = [
     ("Stripe key", re.compile(r"\b[sr]k_li" + r"ve_[0-9A-Za-z]{16,}")),
     ("AI service key", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_\-]{20,}")),
     ("npm token", re.compile(r"\bnpm" + r"_[A-Za-z0-9]{36}\b")),
+    ("Bearer credential", re.compile(r"\bBearer\s+[A-Za-z0-9._\-]{16,}")),
+    ("Basic credential", re.compile(r"\bBasic\s+[A-Za-z0-9+/=]{16,}")),
 ]
 JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}")
 ASSIGNMENT_RE = re.compile(
-    r"""\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|token|client[_-]?secret)\b["']?\s*[:=]\s*["']([^"'\s]{8,})["']""",
+    r"""\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|master[_-]?key|encryption[_-]?key|passphrase|auth[_-]?token|token|client[_-]?secret)\b["']?\s*[:=]\s*["']([^"'\s]{6,})["']""",
     re.IGNORECASE,
 )
 PLACEHOLDER_RE = re.compile(
@@ -113,6 +115,10 @@ HEX_BLOB_RE = re.compile(r"(?<![A-Za-z0-9_-])[0-9a-fA-F]{40,}(?![A-Za-z0-9_-])")
 BASE64_BLOB_RE = re.compile(r"(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/]{44,}={0,2}(?![A-Za-z0-9+/=_-])")
 HASH_CONTEXT_RE = re.compile(
     r"(?:^|[\W_])(?:sha1|sha256|sha-256|sha512|hash|hashes|digest|tree|seal|commit|rev-parse|manifest|etag|fingerprint|expected_sha|baseline|origin/main)(?=$|[\W_])",
+    re.IGNORECASE,
+)
+SRI_CONTEXT_RE = re.compile(
+    r"(?:sha256-|sha384-|sha512-|(?:integrity|sri|digest|checksum)\s*[:=])",
     re.IGNORECASE,
 )
 
@@ -266,7 +272,10 @@ def _scan_text_common(text: str, rel: str, ctx: dict, report: Reporter, index: L
         report.add("SECRET_PRIVATE_KEY", "private key header", index.line(m.start()))
     for kind, pattern in TOKEN_RES:
         for m in pattern.finditer(text):
-            report.add("SECRET_TOKEN", f"{kind}: {mask_value(m.group())}", index.line(m.start()))
+            val = m.group()
+            if kind in ("Bearer credential", "Basic credential") and PLACEHOLDER_RE.search(val):
+                continue
+            report.add("SECRET_TOKEN", f"{kind}: {mask_value(val)}", index.line(m.start()))
     for m in JWT_RE.finditer(text):
         report.add("SECRET_JWT", mask_value(m.group()), index.line(m.start()))
     for m in ASSIGNMENT_RE.finditer(text):
@@ -285,8 +294,8 @@ def _scan_text_common(text: str, rel: str, ctx: dict, report: Reporter, index: L
             if len(set(m.group().lower())) < 6:
                 continue
             ln = index.line(m.start())
-            ctx_lines = index.line_text(ln - 1) + "\n" + index.line_text(ln)
-            if not HASH_CONTEXT_RE.search(ctx_lines):
+            same_line = index.line_text(ln)
+            if not HASH_CONTEXT_RE.search(same_line):
                 report.add("SECRET_HEX_BLOB", mask_value(m.group()), ln)
         for m in BASE64_BLOB_RE.finditer(text):
             blob = m.group()
@@ -295,8 +304,8 @@ def _scan_text_common(text: str, rel: str, ctx: dict, report: Reporter, index: L
             has_d = any("0" <= c <= "9" for c in blob)
             if has_u and has_l and has_d and not blob.startswith(("AAAAA", "http")):
                 ln = index.line(m.start())
-                ctx_lines = index.line_text(ln - 1) + "\n" + index.line_text(ln)
-                if not HASH_CONTEXT_RE.search(ctx_lines):
+                same_line = index.line_text(ln)
+                if not SRI_CONTEXT_RE.search(same_line):
                     report.add("SECRET_BASE64_BLOB", mask_value(blob), ln)
 
     if not is_self_prompt:
