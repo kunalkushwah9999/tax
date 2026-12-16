@@ -8,13 +8,14 @@ import importlib.util
 import json
 from pathlib import Path
 import queue
+import re
 import sys
 import threading
 import time
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
-from .ids import new_id
+from .ids import hash_token, new_id
 from .store import OPENAPI_CLAIMS_FALSE, TaxDeskStore
 from .strict_json import (
     PARAMS,
@@ -56,6 +57,14 @@ API_SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Resource-Policy": "same-origin",
 }
+
+SESSION_COOKIE_NAME = "__Host-td_sid"
+_RE_PATH_LEAK = re.compile(r"(?:[A-Za-z]:\\[^\s\"']+|/(?:Users|home|tmp|var|app|integration|rulepacks)/[^\s\"']+|Traceback\s*\()")
+
+
+def _sanitize_detail(detail: str) -> str:
+    cleaned = _RE_PATH_LEAK.sub("[redacted]", detail)
+    return cleaned[:500]
 
 UI_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; "
@@ -221,17 +230,17 @@ class HttpResponse:
 def _problem(status: int, code: str, detail: str, request_id: str, errors: list[dict[str, str]] | None = None, retry_after_s: int | None = None) -> HttpResponse:
     titles = {
         400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found",
-        405: "Method Not Allowed", 409: "Conflict", 412: "Precondition Failed",
+        405: "Method Not Allowed", 408: "Request Timeout", 409: "Conflict", 412: "Precondition Failed",
         413: "Payload Too Large", 415: "Unsupported Media Type", 422: "Unprocessable Content",
-        428: "Precondition Required", 429: "Too Many Requests", 500: "Internal Server Error",
-        502: "Bad Gateway", 503: "Service Unavailable", 504: "Gateway Timeout",
+        428: "Precondition Required", 429: "Too Many Requests", 431: "Request Header Fields Too Large",
+        500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable", 504: "Gateway Timeout",
     }
     body_obj: dict[str, Any] = {
         "type": f"urn:taxdesk:error:{code}",
         "title": titles.get(status, "Error"),
         "status": status,
         "code": code,
-        "detail": detail[:500],
+        "detail": _sanitize_detail(detail),
         "request_id": request_id,
     }
     if errors:
@@ -420,14 +429,63 @@ class TaxDeskApp:
             self.store.bump_request_metric(is_5xx=True)
             return _problem(500, "INTERNAL", "Internal error; quote request_id", request_id)
 
-    def _auth_ctx_if_present(self, headers: dict[str, str]) -> dict[str, Any] | None:
-        auth = self._hdr(headers, "Authorization")
-        if auth is None:
+    @staticmethod
+    def _auth_cookie_header(token: str, *, clear: bool = False) -> str:
+        if clear:
+            return f"{SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict"
+        return f"{SESSION_COOKIE_NAME}={token}; Path=/; HttpOnly; Secure; SameSite=Strict"
+
+    def _extract_cookie(self, headers: dict[str, str], name: str) -> str | None:
+        raw_cookie = self._hdr(headers, "Cookie")
+        if not raw_cookie:
             return None
-        parts = auth.split(" ", 1)
-        if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
-            raise RequestEdgeError(401, "UNAUTHENTICATED", "Malformed Authorization header")
-        return self.store.authenticate(parts[1].strip())
+        for part in raw_cookie.split(";"):
+            k, sep, v = part.strip().partition("=")
+            if sep and k.strip() == name:
+                val = v.strip()
+                return val if val else None
+        return None
+
+    def _extract_prior_token_hash(self, headers: dict[str, str]) -> bytes | None:
+        auth = self._hdr(headers, "Authorization")
+        if auth:
+            parts = auth.split(" ", 1)
+            if len(parts) == 2 and parts[0].lower() == "bearer" and parts[1].strip():
+                return hash_token(parts[1].strip())
+        ck = self._extract_cookie(headers, SESSION_COOKIE_NAME)
+        if ck:
+            return hash_token(ck)
+        return None
+
+    def _auth_ctx_and_source(self, headers: dict[str, str]) -> tuple[dict[str, Any] | None, str | None]:
+        auth = self._hdr(headers, "Authorization")
+        if auth is not None:
+            parts = auth.split(" ", 1)
+            if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
+                raise RequestEdgeError(401, "UNAUTHENTICATED", "Malformed Authorization header")
+            return self.store.authenticate(parts[1].strip()), "bearer"
+        ck = self._extract_cookie(headers, SESSION_COOKIE_NAME)
+        if ck is not None:
+            return self.store.authenticate(ck), "cookie"
+        return None, None
+
+    def _auth_ctx_if_present(self, headers: dict[str, str]) -> dict[str, Any] | None:
+        return self._auth_ctx_and_source(headers)[0]
+
+    def _enforce_cookie_csrf(self, method: str, headers: dict[str, str], auth_src: str | None) -> None:
+        if auth_src != "cookie" or method not in ("POST", "PUT", "PATCH", "DELETE"):
+            return
+        xrw = (self._hdr(headers, "X-Requested-With") or "").strip()
+        xct = (self._hdr(headers, "X-CSRF-Token") or "").strip()
+        if not xrw and not xct:
+            raise RequestEdgeError(403, "CSRF_REQUIRED", "Custom CSRF header required for cookie-authenticated mutations")
+        sfs = self._hdr(headers, "Sec-Fetch-Site")
+        if sfs is not None and sfs.strip().lower() not in ("same-origin", "none"):
+            raise RequestEdgeError(403, "CSRF_REQUIRED", "Cross-site cookie mutation rejected")
+        origin = self._hdr(headers, "Origin")
+        host = self._hdr(headers, "Host")
+        if origin is not None and host is not None and urlparse(origin).netloc.lower() != host.strip().lower():
+            raise RequestEdgeError(403, "CSRF_REQUIRED", "Origin mismatch rejected")
 
     def _run_idempotent(
         self,
@@ -531,7 +589,8 @@ class TaxDeskApp:
             dn = check_str(body, "display_name", min_len=1, max_len=120, required=False)
             nv = check_str(body, "accepts_notice_version", min_len=1, max_len=20, required=True)
             assert email and pw and nv
-            return _json_resp(201, self.store.register(email=email, password=pw, display_name=dn, accepts_notice_version=nv, request_id=request_id, ip=ip), request_id)
+            tok_res = self.store.register(email=email, password=pw, display_name=dn, accepts_notice_version=nv, request_id=request_id, ip=ip)
+            return _json_resp(201, tok_res, request_id, extra_headers={"Set-Cookie": self._auth_cookie_header(tok_res["access_token"])})
 
         if path == "/api/v1/auth/login":
             if method != "POST":
@@ -544,12 +603,15 @@ class TaxDeskApp:
             pw = check_str(body, "password", min_len=1, max_len=128, required=True)
             totp = check_str(body, "totp_code", min_len=6, max_len=6, pattern=RE_TOTP, required=False)
             assert email and pw
-            return _json_resp(200, self.store.login(email=email, password=pw, totp_code=totp, request_id=request_id, ip=ip), request_id)
+            prior_h = self._extract_prior_token_hash(headers)
+            tok_res = self.store.login(email=email, password=pw, totp_code=totp, request_id=request_id, ip=ip, prior_token_hash=prior_h)
+            return _json_resp(200, tok_res, request_id, extra_headers={"Set-Cookie": self._auth_cookie_header(tok_res["access_token"])})
 
         # Every route below requires authentication
-        ctx = self._auth_ctx_if_present(headers)
+        ctx, auth_src = self._auth_ctx_and_source(headers)
         if ctx is None:
             raise RequestEdgeError(401, "UNAUTHENTICATED", "Bearer token required")
+        self._enforce_cookie_csrf(method, headers, auth_src)
         self.store.check_rate_limit(f"user:{ctx['user_id']}", int(PARAMS["ratelimit.api_per_user_per_min"]), 60000)
 
         # Auth & Self Account
@@ -559,7 +621,7 @@ class TaxDeskApp:
             self._check_idempotency_header(headers, required=False)
             self._require_permission("auth:logout", ctx, path, request_id, ip)
             self.store.logout(ctx=ctx, request_id=request_id, ip=ip)
-            return _json_resp(204, None, request_id)
+            return _json_resp(204, None, request_id, extra_headers={"Set-Cookie": self._auth_cookie_header("", clear=True)})
 
         if path == "/api/v1/auth/switch-tenant":
             if method != "POST":
@@ -571,7 +633,8 @@ class TaxDeskApp:
             require_closed_keys(body, required=("tenant_id",), allowed=("tenant_id",))
             tid = check_str(body, "tenant_id", min_len=1, max_len=40, required=True)
             assert tid
-            return _json_resp(200, self.store.switch_tenant(ctx=ctx, target_tenant_id=tid, request_id=request_id, ip=ip), request_id)
+            tok_res = self.store.switch_tenant(ctx=ctx, target_tenant_id=tid, request_id=request_id, ip=ip)
+            return _json_resp(200, tok_res, request_id, extra_headers={"Set-Cookie": self._auth_cookie_header(tok_res["access_token"])})
 
         if path == "/api/v1/auth/totp/enroll":
             if method != "POST":

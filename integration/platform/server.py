@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
 from pathlib import Path
 import sys
 from typing import Any
@@ -12,9 +13,53 @@ REPO_ROOT = PLATFORM_DIR.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from integration.platform.router import EngineWorkerPool, HttpResponse, TaxDeskApp  # noqa: E402
+from integration.platform.router import API_SECURITY_HEADERS, EngineWorkerPool, HttpResponse, TaxDeskApp  # noqa: E402
 from integration.platform.store import TaxDeskStore  # noqa: E402
 from integration.platform.strict_json import PARAMS  # noqa: E402
+
+
+class _HeaderLimitExceeded(Exception):
+    """Raised when incoming request line + headers exceed http.max_header_bytes."""
+
+
+class _BoundedHeaderReader:
+    """Byte-counting reader enforcing cumulative header budget before parse_headers allocates."""
+
+    def __init__(self, rfile: Any, remaining: int) -> None:
+        self._rfile = rfile
+        self._remaining = remaining
+
+    def readline(self, size: int = -1) -> bytes:
+        cap = self._remaining + 1 if size < 0 else min(size, self._remaining + 1)
+        data = self._rfile.readline(cap)
+        self._remaining -= len(data)
+        if self._remaining < 0:
+            raise _HeaderLimitExceeded()
+        return data
+
+    def read(self, size: int = -1) -> bytes:
+        cap = self._remaining + 1 if size < 0 else min(size, self._remaining + 1)
+        data = self._rfile.read(cap)
+        self._remaining -= len(data)
+        if self._remaining < 0:
+            raise _HeaderLimitExceeded()
+        return data
+
+
+def _edge_problem(status: int, code: str, title: str, detail: str) -> HttpResponse:
+    hdrs = dict(API_SECURITY_HEADERS)
+    hdrs["Content-Type"] = "application/problem+json; charset=utf-8"
+    hdrs["Connection"] = "close"
+    hdrs["X-Request-Id"] = "req_edge_0001"
+    payload = {
+        "type": f"urn:taxdesk:error:{code}",
+        "title": title,
+        "status": status,
+        "code": code,
+        "detail": detail[:500],
+        "request_id": "req_edge_0001",
+    }
+    return HttpResponse(status, hdrs, json.dumps(payload, separators=(",", ":"), ensure_ascii=True).encode("utf-8"))
 
 
 class TaxDeskHTTPServer(ThreadingHTTPServer):
@@ -22,8 +67,9 @@ class TaxDeskHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 128
 
-    def __init__(self, server_address: tuple[str, int], app: TaxDeskApp) -> None:
+    def __init__(self, server_address: tuple[str, int], app: TaxDeskApp, *, trust_proxy: bool = False) -> None:
         self.tax_app = app
+        self.trust_proxy = trust_proxy
         super().__init__(server_address, _RequestHandler)
 
 
@@ -40,51 +86,121 @@ class _RequestHandler(BaseHTTPRequestHandler):
         super().setup()
         self.request.settimeout(int(PARAMS["http.read_timeout_ms"]) / 1000.0)  # not money
 
+    def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
+        err_code = "NOT_IMPLEMENTED" if code == 501 else ("METHOD_NOT_ALLOWED" if code == 405 else "BAD_REQUEST")
+        self.close_connection = True
+        self._send(_edge_problem(int(code), err_code, message or "Request Error", explain or message or "Invalid HTTP request"))
+
+    def handle_one_request(self) -> None:
+        max_hdr = int(PARAMS["http.max_header_bytes"])
+        try:
+            self.raw_requestline = self.rfile.readline(max_hdr + 1)
+            if len(self.raw_requestline) > max_hdr:
+                self.requestline = ""
+                self.request_version = ""
+                self.command = ""
+                self.close_connection = True
+                self._send(_edge_problem(431, "HEADER_TOO_LARGE", "Request Header Fields Too Large", "Request line exceeds max_header_bytes"))
+                return
+            if not self.raw_requestline:
+                self.close_connection = True
+                return
+            orig_rfile = self.rfile
+            self.rfile = _BoundedHeaderReader(orig_rfile, max_hdr - len(self.raw_requestline))
+            try:
+                parsed_ok = self.parse_request()
+            except _HeaderLimitExceeded:
+                self.headers = None
+                self.close_connection = True
+                self._send(_edge_problem(431, "HEADER_TOO_LARGE", "Request Header Fields Too Large", "Request headers exceed max_header_bytes"))
+                return
+            finally:
+                self.rfile = orig_rfile
+            if not parsed_ok:
+                return
+            mname = "do_" + self.command
+            if not hasattr(self, mname):
+                self.send_error(405, "Method Not Allowed", f"Unsupported method {self.command}")
+                return
+            getattr(self, mname)()
+            self.wfile.flush()
+        except TimeoutError:
+            self.close_connection = True
+            self._send(_edge_problem(408, "REQUEST_TIMEOUT", "Request Timeout", "Client read timed out"))
+            return
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            self.close_connection = True
+            return
+
     def _handle_method(self, method: str) -> None:
-        req_headers = {k: v for k, v in self.headers.items()}
-        # Reject chunked transfer encoding and oversize Content-Length BEFORE reading socket
-        te = (req_headers.get("Transfer-Encoding") or "").lower()
-        if "chunked" in te:
-            self._send(HttpResponse(400, {"Content-Type": "application/problem+json", "Cache-Control": "no-store", "Connection": "close"}, b'{"type":"urn:taxdesk:error:BAD_REQUEST","title":"Bad Request","status":400,"code":"BAD_REQUEST","detail":"Chunked transfer encoding not allowed","request_id":"req_edge_0001"}'))
+        # Reject ANY Transfer-Encoding and duplicate Content-Length BEFORE reading socket
+        if self.headers.get_all("Transfer-Encoding"):
+            self._send(_edge_problem(400, "BAD_REQUEST", "Bad Request", "Transfer-Encoding header not allowed"))
+            return
+        cl_list = self.headers.get_all("Content-Length") or []
+        if len(cl_list) > 1:
+            self._send(_edge_problem(400, "BAD_REQUEST", "Bad Request", "Multiple Content-Length headers not allowed"))
             return
 
         max_allowed = int(PARAMS["http.max_body_bytes.client_import_csv"])
-        raw_cl = req_headers.get("Content-Length")
         body = b""
-        if method in ("POST", "PUT", "PATCH"):
-            if raw_cl is None or not raw_cl.strip().isdigit():
-                self._send(HttpResponse(400, {"Content-Type": "application/problem+json", "Cache-Control": "no-store", "Connection": "close"}, b'{"type":"urn:taxdesk:error:BAD_REQUEST","title":"Bad Request","status":400,"code":"BAD_REQUEST","detail":"Valid Content-Length required","request_id":"req_edge_0001"}'))
+        if method in ("GET", "HEAD", "DELETE"):
+            if cl_list:
+                raw_cl = cl_list[0].strip()
+                if not raw_cl.isdigit() or int(raw_cl) != 0:
+                    self._send(_edge_problem(400, "BAD_REQUEST", "Bad Request", "Unexpected Content-Length on bodyless method"))
+                    return
+        elif method in ("POST", "PUT", "PATCH"):
+            if not cl_list or not cl_list[0].strip().isdigit():
+                self._send(_edge_problem(400, "BAD_REQUEST", "Bad Request", "Valid Content-Length required"))
                 return
-            cl = int(raw_cl.strip())
+            cl = int(cl_list[0].strip())
             if cl > max_allowed:
-                self._send(HttpResponse(413, {"Content-Type": "application/problem+json", "Cache-Control": "no-store", "Connection": "close"}, b'{"type":"urn:taxdesk:error:BODY_TOO_LARGE","title":"Payload Too Large","status":413,"code":"BODY_TOO_LARGE","detail":"Content-Length exceeds limit","request_id":"req_edge_0001"}'))
+                self._send(_edge_problem(413, "BODY_TOO_LARGE", "Payload Too Large", "Content-Length exceeds limit"))
                 return
             if cl > 0:
-                body = self.rfile.read(cl)
+                try:
+                    body = self.rfile.read(cl)
+                except TimeoutError:
+                    self._send(_edge_problem(408, "REQUEST_TIMEOUT", "Request Timeout", "Request body read timed out"))
+                    return
+                if len(body) != cl:
+                    self._send(_edge_problem(400, "BAD_REQUEST", "Bad Request", "Incomplete request body"))
+                    return
 
-        ip = req_headers.get("X-Real-IP") or self.client_address[0]
-        resp = self.server.tax_app.handle(method, self.path, req_headers, body, client_ip=ip)
+        req_headers = {k: v for k, v in self.headers.items()}
+        if getattr(self.server, "trust_proxy", False):
+            ip = req_headers.get("X-Real-IP") or self.client_address[0]
+        else:
+            ip = self.client_address[0]
+        try:
+            resp = self.server.tax_app.handle(method, self.path, req_headers, body, client_ip=ip)
+        except Exception:
+            resp = _edge_problem(500, "INTERNAL", "Internal Server Error", "Internal error; quote request_id")
         self._send(resp)
 
     def _send(self, resp: HttpResponse) -> None:
-        self.send_response(resp.status)
-        conn_hdr = (resp.headers.get("Connection") or "").lower()
-        req_conn = (self.headers.get("Connection") or "").lower() if self.headers else ""
-        closing = conn_hdr == "close" or req_conn == "close"
-        for k, v in resp.headers.items():
-            self.send_header(k, v)
-        if closing:
+        try:
+            self.send_response(resp.status)
+            conn_hdr = (resp.headers.get("Connection") or "").lower()
+            req_conn = (self.headers.get("Connection") or "").lower() if self.headers else ""
+            closing = conn_hdr == "close" or req_conn == "close"
+            for k, v in resp.headers.items():
+                self.send_header(k, v)
+            if closing:
+                self.close_connection = True
+                if "connection" not in {k.lower() for k in resp.headers}:
+                    self.send_header("Connection", "close")
+            else:
+                self.send_header("Keep-Alive", "timeout=5, max=100")
+            if resp.status != 204:
+                self.send_header("Content-Length", str(len(resp.body)))
+            self.end_headers()
+            if resp.body and resp.status != 204:
+                self.wfile.write(resp.body)
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
             self.close_connection = True
-            if "connection" not in {k.lower() for k in resp.headers}:
-                self.send_header("Connection", "close")
-        else:
-            self.send_header("Keep-Alive", "timeout=5, max=100")
-        if resp.status != 204:
-            self.send_header("Content-Length", str(len(resp.body)))
-        self.end_headers()
-        if resp.body and resp.status != 204:
-            self.wfile.write(resp.body)
-        self.wfile.flush()
 
     def do_GET(self) -> None:
         self._handle_method("GET")

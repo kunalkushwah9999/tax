@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import io
 import json
+import re
 import secrets
 import sqlite3
 import threading
@@ -28,6 +29,8 @@ from .ids import (
 from .strict_json import PARAMS, RE_EMAIL_SIMPLE, RE_PAN, RequestEdgeError
 
 ZERO_HEX64 = "0" * 64
+_RE_PAN_SUB = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")
+_RE_EMAIL_SUB = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PURPOSES = ("ACCOUNT_AND_TAX_PREPARATION", "PRODUCT_ANALYTICS", "MARKETING_COMMUNICATION")
 OPENAPI_CLAIMS_FALSE = {
     "approved": False,
@@ -393,11 +396,18 @@ class TaxDeskStore:
             return
         seq = int(row["audit_seq"]) + 1
         prev_hash = str(row["audit_head"])
-        # Scrub detail to scalar/field-count strings only
+        # Scrub detail to scalar/field-count strings only and strip PII/secrets
         safe_detail: dict[str, str] = {}
         if detail:
+            sensitive_keys = ("email", "pan", "password", "secret", "token", "totp", "cookie", "auth")
             for k in sorted(detail)[:20]:
-                safe_detail[str(k)[:40]] = str(detail[k])[:200]
+                ks = str(k)[:40]
+                if any(sk in ks.lower() for sk in sensitive_keys):
+                    safe_detail[ks] = "[REDACTED]"
+                else:
+                    vs = _RE_PAN_SUB.sub("[PAN_REDACTED]", str(detail[k])[:200])
+                    vs = _RE_EMAIL_SUB.sub("[EMAIL_REDACTED]", vs)
+                    safe_detail[ks] = vs
         detail_json = json.dumps(safe_detail, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
         chain_input = (
             f"{tenant_id}|{seq}|{ts}|{actor_user_id or ''}|{actor_role}|{action}|"
@@ -603,7 +613,7 @@ class TaxDeskStore:
                 self._rollback()
                 raise
 
-    def login(self, *, email: str, password: str, totp_code: str | None, request_id: str, ip: str) -> dict[str, Any]:
+    def login(self, *, email: str, password: str, totp_code: str | None, request_id: str, ip: str, prior_token_hash: bytes | None = None) -> dict[str, Any]:
         email_lc = email.strip().lower()
         now = self.now_ms()
         max_acc_fail = int(PARAMS["auth.lock.failures_per_account"])
@@ -672,6 +682,11 @@ class TaxDeskStore:
                     "UPDATE users SET failed_logins = 0, locked_until_ms = NULL, last_login_at = ?, updated_at = ? WHERE id = ?",
                     (_utc_iso(now), _utc_iso(now), user["id"]),
                 )
+                if prior_token_hash is not None:
+                    self._conn.execute(
+                        "UPDATE sessions SET revoked_ms = ? WHERE token_hash = ? AND revoked_ms IS NULL",
+                        (now, prior_token_hash),
+                    )
                 tok = self._issue_session(str(user["id"]), str(m_row["tenant_id"]), str(m_row["role"]), str(m_row["kind"]), ip)
                 self._append_audit(
                     tenant_id=str(m_row["tenant_id"]), actor_user_id=str(user["id"]), actor_role=str(m_row["role"]),

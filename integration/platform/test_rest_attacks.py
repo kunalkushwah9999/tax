@@ -4,7 +4,9 @@ from __future__ import annotations
 from decimal import Decimal
 import json
 from pathlib import Path
+import socket
 import sys
+import threading
 import unittest
 
 PLATFORM_DIR = Path(__file__).resolve().parent
@@ -13,7 +15,9 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from integration.platform.router import EngineWorkerPool, TaxDeskApp  # noqa: E402
-from integration.platform.store import TaxDeskStore, hash_password  # noqa: E402
+from integration.platform.server import TaxDeskHTTPServer  # noqa: E402
+from integration.platform.store import TaxDeskStore  # noqa: E402
+from integration.platform.strict_json import PARAMS  # noqa: E402
 
 
 def _call(app: TaxDeskApp, method: str, path: str, *, raw_body: bytes | None = None, json_body: object | None = None, token: str | None = None, headers: dict[str, str] | None = None, ip: str = "127.0.0.1"):
@@ -258,6 +262,202 @@ class RestAttackTests(unittest.TestCase):
             self.assertEqual((s, b["code"]), (429, "RATE_LIMITED"))
             self.assertIsNotNone(h.get("Retry-After"))
         finally:
+            st.close()
+
+    def test_t3_cookie_csrf_session_fixation_and_error_audit_sanitization(self) -> None:
+        st, app = self._app()
+        try:
+            pw = "T3Hard#" + str(12345678)
+            s, h_reg, reg = _call(app, "POST", "/api/v1/auth/register", json_body={"email": "t3@example.invalid", "password": pw, "accepts_notice_version": "v1"})
+            self.assertEqual(s, 201)
+            set_ck = h_reg.get("Set-Cookie", "")
+            self.assertTrue(set_ck.startswith("__Host-td_sid="))
+            self.assertIn("HttpOnly", set_ck)
+            self.assertIn("Secure", set_ck)
+            self.assertIn("SameSite=Strict", set_ck)
+            tok1 = reg["access_token"]
+
+            # Cookie auth allows safe GET, blocks mutating POST without CSRF header or cross-site Origin
+            s, _, me = _call(app, "GET", "/api/v1/me", headers={"Cookie": f"__Host-td_sid={tok1}"})
+            self.assertEqual((s, me["email"]), (200, "t3@example.invalid"))
+
+            s, _, b = _call(app, "POST", "/api/v1/returns", headers={"Cookie": f"__Host-td_sid={tok1}", "Idempotency-Key": "idem_csrf_fail_0001"}, json_body={"period": "AY2026-27"})
+            self.assertEqual((s, b["code"]), (403, "CSRF_REQUIRED"))
+
+            s, _, b = _call(app, "POST", "/api/v1/returns", headers={"Cookie": f"__Host-td_sid={tok1}", "X-Requested-With": "TaxDesk", "Sec-Fetch-Site": "cross-site", "Idempotency-Key": "idem_csrf_fail_0002"}, json_body={"period": "AY2026-27"})
+            self.assertEqual((s, b["code"]), (403, "CSRF_REQUIRED"))
+
+            s, _, b = _call(app, "POST", "/api/v1/returns", headers={"Cookie": f"__Host-td_sid={tok1}", "X-Requested-With": "TaxDesk", "Origin": "https://evil.invalid", "Host": "127.0.0.1:8790", "Idempotency-Key": "idem_csrf_fail_0003"}, json_body={"period": "AY2026-27"})
+            self.assertEqual((s, b["code"]), (403, "CSRF_REQUIRED"))
+
+            s, _, created_ck = _call(app, "POST", "/api/v1/returns", headers={"Cookie": f"__Host-td_sid={tok1}", "X-Requested-With": "TaxDesk", "Sec-Fetch-Site": "same-origin", "Idempotency-Key": "idem_csrf_ok_000001"}, json_body={"period": "AY2026-27"})
+            self.assertEqual(s, 201)
+
+            # Session fixation defense: logging in while holding tok1 revokes tok1
+            s, h_log, log_res = _call(app, "POST", "/api/v1/auth/login", token=tok1, json_body={"email": "t3@example.invalid", "password": pw})
+            self.assertEqual(s, 200)
+            self.assertIn("HttpOnly", h_log.get("Set-Cookie", ""))
+            tok2 = log_res["access_token"]
+            self.assertNotEqual(tok1, tok2)
+            self.assertEqual(_call(app, "GET", "/api/v1/me", token=tok1)[0], 401)
+            self.assertEqual(_call(app, "GET", "/api/v1/me", token=tok2)[0], 200)
+
+            # Privilege escalation: INDIVIDUAL rejected 403 on ops + audit PII scrubbing
+            for op_m, op_p in (("GET", "/api/v1/ops/metrics"), ("POST", f"/api/v1/ops/tenants/{reg['tenant']['id']}/suspend")):
+                es, _, eb = _call(app, op_m, op_p, token=tok2, json_body={"reason": "Escalate"} if op_m == "POST" else None)
+                self.assertEqual((es, eb["code"]), (403, "FORBIDDEN"))
+
+            # Simulated internal path / traceback error is scrubbed on 500
+            orig_get = st.get_me
+            def _boom(*, ctx):
+                raise RuntimeError("D:\\secret\\internal.py Traceback (most recent call last)")
+            st.get_me = _boom  # type: ignore[method-assign]
+            try:
+                s5, _, b5 = _call(app, "GET", "/api/v1/me", token=tok2)
+                self.assertEqual((s5, b5["code"]), (500, "INTERNAL"))
+                raw_500 = json.dumps(b5)
+                self.assertNotIn("D:\\", raw_500)
+                self.assertNotIn("Traceback", raw_500)
+                self.assertNotIn("internal.py", raw_500)
+            finally:
+                st.get_me = orig_get  # type: ignore[method-assign]
+
+            # Audit detail PII/secret scrubber blocks raw email and PAN from detail_json
+            _, _, me_info = _call(app, "GET", "/api/v1/me", token=tok2)
+            with st._lock:
+                st._begin()
+                st._append_audit(
+                    tenant_id=reg["tenant"]["id"], actor_user_id=me_info["user_id"], actor_role="INDIVIDUAL",
+                    action="test.scrub", resource_type="return", resource_id=created_ck["id"], outcome="ALLOW",
+                    request_id="req_scrub_0001", ip="127.0.0.1",
+                    detail={"email": "pii@example.invalid", "pan": "ABCDE1234F", "summary": "sent to pii@example.invalid PAN ABCDE1234F"},
+                )
+                st._commit()
+            _, _, evs = _call(app, "GET", "/api/v1/audit-events", token=tok2)
+            dump_evs = json.dumps(evs)
+            self.assertNotIn("pii@example.invalid", dump_evs)
+            self.assertNotIn("ABCDE1234F", dump_evs)
+        finally:
+            st.close()
+
+    def test_t3_live_tcp_http_edge_smuggling_slowloris_ip_spoof_and_204_keepalive(self) -> None:
+        st = TaxDeskStore(":memory:", pbkdf2_iterations=100)
+        app = TaxDeskApp(st, self.pool)
+        srv = TaxDeskHTTPServer(("127.0.0.1", 0), app)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        port = srv.server_address[1]
+        orig_timeout = PARAMS["http.read_timeout_ms"]
+
+        def raw_exchange(payload: bytes) -> bytes:
+            with socket.create_connection(("127.0.0.1", port), timeout=5.0) as sock:  # not money
+                sock.sendall(payload)
+                sock.shutdown(socket.SHUT_WR)
+                chunks: list[bytes] = []
+                while True:
+                    d = sock.recv(4096)
+                    if not d:
+                        break
+                    chunks.append(d)
+                return b"".join(chunks)
+
+        try:
+            # 1. Duplicate Content-Length smuggling -> 400 + Connection: close + security headers
+            r_dup = raw_exchange(b"POST /api/v1/compute HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 10\r\nContent-Length: 10\r\n\r\n{\"ici\":{}}").decode("utf-8")
+            self.assertIn("400 ", r_dup)
+            self.assertIn("BAD_REQUEST", r_dup)
+            self.assertIn("X-Content-Type-Options: nosniff", r_dup)
+
+            # 2. Transfer-Encoding smuggling -> 400 BAD_REQUEST
+            r_te = raw_exchange(b"POST /api/v1/compute HTTP/1.1\r\nHost: 127.0.0.1\r\nTransfer-Encoding: gzip\r\nContent-Length: 2\r\n\r\n{}").decode("utf-8")
+            self.assertIn("400 ", r_te)
+
+            # 3. Bodyless GET with positive Content-Length -> 400 BAD_REQUEST
+            r_get_cl = raw_exchange(b"GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 5\r\n\r\nhello").decode("utf-8")
+            self.assertIn("400 ", r_get_cl)
+
+            # 4. Oversize header budget (> 16384 bytes) -> 431 HEADER_TOO_LARGE
+            big_hdr = b"X-Pad: " + (b"A" * 16500) + b"\r\n"
+            r_hdr = raw_exchange(b"GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\n" + big_hdr + b"\r\n").decode("utf-8")
+            self.assertIn("431 ", r_hdr)
+            self.assertIn("HEADER_TOO_LARGE", r_hdr)
+
+            # 5. Oversize Content-Length (> 2097152) -> 413 BODY_TOO_LARGE
+            r_big = raw_exchange(b"POST /api/v1/compute HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 3000000\r\nConnection: close\r\n\r\n").decode("utf-8")
+            self.assertIn("413 ", r_big)
+            self.assertIn("BODY_TOO_LARGE", r_big)
+
+            # 6. Unsupported method TRACE returns Problem JSON (never HTML)
+            r_tr = raw_exchange(b"TRACE /health HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n").decode("utf-8")
+            self.assertIn("405 ", r_tr)
+            self.assertIn("application/problem+json", r_tr)
+            self.assertNotIn("<html>", r_tr.lower())
+
+            # 7. Incomplete body (premature EOF) -> 400 BAD_REQUEST
+            r_inc = raw_exchange(b"POST /api/v1/compute HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 100\r\n\r\n{\"ici\":").decode("utf-8")
+            self.assertIn("400 ", r_inc)
+            self.assertIn("Incomplete request body", r_inc)
+
+            # 8. Slowloris / client timeout -> 408 REQUEST_TIMEOUT cleanly without crashing
+            PARAMS["http.read_timeout_ms"] = 120
+            with socket.create_connection(("127.0.0.1", port), timeout=5.0) as slow_sock:  # not money
+                slow_sock.sendall(b"POST /api/v1/compute HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 50\r\n\r\n{")
+                slow_resp = slow_sock.recv(4096).decode("utf-8")
+                self.assertIn("408 ", slow_resp)
+                self.assertIn("REQUEST_TIMEOUT", slow_resp)
+            PARAMS["http.read_timeout_ms"] = orig_timeout
+
+            # 9. X-Real-IP spoofing ignored on direct TCP server: rate limit still fires at 31st anon compute
+            v01_bytes = (REPO_ROOT / "rulepacks" / "ASSEMBLER_FY2526" / "examples" / "valid" / "V01_on_time_dual_new_lower.json").read_bytes()
+            comp_payload = b'{"ici":' + v01_bytes + b'}'
+            for idx in range(30):
+                req = (
+                    f"POST /api/v1/compute HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Real-IP: 198.51.100.{idx}\r\n"
+                    f"Content-Type: application/json; charset=utf-8\r\nContent-Length: {len(comp_payload)}\r\nConnection: close\r\n\r\n"
+                ).encode("ascii") + comp_payload
+                self.assertIn(b"200 OK", raw_exchange(req))
+            req31 = (
+                f"POST /api/v1/compute HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Real-IP: 198.51.100.99\r\n"
+                f"Content-Type: application/json; charset=utf-8\r\nContent-Length: {len(comp_payload)}\r\nConnection: close\r\n\r\n"
+            ).encode("ascii") + comp_payload
+            self.assertIn(b"429 ", raw_exchange(req31))
+
+            # 10. Live TCP HTTP/1.1 204 Logout framing & Keep-Alive reuse (S8 Run 3 check)
+            pw_tcp = "Tcp204#" + str(12345678)
+            reg_b = json.dumps({"email": "tcp204@example.invalid", "password": pw_tcp, "accepts_notice_version": "v1"}).encode("utf-8")
+            r_reg = raw_exchange(
+                f"POST /api/v1/auth/register HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {len(reg_b)}\r\nConnection: close\r\n\r\n".encode("ascii") + reg_b
+            )
+            tok_tcp = json.loads(r_reg.split(b"\r\n\r\n", 1)[1].decode("utf-8"))["access_token"]
+            with socket.create_connection(("127.0.0.1", port), timeout=5.0) as ks:  # not money
+                logout_req = (
+                    f"POST /api/v1/auth/logout HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {tok_tcp}\r\nContent-Length: 0\r\n\r\n"
+                ).encode("ascii")
+                ks.sendall(logout_req)
+                buf = b""
+                while b"\r\n\r\n" not in buf:
+                    buf += ks.recv(4096)
+                head_204, tail_204 = buf.split(b"\r\n\r\n", 1)
+                head_str = head_204.decode("utf-8")
+                self.assertTrue(head_str.startswith("HTTP/1.1 204 No Content"))
+                self.assertEqual(tail_204, b"")
+                self.assertNotIn("content-length:", head_str.lower())
+                self.assertIn("max-age=0", head_str.lower())
+
+                # Immediately reuse SAME Keep-Alive socket for GET /api/v1/me -> clean 401!
+                ks.sendall(f"GET /api/v1/me HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {tok_tcp}\r\nConnection: close\r\n\r\n".encode("ascii"))
+                chunks = []
+                while True:
+                    d = ks.recv(4096)
+                    if not d:
+                        break
+                    chunks.append(d)
+                follow = b"".join(chunks).decode("utf-8")
+                self.assertTrue(follow.startswith("HTTP/1.1 401 "))
+        finally:
+            PARAMS["http.read_timeout_ms"] = orig_timeout
+            srv.shutdown()
+            srv.server_close()
             st.close()
 
 
