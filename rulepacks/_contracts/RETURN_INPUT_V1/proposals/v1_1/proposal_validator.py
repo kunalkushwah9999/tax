@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from datetime import date
 from decimal import Decimal, InvalidOperation
 import importlib.util
 from pathlib import Path
@@ -14,7 +15,9 @@ CORE_MODEL_PATH = CONTRACT_DIR / "reference_model.py"
 
 RE_MONEY = re.compile(r"^(?:0|[1-9][0-9]*)\.[0-9]{2}$")
 RE_AY = re.compile(r"^[0-9]{4}-[0-9]{2}$")
+RE_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 MAX_ITEMS_MEAL_COUNT = 2000
+MAX_ITEMS_LEAVE_DAYS = 5000
 
 ADDITIVE_BLOCKS = {
     "capital_gains": ("stcg_normal", "stcg_111a", "ltcg_112a", "ltcg_112", "cg_property_count"),
@@ -35,6 +38,15 @@ ADDITIVE_BLOCKS = {
         "other_perquisites",
         "has_accretion_17_2_viia",
         "esop_or_rsu_claimed",
+    ),
+    "salary_exemptions_ext": (
+        "lta_details",
+        "gratuity_details",
+        "leave_encashment_details",
+        "commuted_pension_details",
+        "vrs_details",
+        "form16_details",
+        "employment_period",
     ),
     "other_sources_ext": ("online_games_net", "deemed_dividend"),
     "advance_tax_installments": ("q1_jun15", "q2_sep15", "q3_dec15", "q4_mar15"),
@@ -63,6 +75,25 @@ def _check_money_str(val: Any, field: str, findings: list[dict[str, str]], *, al
         Decimal(val)
     except InvalidOperation:
         findings.append({"severity": "ERROR", "code": "BAD_MONEY", "field": field, "message": "Invalid Decimal"})
+
+
+def _check_date_str(val: Any, field: str, findings: list[dict[str, str]]) -> None:
+    if not isinstance(val, str) or not RE_DATE.fullmatch(val):
+        findings.append({"severity": "ERROR", "code": "BAD_DATE", "field": field, "message": "Expected YYYY-MM-DD date"})
+        return
+    try:
+        date.fromisoformat(val)
+    except ValueError:
+        findings.append({"severity": "ERROR", "code": "BAD_DATE", "field": field, "message": f"Invalid date {val!r}"})
+
+
+def _check_int_range(val: Any, low: int, high: int, field: str, findings: list[dict[str, str]]) -> None:
+    if isinstance(val, bool) or not isinstance(val, int) or val < low or val > high:
+        findings.append({"severity": "ERROR", "code": "BAD_INT", "field": field, "message": f"Expected integer {low}..{high}"})
+
+
+def _check_dict_closed(obj: Any, allowed: tuple[str, ...], path: str, findings: list[dict[str, str]]) -> bool:
+    return _validate_dict_closed(obj, allowed, path, findings)
 
 
 def _validate_dict_closed(obj: Any, allowed: tuple[str, ...], path: str, findings: list[dict[str, str]]) -> bool:
@@ -182,6 +213,72 @@ def validate_v1_1(doc: Any) -> list[dict[str, str]]:
                 op = val["other_perquisites"]
                 if not isinstance(op, list) or any(not isinstance(x, str) or not x.strip() for x in op):
                     findings.append({"severity": "ERROR", "code": "BAD_TYPE", "field": f"{blk}.other_perquisites", "message": "Expected list of non-empty strings"})
+        elif blk == "salary_exemptions_ext":
+            if "lta_details" in val:
+                ld = val["lta_details"]
+                if _validate_dict_closed(ld, ("lta_received", "actual_travel_fare_spent", "permissible_limit_fare", "within_india", "journey_count_in_block", "block_year_prior_claims_count", "block_label"), f"{blk}.lta_details", findings):
+                    for mf in ("lta_received", "actual_travel_fare_spent", "permissible_limit_fare"):
+                        if mf in ld:
+                            _check_money_str(ld[mf], f"{blk}.lta_details.{mf}", findings)
+                    if "within_india" in ld and not isinstance(ld["within_india"], bool):
+                        findings.append({"severity": "ERROR", "code": "BAD_BOOL", "field": f"{blk}.lta_details.within_india", "message": "Expected boolean"})
+                    for inf, hi in (("journey_count_in_block", 20), ("block_year_prior_claims_count", 20)):
+                        if inf in ld:
+                            _check_int_range(ld[inf], 0, hi, f"{blk}.lta_details.{inf}", findings)
+            if "gratuity_details" in val:
+                gd = val["gratuity_details"]
+                if _validate_dict_closed(gd, ("gratuity_received", "employee_category", "completed_years_service", "excess_months_service", "last_drawn_salary_basic_da", "prior_exempt_gratuity_claimed"), f"{blk}.gratuity_details", findings):
+                    for mf in ("gratuity_received", "last_drawn_salary_basic_da", "prior_exempt_gratuity_claimed"):
+                        if mf in gd:
+                            _check_money_str(gd[mf], f"{blk}.gratuity_details.{mf}", findings)
+                    if "employee_category" in gd and gd["employee_category"] not in ("GOVERNMENT", "COVERED_POGA", "NOT_COVERED"):
+                        findings.append({"severity": "ERROR", "code": "BAD_ENUM", "field": f"{blk}.gratuity_details.employee_category", "message": "Invalid employee_category"})
+                    if "completed_years_service" in gd:
+                        _check_int_range(gd["completed_years_service"], 0, 70, f"{blk}.gratuity_details.completed_years_service", findings)
+                    if "excess_months_service" in gd:
+                        _check_int_range(gd["excess_months_service"], 0, 11, f"{blk}.gratuity_details.excess_months_service", findings)
+            if "leave_encashment_details" in val:
+                lv = val["leave_encashment_details"]
+                if _validate_dict_closed(lv, ("leave_encashment_received", "is_government_employee", "on_retirement_or_separation", "completed_years_service", "unavailed_earned_leave_days", "ten_month_avg_salary", "prior_exempt_leave_encashment"), f"{blk}.leave_encashment_details", findings):
+                    for mf in ("leave_encashment_received", "ten_month_avg_salary", "prior_exempt_leave_encashment"):
+                        if mf in lv:
+                            _check_money_str(lv[mf], f"{blk}.leave_encashment_details.{mf}", findings)
+                    for bf in ("is_government_employee", "on_retirement_or_separation"):
+                        if bf in lv and not isinstance(lv[bf], bool):
+                            findings.append({"severity": "ERROR", "code": "BAD_BOOL", "field": f"{blk}.leave_encashment_details.{bf}", "message": "Expected boolean"})
+                    if "completed_years_service" in lv:
+                        _check_int_range(lv["completed_years_service"], 0, 70, f"{blk}.leave_encashment_details.completed_years_service", findings)
+                    if "unavailed_earned_leave_days" in lv:
+                        _check_int_range(lv["unavailed_earned_leave_days"], 0, MAX_ITEMS_LEAVE_DAYS, f"{blk}.leave_encashment_details.unavailed_earned_leave_days", findings)
+            if "commuted_pension_details" in val:
+                cp = val["commuted_pension_details"]
+                if _validate_dict_closed(cp, ("commuted_pension_received", "full_commutable_pension_value", "is_government_employee", "receives_gratuity"), f"{blk}.commuted_pension_details", findings):
+                    for mf in ("commuted_pension_received", "full_commutable_pension_value"):
+                        if mf in cp:
+                            _check_money_str(cp[mf], f"{blk}.commuted_pension_details.{mf}", findings)
+                    for bf in ("is_government_employee", "receives_gratuity"):
+                        if bf in cp and not isinstance(cp[bf], bool):
+                            findings.append({"severity": "ERROR", "code": "BAD_BOOL", "field": f"{blk}.commuted_pension_details.{bf}", "message": "Expected boolean"})
+            if "vrs_details" in val:
+                vr = val["vrs_details"]
+                if _validate_dict_closed(vr, ("vrs_compensation_received", "scheme_meets_rule_2ba", "prior_s10_10c_claimed"), f"{blk}.vrs_details", findings):
+                    if "vrs_compensation_received" in vr:
+                        _check_money_str(vr["vrs_compensation_received"], f"{blk}.vrs_details.vrs_compensation_received", findings)
+                    for bf in ("scheme_meets_rule_2ba", "prior_s10_10c_claimed"):
+                        if bf in vr and not isinstance(vr[bf], bool):
+                            findings.append({"severity": "ERROR", "code": "BAD_BOOL", "field": f"{blk}.vrs_details.{bf}", "message": "Expected boolean"})
+            if "form16_details" in val:
+                f16 = val["form16_details"]
+                if _validate_dict_closed(f16, ("salary_17_1", "perquisites_17_2", "profits_in_lieu_17_3", "tds_deducted", "employer_category", "certificate_ref"), f"{blk}.form16_details", findings):
+                    for mf in ("salary_17_1", "perquisites_17_2", "profits_in_lieu_17_3", "tds_deducted"):
+                        if mf in f16:
+                            _check_money_str(f16[mf], f"{blk}.form16_details.{mf}", findings)
+            if "employment_period" in val:
+                ep = val["employment_period"]
+                if _validate_dict_closed(ep, ("from_date", "to_date"), f"{blk}.employment_period", findings):
+                    for df in ("from_date", "to_date"):
+                        if df in ep:
+                            _check_date_str(ep[df], f"{blk}.employment_period.{df}", findings)
         else:
             for k, mv in val.items():
                 _check_money_str(mv, f"{blk}.{k}", findings)

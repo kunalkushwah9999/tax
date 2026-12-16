@@ -36,11 +36,12 @@ MUTANTS: list[tuple[str, str, str]] = [
     ("22_accept_duplicate_key", 'if k in out:\n            raise PackInputError("INPUT_DUPLICATE_KEY"', 'if False:\n            raise PackInputError("INPUT_DUPLICATE_KEY"'),
     ("23_accept_float", 'parse_float=_reject_float,', 'parse_float=None,'),
     ("24_accept_unknown_wrapper_key", 'if unknown:\n        raise PackInputError("INPUT_UNKNOWN_FIELD"', 'if False:\n        raise PackInputError("INPUT_UNKNOWN_FIELD"'),
-    ("25_accept_lta_unblocked", 'if lta > ZERO or other_ex > ZERO:', 'if False and (lta > ZERO or other_ex > ZERO):'),
+    ("25_accept_lta_unblocked", 'if (lta > ZERO and "lta_details" not in row) or (other_ex > ZERO and not has_ret_ext):', 'if False:'),
     ("26_break_salexemp_std_only", 'return _finalize_cr(\n            status="SCOPE_BLOCKED",', 'return _finalize_cr(\n            status="CALCULATED_UNAPPROVED",'),
     ("27_skip_salperq_gross_feed", '        gross_val = (\n            gross_override_by_emp[emp["id"]]\n            if gross_override_by_emp is not None and emp["id"] in gross_override_by_emp\n            else emp["gross_salary_before_standard_deduction"]\n        )', '        gross_val = emp["gross_salary_before_standard_deduction"]'),
     ("28_skip_salperq_stage_block", 'if perq_env["status"] != "CALCULATED_UNAPPROVED":', 'if False:'),
     ("29_skip_salperq_order_dep", 'if any(bool(rb.get("order_dependent")) for rb in (p_res.get("by_regime") or {}).values()):', 'if False:'),
+    ("30_skip_salexemp_m2_forward", '        for key in SALEXEMP_M2_FIELDS:\n            if key in ext:\n                row[key] = copy.deepcopy(ext[key])', '        for key in SALEXEMP_M2_FIELDS:\n            if False and key in ext:\n                row[key] = copy.deepcopy(ext[key])'),
 ]
 
 
@@ -106,6 +107,8 @@ def _run_probe(mod: types.ModuleType, cache: dict[str, object]) -> None:
     assert any(q["id"] == "OQ-PERQ-NEW" for q in r14["open_questions"])
     r15 = mod.run_json(cache["v15"])
     assert r15["status"] == "SCOPE_BLOCKED" and r15["scope_blocked"][0]["code"] == "ESOP_RSU_USE_ESOP_PACK"
+    r16 = mod.run_json(cache["v16"])
+    assert r16["status"] == "CALCULATED_UNAPPROVED" and r16["by_regime"]["NEW"]["total_tax"] == "67600.00" and r16["by_regime"]["OLD"]["total_tax"] == "192500.00"
 
     # Hostile checks
     assert mod.run_json(cache["i01"])["status"] == "INPUT_REJECTED"
@@ -127,6 +130,7 @@ def main() -> int:
         "v13": (PACK_DIR / "examples" / "valid" / "V13_salperq_nps_excess_17_2_vii.json").read_bytes(),
         "v14": (PACK_DIR / "examples" / "valid" / "V14_salperq_meals_gifts_adr011.json").read_bytes(),
         "v15": (PACK_DIR / "examples" / "valid" / "V15_scope_blocked_salperq_esop.json").read_bytes(),
+        "v16": (PACK_DIR / "examples" / "valid" / "V16_salexemp_m2_lta_gratuity_form16.json").read_bytes(),
         "i01": (PACK_DIR / "examples" / "invalid" / "I01_unknown_wrapper_key.json").read_bytes(),
     }
 

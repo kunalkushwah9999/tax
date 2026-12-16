@@ -172,6 +172,14 @@ class AssemblerPackTests(unittest.TestCase):
                 r = asm.run_json((PACK_DIR / "examples" / "valid" / "V15_scope_blocked_salperq_esop.json").read_bytes())
                 self.assertEqual(r["status"], "SCOPE_BLOCKED")
                 self.assertEqual(r["scope_blocked"][0]["code"], vec["expected_scope_code"])
+            elif vid == "V-ASM-20":
+                r = asm.run_json((PACK_DIR / "examples" / "valid" / "V16_salexemp_m2_lta_gratuity_form16.json").read_bytes())
+                self.assertEqual(r["status"], "CALCULATED_UNAPPROVED")
+                self.assertEqual(r["by_regime"]["NEW"]["total_tax"], vec["expected_new_tax"])
+                self.assertEqual(r["by_regime"]["OLD"]["total_tax"], vec["expected_old_tax"])
+                self.assertIn("LTA_BLOCK_YEAR_CHECK_BY_USER", [w["code"] for w in r["warnings"]])
+                sal_w = [w for w in r["workings"] if w["pack_id"] == "SALEXEMP_FY2526"]
+                self.assertEqual(sal_w[0]["values"]["gratuity_exempt"], "660000.00")
 
     def test_all_30_golden_cases_and_no_fake_approval(self) -> None:
         self.assertEqual(self.golden["approved_case_count"], 0)
@@ -308,6 +316,10 @@ class AssemblerPackTests(unittest.TestCase):
         self.assertEqual(asm.run({"return_input": v01_obj, "salary_perquisites": [{"id": "NO_SUCH_EMP"}]})["status"], "INPUT_REJECTED")
         v11_obj = json.loads((PACK_DIR / "examples" / "valid" / "V11_openapi_direct_ici_dual.json").read_text(encoding="utf-8"))
         self.assertEqual(asm.run({"ici": v11_obj["ici"], "salary_perquisites": []})["status"], "INPUT_REJECTED")
+        self.assertEqual(asm.run({"return_input": v01_obj, "salary_exemptions": "not_a_list"})["status"], "INPUT_REJECTED")
+        self.assertEqual(asm.run({"return_input": v01_obj, "salary_exemptions": [{"id": "NO_SUCH_EMP"}]})["status"], "INPUT_REJECTED")
+        self.assertEqual(asm.run({"return_input": v01_obj, "salary_exemptions": [{"id": "EMP_1", "bogus": 1}]})["status"], "INPUT_REJECTED")
+        self.assertEqual(asm.run({"ici": v11_obj["ici"], "salary_exemptions": []})["status"], "INPUT_REJECTED")
 
     def test_salperq_nps_excess_fraction_oracle_property(self) -> None:
         base = json.loads((PACK_DIR / "examples" / "valid" / "V13_salperq_nps_excess_17_2_vii.json").read_text(encoding="utf-8"))

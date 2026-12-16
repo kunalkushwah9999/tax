@@ -164,6 +164,14 @@
       "derivation": "Wrapper salary_perquisites with esop_or_rsu_claimed=true -> SALPERQ_FY2526 blocks with ESOP_RSU_USE_ESOP_PACK.",
       "expected_status": "SCOPE_BLOCKED",
       "expected_scope_code": "ESOP_RSU_USE_ESOP_PACK"
+    },
+    {
+      "id": "V-ASM-20",
+      "source": "SALEXEMP_M2_LTA_GRATUITY_FORM16",
+      "derivation": "Gross 2000000 + LTA (60000/55000/48000 -> 48000 OLD, 0 NEW) + COVERED_POGA gratuity (10y7m -> 11y * 104000 * 15/26 = 660000 BOTH). NEW: 2000000 - 660000 - 75000 = TI 1265000; slab 69750, excess over 12L = 65000 -> relief 4750 -> tax 65000 + 4% = 67600.00. OLD: 2000000 - 708000 - 50000 = TI 1242000; slab 185100 + 4% 7404 = 192504 -> 192500.00.",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_new_tax": "67600.00",
+      "expected_old_tax": "192500.00"
     }
   ]
 }

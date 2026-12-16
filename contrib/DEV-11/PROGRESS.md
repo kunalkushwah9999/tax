@@ -30,10 +30,11 @@ Date: 2026-12-16 13:15 IST   Python: `Python 3.12.10`   Merged: `origin/main` `5
 | Full test runner | `python -I -B integration\run_all_tests.py` | `SUMMARY: 16/16 suites PASSED; failed=[]` (`259` tests across 16 suites: `integration/tests` 22, `RETURN_INPUT_V1` 8, `COMPUTE_RESULT_V1` 9, `ICI_0_1_1` 10, `PACK_MANIFEST_V1` 7, `ENGINE_PROTOCOL_V1` 7, `HPOS_FY2526` 118, `SALEXEMP_FY2526` 10, `SETOFF_FY2526` 2, `LIABILITY_FY2526` 35, `ASSEMBLER_FY2526` 10, `integration/engine` 9, `integration/platform` 6, `integration/contract_tests` 1, `web/tests` 2, `ops/tests` 3) |
 | Repo scan | `python -I -B integration\scan_repo.py` | `scan_repo: CLEAN (0 findings)` |
 
-Work order (Session 2): `U0` (wire `SALPERQ_FY2526` [done] -> `SALEXEMP` M2 -> `HPOS` M3 -> `DEDVIA` intake report) -> `U2` (coverage matrix) -> `U3` (`workings` model) -> `U4` (`prepush.cmd`/`prepush.py`) -> `U5` (known-gap burn-down) -> `T1` -> `T2` -> `T3` -> `T4` -> `T5` -> `T7`. Holding `U00`, `U1`, `T6`, `N6` until scan-fixed developer SHAs / main pack landings / `freeze v1.1` arrive.
+Work order (Session 2): `U0` (`SALPERQ_FY2526` [done] -> `SALEXEMP` M2 [done] -> `HPOS` M3 -> `DEDVIA` intake report) -> `U2` (coverage matrix) -> `U3` (`workings` model) -> `U4` (`prepush.cmd`/`prepush.py`) -> `U5` (known-gap burn-down) -> `T1` -> `T2` -> `T3` -> `T4` -> `T5` -> `T7`. Holding `U00`, `U1`, `T6`, `N6` until scan-fixed developer SHAs / main pack landings / `freeze v1.1` arrive.
 
-- **`U0.1` Complete (`SALPERQ_FY2526` wiring):** Verified `pack_intake.py` PASS, wired into `config.json` + `ASSEMBLER_FY2526` + `RETURN_INPUT_V1/proposals/v1_1/` + live API tests (`16/16` suites `260` tests OK, `ASSEMBLER` `29/29` mutants, `scan_repo: CLEAN`). Report: `contrib/DEV-11/U0_SALPERQ_REPORT.md`, `_HANDOFF.md`.
-- **Next (`U0.2`):** Re-verify `SALEXEMP_FY2526` M2 wiring (`from_return_input`, M2 schedules/workings, `RETURN_INPUT_V1/proposals/v1_1/`).
+- **`U0.1` Complete (`SALPERQ_FY2526` wiring):** Pushed `7be39f9` to `origin/neon/work`. Report: `contrib/DEV-11/U0_SALPERQ_REPORT.md`, `_HANDOFF.md`.
+- **`U0.2` Complete (`SALEXEMP_FY2526` M2 wiring):** Re-verified `pack_intake.py` PASS (`40/40` mutants), wired M2 schedules & workings (`30/30` `ASSEMBLER` mutants, `29/29` `RETURN_INPUT_V1` mutants, `16/16` suites PASS, `scan_repo: CLEAN`). Report: `contrib/DEV-11/U0_SALEXEMP_REPORT.md`, `_HANDOFF.md`.
+- **Next (`U0.3`):** Re-verify `HPOS_FY2526` M3 wiring (`2-SOP 200k` cap + `unmodelled_category` forwarding).
 
 ## Steps
 
@@ -57,6 +58,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `N4` — Contract/Pipeline Wiring Plan (`contrib/DEV-11/WIRING_PLAN.md` + `contrib/DEV-11/PROPOSALS/DEV06_M2_API_AND_PACK_HOOKS.md` + additive `v1.1` drafts under `RETURN_INPUT_V1`, `ICI_0_1_1`, `COMPUTE_RESULT_V1` `proposals/v1_1/` keeping all existing valid examples valid)
 - [x] `N5` — Windows one-click runner (`integration/run_taxdesk.cmd` + CRLF/no-PowerShell test in `integration/tests/test_run_taxdesk_cmd.py`; verified live `cmd.exe --test-only` `16/16` suites / `233` tests, `30/30` mutants killed, `37` manifest files)
 - [x] `U0.1` — Wired `SALPERQ_FY2526` (`v0.1.0`, `pack_intake.py` PASS) into `integration/engine/config.json`, `ASSEMBLER_FY2526` (`R-ASM-04`, per-regime `SALEXEMP` merge, `ADR-011` `OQ-PERQ-*`, `V13..V15`, `29/29` mutants, `38` manifest files), `RETURN_INPUT_V1/proposals/v1_1/` (`58` manifest files, `29/29` mutants), and `integration/platform/test_platform.py` (`16/16` suites / `260` tests PASS, `scan_repo: CLEAN`)
+- [x] `U0.2` — Re-verified `SALEXEMP_FY2526` M2 (`v0.2.0`, `pack_intake.py` PASS, `40/40` mutants, `71` files), wired `"salary_exemptions"` M2 schedules + workings into `ASSEMBLER_FY2526` (`V16`, `30/30` mutants, `39` manifest files), extended `RETURN_INPUT_V1/proposals/v1_1/` (`salary_exemptions_ext`, `29/29` mutants), and added live API regression test (`16/16` suites PASS, `scan_repo: CLEAN`)
 
 ## READY_FOR_REVIEW
 

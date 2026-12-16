@@ -550,10 +550,46 @@ def _build_salperq_input(
     }
 
 
+SALEXEMP_M2_FIELDS = (
+    "lta_details",
+    "gratuity_details",
+    "leave_encashment_details",
+    "commuted_pension_details",
+    "vrs_details",
+    "form16_details",
+    "employment_period",
+)
+
+
+def _index_salexemp_override(ri_doc: dict[str, Any], sal_exemp_override: list[Any] | None) -> dict[str, dict[str, Any]]:
+    if sal_exemp_override is None:
+        return {}
+    known_ids = {emp["id"] for emp in ri_doc["salary_by_employer"]}
+    out: dict[str, dict[str, Any]] = {}
+    allowed = {"id"} | set(SALEXEMP_M2_FIELDS)
+    for idx, item in enumerate(copy.deepcopy(sal_exemp_override)):
+        path = f"$.salary_exemptions[{idx}]"
+        if not isinstance(item, dict):
+            raise PackInputError("INPUT_TYPE", path, "salary_exemptions item must be an object")
+        eid = item.get("id")
+        if not isinstance(eid, str) or not eid:
+            raise PackInputError("INPUT_MISSING_FIELD", f"{path}.id", "Missing employer id")
+        if eid not in known_ids:
+            raise PackInputError("INPUT_CONFLICTING_FIELDS", path, f"Employer {eid!r} missing from return_input.salary_by_employer")
+        if eid in out:
+            raise PackInputError("INPUT_DUPLICATE_KEY", f"{path}.id", f"Duplicate employer {eid!r}")
+        unknown = sorted(k for k in item if k not in allowed)
+        if unknown:
+            raise PackInputError("INPUT_UNKNOWN_FIELD", f"{path}.{unknown[0]}", f"Unknown salary_exemptions field {unknown[0]!r}")
+        out[eid] = {k: v for k, v in item.items() if k != "id" and v is not None}
+    return out
+
+
 def _build_salexemp_input(
     ri_doc: dict[str, Any],
     gross_override_by_emp: Mapping[str, str] | None = None,
     regime_override: str | None = None,
+    sal_exemp_by_id: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     rows = []
     for emp in ri_doc["salary_by_employer"]:
@@ -579,9 +615,14 @@ def _build_salexemp_input(
                 "rent_paid": rent_p,
                 "is_metro": bool(emp.get("metro_city", False)),
             }
+        ext = (sal_exemp_by_id or {}).get(emp["id"], {})
+        for key in SALEXEMP_M2_FIELDS:
+            if key in ext:
+                row[key] = copy.deepcopy(ext[key])
         lta = Decimal(emp.get("lta_claimed") or ZERO_STR)
         other_ex = Decimal(emp.get("other_exemptions") or ZERO_STR)
-        if lta > ZERO or other_ex > ZERO:
+        has_ret_ext = any(k in row for k in ("gratuity_details", "leave_encashment_details", "commuted_pension_details", "vrs_details"))
+        if (lta > ZERO and "lta_details" not in row) or (other_ex > ZERO and not has_ret_ext):
             row["has_unmodelled_exemptions_or_perquisites"] = True
         rows.append(row)
     reg_out = regime_override if regime_override is not None else ("DUAL" if ri_doc["regime"] == "BOTH" else ri_doc["regime"])
@@ -599,14 +640,15 @@ def _run_salexemp_stage(
     active_regimes: tuple[str, ...],
     regime_mode: str,
     salexemp_mod: Any,
+    sal_exemp_by_id: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if regime_mode != "DUAL" or salperq_by_reg["NEW"] == salperq_by_reg["OLD"]:
-        return salexemp_mod.run(_build_salexemp_input(ri_doc, salperq_by_reg[active_regimes[0]]))
+        return salexemp_mod.run(_build_salexemp_input(ri_doc, salperq_by_reg[active_regimes[0]], sal_exemp_by_id=sal_exemp_by_id))
 
-    sal_new = salexemp_mod.run(_build_salexemp_input(ri_doc, salperq_by_reg["NEW"], regime_override="NEW"))
+    sal_new = salexemp_mod.run(_build_salexemp_input(ri_doc, salperq_by_reg["NEW"], regime_override="NEW", sal_exemp_by_id=sal_exemp_by_id))
     if sal_new["status"] != "CALCULATED_UNAPPROVED":
         return sal_new
-    sal_old = salexemp_mod.run(_build_salexemp_input(ri_doc, salperq_by_reg["OLD"], regime_override="OLD"))
+    sal_old = salexemp_mod.run(_build_salexemp_input(ri_doc, salperq_by_reg["OLD"], regime_override="OLD", sal_exemp_by_id=sal_exemp_by_id))
     if sal_old["status"] != "CALCULATED_UNAPPROVED":
         return sal_old
 
@@ -868,6 +910,13 @@ def _flatten_pack_workings(packs: list[dict[str, Any]], max_items: int) -> list[
                         "values": {
                             "gross_total": rdata["gross_total"],
                             "hra_exempt": rdata["hra_exempt"],
+                            "lta_exempt": rdata.get("lta_exempt", ZERO_STR),
+                            "gratuity_exempt": rdata.get("gratuity_exempt", ZERO_STR),
+                            "leave_encashment_exempt": rdata.get("leave_encashment_exempt", ZERO_STR),
+                            "commuted_pension_exempt": rdata.get("commuted_pension_exempt", ZERO_STR),
+                            "vrs_exempt": rdata.get("vrs_exempt", ZERO_STR),
+                            "total_s10_exempt": rdata.get("total_s10_exempt", ZERO_STR),
+                            "gross_after_exemptions": rdata.get("gross_after_exemptions", rdata["gross_total"]),
                             "standard_deduction": rdata["standard_deduction"],
                             "professional_tax": rdata["professional_tax"],
                             "salary_net": rdata["salary_net"],
@@ -1093,6 +1142,7 @@ def _evaluate_salperq_order_dependent(
     perq_env: dict[str, Any],
     perq_in: dict[str, Any],
     ri_doc: dict[str, Any],
+    sal_exemp_by_id: Mapping[str, Mapping[str, Any]],
     hpos_by_reg: dict[str, dict[str, Any]],
     taxpayer_ici: dict[str, Any],
     credits_ici: dict[str, str],
@@ -1121,7 +1171,7 @@ def _evaluate_salperq_order_dependent(
             continue
         alt_rows = alt_perq["results"]["by_regime"][reg]["salary_by_employer"]
         alt_gross = {row["id"]: row["gross_salary_before_standard_deduction"] for row in alt_rows}
-        alt_sal = mods["salexemp"].run(_build_salexemp_input(ri_doc, alt_gross, regime_override=reg))
+        alt_sal = mods["salexemp"].run(_build_salexemp_input(ri_doc, alt_gross, regime_override=reg, sal_exemp_by_id=sal_exemp_by_id))
         if alt_sal["status"] != "CALCULATED_UNAPPROVED":
             blocks_out.extend(_scope_blocks_from_pack(alt_sal, "SALEXEMP_ALT_BLOCKED", "Alternative SALEXEMP reading blocked"))
             continue
@@ -1194,13 +1244,13 @@ def _evaluate_salperq_order_dependent(
     return open_qs, warnings_out, blocks_out
 
 
-def _extract_request(doc: Any, cfg: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, Any] | None, list[Any] | None, str, str | None, bool | None]:
+def _extract_request(doc: Any, cfg: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, Any] | None, list[Any] | None, list[Any] | None, str, str | None, bool | None]:
     """Identify request shape cleanly: direct RETURN_INPUT_V1 or wrapper {return_input / ici}."""
     if not isinstance(doc, dict):
         raise PackInputError("INPUT_NOT_OBJECT", "$", "Assembler input must be a JSON object")
     if "return_input_version" in doc:
-        return "return_input", doc, None, None, cfg["default_as_of_date"], None, None
-    allowed_wrapper = {"return_input", "salary_perquisites", "chapter_via", "as_of", "ici", "filing_timeliness", "inputs_complete"}
+        return "return_input", doc, None, None, None, cfg["default_as_of_date"], None, None
+    allowed_wrapper = {"return_input", "salary_perquisites", "salary_exemptions", "chapter_via", "as_of", "ici", "filing_timeliness", "inputs_complete"}
     unknown = sorted(k for k in doc if k not in allowed_wrapper)
     if unknown:
         raise PackInputError("INPUT_UNKNOWN_FIELD", f"$.{unknown[0]}", f"Unknown assembler field {unknown[0]!r}")
@@ -1226,14 +1276,19 @@ def _extract_request(doc: Any, cfg: dict[str, Any]) -> tuple[str, dict[str, Any]
         sp = doc.get("salary_perquisites")
         if sp is not None and not isinstance(sp, list):
             raise PackInputError("INPUT_TYPE", "$.salary_perquisites", "salary_perquisites must be a list")
-        return "return_input", doc["return_input"], cv, sp, as_of, None, None
+        sx = doc.get("salary_exemptions")
+        if sx is not None and not isinstance(sx, list):
+            raise PackInputError("INPUT_TYPE", "$.salary_exemptions", "salary_exemptions must be a list")
+        return "return_input", doc["return_input"], cv, sp, sx, as_of, None, None
     if "ici" in doc:
         if "salary_perquisites" in doc:
             raise PackInputError("INPUT_CONFLICTING_FIELDS", "$.salary_perquisites", "Cannot provide salary_perquisites with direct ici")
+        if "salary_exemptions" in doc:
+            raise PackInputError("INPUT_CONFLICTING_FIELDS", "$.salary_exemptions", "Cannot provide salary_exemptions with direct ici")
         cv = doc.get("chapter_via")
         if cv is not None and not isinstance(cv, dict):
             raise PackInputError("INPUT_TYPE", "$.chapter_via", "chapter_via must be an object")
-        return "ici", doc["ici"], cv, None, as_of, doc.get("filing_timeliness"), doc.get("inputs_complete")
+        return "ici", doc["ici"], cv, None, None, as_of, doc.get("filing_timeliness"), doc.get("inputs_complete")
     raise PackInputError("INPUT_MISSING_FIELD", "$", "Expected return_input_version, return_input, or ici")
 
 
@@ -1241,6 +1296,7 @@ def _assemble_return_input(
     ri_doc_raw: dict[str, Any],
     chapter_via_override: dict[str, Any] | None,
     sal_perq_override: list[Any] | None,
+    sal_exemp_override: list[Any] | None,
     as_of: str,
     mods: dict[str, Any],
     cfg: dict[str, Any],
@@ -1254,16 +1310,13 @@ def _assemble_return_input(
         raise PackInputError(first["code"], first["field"], first["message"])
 
     ri_doc = copy.deepcopy(ri_doc_raw)
-    input_sha256 = _canonical_sha256(
-        {
-            "return_input": ri_doc,
-            "salary_perquisites": sal_perq_override,
-            "chapter_via": chapter_via_override,
-            "as_of": as_of,
-        }
-        if sal_perq_override is not None
-        else {"return_input": ri_doc, "chapter_via": chapter_via_override, "as_of": as_of}
-    )
+    sal_exemp_by_id = _index_salexemp_override(ri_doc, sal_exemp_override)
+    sha_obj: dict[str, Any] = {"return_input": ri_doc, "chapter_via": chapter_via_override, "as_of": as_of}
+    if sal_perq_override is not None:
+        sha_obj["salary_perquisites"] = sal_perq_override
+    if sal_exemp_override is not None:
+        sha_obj["salary_exemptions"] = sal_exemp_override
+    input_sha256 = _canonical_sha256(sha_obj)
     reg_pref = ri_doc["regime"]
     regime_mode = "DUAL" if reg_pref == "BOTH" else f"SINGLE_{reg_pref}"
     active_regimes = ("NEW", "OLD") if reg_pref == "BOTH" else (reg_pref,)
@@ -1324,7 +1377,7 @@ def _assemble_return_input(
     }
 
     # Stage 1a: SALEXEMP_FY2526
-    sal_env = _run_salexemp_stage(ri_doc, salperq_by_reg, active_regimes, regime_mode, mods["salexemp"])
+    sal_env = _run_salexemp_stage(ri_doc, salperq_by_reg, active_regimes, regime_mode, mods["salexemp"], sal_exemp_by_id=sal_exemp_by_id)
     executed_packs.append(sal_env)
     if sal_env["status"] != "CALCULATED_UNAPPROVED":
         sb = _scope_blocks_from_pack(sal_env, "SALEXEMP_BLOCKED", "Blocked by SALEXEMP_FY2526")
@@ -1486,6 +1539,7 @@ def _assemble_return_input(
             "perq_env": perq_env,
             "perq_in": perq_in,
             "ri_doc": ri_doc,
+            "sal_exemp_by_id": sal_exemp_by_id,
             "hpos_by_reg": hpos_by_reg,
             "taxpayer_ici": taxpayer_ici,
             "credits_ici": credits_ici,
@@ -1714,6 +1768,7 @@ def _finish_with_liability(
                 perq_ctx["perq_env"],
                 perq_ctx["perq_in"],
                 perq_ctx["ri_doc"],
+                perq_ctx["sal_exemp_by_id"],
                 perq_ctx["hpos_by_reg"],
                 perq_ctx["taxpayer_ici"],
                 perq_ctx["credits_ici"],
@@ -1807,9 +1862,9 @@ def run(doc: Any, params: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg = PARAMS if params is None else params
     mods = _mods()
     try:
-        kind, payload, ch_via, sal_perq, as_of, ft_arg, ic_arg = _extract_request(doc, cfg)
+        kind, payload, ch_via, sal_perq, sal_exemp, as_of, ft_arg, ic_arg = _extract_request(doc, cfg)
         if kind == "return_input":
-            return _assemble_return_input(payload, ch_via, sal_perq, as_of, mods, cfg)
+            return _assemble_return_input(payload, ch_via, sal_perq, sal_exemp, as_of, mods, cfg)
         return _assemble_ici(payload, ch_via, ft_arg, ic_arg, mods, cfg)
     except PackInputError as exc:
         return {

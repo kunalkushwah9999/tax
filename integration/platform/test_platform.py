@@ -123,6 +123,14 @@ class PlatformApiTests(unittest.TestCase):
             self.assertEqual(r6.status, 200)
             self.assertEqual(b6["packs"][-1]["results"]["by_regime"]["NEW"]["total_tax"], "99680.00")
             self.assertTrue(any(q["id"] == "OQ-PERQ-NEW" for q in b6["packs"][-1]["results"]["open_questions"]))
+
+            v16_doc = json.loads((REPO_ROOT / "rulepacks" / "ASSEMBLER_FY2526" / "examples" / "valid" / "V16_salexemp_m2_lta_gratuity_form16.json").read_text(encoding="utf-8"))
+            conn.request("POST", "/api/v1/compute", body=json.dumps({"ici": v16_doc}).encode("utf-8"), headers={"Content-Type": "application/json; charset=utf-8"})
+            r7 = conn.getresponse()
+            b7 = json.loads(r7.read())
+            self.assertEqual(r7.status, 200)
+            self.assertEqual(b7["packs"][-1]["results"]["by_regime"]["NEW"]["total_tax"], "67600.00")
+            self.assertEqual(b7["packs"][-1]["results"]["by_regime"]["OLD"]["total_tax"], "192500.00")
             conn.close()
         finally:
             srv.shutdown()

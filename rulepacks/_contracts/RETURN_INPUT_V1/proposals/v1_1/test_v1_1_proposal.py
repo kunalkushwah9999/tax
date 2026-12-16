@@ -50,8 +50,37 @@ class ReturnInputV11ProposalTests(unittest.TestCase):
             "has_accretion_17_2_viia": False,
             "esop_or_rsu_claimed": False,
         }
+        v11["salary_exemptions_ext"] = {
+            "lta_details": {
+                "lta_received": "60000.00",
+                "actual_travel_fare_spent": "55000.00",
+                "permissible_limit_fare": "48000.00",
+                "within_india": True,
+                "journey_count_in_block": 1,
+                "block_year_prior_claims_count": 1,
+            },
+            "gratuity_details": {
+                "gratuity_received": "700000.00",
+                "employee_category": "COVERED_POGA",
+                "completed_years_service": 10,
+                "excess_months_service": 7,
+                "last_drawn_salary_basic_da": "104000.00",
+            },
+            "form16_details": {
+                "salary_17_1": "2000000.00",
+                "perquisites_17_2": "0.00",
+                "profits_in_lieu_17_3": "0.00",
+                "tds_deducted": "0.00",
+            },
+            "employment_period": {"from_date": "2025-04-01", "to_date": "2026-03-31"},
+        }
         errs = [f for f in validate_v1_1(v11) if f["severity"] == "ERROR"]
         self.assertEqual(errs, [], msg=errs)
+
+        # Reject bad date inside salary_exemptions_ext.employment_period
+        bad_ep = copy.deepcopy(v11)
+        bad_ep["salary_exemptions_ext"]["employment_period"]["from_date"] = "2025-02-30"
+        self.assertGreater(len([f for f in validate_v1_1(bad_ep) if f["severity"] == "ERROR"]), 0)
 
         # Reject bad meal_count / float inside salary_perquisites_ext
         bad_meal = copy.deepcopy(v11)
