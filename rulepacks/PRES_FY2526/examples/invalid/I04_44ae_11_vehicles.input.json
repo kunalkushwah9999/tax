@@ -1,0 +1,18 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "NEW",
+  "taxpayer": {
+    "taxpayer_type": "INDIVIDUAL",
+    "residency": "ROR"
+  },
+  "scheme": "44AE",
+  "vehicles": [
+    {
+      "id": "C1",
+      "vehicle_kind": "LIGHT",
+      "months_owned": 6
+    }
+  ],
+  "max_vehicles_owned_during_year": 11
+}
