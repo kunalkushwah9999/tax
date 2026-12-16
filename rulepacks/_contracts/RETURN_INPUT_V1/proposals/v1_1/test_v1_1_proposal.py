@@ -74,6 +74,11 @@ class ReturnInputV11ProposalTests(unittest.TestCase):
             },
             "employment_period": {"from_date": "2025-04-01", "to_date": "2026-03-31"},
         }
+        v11["other_sources_ext"] = {
+            "online_games_net": "0.00",
+            "deemed_dividend": "0.00",
+            "unmodelled_category": "WINNINGS_115BBJ_ONLINE_GAMING",
+        }
         errs = [f for f in validate_v1_1(v11) if f["severity"] == "ERROR"]
         self.assertEqual(errs, [], msg=errs)
 
@@ -96,6 +101,11 @@ class ReturnInputV11ProposalTests(unittest.TestCase):
         bad_key = copy.deepcopy(v11)
         bad_key["capital_gains"]["bogus"] = "0.00"
         self.assertGreater(len([f for f in validate_v1_1(bad_key) if f["severity"] == "ERROR"]), 0)
+
+        # Reject invalid unmodelled_category in other_sources_ext
+        bad_ucat = copy.deepcopy(v11)
+        bad_ucat["other_sources_ext"]["unmodelled_category"] = "INVALID_CAT"
+        self.assertGreater(len([f for f in validate_v1_1(bad_ucat) if f["severity"] == "ERROR"]), 0)
 
 
 if __name__ == "__main__":

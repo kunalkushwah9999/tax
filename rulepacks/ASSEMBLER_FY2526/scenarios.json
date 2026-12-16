@@ -172,6 +172,22 @@
       "expected_status": "CALCULATED_UNAPPROVED",
       "expected_new_tax": "67600.00",
       "expected_old_tax": "192500.00"
+    },
+    {
+      "id": "V-ASM-21",
+      "source": "HPOS_M3_TWO_SOP_AGGREGATE_200K",
+      "derivation": "Salary 1500000 + two SELF_OCCUPIED properties (150000 + 120000 acquisition interest). NEW: SOP interest disallowed -> net salary 1425000 = TI -> slab 93750 + 4% 3750 = 97500.00. OLD: combined SOP aggregate capped at 200000 -> HP aggregation -200000.00 -> GTI 1250000 -> slab 187500 + 4% 7500 = 195000.00.",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_new_tax": "97500.00",
+      "expected_old_tax": "195000.00",
+      "expected_old_gti": "1250000.00"
+    },
+    {
+      "id": "V-ASM-22",
+      "source": "HPOS_M3_UNMODELLED_OSRC_CATEGORY",
+      "derivation": "Wrapper sets other_sources.has_unmodelled_receipts=true with other_sources_unmodelled_category=WINNINGS_115BBJ_ONLINE_GAMING -> HPOS_FY2526 blocks with UNMODELLED_OTHER_SOURCES deferred to OSRC developer pack.",
+      "expected_status": "SCOPE_BLOCKED",
+      "expected_scope_code": "UNMODELLED_OTHER_SOURCES"
     }
   ]
 }

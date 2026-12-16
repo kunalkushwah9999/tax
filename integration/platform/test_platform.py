@@ -131,6 +131,14 @@ class PlatformApiTests(unittest.TestCase):
             self.assertEqual(r7.status, 200)
             self.assertEqual(b7["packs"][-1]["results"]["by_regime"]["NEW"]["total_tax"], "67600.00")
             self.assertEqual(b7["packs"][-1]["results"]["by_regime"]["OLD"]["total_tax"], "192500.00")
+
+            v17_doc = json.loads((REPO_ROOT / "rulepacks" / "ASSEMBLER_FY2526" / "examples" / "valid" / "V17_hpos_m3_two_sop_aggregate_200k.json").read_text(encoding="utf-8"))
+            conn.request("POST", "/api/v1/compute", body=json.dumps({"ici": v17_doc}).encode("utf-8"), headers={"Content-Type": "application/json; charset=utf-8"})
+            r8 = conn.getresponse()
+            b8 = json.loads(r8.read())
+            self.assertEqual(r8.status, 200)
+            self.assertEqual(b8["packs"][-1]["results"]["by_regime"]["NEW"]["total_tax"], "97500.00")
+            self.assertEqual(b8["packs"][-1]["results"]["by_regime"]["OLD"]["total_tax"], "195000.00")
             conn.close()
         finally:
             srv.shutdown()

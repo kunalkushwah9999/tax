@@ -48,7 +48,7 @@ ADDITIVE_BLOCKS = {
         "form16_details",
         "employment_period",
     ),
-    "other_sources_ext": ("online_games_net", "deemed_dividend"),
+    "other_sources_ext": ("online_games_net", "deemed_dividend", "unmodelled_category"),
     "advance_tax_installments": ("q1_jun15", "q2_sep15", "q3_dec15", "q4_mar15"),
     "director_din_details": ("has_active_din", "unlisted_shares_held"),
 }
@@ -279,6 +279,12 @@ def validate_v1_1(doc: Any) -> list[dict[str, str]]:
                     for df in ("from_date", "to_date"):
                         if df in ep:
                             _check_date_str(ep[df], f"{blk}.employment_period.{df}", findings)
+        elif blk == "other_sources_ext":
+            for mf in ("online_games_net", "deemed_dividend"):
+                if mf in val:
+                    _check_money_str(val[mf], f"{blk}.{mf}", findings)
+            if "unmodelled_category" in val and val["unmodelled_category"] not in ("OTHER", "WINNINGS_115BBJ_ONLINE_GAMING", "IMMOVABLE_PROPERTY_GIFT"):
+                findings.append({"severity": "ERROR", "code": "BAD_ENUM", "field": f"{blk}.unmodelled_category", "message": "Invalid unmodelled_category"})
         else:
             for k, mv in val.items():
                 _check_money_str(mv, f"{blk}.{k}", findings)

@@ -684,7 +684,7 @@ def _clean_hp_row(prop: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in prop.items() if v is not None}
 
 
-def _clean_os_block(os_in: dict[str, Any]) -> dict[str, Any]:
+def _clean_os_block(os_in: dict[str, Any], unmodelled_category: str | None = None) -> dict[str, Any]:
     out = {
         "interest_savings": os_in["interest_savings"],
         "interest_deposits": os_in["interest_deposits"],
@@ -698,6 +698,8 @@ def _clean_os_block(os_in: dict[str, Any]) -> dict[str, Any]:
         out["dividend_interest_expense"] = os_in["dividend_interest_expense"]
     if os_in.get("has_unmodelled_receipts") is not None:
         out["has_unmodelled_receipts"] = os_in["has_unmodelled_receipts"]
+    if unmodelled_category is not None:
+        out["unmodelled_category"] = unmodelled_category
     return out
 
 
@@ -1244,13 +1246,28 @@ def _evaluate_salperq_order_dependent(
     return open_qs, warnings_out, blocks_out
 
 
-def _extract_request(doc: Any, cfg: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, Any] | None, list[Any] | None, list[Any] | None, str, str | None, bool | None]:
+_UNMODELLED_OS_CATS = ("OTHER", "WINNINGS_115BBJ_ONLINE_GAMING", "IMMOVABLE_PROPERTY_GIFT")
+
+
+def _extract_request(
+    doc: Any, cfg: dict[str, Any]
+) -> tuple[str, dict[str, Any], dict[str, Any] | None, list[Any] | None, list[Any] | None, str | None, str, str | None, bool | None]:
     """Identify request shape cleanly: direct RETURN_INPUT_V1 or wrapper {return_input / ici}."""
     if not isinstance(doc, dict):
         raise PackInputError("INPUT_NOT_OBJECT", "$", "Assembler input must be a JSON object")
     if "return_input_version" in doc:
-        return "return_input", doc, None, None, None, cfg["default_as_of_date"], None, None
-    allowed_wrapper = {"return_input", "salary_perquisites", "salary_exemptions", "chapter_via", "as_of", "ici", "filing_timeliness", "inputs_complete"}
+        return "return_input", doc, None, None, None, None, cfg["default_as_of_date"], None, None
+    allowed_wrapper = {
+        "return_input",
+        "salary_perquisites",
+        "salary_exemptions",
+        "other_sources_unmodelled_category",
+        "chapter_via",
+        "as_of",
+        "ici",
+        "filing_timeliness",
+        "inputs_complete",
+    }
     unknown = sorted(k for k in doc if k not in allowed_wrapper)
     if unknown:
         raise PackInputError("INPUT_UNKNOWN_FIELD", f"$.{unknown[0]}", f"Unknown assembler field {unknown[0]!r}")
@@ -1279,16 +1296,24 @@ def _extract_request(doc: Any, cfg: dict[str, Any]) -> tuple[str, dict[str, Any]
         sx = doc.get("salary_exemptions")
         if sx is not None and not isinstance(sx, list):
             raise PackInputError("INPUT_TYPE", "$.salary_exemptions", "salary_exemptions must be a list")
-        return "return_input", doc["return_input"], cv, sp, sx, as_of, None, None
+        os_uc = doc.get("other_sources_unmodelled_category")
+        if os_uc is not None:
+            if not isinstance(os_uc, str):
+                raise PackInputError("INPUT_TYPE", "$.other_sources_unmodelled_category", "other_sources_unmodelled_category must be a string")
+            if os_uc not in _UNMODELLED_OS_CATS:
+                raise PackInputError("INPUT_ENUM", "$.other_sources_unmodelled_category", "Invalid other_sources_unmodelled_category")
+        return "return_input", doc["return_input"], cv, sp, sx, os_uc, as_of, None, None
     if "ici" in doc:
         if "salary_perquisites" in doc:
             raise PackInputError("INPUT_CONFLICTING_FIELDS", "$.salary_perquisites", "Cannot provide salary_perquisites with direct ici")
         if "salary_exemptions" in doc:
             raise PackInputError("INPUT_CONFLICTING_FIELDS", "$.salary_exemptions", "Cannot provide salary_exemptions with direct ici")
+        if "other_sources_unmodelled_category" in doc:
+            raise PackInputError("INPUT_CONFLICTING_FIELDS", "$.other_sources_unmodelled_category", "Cannot provide other_sources_unmodelled_category with direct ici")
         cv = doc.get("chapter_via")
         if cv is not None and not isinstance(cv, dict):
             raise PackInputError("INPUT_TYPE", "$.chapter_via", "chapter_via must be an object")
-        return "ici", doc["ici"], cv, None, None, as_of, doc.get("filing_timeliness"), doc.get("inputs_complete")
+        return "ici", doc["ici"], cv, None, None, None, as_of, doc.get("filing_timeliness"), doc.get("inputs_complete")
     raise PackInputError("INPUT_MISSING_FIELD", "$", "Expected return_input_version, return_input, or ici")
 
 
@@ -1297,6 +1322,7 @@ def _assemble_return_input(
     chapter_via_override: dict[str, Any] | None,
     sal_perq_override: list[Any] | None,
     sal_exemp_override: list[Any] | None,
+    os_unmodelled_cat: str | None,
     as_of: str,
     mods: dict[str, Any],
     cfg: dict[str, Any],
@@ -1316,6 +1342,8 @@ def _assemble_return_input(
         sha_obj["salary_perquisites"] = sal_perq_override
     if sal_exemp_override is not None:
         sha_obj["salary_exemptions"] = sal_exemp_override
+    if os_unmodelled_cat is not None:
+        sha_obj["other_sources_unmodelled_category"] = os_unmodelled_cat
     input_sha256 = _canonical_sha256(sha_obj)
     reg_pref = ri_doc["regime"]
     regime_mode = "DUAL" if reg_pref == "BOTH" else f"SINGLE_{reg_pref}"
@@ -1402,7 +1430,7 @@ def _assemble_return_input(
     hpos_by_reg: dict[str, dict[str, Any]] = {}
     last_hpos_env: dict[str, Any] | None = None
     hp_clean = [_clean_hp_row(p) for p in ri_doc["house_properties"]]
-    os_clean = _clean_os_block(ri_doc["other_sources"])
+    os_clean = _clean_os_block(ri_doc["other_sources"], unmodelled_category=os_unmodelled_cat)
     for reg in active_regimes:
         hpos_in = {
             "period": ri_doc["period"],
@@ -1862,9 +1890,9 @@ def run(doc: Any, params: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg = PARAMS if params is None else params
     mods = _mods()
     try:
-        kind, payload, ch_via, sal_perq, sal_exemp, as_of, ft_arg, ic_arg = _extract_request(doc, cfg)
+        kind, payload, ch_via, sal_perq, sal_exemp, os_ucat, as_of, ft_arg, ic_arg = _extract_request(doc, cfg)
         if kind == "return_input":
-            return _assemble_return_input(payload, ch_via, sal_perq, sal_exemp, as_of, mods, cfg)
+            return _assemble_return_input(payload, ch_via, sal_perq, sal_exemp, os_ucat, as_of, mods, cfg)
         return _assemble_ici(payload, ch_via, ft_arg, ic_arg, mods, cfg)
     except PackInputError as exc:
         return {

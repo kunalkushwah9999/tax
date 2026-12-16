@@ -42,6 +42,7 @@ MUTANTS: list[tuple[str, str, str]] = [
     ("28_skip_salperq_stage_block", 'if perq_env["status"] != "CALCULATED_UNAPPROVED":', 'if False:'),
     ("29_skip_salperq_order_dep", 'if any(bool(rb.get("order_dependent")) for rb in (p_res.get("by_regime") or {}).values()):', 'if False:'),
     ("30_skip_salexemp_m2_forward", '        for key in SALEXEMP_M2_FIELDS:\n            if key in ext:\n                row[key] = copy.deepcopy(ext[key])', '        for key in SALEXEMP_M2_FIELDS:\n            if False and key in ext:\n                row[key] = copy.deepcopy(ext[key])'),
+    ("31_skip_hpos_unmodelled_cat", '    if unmodelled_category is not None:\n        out["unmodelled_category"] = unmodelled_category', '    if False and unmodelled_category is not None:\n        out["unmodelled_category"] = unmodelled_category'),
 ]
 
 
@@ -109,6 +110,10 @@ def _run_probe(mod: types.ModuleType, cache: dict[str, object]) -> None:
     assert r15["status"] == "SCOPE_BLOCKED" and r15["scope_blocked"][0]["code"] == "ESOP_RSU_USE_ESOP_PACK"
     r16 = mod.run_json(cache["v16"])
     assert r16["status"] == "CALCULATED_UNAPPROVED" and r16["by_regime"]["NEW"]["total_tax"] == "67600.00" and r16["by_regime"]["OLD"]["total_tax"] == "192500.00"
+    r17 = mod.run_json(cache["v17"])
+    assert r17["status"] == "CALCULATED_UNAPPROVED" and r17["by_regime"]["NEW"]["total_tax"] == "97500.00" and r17["by_regime"]["OLD"]["total_tax"] == "195000.00"
+    r18 = mod.run_json(cache["v18"])
+    assert r18["status"] == "SCOPE_BLOCKED" and "WINNINGS_115BBJ_ONLINE_GAMING" in r18["scope_blocked"][0]["reason"]
 
     # Hostile checks
     assert mod.run_json(cache["i01"])["status"] == "INPUT_REJECTED"
@@ -131,6 +136,8 @@ def main() -> int:
         "v14": (PACK_DIR / "examples" / "valid" / "V14_salperq_meals_gifts_adr011.json").read_bytes(),
         "v15": (PACK_DIR / "examples" / "valid" / "V15_scope_blocked_salperq_esop.json").read_bytes(),
         "v16": (PACK_DIR / "examples" / "valid" / "V16_salexemp_m2_lta_gratuity_form16.json").read_bytes(),
+        "v17": (PACK_DIR / "examples" / "valid" / "V17_hpos_m3_two_sop_aggregate_200k.json").read_bytes(),
+        "v18": (PACK_DIR / "examples" / "valid" / "V18_scope_blocked_hpos_unmodelled_osrc.json").read_bytes(),
         "i01": (PACK_DIR / "examples" / "invalid" / "I01_unknown_wrapper_key.json").read_bytes(),
     }
 

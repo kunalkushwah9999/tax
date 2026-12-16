@@ -13,7 +13,7 @@ Status: **PROPOSED_ADDITIVE_DRAFT** (`DRAFT_UNAPPROVED`, backward-compatible wit
   - `business_profession` (`{scheme, gross_turnover_digital, gross_turnover_cash, declared_profit, speculative_net, opt_out_10iea}`)
   - `salary_perquisites_ext` (`{allowances_10_14, perquisites_17_2, gratuity_10_10, leave_encashment_10_10aa, rpf_contribution, superannuation_contribution, free_meals, gift_vouchers, other_perquisites, has_accretion_17_2_viia, esop_or_rsu_claimed}`)
   - `salary_exemptions_ext` (`{lta_details, gratuity_details, leave_encashment_details, commuted_pension_details, vrs_details, form16_details, employment_period}`)
-  - `other_sources_ext` (`{online_games_net, deemed_dividend}`)
+  - `other_sources_ext` (`{online_games_net, deemed_dividend, unmodelled_category}`)
   - `advance_tax_installments` (`{q1_jun15, q2_sep15, q3_dec15, q4_mar15}`)
   - `director_din_details` (`{has_active_din, unlisted_shares_held}`)
 - Rejects floats, negative money, malformed keys, or unknown sub-fields inside any supplied additive block.
