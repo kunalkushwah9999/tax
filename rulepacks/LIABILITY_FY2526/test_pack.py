@@ -121,10 +121,14 @@ class VectorTests(unittest.TestCase):
                     self.assertEqual([r.split(":")[0] for r in out["scope_blocked"]["reasons"]], expected["scope_blocked"]["reason_codes"])
                 else:
                     self.assertEqual(out["results"], expected["results"])
+                    if "order_dependent" in expected:
+                        self.assertEqual(out["order_dependent"], expected["order_dependent"])
+                    if "alternative_total" in expected:
+                        self.assertEqual(out["alternative_total"], expected["alternative_total"])
                     self.assertIsNone(out["scope_blocked"])
 
     def test_vector_file_shape_and_counts(self) -> None:
-        self.assertGreaterEqual(len(VECTORS), 60)
+        self.assertGreaterEqual(len(VECTORS), 114)
         ids = [v["vector_id"] for v in VECTORS]
         self.assertEqual(ids, [f"V-LIAB-{i:03d}" for i in range(1, len(VECTORS) + 1)])
         kinds = [v["kind"] for v in VECTORS]
@@ -176,8 +180,13 @@ class EnvelopeAndPurityTests(unittest.TestCase):
                 self.assertEqual(doc, before)
                 self.assertEqual(first, ri.compute(copy.deepcopy(doc)))
                 self.assertFalse(contains_float(first))
-                self.assertEqual(sorted(first), ["pack_id", "pack_version", "results", "scope_blocked", "status", "warnings", "workings"])
-                self.assertEqual((first["pack_id"], first["pack_version"]), ("LIABILITY_FY2526", "0.1.0"))
+                self.assertEqual(
+                    sorted(first),
+                    ["alternative_total", "claims", "order_dependent", "pack_id", "pack_version", "results", "scope_blocked", "status", "warnings", "workings"],
+                )
+                self.assertEqual((first["pack_id"], first["pack_version"]), ("LIABILITY_FY2526", "0.3.0"))
+                self.assertEqual(len(first["claims"]), 8)
+                self.assertTrue(all(v is False for v in first["claims"].values()))
                 if first["status"] == "CALCULATED_UNAPPROVED":
                     self.assertTrue(first["workings"])
                     for step in first["workings"]:
@@ -228,42 +237,47 @@ class ScopeBlockTests(unittest.TestCase):
             doc["heads"][field[0]][field[1]] = "-1.00"
             self.assertEqual(self.blocked(doc), ("SET_OFF_REQUIRED", ["SET_OFF_REQUIRED"]))
         doc = single("NEW", "700000.00")
-        doc["heads"]["other_sources"]["special"] = [{"bucket": "WINNINGS_115BB", "amount": "0.01"}]
-        self.assertEqual(self.blocked(doc), ("SPECIAL_RATE_INCOME_NOT_IN_M1", ["SPECIAL_RATE_INCOME_NOT_IN_M1"]))
-        doc = single("NEW", "700000.00")
         doc["exempt_income_for_rate"]["agricultural"] = "0.01"
         self.assertEqual(self.blocked(doc), ("AGRICULTURAL_INCOME_NOT_IN_M1", ["AGRICULTURAL_INCOME_NOT_IN_M1"]))
-        self.assertEqual(self.blocked(single("NEW", "5000005.00")), ("SURCHARGE_RANGE_NOT_IN_M1", ["SURCHARGE_RANGE_NOT_IN_M1"]))
 
     def test_priority_order_and_all_reasons_listed(self) -> None:
         doc = single("OLD", "700000.00")
         doc["taxpayer"]["residency"] = "RNOR"
         doc["heads"]["house_property"]["net"] = "-5.00"
-        doc["heads"]["capital_gains"]["special"] = [{"bucket": "STCG_111A", "amount": "1.00"}]
         doc["exempt_income_for_rate"]["agricultural"] = "9.00"
         code, reasons = self.blocked(doc)
-        self.assertEqual(reasons, ["RESIDENCY_NOT_SUPPORTED", "SET_OFF_REQUIRED", "SPECIAL_RATE_INCOME_NOT_IN_M1", "AGRICULTURAL_INCOME_NOT_IN_M1"])
+        self.assertEqual(reasons, ["RESIDENCY_NOT_SUPPORTED", "SET_OFF_REQUIRED", "AGRICULTURAL_INCOME_NOT_IN_M1"])
         self.assertEqual(code, "RESIDENCY_NOT_SUPPORTED")
         doc["period"] = {"act": "ITA_2025", "income_fy": None, "assessment_year": None, "tax_year": "2026-27"}
         self.assertEqual(self.blocked(doc)[1][0], "PERIOD_NOT_SUPPORTED")
 
-    def test_zero_special_buckets_are_ignored(self) -> None:
+    def test_zero_and_nonzero_special_buckets_compute_in_m3(self) -> None:
         doc = single("NEW", "700000.00")
         doc["heads"]["capital_gains"]["special"] = [{"bucket": "STCG_111A", "amount": "0.00"}]
         self.assertEqual(ri.compute(doc)["status"], "CALCULATED_UNAPPROVED")
+        doc2 = single("NEW", "700000.00")
+        doc2["heads"]["other_sources"]["special"] = [{"bucket": "WINNINGS_115BB", "amount": "10000.00"}]
+        out2 = ri.compute(doc2)
+        self.assertEqual(out2["status"], "CALCULATED_UNAPPROVED")
+        self.assertEqual(out2["results"]["NEW"]["tax_on_special_rate_total"], "3000.00")
 
     def test_surcharge_limit_is_checked_on_the_rounded_total_income(self) -> None:
-        for salary, status in (("5000000.00", "CALCULATED_UNAPPROVED"), ("5000004.99", "CALCULATED_UNAPPROVED"), ("5000005.00", "SCOPE_BLOCKED"), ("4999995.00", "CALCULATED_UNAPPROVED")):
+        for salary, expected_sur in (("5000000.00", "0.00"), ("5000004.99", "0.00"), ("5000005.00", "7.00"), ("4999995.00", "0.00")):
             with self.subTest(salary=salary):
-                self.assertEqual(ri.compute(single("NEW", salary))["status"], status)
+                out = ri.compute(single("NEW", salary))
+                self.assertEqual(out["status"], "CALCULATED_UNAPPROVED")
+                self.assertEqual(out["results"]["NEW"]["surcharge"], expected_sur)
         doc = dual_of(single("NEW", "5100000.00"))
         doc["by_regime"]["OLD"]["deductions"] = {"chapter_via_allowed": "200000.00", "by_section": {"80C": "200000.00"}}
         out = ri.compute(doc)
-        self.assertEqual(out["status"], "SCOPE_BLOCKED")
-        self.assertIn("NEW", out["scope_blocked"]["reasons"][0])
+        self.assertEqual(out["status"], "CALCULATED_UNAPPROVED")
+        self.assertEqual(out["results"]["NEW"]["surcharge"], "70000.00")
+        self.assertEqual(out["results"]["OLD"]["surcharge"], "0.00")
         doc = dual_of(single("NEW", "4900000.00"))
         doc["by_regime"]["OLD"]["heads"]["salary"]["net"] = "5100000.00"
-        self.assertIn("OLD", ri.compute(doc)["scope_blocked"]["reasons"][0])
+        out_rev = ri.compute(doc)
+        self.assertEqual(out_rev["results"]["NEW"]["surcharge"], "0.00")
+        self.assertNotEqual(out_rev["results"]["OLD"]["surcharge"], "0.00")
 
 
 class InputConformanceTests(unittest.TestCase):
@@ -351,7 +365,7 @@ class ArithmeticUnitTests(unittest.TestCase):
         self.assertEqual(out["warnings"], [])
         self.assertEqual(out["results"]["OLD"]["total_income_rounded"], "0.00")
         out = ri.compute(single("OLD", "150000.00", deductions="150000.01"))
-        self.assertEqual([w["code"] for w in out["warnings"]], ["DEDUCTIONS_EXCEED_GROSS_TOTAL_INCOME"])
+        self.assertIn("DEDUCTIONS_EXCEED_GROSS_TOTAL_INCOME", [w["code"] for w in out["warnings"]])
         self.assertEqual(out["results"]["OLD"]["total_income_before_rounding"], "0.00")
         self.assertEqual(out["results"]["OLD"]["chapter_via_deductions"], "150000.01")
 
@@ -389,10 +403,11 @@ class PropertyTests(unittest.TestCase):
             doc = single(regime, money_of(gross), dob=dob, category=category, deductions=money_of(deductions), sections={"80C": money_of(deductions)} if deductions else {})
             out = ri.compute(doc)
             with self.subTest(index=index, regime=regime, category=category, gross=money_of(gross)):
-                if want["ti"] > 5_000_000:
-                    self.assertEqual(out["status"], "SCOPE_BLOCKED")
-                    continue
                 block = out["results"][regime]
+                if want["ti"] > 5_000_000:
+                    self.assertEqual(out["status"], "CALCULATED_UNAPPROVED")
+                    self.assertGreaterEqual(Decimal(block["surcharge"]), Decimal("0.00"))
+                    continue
                 self.assertEqual((block["total_income_rounded"], block["tax_on_normal_income"], block["rebate_87a"], block["marginal_relief"]),
                                  (money_of(want["ti"]), money_of(want["tax"]), money_of(want["rebate"]), money_of(want["relief"])))
                 self.assertEqual((block["tax_after_rebate"], block["cess"], block["tax_liability_before_rounding"], block["tax_liability_rounded"]),
@@ -440,7 +455,11 @@ class PropertyTests(unittest.TestCase):
                 for key, value in out["results"][regime].items():
                     if key not in ("slab_table", "tax_on_special_rate"):
                         with self.subTest(index=index, regime=regime, key=key):
-                            self.assertRegex(value, r"^(0|[1-9][0-9]*)\.[0-9]{2}$")
+                            if key == "net_payable_or_refund":
+                                self.assertRegex(value, r"^-?(0|[1-9][0-9]*)\.[0-9]{2}$")
+                                self.assertNotEqual(value, "-0.00")
+                            else:
+                                self.assertRegex(value, r"^(0|[1-9][0-9]*)\.[0-9]{2}$")
 
 
 class PackHygieneTests(unittest.TestCase):
@@ -454,7 +473,10 @@ class PackHygieneTests(unittest.TestCase):
         pack = json.loads((PACK_DIR / "pack.json").read_text(encoding="utf-8"))
         self.assertEqual((pack["pack_id"], pack["kind"], pack["owner"], pack["status"], pack["depends_on_contracts"]), ("LIABILITY_FY2526", "RULES", "DEV-04", "DRAFT_UNAPPROVED", ["ICI_0_1"]))
         self.assertTrue(pack["claims"] and all(value is False for value in pack["claims"].values()))
-        self.assertEqual(sorted(pack["claims"]), ["filing_ready", "independent_ca_approved", "measured_scale_claim", "official_utility_verified", "public_release_authorized"])
+        self.assertEqual(
+            sorted(pack["claims"]),
+            ["approved", "ca_reviewed", "filing_ready", "independent_ca_approved", "measured_scale_claim", "official_utility_verified", "production_ready", "public_release_authorized"],
+        )
 
     def test_rules_and_sources_are_consistent(self) -> None:
         source_ids = {s["id"] for s in SOURCES}
@@ -553,6 +575,149 @@ class PackHygieneTests(unittest.TestCase):
                     f1 = [(x["code"], x["severity"], x["field"], x["rule_id"]) for x in ici_mod.validate(doc)]
                     f2 = [(x["code"], x["severity"], x["field"], x["rule_id"]) for x in vendored.validate(doc)]
                     self.assertEqual(f1, f2, msg=f"Vendored ici_check diverged from ICI_0_1 on {fp.name}")
+
+
+class M3FeaturesAndAdaptersTests(unittest.TestCase):
+    def test_strict_run_json_and_all_claims_false(self) -> None:
+        import reference_model as rm
+
+        base_txt = json.dumps(single("NEW", "1500000.00"))
+        res_ok = rm.run_json(base_txt)
+        self.assertEqual(res_ok["status"], "CALCULATED_UNAPPROVED")
+        self.assertEqual(res_ok["results"]["NEW"]["tax_liability_rounded"], "109200.00")
+        self.assertTrue(all(v is False for v in res_ok["claims"].values()))
+
+        # Duplicate key, NaN, Infinity, raw float, excessive depth
+        dup = base_txt.replace('"regime": "NEW"', '"regime": "NEW", "regime": "OLD"')
+        self.assertEqual(rm.run_json(dup)["status"], "INPUT_REJECTED")
+        nan_txt = base_txt.replace('"1500000.00"', "NaN", 1)
+        inf_txt = base_txt.replace('"1500000.00"', "Infinity", 1)
+        flt_txt = base_txt.replace('"1500000.00"', "1500000.5", 1)
+        for bad_txt, exp_code in ((nan_txt, "BAD_JSON"), (inf_txt, "BAD_JSON"), (flt_txt, "BAD_JSON"), ("[]", "NOT_AN_OBJECT"), ("", "BAD_JSON")):
+            out = rm.run_json(bad_txt)
+            self.assertEqual(out["status"], "INPUT_REJECTED")
+            self.assertEqual(out["results"]["error"]["code"], exp_code)
+            self.assertTrue(all(v is False for v in out["claims"].values()))
+
+    def test_deleting_every_runtime_param_fails_closed(self) -> None:
+        import reference_model as rm
+
+        base_params = rm.load_params()
+        doc = single("NEW", "6000000.00")
+        doc["heads"]["capital_gains"]["special"] = [{"bucket": "STCG_111A", "amount": "50000.00"}]
+        runtime_keys = [
+            "supported_act",
+            "supported_income_fy",
+            "supported_residencies",
+            "credit_heads_summed",
+            "max_input_bytes",
+            "max_json_depth",
+            "total_income_rounding_step",
+            "total_income_round_up_from_last_figure",
+            "tax_rounding_step",
+            "tax_round_up_from_last_figure",
+            "new_regime_slabs",
+            "old_regime_slabs_below_60",
+            "old_regime_slabs_senior",
+            "old_regime_slabs_super_senior",
+            "new_rebate_income_limit",
+            "new_rebate_max",
+            "old_rebate_income_limit",
+            "old_rebate_max",
+            "cess_rate_percent",
+            "special_rate_percentages",
+            "shortfall_eligible_buckets",
+            "shortfall_offset_order",
+            "rebate_excluded_buckets_new",
+            "rebate_excluded_buckets_old",
+            "surcharge_bands_by_regime",
+            "surcharge_capped_15_buckets",
+            "surcharge_capped_15_max_rate",
+            "surcharge_new_max_rate",
+            "surcharge_uncapped_special_buckets",
+        ]
+        for pname in runtime_keys:
+            with self.subTest(param=pname):
+                broken = copy.deepcopy(base_params)
+                del broken[pname]
+                out = rm.run(doc, params=broken)
+                self.assertEqual(out["status"], "SCOPE_BLOCKED")
+                self.assertEqual(out["scope_blocked"]["code"], "MISSING_PARAMETER")
+
+    def test_surcharge_override_acceptance_and_validation(self) -> None:
+        import reference_model as rm
+
+        doc = single("NEW", "6000000.00")
+        fake_sur_env = {
+            "pack_id": "SURCHARGE_FY2526",
+            "pack_version": "0.1.0",
+            "status": "CALCULATED_UNAPPROVED",
+            "regime": "NEW",
+            "results": {"surcharge_amount": "138000.00"},
+        }
+        out = rm.run(doc, surcharge_result=fake_sur_env)
+        self.assertEqual(out["status"], "CALCULATED_UNAPPROVED")
+        self.assertEqual(out["results"]["NEW"]["surcharge"], "138000.00")
+        self.assertEqual(out["results"]["NEW"]["cess"], "60720.00")
+        self.assertEqual(out["results"]["NEW"]["tax_liability_rounded"], "1578720.00")
+
+        # Distinct overridden surcharge_amount proves runtime override is actually honored (kills ignored-override mutant)
+        distinct_sur = dict(fake_sur_env, results={"surcharge_amount": "140000.00"})
+        out_diff = rm.run(doc, surcharge_result=distinct_sur)
+        self.assertEqual(out_diff["results"]["NEW"]["surcharge"], "140000.00")
+        self.assertEqual(out_diff["results"]["NEW"]["cess"], "60800.00")
+        self.assertEqual(out_diff["results"]["NEW"]["tax_liability_rounded"], "1580800.00")
+
+        # Mismatched regime rejected cleanly
+        bad_sur = dict(fake_sur_env, regime="OLD")
+        self.assertEqual(rm.run(doc, surcharge_result=bad_sur)["status"], "INPUT_REJECTED")
+
+    def test_section8_adapters_and_special_fraction_oracle_200_cases(self) -> None:
+        import reference_model as rm
+
+        ri_doc = {
+            "return_input_version": "1.0",
+            "period": {"act": "ITA_1961", "income_fy": "2025-26", "assessment_year": "2026-27", "tax_year": None},
+            "taxpayer": {"type": "INDIVIDUAL", "residency": "ROR", "dob": "1990-01-31"},
+            "regime": "NEW",
+            "salary_by_employer": [{"id": "E1", "gross_salary_before_standard_deduction": "1500000.00"}],
+            "house_properties": [],
+            "other_sources": {"winnings": "10000.00"},
+            "credits": {"tds": "50000.00", "tcs": "0.00", "advance_tax": "0.00", "self_assessment_tax": "0.00"},
+        }
+        adapted = rm.from_return_input(ri_doc)
+        res = rm.run(adapted)
+        self.assertEqual(res["status"], "CALCULATED_UNAPPROVED")
+        self.assertEqual(res["results"]["NEW"]["tax_on_special_rate_total"], "3000.00")
+        frag = rm.to_ici_part(res)
+        self.assertEqual(frag["pack_id"], "LIABILITY_FY2526")
+        self.assertFalse(frag["claims"]["approved"])
+
+        rng = random.Random(12345)
+        for _ in range(200):
+            sal = rng.randrange(0, 1_500_000)
+            stcg = rng.randrange(0, 400_000)
+            ltcg = rng.randrange(0, 400_000)
+            vda = rng.randrange(0, 200_000)
+            tds = rng.randrange(0, 500_000)
+            doc = single("NEW", f"{sal}.00")
+            cg = []
+            if stcg:
+                cg.append({"bucket": "STCG_111A", "amount": f"{stcg}.00"})
+            if ltcg:
+                cg.append({"bucket": "LTCG_112A", "amount": f"{ltcg}.00"})
+            if vda:
+                cg.append({"bucket": "VDA_115BBH", "amount": f"{vda}.00"})
+            doc["heads"]["capital_gains"]["special"] = cg
+            doc["credits"]["tds"] = f"{tds}.00"
+            out = rm.run(doc)
+            self.assertEqual(out["status"], "CALCULATED_UNAPPROVED")
+            r = out["results"]["NEW"]
+            self.assertEqual(
+                Decimal(r["net_tax_payable"]) - Decimal(r["refund_due"]),
+                Decimal(r["tax_liability_rounded"]) - Decimal(r["credits_total"]),
+            )
+            self.assertEqual(Decimal(r["net_payable_or_refund"]), Decimal(r["tax_liability_rounded"]) - Decimal(r["credits_total"]))
 
 
 if __name__ == "__main__":
