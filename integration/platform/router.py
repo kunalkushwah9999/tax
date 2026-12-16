@@ -93,14 +93,18 @@ def _load_assembler_mod() -> Any:
 class EngineWorkerPool:
     """Bounded pool of isolated python -I engine subprocesses (ENGINE_PROTOCOL_V1)."""
 
-    def __init__(self, repo_root: Path = REPO_ROOT, size: int | None = None) -> None:
+    def __init__(self, repo_root: Path = REPO_ROOT, size: int | None = None, *, request_timeout_ms: int | None = None) -> None:
         self.repo_root = repo_root
         self.size = int(PARAMS["compute.max_concurrency"]) if size is None else int(size)
+        self.request_timeout_ms = request_timeout_ms if request_timeout_ms is not None else max(int(PARAMS["compute.deadline_ms"]), 5000)
         self._worker_mod = _load_worker_mod()
         self._asm_mod = _load_assembler_mod()
         self._pool: queue.LifoQueue[Any] = queue.LifoQueue(maxsize=self.size)
+        self._clients: list[Any] = []
         for _ in range(self.size):
-            self._pool.put(self._worker_mod.EngineWorkerClient(repo_root=self.repo_root))
+            cli = self._worker_mod.EngineWorkerClient(repo_root=self.repo_root, request_timeout_ms=self.request_timeout_ms)
+            self._clients.append(cli)
+            self._pool.put(cli)
         self._lock = threading.Lock()
         self._closed = False
         self._workers_started = 0
@@ -185,7 +189,9 @@ class EngineWorkerPool:
                 raise RequestEdgeError(502, "ENGINE_CONTRACT_VIOLATION", str(exc)) from exc
             raise RequestEdgeError(503, "ENGINE_UNAVAILABLE", f"Engine worker error: {exc}") from exc
         finally:
-            if not self._closed:
+            if self._closed:
+                cli.close(force=True)
+            else:
                 self._pool.put(cli)
 
     def close(self) -> None:
@@ -195,6 +201,12 @@ class EngineWorkerPool:
                 try:
                     cli = self._pool.get_nowait()
                     cli.close()
+                except Exception:
+                    pass
+            for cli in self._clients:
+                try:
+                    if cli.is_alive():
+                        cli.close(force=True)
                 except Exception:
                     pass
 

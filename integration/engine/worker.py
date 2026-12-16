@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import threading
 from typing import Any
 
 ENGINE_DIR = Path(__file__).resolve().parent
@@ -72,6 +73,14 @@ class EngineWorkerClient:
 
     repo_root: Path = REPO_ROOT
     max_calls_per_worker: int | None = None
+    request_timeout_ms: int | None = 15000
+
+    @property
+    def pid(self) -> int | None:
+        return None if self._proc is None else self._proc.pid
+
+    def is_alive(self) -> bool:
+        return self._proc is not None and self._proc.poll() is None
 
     def __post_init__(self) -> None:
         self.ep_mod = _load_local("taxdesk_client_ep", EP_PATH)
@@ -89,8 +98,11 @@ class EngineWorkerClient:
         return f"{prefix}_{self._seq:08d}"
 
     def start(self) -> None:
-        if self._proc is not None and self._proc.poll() is None:
-            return
+        if self._proc is not None:
+            if self._proc.poll() is None:
+                return
+            self._close_pipes(self._proc)
+            self._proc = None
         worker_script = str(Path(__file__).resolve())
         self._proc = subprocess.Popen(
             [sys.executable, "-I", "-B", worker_script, "--repo-root", str(self.repo_root)],
@@ -103,12 +115,34 @@ class EngineWorkerClient:
     def _exchange(self, req: dict[str, Any]) -> dict[str, Any]:
         self.start()
         assert self._proc is not None and self._proc.stdin is not None and self._proc.stdout is not None
-        try:
-            self.ep_mod.write_frame(self._proc.stdin, req)
-            resp = self.ep_mod.read_frame(self._proc.stdout)
-        except Exception as exc:
+        stdin_pipe = self._proc.stdin
+        stdout_pipe = self._proc.stdout
+
+        result_box: dict[str, Any] = {}
+
+        def _io() -> None:
+            try:
+                self.ep_mod.write_frame(stdin_pipe, req)
+                result_box["resp"] = self.ep_mod.read_frame(stdout_pipe)
+            except BaseException as exc:
+                result_box["err"] = exc
+
+        if self.request_timeout_ms is not None and self.request_timeout_ms > 0:
+            t = threading.Thread(target=_io, daemon=True)
+            t.start()
+            t.join(timeout=float(self.request_timeout_ms) / 1000.0)  # not money
+            if t.is_alive():
+                self.close(force=True)
+                t.join(timeout=0.5)  # not money
+                raise self.ep_mod.ProtocolError("WORKER_TIMEOUT", "$", f"Worker exceeded {self.request_timeout_ms}ms deadline")
+        else:
+            _io()
+
+        if "err" in result_box:
             self.close(force=True)
+            exc = result_box["err"]
             raise self.ep_mod.ProtocolError("ENGINE_UNAVAILABLE", "$", f"Worker IPC failed: {exc}") from exc
+        resp = result_box.get("resp")
         if resp is None:
             self.close(force=True)
             raise self.ep_mod.ProtocolError("ENGINE_UNAVAILABLE", "$", "Worker closed stdout unexpectedly")
@@ -164,7 +198,7 @@ class EngineWorkerClient:
             if not force and proc.poll() is None and proc.stdin is not None and proc.stdout is not None:
                 req = {"protocol_version": "1.0", "request_id": self._next_req_id("stop"), "op": "SHUTDOWN"}
                 self.ep_mod.write_frame(proc.stdin, req)
-                proc.stdout.flush()
+                proc.stdin.flush()
                 proc.wait(timeout=3)
                 self._close_pipes(proc)
                 return

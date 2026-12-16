@@ -26,6 +26,8 @@ ORCH_MUTANTS = [
     ("08_skip_compute_bundle_sha", 'doc["bundle_sha256"] = self.pm_mod.compute_bundle_sha256(doc)', 'doc["bundle_sha256"] = "0" * 64'),
     ("09_break_compute_str_branch", 'res = self.asm_mod.run_json(payload) if isinstance(payload, (str, bytes)) else self.asm_mod.run(payload)', 'res = self.asm_mod.run(payload)'),
     ("10_drop_error_return", 'if res.get("status") == "INPUT_REJECTED":\n            return res', 'if False:\n            return res'),
+    ("23_skip_compute_elapsed_nonneg", 'elapsed_ms = max(0, int((time.monotonic() - t0) * 1000))  # not money', 'elapsed_ms = -1'),
+    ("24_skip_startup_pack_preload", '        self.asm_mod._mods()', '        pass'),
 ]
 
 WORKER_MUTANTS = [
@@ -41,6 +43,8 @@ WORKER_MUTANTS = [
     ("20_drop_worker_force_kill", 'proc.kill()', 'pass'),
     ("21_skip_resp_none_guard", 'if resp is None:', 'if False:'),
     ("22_accept_wrong_period_in_req", '"period": "FY2025-26",', '"period": "FY2020-21",'),
+    ("25_disable_timeout_guard", 'if self.request_timeout_ms is not None and self.request_timeout_ms > 0:', 'if False:'),
+    ("26_skip_timeout_force_kill", '            if t.is_alive():\n                self.close(force=True)\n                t.join(timeout=0.5)  # not money\n                raise self.ep_mod.ProtocolError("WORKER_TIMEOUT", "$", f"Worker exceeded {self.request_timeout_ms}ms deadline")', '            if t.is_alive():\n                t.join(timeout=0.5)  # not money\n                raise self.ep_mod.ProtocolError("WORKER_TIMEOUT", "$", "timeout")'),
 ]
 
 
@@ -76,7 +80,8 @@ def main() -> int:
             r_no_w = orch.compute(v01_doc, include_workings=False)
             assert r_no_w["workings"] == []
             r_oa = orch.compute(v01_doc, openapi=True)
-            assert "packs" in r_oa and "by_regime" not in r_oa
+            assert "packs" in r_oa and "by_regime" not in r_oa and r_oa["duration_ms"] >= 0
+            assert len(getattr(orch.asm_mod, "_MODS_CACHE", {})) >= 10
             assert orch.compute({"bad": 1}, openapi=True)["status"] == "INPUT_REJECTED"
             # Must detect: (a) unlisted file (killed by 02 check_manifest), (b) claim drift with updated manifest (killed by 01 verify_repo_bindings), (c) assembler tamper (killed by 07)
             unlisted = tamper_root / "rulepacks" / "ASSEMBLER_FY2526" / "rogue_unlisted.txt"
@@ -164,7 +169,19 @@ def main() -> int:
             assert r3 is not None and r3["status"] == "OK" and r3["result"]["workings"] == []
 
             # Test client class behaviors for 14..22 via live or unit inspection
-            if name in ("14_skip_recycle_worker", "15_skip_correlate_exchange", "16_break_next_req_id_unique", "17_break_ping_op", "18_skip_calls_served_inc", "19_wrong_shutdown_op", "20_drop_worker_force_kill", "21_skip_resp_none_guard", "22_accept_wrong_period_in_req"):
+            if name in (
+                "14_skip_recycle_worker",
+                "15_skip_correlate_exchange",
+                "16_break_next_req_id_unique",
+                "17_break_ping_op",
+                "18_skip_calls_served_inc",
+                "19_wrong_shutdown_op",
+                "20_drop_worker_force_kill",
+                "21_skip_resp_none_guard",
+                "22_accept_wrong_period_in_req",
+                "25_disable_timeout_guard",
+                "26_skip_timeout_force_kill",
+            ):
                 # Verify source invariants / client execution
                 cli = mod.EngineWorkerClient(repo_root=REPO_ROOT, max_calls_per_worker=1)
                 id1 = cli._next_req_id("x")
@@ -231,6 +248,34 @@ def main() -> int:
                     cli._proc = fp2
                     cli.close(force=True)
                     assert fp2.killed is True
+                elif name in ("25_disable_timeout_guard", "26_skip_timeout_force_kill"):
+                    import threading as _th
+                    block_ev = _th.Event()
+                    class SlowPipe(FakePipe):
+                        def read(self, n):
+                            block_ev.wait(timeout=1.5)  # not money
+                            return b""
+                    class SlowProc:
+                        def __init__(self):
+                            self.stdin = FakePipe()
+                            self.stdout = SlowPipe()
+                            self.killed = False
+                        def poll(self): return None
+                        def kill(self):
+                            self.killed = True
+                            block_ev.set()
+                        def wait(self, timeout=None): return 0
+                    sp = SlowProc()
+                    cli.request_timeout_ms = 50
+                    cli._proc = sp
+                    try:
+                        cli.ping()
+                        raise AssertionError("Should timeout")
+                    except ep_mod.ProtocolError as exc:
+                        assert exc.code == "WORKER_TIMEOUT"
+                    finally:
+                        block_ev.set()
+                    assert sp.killed is True and cli._proc is None
 
         for name, old, new in WORKER_MUTANTS:
             assert old in worker_src, f"Target missing: {name}"
