@@ -16,6 +16,7 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 from .ids import hash_token, new_id
+from .result_export import EXPORT_HTML_CSP, build_json_export, render_html_export
 from .store import OPENAPI_CLAIMS_FALSE, TaxDeskStore
 from .strict_json import (
     PARAMS,
@@ -1015,6 +1016,35 @@ class TaxDeskApp:
                     raise RequestEdgeError(405, "METHOD_NOT_ALLOWED", "GET only")
                 self._require_permission("results:read", ctx, path, request_id, ip)
                 return _json_resp(200, self.store.get_result(ctx=ctx, ret_id=ret_id, run_id=run_id, request_id=request_id, ip=ip), request_id)
+            if len(segs) == 8 and segs[5] == "results" and segs[7] == "export":
+                run_id = segs[6]
+                if method != "GET":
+                    raise RequestEdgeError(405, "METHOD_NOT_ALLOWED", "GET only")
+                self._require_permission("results:read", ctx, path, request_id, ip)
+                unknown = sorted(k for k in qs if k != "format")
+                if unknown:
+                    raise RequestEdgeError(400, "BAD_REQUEST", f"Unknown query param {unknown[0]!r}")
+                fmt_vals = qs.get("format", ["html"])
+                if len(fmt_vals) != 1 or fmt_vals[0] not in ("html", "json"):
+                    raise RequestEdgeError(400, "BAD_REQUEST", "format must be 'html' or 'json'")
+                fmt = fmt_vals[0]
+                export_ctx = self.store.get_result_export_context(
+                    ctx=ctx, ret_id=ret_id, run_id=run_id, export_format=fmt, request_id=request_id, ip=ip
+                )
+                if fmt == "json":
+                    return _json_resp(
+                        200,
+                        build_json_export(export_ctx),
+                        request_id,
+                        extra_headers={"Content-Disposition": f'attachment; filename="taxdesk_result_{run_id}.json"'},
+                    )
+                html_bytes = render_html_export(export_ctx).encode("utf-8")
+                hdrs = dict(API_SECURITY_HEADERS)
+                hdrs["Content-Type"] = "text/html; charset=utf-8"
+                hdrs["Content-Security-Policy"] = EXPORT_HTML_CSP
+                hdrs["Content-Disposition"] = f'inline; filename="taxdesk_result_{run_id}.html"'
+                hdrs["X-Request-Id"] = request_id
+                return HttpResponse(200, hdrs, html_bytes)
             if len(segs) == 6 and segs[5] == "documents":
                 if method == "GET":
                     self._require_permission("documents:list", ctx, path, request_id, ip)

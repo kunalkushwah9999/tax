@@ -1750,6 +1750,59 @@ class TaxDeskStore:
                 "created_at": r["created_at"], "created_by": r["created_by"], "result": json.loads(r["result_json"]),
             }
 
+    def get_result_export_context(
+        self,
+        *,
+        ctx: dict[str, Any],
+        ret_id: str,
+        run_id: str,
+        export_format: str,
+        request_id: str,
+        ip: str,
+    ) -> dict[str, Any]:
+        if not is_valid_id(run_id, "run"):
+            raise RequestEdgeError(404, "NOT_FOUND", "Result run not found")
+        with self._lock:
+            ret_row = self._get_return_row_scoped(ctx=ctx, ret_id=ret_id)
+            r = self._conn.execute(
+                "SELECT * FROM compute_runs WHERE tenant_id = ? AND return_id = ? AND id = ?",
+                (ctx["tenant_id"], ret_id, run_id),
+            ).fetchone()
+            if r is None:
+                raise RequestEdgeError(404, "NOT_FOUND", "Result run not found")
+            client_name = None
+            pan_masked = None
+            if ret_row["client_id"] is not None:
+                c_row = self._conn.execute(
+                    "SELECT display_name, pan_masked FROM clients WHERE tenant_id = ? AND id = ? AND deleted_at IS NULL",
+                    (ctx["tenant_id"], ret_row["client_id"]),
+                ).fetchone()
+                if c_row is not None:
+                    client_name = c_row["display_name"]
+                    pan_masked = c_row["pan_masked"]
+            self._begin()
+            try:
+                self._append_audit(
+                    tenant_id=ctx["tenant_id"], actor_user_id=ctx["user_id"], actor_role=ctx["role"],
+                    action="results.export", resource_type="compute_run", resource_id=run_id,
+                    outcome="ALLOW", request_id=request_id, ip=ip,
+                    detail={"format": export_format, "status": r["status"]},
+                )
+                self._commit()
+            except Exception:
+                self._rollback()
+                raise
+            return {
+                "return": self._ret_row_to_dto(ret_row),
+                "client_display_name": client_name,
+                "pan_masked": pan_masked,
+                "run": {
+                    "id": r["id"], "return_id": r["return_id"], "status": r["status"],
+                    "input_sha256": r["input_sha256"], "pack_manifest": json.loads(r["pack_manifest_json"]),
+                    "created_at": r["created_at"], "created_by": r["created_by"], "result": json.loads(r["result_json"]),
+                },
+            }
+
     # ------------------------- documents -------------------------
     def _doc_row_to_dto(self, r: sqlite3.Row) -> dict[str, Any]:
         out: dict[str, Any] = {
