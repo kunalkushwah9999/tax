@@ -1,0 +1,25 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "allotments": [
+    {
+      "id": "V06_A",
+      "award_type": "RSU",
+      "share_type": "FOREIGN_SHARE",
+      "exercise_date": "2023-01-10",
+      "shares": "25",
+      "exercise_price_per_share_inr": "0.00",
+      "fmv_at_exercise_per_share_inr": "4000.00",
+      "valuation_source_note": "NASDAQ close SBI TTBR"
+    }
+  ],
+  "sales": [
+    {
+      "id": "V06_S",
+      "allotment_id": "V06_A",
+      "sale_date": "2025-08-10",
+      "shares_sold": "25",
+      "sale_price_per_share_inr": "6000.00"
+    }
+  ]
+}

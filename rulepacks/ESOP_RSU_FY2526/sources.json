@@ -1,0 +1,31 @@
+{
+  "sources": [
+    {
+      "id": "IT_ACT_1961_ESOP_S17_S49_FA2024",
+      "title": "Income-tax Act, 1961 s.17(2)(vi), Rule 3(8)-(9), s.49(2AA), s.192(1C), and Finance (No. 2) Act 2024 holding period rationalization",
+      "publisher": "Income Tax Department, Government of India (incometaxindia.gov.in) & PIB",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Confirmed 12-month LTCG threshold for listed Indian equities and 24-month threshold for unlisted/foreign securities post Finance (No. 2) Act 2024."
+    },
+    {
+      "id": "DEV02_SECONDARY_ESOP_RULES_NOTES",
+      "title": "Secondary commentary on s.17(2)(vi) perquisite valuation, s.49(2AA) cost base, s.192(1C) eligible start-up deferral, and foreign stock RSU reporting",
+      "publisher": "Secondary tax commentary (search summaries, bare Act/Rules PDF not directly opened)",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-15",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Used for Rule 3(8)/(9) merchant-banker FMV caller requirement, s.49(2AA) cost = FMV at exercise, and s.192(1C) eligible start-up 80-IAC deferral exclusion."
+    },
+    {
+      "id": "TEAM_CONTRACT_ADR_011_ICI_RI",
+      "title": "TaxDesk ICI 0.1.0, RETURN_INPUT_V1, and ADR-011 Contracts",
+      "publisher": "TaxDesk Team Architecture",
+      "url": "repo:rulepacks/_contracts/ICI_0_1/SPEC.md",
+      "accessed_date": "2026-12-15",
+      "reading_level": "CONTRACT_POLICY",
+      "note": "Defines deferred_esop_tax screening flag in RETURN_INPUT_V1, ORDER_DEPENDENT warnings, and ICI 0.1.0 capital gains & salary heads."
+    }
+  ]
+}
