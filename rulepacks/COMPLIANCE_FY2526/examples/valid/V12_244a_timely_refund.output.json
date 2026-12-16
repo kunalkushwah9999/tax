@@ -1,0 +1,8 @@
+{
+  "status": "CALCULATED_UNAPPROVED",
+  "interest_234a": "0.00",
+  "fee_234f": "0.00",
+  "interest_244a": "3500.00",
+  "net_refund_with_interest": "103500.00",
+  "order_dependent": false
+}

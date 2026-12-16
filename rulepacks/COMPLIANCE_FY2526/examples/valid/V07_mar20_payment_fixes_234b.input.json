@@ -1,0 +1,33 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "NEW",
+  "total_income": "1500000.00",
+  "assessed_tax": "100000.00",
+  "tds": "0.00",
+  "tcs": "0.00",
+  "payments": [
+    {
+      "kind": "ADVANCE_TAX",
+      "date": "2025-06-15",
+      "amount": "15000.00"
+    },
+    {
+      "kind": "ADVANCE_TAX",
+      "date": "2025-09-15",
+      "amount": "30000.00"
+    },
+    {
+      "kind": "ADVANCE_TAX",
+      "date": "2025-12-15",
+      "amount": "30000.00"
+    },
+    {
+      "kind": "ADVANCE_TAX",
+      "date": "2026-03-20",
+      "amount": "15000.00"
+    }
+  ],
+  "due_date": "2026-07-31",
+  "filing_date": "2026-07-31"
+}

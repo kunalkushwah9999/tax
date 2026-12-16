@@ -1,0 +1,31 @@
+{
+  "sources": [
+    {
+      "id": "ITD_234A_234B_234C_OFFICIAL",
+      "title": "Income Tax Department Guidance on Sections 234A, 234B, 234C, 234F, 244A and Advance Tax Instalment Schedule",
+      "publisher": "Income Tax Department, Government of India",
+      "url": "https://www.incometax.gov.in",
+      "accessed_date": "2026-12-16",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Verified 1% monthly simple interest (234A/234B/234C), 15%/45%/75%/100% quarterly schedule (15 Jun/15 Sep/15 Dec/15 Mar) with 12%/36% safe-harbor proviso, 90% 234B threshold & April 1 clock, Rs 10,000 s.208 liability threshold, s.207 senior citizen exemption, s.234F late fee (5,000 / 1,000 <=5L), and s.244A 0.5%/mo refund interest."
+    },
+    {
+      "id": "ITD_RULE_119A_OFFICIAL",
+      "title": "Income-tax Rules, 1962 - Rule 119A Rounding of Principal and Period for Interest Calculation",
+      "publisher": "Income Tax Department / Official Tax Rule Summaries",
+      "url": "https://www.incometax.gov.in",
+      "accessed_date": "2026-12-16",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Any fraction of a month counts as one full month; principal amount is rounded down ignoring fractions of Rs 100."
+    },
+    {
+      "id": "DEV04_SECONDARY_COMPLIANCE_NOTES",
+      "title": "Secondary Tax & SC Prannoy Roy Commentary on s.234A SAT Credit Timing and s.234C First Proviso CG Deferment",
+      "publisher": "Secondary judicial & tax commentary",
+      "url": "https://www.incometax.gov.in",
+      "accessed_date": "2026-12-16",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Documents ADR-011 alternatives RD-COMP-01 (SAT after due date vs Prannoy Roy stop-clock) and RD-COMP-02 (234F when TI <= basic exemption limit)."
+    }
+  ]
+}
