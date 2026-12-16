@@ -33,6 +33,18 @@
       "to_ici_part"
     ]
   },
+  "parameters": {
+    "legal": {
+      "L_SURCHARGE_BANDS_BY_REGIME": {"value": "NEW(0/10/15/25) OLD(0/10/15/25/37)", "citations": {"IT_ACT_1961": "Finance Act First Schedule Para A / s.115BAC(1A)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_NEW_SURCHARGE_MAX_RATE": {"value": "0.25", "citations": {"IT_ACT_1961": "Finance Act First Schedule Proviso", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_CAPPED_15_MAX_RATE": {"value": "0.15", "citations": {"IT_ACT_1961": "Finance Act First Schedule Proviso (111A/112/112A/Dividend)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_SPECIAL_FLAT_RATES": {"value": "111A:0.20, 112A:0.125, 112:0.125/0.20, VDA/115BB:0.30", "citations": {"IT_ACT_1961": "ss.111A, 112A, 112, 115BBH, 115BB", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "SECONDARY_SOURCE"}
+    },
+    "reading": {
+      "RD-SUR-01": {"value": "ESTIMATE_CAPPED_INCOME_FROM_TAX", "citations": {"IT_ACT_1961": "First Schedule exclusion proviso", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"},
+      "RD-SUR-02": {"value": "NORMAL_ON_TOP", "citations": {"IT_ACT_1961": "Marginal relief boundary inference", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"}
+    }
+  },
   "claims": {
     "approved": false,
     "filing_ready": false,

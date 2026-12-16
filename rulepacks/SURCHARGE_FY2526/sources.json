@@ -24,7 +24,7 @@
       "publisher": "TaxDesk Team Architecture",
       "url": "repo:rulepacks/_contracts/ICI_0_1/SPEC.md",
       "accessed_date": "2026-12-16",
-      "reading_level": "CONTRACT_POLICY",
+      "reading_level": "SECONDARY_SOURCE",
       "note": "Defines special-rate bucket names (STCG_111A, LTCG_112A, LTCG_112_NO_INDEX, LTCG_112_INDEXED_OPTION, VDA_115BBH, WINNINGS_115BB) and ORDER_DEPENDENT alternative_total."
     }
   ]

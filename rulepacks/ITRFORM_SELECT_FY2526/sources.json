@@ -1,0 +1,31 @@
+{
+  "sources": [
+    {
+      "id": "ITD_ITR_ELIGIBILITY_RULE12_OFFICIAL",
+      "title": "CBDT Notification No. 45/2026 (Income-tax Second Amendment Rules, 2026) & Income Tax Department ITR-1/ITR-2/ITR-3/ITR-4 Eligibility Rules for AY 2026-27",
+      "publisher": "Income Tax Department / CBDT, Government of India",
+      "url": "https://www.incometax.gov.in",
+      "accessed_date": "2026-12-16",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Verified official summaries for AY 2026-27 (FY 2025-26): Rule 12 Rs 50,00,000 total income cap, ROR requirement, Rs 5,000 agricultural limit, s.112A LTCG <= Rs 1,25,000 eligibility in ITR-1/ITR-4, two house properties amendment in Notification 45/2026 (2026-03-30), director/unlisted equity/foreign assets/ESOP/loss/lottery exclusions, and presumptive ss.44AD/44ADA/44AE routing."
+    },
+    {
+      "id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE",
+      "title": "Income Tax Act ss. 44AD, 44ADA, 44AE, s.43(5) and s.28(v) Presumptive & Regular Business Classifications",
+      "publisher": "Income Tax Department, Government of India",
+      "url": "https://www.incometax.gov.in",
+      "accessed_date": "2026-12-16",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Confirmed s.44AD turnover caps (Rs 2Cr standard / Rs 3Cr where cash <= 5%), s.44ADA gross receipts caps (Rs 50L / Rs 75L where cash <= 5%), s.44AE max 10 goods carriages, exclusion of commission/brokerage/agency u/s 44AD(6) and firm partner remuneration u/s 28(v) into ITR-3."
+    },
+    {
+      "id": "DEV04_SECONDARY_ITR_FORM_NOTES",
+      "title": "Secondary Professional Guidance on Notification 45/2026 Two-House-Property Rule, s.194N ITR-4 Treatment, and Investor vs Trader VDA Classification",
+      "publisher": "Secondary tax commentary",
+      "url": "https://www.incometax.gov.in",
+      "accessed_date": "2026-12-16",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Documents ADR-011 readings RD-ITR-01 (1 vs 2 house properties in ITR-1/ITR-4 pending bare Gazette PDF audit) and RD-ITR-02 (s.194N TDS applicability in ITR-4 presumptive returns)."
+    }
+  ]
+}

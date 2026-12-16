@@ -517,6 +517,7 @@ class TestSurchargeFY2526(unittest.TestCase):
         }
         bad_moneys = [
             "1.00\n",
+            "10000000.00\n",
             " 1.00",
             "1,000.00",
             "1e3",

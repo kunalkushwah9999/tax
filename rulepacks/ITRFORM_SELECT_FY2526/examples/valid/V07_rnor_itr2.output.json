@@ -1,0 +1,45 @@
+{
+  "pack_id": "ITRFORM_SELECT_FY2526",
+  "pack_version": "0.1.0",
+  "status": "CALCULATED_UNAPPROVED",
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  },
+  "results": {
+    "recommended_form": "ITR-2",
+    "eligible_forms": [
+      "ITR-2",
+      "ITR-3"
+    ],
+    "excluded_forms": {
+      "ITR-1": [
+        "NOT_ORDINARILY_RESIDENT_OR_NR"
+      ],
+      "ITR-4": [
+        "NOT_ORDINARILY_RESIDENT_OR_NR",
+        "NO_PRESUMPTIVE_BUSINESS_OR_PROFESSION"
+      ]
+    },
+    "is_presumptive": false,
+    "form_10iea_context_relevant": false,
+    "order_dependent": false,
+    "alternative_recommended_form": null,
+    "readings_applied": {
+      "RD-ITR-01": "TWO_HOUSE_PROPERTIES",
+      "RD-ITR-02": "ALLOW_ITR4_FOR_PRESUMPTIVE"
+    }
+  },
+  "warnings": [],
+  "reason_codes": [
+    "RECOMMENDED_ITR2"
+  ]
+}

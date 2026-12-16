@@ -130,7 +130,7 @@ def _parse_money(value: Any, field: str, max_digits: int, max_abs: Fraction) -> 
         raise SurchargeError("NON_ASCII_MONEY", f"Field '{field}' must use ASCII digits.")
     if value == "-0.00" or value.startswith("-"):
         raise SurchargeError("NEGATIVE_OR_SIGNED_ZERO_MONEY", f"Field '{field}' cannot be negative or -0.00.")
-    if not MONEY_RE.match(value):
+    if not MONEY_RE.fullmatch(value):
         raise SurchargeError("INVALID_MONEY_FORMAT", f"Field '{field}' must match exact 2-decimal INR format.")
     try:
         dec = Decimal(value)

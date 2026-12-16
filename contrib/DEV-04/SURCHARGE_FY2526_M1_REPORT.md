@@ -10,8 +10,8 @@
 - `rulepacks/SURCHARGE_FY2526/GAPS.md` - Known gaps `G-SUR-01..06` with severities H/M/L.
 - `rulepacks/SURCHARGE_FY2526/OPEN_QUESTIONS.md` - CA open questions `OQ-SUR-01..04` covering statutory confirmation items.
 - `rulepacks/SURCHARGE_FY2526/CHANGELOG.md` - Initial M1 changelog (`0.1.0`).
-- `rulepacks/SURCHARGE_FY2526/pack.json` - Machine-readable pack descriptor with all `claims` flags set `false`.
-- `rulepacks/SURCHARGE_FY2526/sources.json` - Legal and contract sources (`OFFICIAL_SUMMARY_READ`, `SECONDARY_SOURCE`, `CONTRACT_POLICY`).
+- `rulepacks/SURCHARGE_FY2526/pack.json` - Machine-readable pack descriptor with `parameters.{legal,reading}` summary (`OFFICIAL_SUMMARY_READ`, `SECONDARY_SOURCE`, `NEEDS_VERIFICATION`) and all `claims` flags set `false`.
+- `rulepacks/SURCHARGE_FY2526/sources.json` - Legal and contract sources (`OFFICIAL_SUMMARY_READ`, `SECONDARY_SOURCE`).
 - `rulepacks/SURCHARGE_FY2526/params/FY2025-26.json` - Dated FY2025-26 parameter table with citations and honest reading levels.
 - `rulepacks/SURCHARGE_FY2526/reference_model.py` - Pure Python stdlib implementation (`run`, `run_json`, `compute`, `from_return_input`, `to_ici_part`).
 - `rulepacks/SURCHARGE_FY2526/scenarios.json` - 27 hand-derived test scenarios (`SUR-01..SUR-25` plus `SUR-03B`, `SUR-03C`).
@@ -38,8 +38,11 @@
 ## 4. Commands Run and Real Output
 ```text
 python -I -B -m unittest discover -s rulepacks/SURCHARGE_FY2526 -p 'test*.py' -v
-Ran 7 tests in 4.838s
+Ran 7 tests in 20.174s
 OK
+
+python -I -B integration/engine/pack_intake.py rulepacks/SURCHARGE_FY2526
+PACK INTAKE: SURCHARGE_FY2526 -> PASS (7/7 checks passed; 6 cited param/reading items verified)
 
 python -I -B rulepacks/SURCHARGE_FY2526/make_manifest.py --check
 MANIFEST OK (62 files)
@@ -127,10 +130,10 @@ mutants planted: 26, killed: 24
 
 ## 10. Self-Check Output (Section 10)
 ```text
-ZIP_BUILT: build/DEV-04_SURCHARGE_FY2526_M1_r1.zip entries=65
+ZIP_BUILT: build/DEV-04_SURCHARGE_FY2526_M1_r2.zip entries=65
 SCAN: CLEAN (0 CR, 0 non-ASCII, 0 secrets/PII/bad-paths/fake-approvals)
-FRESH_UNITTEST_RC: 0 (Ran 7 tests in 4.430s - OK)
+FRESH_UNITTEST_RC: 0 (Ran 7 tests in 18.266s - OK)
 FRESH_MANIFEST_RC: 0 MANIFEST OK (62 files)
 FRESH_MUTATIONS_RC: 0 mutants planted: 26, killed: 24
 ```
-Zip archive entries verified via `python -m zipfile -l build/DEV-04_SURCHARGE_FY2526_M1_r1.zip` (`65` files under `contrib/DEV-04/` and `rulepacks/SURCHARGE_FY2526/`, fixed `1980-01-01 00:00:00` timestamps, reproducible `ZIP_DEFLATED`).
+Zip archive verified (`r2`) under `contrib/DEV-04/` and `rulepacks/SURCHARGE_FY2526/`, fixed `1980-01-01 00:00:00` timestamps, reproducible `ZIP_DEFLATED`, and `pack_intake.py` `7/7` PASS.

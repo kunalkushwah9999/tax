@@ -1,0 +1,223 @@
+{
+  "pack_id": "ITRFORM_SELECT_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "parameters": {
+    "P_EXPECTED_PERIOD": {
+      "value": "FY2025-26",
+      "kind": "SECONDARY_SOURCE",
+      "citation_1961": "s.2(34)",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "SECONDARY_SOURCE",
+      "source_id": "DEV04_SECONDARY_ITR_FORM_NOTES",
+      "note": "Financial year contract identifier."
+    },
+    "P_EXPECTED_ACT": {
+      "value": "ITA_1961",
+      "kind": "SECONDARY_SOURCE",
+      "citation_1961": "Income-tax Act, 1961",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "SECONDARY_SOURCE",
+      "source_id": "DEV04_SECONDARY_ITR_FORM_NOTES",
+      "note": "Applicable governing Act identifier."
+    },
+    "P_ALLOWED_REGIMES": {
+      "value": ["NEW", "OLD"],
+      "kind": "LEGAL",
+      "citation_1961": "s.115BAC(1A) & Regular Provisions",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_ITR_ELIGIBILITY_RULE12_OFFICIAL",
+      "note": "Form selection supports both NEW and OLD regimes (e.g., Form 10-IEA disclosure context for business/OLD)."
+    },
+    "P_ALLOWED_TAXPAYER_TYPES": {
+      "value": ["INDIVIDUAL"],
+      "kind": "SECONDARY_SOURCE",
+      "citation_1961": "s.2(31)",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "SECONDARY_SOURCE",
+      "source_id": "DEV04_SECONDARY_ITR_FORM_NOTES",
+      "note": "M1 restricts to INDIVIDUAL taxpayers; HUF, LLP, Firm, Company fail closed."
+    },
+    "P_ALLOWED_RESIDENCIES": {
+      "value": ["ROR", "RNOR", "NON_RESIDENT"],
+      "kind": "LEGAL",
+      "citation_1961": "s.6",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_ITR_ELIGIBILITY_RULE12_OFFICIAL",
+      "note": "ITR-1 and ITR-4 permit ROR only; RNOR/NON_RESIDENT route to ITR-2 or ITR-3."
+    },
+    "L_SIMPLIFIED_ALLOWED_RESIDENCIES": {
+      "value": ["ROR"],
+      "kind": "LEGAL",
+      "citation_1961": "Rule 12(1)(a), Rule 12(1)(ca)",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_ITR_ELIGIBILITY_RULE12_OFFICIAL",
+      "note": "Only Ordinarily Resident (ROR) individuals qualify for ITR-1 (Sahaj) and ITR-4 (Sugam)."
+    },
+    "L_ITR1_4_MAX_TOTAL_INCOME": {
+      "value": "5000000.00",
+      "kind": "LEGAL",
+      "citation_1961": "Rule 12(1)(a), Rule 12(1)(ca)",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_ITR_ELIGIBILITY_RULE12_OFFICIAL",
+      "note": "Total income ceiling Rs 50,00,000.00 (inclusive) for ITR-1 and ITR-4."
+    },
+    "L_ITR1_4_MAX_AGRO_INCOME": {
+      "value": "5000.00",
+      "kind": "LEGAL",
+      "citation_1961": "Rule 12(1)(a)(iv), Rule 12(1)(ca)",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_ITR_ELIGIBILITY_RULE12_OFFICIAL",
+      "note": "Agricultural income > Rs 5,000.00 disqualifies ITR-1 and ITR-4."
+    },
+    "L_ITR1_4_MAX_112A_LTCG": {
+      "value": "125000.00",
+      "kind": "LEGAL",
+      "citation_1961": "Rule 12(1)(a)/(ca) Proviso & s.112A",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_ITR_ELIGIBILITY_RULE12_OFFICIAL",
+      "note": "LTCG u/s 112A up to Rs 1,25,000.00 allowed in ITR-1 and ITR-4 when no carry-forward/BF capital loss or other CG."
+    },
+    "L_44AD_MAX_TURNOVER_STD": {
+      "value": "20000000.00",
+      "kind": "LEGAL",
+      "citation_1961": "s.44AD Expl.(b)",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE",
+      "note": "Standard s.44AD presumptive turnover limit Rs 2 crore."
+    },
+    "L_44AD_MAX_TURNOVER_DIGITAL": {
+      "value": "30000000.00",
+      "kind": "LEGAL",
+      "citation_1961": "s.44AD Expl.(b) Proviso",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE",
+      "note": "Enhanced s.44AD turnover limit Rs 3 crore when aggregate cash receipts <= 5%."
+    },
+    "L_44ADA_MAX_RECEIPTS_STD": {
+      "value": "5000000.00",
+      "kind": "LEGAL",
+      "citation_1961": "s.44ADA(1)",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE",
+      "note": "Standard s.44ADA professional receipts limit Rs 50 lakh."
+    },
+    "L_44ADA_MAX_RECEIPTS_DIGITAL": {
+      "value": "7500000.00",
+      "kind": "LEGAL",
+      "citation_1961": "s.44ADA(1) Proviso",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE",
+      "note": "Enhanced s.44ADA receipts limit Rs 75 lakh when cash receipts <= 5%."
+    },
+    "L_44AE_MAX_CARRIAGES": {
+      "value": 10,
+      "kind": "LEGAL",
+      "citation_1961": "s.44AE(1)",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE",
+      "note": "s.44AE eligible only up to 10 owned goods carriages during the previous year."
+    },
+    "L_PRESUMPTIVE_MODES": {
+      "value": ["PRESUMPTIVE_44AD", "PRESUMPTIVE_44ADA", "PRESUMPTIVE_44AE"],
+      "kind": "LEGAL",
+      "citation_1961": "ss. 44AD, 44ADA, 44AE, Rule 12(1)(ca)",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE",
+      "note": "Business modes qualifying for ITR-4 (Sugam)."
+    },
+    "L_REGULAR_ONLY_BUSINESS_MODES": {
+      "value": [
+        "REGULAR_BOOKS",
+        "FNO_TRADING",
+        "INTRADAY_SPECULATIVE",
+        "PARTNER_REMUNERATION_FIRM",
+        "COMMISSION_BROKERAGE_AGENCY"
+      ],
+      "kind": "LEGAL",
+      "citation_1961": "ss. 28(v), 43(5), 44AD(6), Rule 12(1)(c)",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE",
+      "note": "Business modes prohibited from ITR-4 that mandate ITR-3."
+    },
+    "RD-ITR-01": {
+      "value": "TWO_HOUSE_PROPERTIES",
+      "allowed_values": ["TWO_HOUSE_PROPERTIES", "ONE_HOUSE_PROPERTY"],
+      "kind": "READING",
+      "citation_1961": "Rule 12(1)(a)/(ca) as amended by CBDT Notif. No. 45/2026 dated 2026-03-30",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "NEEDS_VERIFICATION",
+      "source_id": "DEV04_SECONDARY_ITR_FORM_NOTES",
+      "note": "CBDT Notification No. 45/2026 expands ITR-1/ITR-4 limit to 2 house properties for AY2026-27; bare Gazette PDF requires human CA verification vs legacy 1-property cap. Emits ORDER_DEPENDENT when house_property_count == 2 and simplified form otherwise eligible."
+    },
+    "RD-ITR-02": {
+      "value": "ALLOW_ITR4_FOR_PRESUMPTIVE",
+      "allowed_values": ["ALLOW_ITR4_FOR_PRESUMPTIVE", "EXCLUDE_ITR4_FORCE_ITR3"],
+      "kind": "READING",
+      "citation_1961": "Rule 12(1)(a)/(ca) & s.194N TDS Schedule",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "NEEDS_VERIFICATION",
+      "source_id": "DEV04_SECONDARY_ITR_FORM_NOTES",
+      "note": "Rule 12(1)(a) explicitly disqualifies ITR-1 on s.194N TDS; Rule 12(1)(ca) treatment for presumptive ITR-4 varies in secondary notes vs utility schema. Emits ORDER_DEPENDENT when has_tds_194n is true on an otherwise eligible ITR-4 profile."
+    },
+    "P_MONEY_QUANTUM": {
+      "value": "0.01",
+      "kind": "SECONDARY_SOURCE",
+      "citation_1961": "Product Policy",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "SECONDARY_SOURCE",
+      "source_id": "DEV04_SECONDARY_ITR_FORM_NOTES",
+      "note": "Strict 2-decimal paise representation."
+    },
+    "P_MAX_ABS_AMOUNT": {
+      "value": "9999999999999.99",
+      "kind": "SECONDARY_SOURCE",
+      "citation_1961": "Product Policy",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "SECONDARY_SOURCE",
+      "source_id": "DEV04_SECONDARY_ITR_FORM_NOTES",
+      "note": "Upper bound on any money field."
+    },
+    "P_MAX_INPUT_BYTES": {
+      "value": 1048576,
+      "kind": "SECONDARY_SOURCE",
+      "citation_1961": "Product Policy",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "SECONDARY_SOURCE",
+      "source_id": "DEV04_SECONDARY_ITR_FORM_NOTES",
+      "note": "1 MiB raw JSON byte cap."
+    },
+    "P_MAX_JSON_DEPTH": {
+      "value": 16,
+      "kind": "SECONDARY_SOURCE",
+      "citation_1961": "Product Policy",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "SECONDARY_SOURCE",
+      "source_id": "DEV04_SECONDARY_ITR_FORM_NOTES",
+      "note": "Maximum JSON nesting depth."
+    },
+    "P_MAX_DIGIT_CHARS": {
+      "value": 64,
+      "kind": "SECONDARY_SOURCE",
+      "citation_1961": "Product Policy",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "SECONDARY_SOURCE",
+      "source_id": "DEV04_SECONDARY_ITR_FORM_NOTES",
+      "note": "Maximum digit characters per string."
+    }
+  }
+}

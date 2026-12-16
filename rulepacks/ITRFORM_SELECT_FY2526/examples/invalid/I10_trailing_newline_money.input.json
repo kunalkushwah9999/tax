@@ -1,0 +1,34 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "NEW",
+  "total_income": "1200000.00\n",
+  "taxpayer": {
+    "taxpayer_type": "INDIVIDUAL",
+    "residency": "ROR"
+  },
+  "income_profile": {
+    "has_salary_or_pension": true,
+    "house_property_count": 0,
+    "has_capital_gains": false,
+    "ltcg_112a_amount": "0.00",
+    "has_other_capital_gains": false,
+    "has_other_sources": true,
+    "has_lottery_or_horse_race": false,
+    "has_vda_income": false,
+    "has_business_or_profession": false,
+    "business_mode": "NONE",
+    "agricultural_income": "0.00"
+  },
+  "disqualifiers": {
+    "is_company_director": false,
+    "holds_unlisted_equity_shares": false,
+    "has_foreign_assets": false,
+    "has_foreign_income": false,
+    "has_foreign_signing_authority": false,
+    "has_brought_forward_loss": false,
+    "has_carry_forward_loss": false,
+    "has_deferred_esop_tax": false,
+    "has_tds_194n": false
+  }
+}

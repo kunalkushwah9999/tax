@@ -1,0 +1,24 @@
+{
+  "pack_id": "ITRFORM_SELECT_FY2526",
+  "pack_version": "0.1.0",
+  "status": "SCOPE_BLOCKED",
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  },
+  "results": null,
+  "warnings": [],
+  "reason_codes": [
+    "FLOAT_NOT_ALLOWED"
+  ],
+  "message": "Float literal forbidden in strict JSON: 1200000.5",
+  "rule_violated": "R-STRICT-MONEY-NO-FLOAT"
+}
