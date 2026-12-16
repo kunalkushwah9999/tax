@@ -1,0 +1,7 @@
+{
+  "status": "SCOPE_BLOCKED",
+  "violates_rule": "UNKNOWN_SPECIAL_BUCKET",
+  "reason_codes": [
+    "UNKNOWN_SPECIAL_BUCKET"
+  ]
+}

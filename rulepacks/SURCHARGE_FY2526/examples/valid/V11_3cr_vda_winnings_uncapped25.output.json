@@ -1,0 +1,7 @@
+{
+  "status": "CALCULATED_UNAPPROVED",
+  "order_dependent": false,
+  "surcharge_amount": "2250000.00",
+  "marginal_relief": "0.00",
+  "tax_plus_surcharge": "11250000.00"
+}

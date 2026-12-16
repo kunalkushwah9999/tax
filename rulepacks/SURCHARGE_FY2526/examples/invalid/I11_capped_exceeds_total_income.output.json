@@ -1,0 +1,7 @@
+{
+  "status": "SCOPE_BLOCKED",
+  "violates_rule": "CAPPED_INCOME_EXCEEDS_TOTAL_INCOME",
+  "reason_codes": [
+    "CAPPED_INCOME_EXCEEDS_TOTAL_INCOME"
+  ]
+}

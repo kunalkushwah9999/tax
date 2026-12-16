@@ -1,0 +1,7 @@
+{
+  "status": "SCOPE_BLOCKED",
+  "violates_rule": "INVALID_REGIME",
+  "reason_codes": [
+    "INVALID_REGIME"
+  ]
+}

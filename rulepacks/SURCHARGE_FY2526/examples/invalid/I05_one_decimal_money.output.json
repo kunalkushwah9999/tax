@@ -1,0 +1,7 @@
+{
+  "status": "SCOPE_BLOCKED",
+  "violates_rule": "INVALID_MONEY_FORMAT",
+  "reason_codes": [
+    "INVALID_MONEY_FORMAT"
+  ]
+}
