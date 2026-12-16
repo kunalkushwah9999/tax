@@ -1,0 +1,901 @@
+{
+  "schema_version": "coverage-matrix-v1",
+  "status": "DRAFT_UNAPPROVED",
+  "bundle_sha256": "44df523dbc0adafd28d20c9201f93e22bbcf5fea98e49396a33e51b14f476709",
+  "approved_golden_cases": 0,
+  "total_golden_cases": 30,
+  "golden_calculated_unapproved": 25,
+  "golden_scope_blocked": 5,
+  "approved_itr_cases": 0,
+  "total_itr_cases": 12,
+  "itr_calculated_unapproved": 2,
+  "itr_scope_blocked": 10,
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "golden_cases": [
+    {
+      "case_id": "G01",
+      "title": "Zero income",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G02",
+      "title": "New slab at 4 lakh",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G03",
+      "title": "New slab at 8 lakh",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G04",
+      "title": "New rebate threshold",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G05",
+      "title": "New rounding below threshold step",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G06",
+      "title": "New rounding at threshold step",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "10.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G07",
+      "title": "New just above threshold",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "10.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G08",
+      "title": "New relief with cess",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "10400.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G09",
+      "title": "New relief near upper edge A",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "73400.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G10",
+      "title": "New relief near upper edge B",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "73410.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G11",
+      "title": "Old rebate threshold under 60",
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": null,
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G12",
+      "title": "Old rounding at threshold step",
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": null,
+      "old_total_tax_snapshot": "13000.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G13",
+      "title": "Old just above threshold",
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": null,
+      "old_total_tax_snapshot": "13000.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G14",
+      "title": "Low salary plus FD interest",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G15",
+      "title": "Interest only with no salary",
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": null,
+      "old_total_tax_snapshot": "33800.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G16",
+      "title": "Savings interest 80TTA",
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": null,
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G17",
+      "title": "Savings and FD split",
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": null,
+      "old_total_tax_snapshot": "34840.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G18",
+      "title": "Turns 60 during FY",
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": null,
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G19",
+      "title": "60th birthday on next 1 April",
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": null,
+      "old_total_tax_snapshot": "20800.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G20",
+      "title": "60th birthday on next 2 April",
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": null,
+      "old_total_tax_snapshot": "33800.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G21",
+      "title": "80th birthday on next 1 April",
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": null,
+      "old_total_tax_snapshot": "10400.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G22",
+      "title": "80th birthday on next 2 April",
+      "regime": "OLD",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": null,
+      "old_total_tax_snapshot": "20800.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G23",
+      "title": "Two employers",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G24",
+      "title": "Gross salary above 50 lakh, total at cap",
+      "regime": "NEW",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "1123200.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G25",
+      "title": "Total income above supported cap",
+      "regime": "NEW",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [
+        "LIABILITY_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "SURCHARGE_RANGE_NOT_IN_M1"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G26",
+      "title": "RNOR is outside starter scope",
+      "regime": "NEW",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "RESIDENCY_NOT_SUPPORTED"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G27",
+      "title": "Capital gain inside possible ITR-1 allowance",
+      "regime": "NEW",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526",
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "PRODUCT_SCOPE_UNSUPPORTED",
+        "PRODUCT_SCOPE_UNSUPPORTED"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G28",
+      "title": "Company director exclusion",
+      "regime": "NEW",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "ITR1_INELIGIBLE"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G29",
+      "title": "Unknown interest amount",
+      "regime": "NEW",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "INFORMATION_REQUIRED"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": null,
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    },
+    {
+      "case_id": "G30",
+      "title": "Old deduction inventory incomplete",
+      "regime": "BOTH",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": false,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "193440.00",
+      "old_total_tax_snapshot": "413400.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
+    }
+  ],
+  "itr_cases": [
+    {
+      "case_id": "F01",
+      "title": "Salary and savings interest only",
+      "regime": "BOTH",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "106600.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": "May ITR-2 be used by someone who also qualifies for ITR-1?"
+    },
+    {
+      "case_id": "F02",
+      "title": "Salary plus two house properties",
+      "regime": "BOTH",
+      "status": "CALCULATED_UNAPPROVED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "65000.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": "How many house properties may ITR-1 report for AY 2026-27?"
+    },
+    {
+      "case_id": "F03",
+      "title": "Salary plus small long-term equity gains",
+      "regime": "BOTH",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526",
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "PRODUCT_SCOPE_UNSUPPORTED",
+        "PRODUCT_SCOPE_UNSUPPORTED"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": "What is the exact limit and what conditions apply to section 112A gains in ITR-1?"
+    },
+    {
+      "case_id": "F04",
+      "title": "Salary plus sale of a house",
+      "regime": "BOTH",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "PRODUCT_SCOPE_UNSUPPORTED"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": null
+    },
+    {
+      "case_id": "F05",
+      "title": "Salary plus agricultural income of exactly 5,000",
+      "regime": "BOTH",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [
+        "LIABILITY_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "AGRICULTURAL_INCOME_NOT_IN_M1"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": "How is agricultural income of exactly 5,000 rupees treated?"
+    },
+    {
+      "case_id": "F06",
+      "title": "Salary and a directorship",
+      "regime": "BOTH",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "ITR1_INELIGIBLE"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": null
+    },
+    {
+      "case_id": "F07",
+      "title": "Non-resident with Indian salary and interest",
+      "regime": "BOTH",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "RESIDENCY_NOT_SUPPORTED"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": null
+    },
+    {
+      "case_id": "F08",
+      "title": "Salary plus foreign RSUs and an overseas account",
+      "regime": "BOTH",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526",
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "ITR1_INELIGIBLE_OUT_OF_SCOPE",
+        "ITR1_INELIGIBLE_OUT_OF_SCOPE"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": null
+    },
+    {
+      "case_id": "F09",
+      "title": "Freelance consultant on the presumptive scheme",
+      "regime": "BOTH",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "PRODUCT_SCOPE_UNSUPPORTED"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": "Are the conditions of the presumptive scheme itself outside what this case tests?"
+    },
+    {
+      "case_id": "F10",
+      "title": "Small trader on the presumptive scheme with equity gains",
+      "regime": "BOTH",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526",
+        "ASSEMBLER_FY2526",
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "PRODUCT_SCOPE_UNSUPPORTED",
+        "PRODUCT_SCOPE_UNSUPPORTED",
+        "PRODUCT_SCOPE_UNSUPPORTED"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": "Does ITR-4 allow section 112A gains for AY 2026-27, and up to what limit?"
+    },
+    {
+      "case_id": "F11",
+      "title": "Salary plus futures and options trading",
+      "regime": "BOTH",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "ASSEMBLER_FY2526"
+      ],
+      "blocking_packs": [
+        "ASSEMBLER_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "PRODUCT_SCOPE_UNSUPPORTED"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": null
+    },
+    {
+      "case_id": "F12",
+      "title": "Salary with total income above 50 lakh",
+      "regime": "BOTH",
+      "status": "SCOPE_BLOCKED",
+      "inputs_complete": true,
+      "packs_run": [
+        "SALPERQ_FY2526",
+        "SALEXEMP_FY2526",
+        "HPOS_FY2526",
+        "SETOFF_FY2526",
+        "DEDVIA_FY2526",
+        "LIABILITY_FY2526"
+      ],
+      "blocking_packs": [
+        "LIABILITY_FY2526"
+      ],
+      "scope_blocked_codes": [
+        "SURCHARGE_RANGE_NOT_IN_M1"
+      ],
+      "new_total_tax_snapshot": "0.00",
+      "old_total_tax_snapshot": "0.00",
+      "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
+      "review_decision": "PENDING",
+      "reviewer_question": "Is the 50 lakh test applied to total income after Chapter VI-A deductions?"
+    }
+  ]
+}

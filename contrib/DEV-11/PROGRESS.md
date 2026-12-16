@@ -1,6 +1,6 @@
 # PROGRESS - DEV-11 (Gemini 4 Neon)
 
-Updated: 2026-12-16 14:12 IST   Mode: A   Branch: neon/work   Base: origin/main 59a3b08 (merged fast-forward from 8dc64dd)
+Updated: 2026-12-16 14:25 IST   Mode: A   Branch: neon/work   Base: origin/main 59a3b08 (merged fast-forward from 8dc64dd)
 
 ## Seal
 
@@ -35,8 +35,9 @@ Work order (Session 2): `U0` [complete: `SALPERQ` + `SALEXEMP` M2 + `HPOS` M3 + 
 - **`U0.1` Complete (`SALPERQ_FY2526` wiring):** Pushed `7be39f9` to `origin/neon/work`. Report: `contrib/DEV-11/U0_SALPERQ_REPORT.md`, `_HANDOFF.md`.
 - **`U0.2` Complete (`SALEXEMP_FY2526` M2 wiring):** Pushed `598b21e` to `origin/neon/work`. Report: `contrib/DEV-11/U0_SALEXEMP_REPORT.md`, `_HANDOFF.md`.
 - **`U0.3` Complete (`HPOS_FY2526` M3 wiring):** Pushed `47eaca2` to `origin/neon/work`. Report: `contrib/DEV-11/U0_HPOS_REPORT.md`, `_HANDOFF.md`.
-- **`U0.4` Complete (`DEDVIA_FY2526` M2 intake audit):** Recorded verbatim `pack_intake.py` `FAIL` (`5_NO_FLOAT_OR_NET_EXEC`, `6_RUN_HOSTILE_INPUTS`) alongside passing `235` tests, `115/115` mutants, `44` manifest files in `contrib/DEV-11/INTAKE_DEDVIA_FY2526.md` (+ `U0_DEDVIA_INTAKE_REPORT.md`, `_HANDOFF.md`); `DEDVIA_FY2526` untouched, M2 `80EEB` held.
-- **Next (`U2`):** Generate `contrib/DEV-11/COVERAGE_MATRIX.md` + generator script + regression test across all `30` golden and `12` ITR cases.
+- **`U0.4` Complete (`DEDVIA_FY2526` M2 intake audit):** Pushed `90decbd` to `origin/neon/work`. Report: `contrib/DEV-11/U0_DEDVIA_INTAKE_REPORT.md`, `_HANDOFF.md`.
+- **`U2` Complete (`ASSEMBLER` coverage matrix):** Generated `contrib/DEV-11/COVERAGE_MATRIX.{md,json}` (`25/30` golden `CALCULATED_UNAPPROVED`, `2/12` ITR `CALCULATED_UNAPPROVED`, `0` approved), silent-drift regression test (`integration/engine` `13/13`), `22/22` mutants, `16/16` suites PASS, `scan_repo: CLEAN`. Report: `contrib/DEV-11/U2_COVERAGE_MATRIX_REPORT.md`, `_HANDOFF.md`.
+- **Next (`U3`):** Enrich `ASSEMBLER`/engine `workings` explainability model (ordered step parameters, citations, reading levels, inputs/outputs; zero rupee changes, zero float, zero PII).
 
 ## Steps
 
@@ -63,6 +64,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `U0.2` — Re-verified `SALEXEMP_FY2526` M2 (`v0.2.0`, `pack_intake.py` PASS, `40/40` mutants, `71` files), wired `"salary_exemptions"` M2 schedules + workings into `ASSEMBLER_FY2526` (`V16`, `30/30` mutants, `39` manifest files), extended `RETURN_INPUT_V1/proposals/v1_1/` (`salary_exemptions_ext`, `29/29` mutants), and added live API regression test (`16/16` suites PASS, `scan_repo: CLEAN`)
 - [x] `U0.3` — Re-verified `HPOS_FY2526` M3 (`v0.3.0`, `47/47` mutants, `118/118` tests), wired `other_sources_unmodelled_category` + verified 2-SOP `200000.00` aggregate cap (`V17`, `V18`, `31/31` `ASSEMBLER` mutants, `41` manifest files), extended `RETURN_INPUT_V1/proposals/v1_1/` (`other_sources_ext.unmodelled_category`, `29/29` mutants, `58` files), and added TCP API regression test (`16/16` suites PASS, `scan_repo: CLEAN`)
 - [x] `U0.4` — Recorded `DEDVIA_FY2526` (`v0.2.0`) `pack_intake.py` `FAIL` (`5_NO_FLOAT_OR_NET_EXEC` + `6_RUN_HOSTILE_INPUTS`) alongside passing `235` tests / `115/115` mutants / `44` manifest files in `contrib/DEV-11/INTAKE_DEDVIA_FY2526.md` (+ `U0_DEDVIA_INTAKE_REPORT.md`, `_HANDOFF.md`); left `DEDVIA_FY2526` untouched and held M2 `80EEB` wiring (`16/16` suites PASS, `scan_repo: CLEAN`)
+- [x] `U2` — Built `integration/engine/coverage_matrix.py`, `test_coverage_matrix.py` (`13/13` engine tests), and `check_coverage_matrix_mutations.py` (`22/22` mutants), generating `contrib/DEV-11/COVERAGE_MATRIX.{md,json}` (`25/30` golden calc, `2/12` ITR calc, `0` approved, `40` manifest files, `16/16` suites PASS, `scan_repo: CLEAN`)
 
 ## READY_FOR_REVIEW
 
