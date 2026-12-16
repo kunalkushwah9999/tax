@@ -1,0 +1,754 @@
+{
+  "pack_id": "TRADER_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "scenarios": [
+    {
+      "id": "TRAD-01",
+      "description": "Zero trades -> 0.00 nets and 0.00 turnover.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [],
+        "intraday_equity_trades": []
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "0.00",
+        "speculative_net": "0.00",
+        "total_turnover": "0.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-02",
+      "description": "Single FUTURES profit 1.5L minus 10k direct expense -> 140000.00 net, 150000.00 turnover.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "150000.00"
+          }
+        ],
+        "expenses": {
+          "fno_direct": "10000.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "140000.00",
+        "speculative_net": "0.00",
+        "total_turnover": "150000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-03",
+      "description": "FUTURES net loss +2L and -3.5L -> -150000.00 net, 550000.00 absolute turnover.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "200000.00"
+          },
+          {
+            "id": "F2",
+            "instrument": "FUTURES",
+            "pnl": "-350000.00"
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "-150000.00",
+        "speculative_net": "0.00",
+        "total_turnover": "550000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-04",
+      "description": "F&O +1L and intraday -40k stay strictly separate (ICI 0.1.1 PC-02).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "100000.00"
+          }
+        ],
+        "intraday_equity_trades": [
+          {
+            "id": "E1",
+            "pnl": "-40000.00"
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "100000.00",
+        "speculative_net": "-40000.00",
+        "total_turnover": "140000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-05",
+      "description": "F&O loss -60k and intraday profit +80k less 5k exp stay separate.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "OPTIONS",
+            "pnl": "-60000.00"
+          }
+        ],
+        "intraday_equity_trades": [
+          {
+            "id": "E1",
+            "pnl": "80000.00"
+          }
+        ],
+        "expenses": {
+          "intraday_direct": "5000.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "-60000.00",
+        "speculative_net": "75000.00",
+        "total_turnover": "140000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-06",
+      "description": "Both buckets negative plus direct expenses.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "-10000.00"
+          }
+        ],
+        "intraday_equity_trades": [
+          {
+            "id": "E1",
+            "pnl": "-5000.00"
+          }
+        ],
+        "expenses": {
+          "fno_direct": "2000.00",
+          "intraday_direct": "1000.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "-12000.00",
+        "speculative_net": "-6000.00",
+        "total_turnover": "15000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-07",
+      "description": "Exact 1Cr turnover with cash>5% -> s.44AB audit NOT required (<= limit).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "10000000.00"
+          }
+        ],
+        "cash_receipts_exceed_5pct": true
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "10000000.00",
+        "speculative_net": "0.00",
+        "total_turnover": "10000000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-08",
+      "description": "1Cr+0.01 turnover with cash>5% -> s.44AB audit required.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "10000000.01"
+          }
+        ],
+        "cash_receipts_exceed_5pct": true
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "10000000.01",
+        "speculative_net": "0.00",
+        "total_turnover": "10000000.01",
+        "tax_audit_44ab_required": true,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-09",
+      "description": "Exact 10Cr turnover electronic <=5% cash -> s.44AB audit NOT required.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "60000000.00"
+          },
+          {
+            "id": "F2",
+            "instrument": "FUTURES",
+            "pnl": "-40000000.00"
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "20000000.00",
+        "speculative_net": "0.00",
+        "total_turnover": "100000000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-10",
+      "description": "10Cr+0.01 turnover electronic -> s.44AB audit required.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "100000000.01"
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "100000000.01",
+        "speculative_net": "0.00",
+        "total_turnover": "100000000.01",
+        "tax_audit_44ab_required": true,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-11",
+      "description": "RD-TRAD-01 option sale premium flips audit (50L default vs 10.1Cr legacy).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "O1",
+            "instrument": "OPTIONS",
+            "pnl": "5000000.00",
+            "option_sale_premium": "96000000.00"
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "5000000.00",
+        "speculative_net": "0.00",
+        "total_turnover": "5000000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": true,
+        "alternative_turnover": "101000000.00"
+      }
+    },
+    {
+      "id": "TRAD-12",
+      "description": "Explicit RD-TRAD-01=ABS_PNL_PLUS_SALE_PREMIUM -> 10.1Cr turnover, audit True.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "O1",
+            "instrument": "OPTIONS",
+            "pnl": "5000000.00",
+            "option_sale_premium": "96000000.00"
+          }
+        ],
+        "readings": {
+          "RD-TRAD-01": "ABS_PNL_PLUS_SALE_PREMIUM"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "5000000.00",
+        "speculative_net": "0.00",
+        "total_turnover": "101000000.00",
+        "tax_audit_44ab_required": true,
+        "order_dependent": true,
+        "alternative_turnover": "5000000.00"
+      }
+    },
+    {
+      "id": "TRAD-13",
+      "description": "RD-TRAD-02 TURNOVER_RATIO 3:1 allocates 7500/2500 of 10k overhead.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "300000.00"
+          }
+        ],
+        "intraday_equity_trades": [
+          {
+            "id": "E1",
+            "pnl": "100000.00"
+          }
+        ],
+        "expenses": {
+          "common_overhead": "10000.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "292500.00",
+        "speculative_net": "97500.00",
+        "total_turnover": "400000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": true,
+        "alternative_total": "295000.00"
+      }
+    },
+    {
+      "id": "TRAD-14",
+      "description": "RD-TRAD-02 EQUAL_SPLIT allocates 5000/5000 of 10k overhead.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "300000.00"
+          }
+        ],
+        "intraday_equity_trades": [
+          {
+            "id": "E1",
+            "pnl": "100000.00"
+          }
+        ],
+        "expenses": {
+          "common_overhead": "10000.00"
+        },
+        "readings": {
+          "RD-TRAD-02": "EQUAL_SPLIT"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "295000.00",
+        "speculative_net": "95000.00",
+        "total_turnover": "400000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": true,
+        "alternative_total": "292500.00"
+      }
+    },
+    {
+      "id": "TRAD-15",
+      "description": "1/3 turnover ratio rounds common_overhead 1.00 to 0.33 / 0.67 exact residual.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "100.00"
+          }
+        ],
+        "intraday_equity_trades": [
+          {
+            "id": "E1",
+            "pnl": "200.00"
+          }
+        ],
+        "expenses": {
+          "common_overhead": "1.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "99.67",
+        "speculative_net": "199.33",
+        "total_turnover": "300.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": true,
+        "alternative_total": "99.50"
+      }
+    },
+    {
+      "id": "TRAD-16",
+      "description": "Single active intraday bucket takes 100% common overhead (not order_dependent).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [],
+        "intraday_equity_trades": [
+          {
+            "id": "E1",
+            "pnl": "50000.00"
+          }
+        ],
+        "expenses": {
+          "common_overhead": "2000.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "0.00",
+        "speculative_net": "48000.00",
+        "total_turnover": "50000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-17",
+      "description": "Equal offsetting gain and loss yields positive zero '0.00' and 2L turnover.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "100000.00"
+          },
+          {
+            "id": "F2",
+            "instrument": "FUTURES",
+            "pnl": "-100000.00"
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "0.00",
+        "speculative_net": "0.00",
+        "total_turnover": "200000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-18",
+      "description": "DUAL regime with prior_44ad_opt_out emits warnings.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "DUAL",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "400000.00"
+          }
+        ],
+        "prior_44ad_opt_out": true
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "400000.00",
+        "speculative_net": "0.00",
+        "total_turnover": "400000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-19",
+      "description": "NON_RESIDENT and RNOR allowed in TRADER with ITR-3 hint.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "NON_RESIDENT"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "OPTIONS",
+            "pnl": "250000.00"
+          }
+        ],
+        "intraday_equity_trades": []
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "250000.00",
+        "speculative_net": "0.00",
+        "total_turnover": "250000.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-20",
+      "description": "Fixed F&O brokerage with zero trades yields negative business_net.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "RNOR"
+        },
+        "fno_trades": [],
+        "expenses": {
+          "fno_direct": "5000.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "business_net": "-5000.00",
+        "speculative_net": "0.00",
+        "total_turnover": "0.00",
+        "tax_audit_44ab_required": false,
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "TRAD-21",
+      "description": "option_sale_premium attached to FUTURES rejected fail-closed.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "1000.00",
+            "option_sale_premium": "500.00"
+          }
+        ]
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "INCONSISTENT_TRADE_FIELD"
+        ]
+      }
+    },
+    {
+      "id": "TRAD-22",
+      "description": "Negative zero '-0.00' rejected fail-closed.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "F1",
+            "instrument": "FUTURES",
+            "pnl": "-0.00"
+          }
+        ]
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "NEGATIVE_ZERO_FORBIDDEN"
+        ]
+      }
+    },
+    {
+      "id": "TRAD-23",
+      "description": "HUF taxpayer refused.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "HUF",
+          "residency": "ROR"
+        },
+        "fno_trades": []
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "UNSUPPORTED_TAXPAYER_TYPE"
+        ]
+      }
+    },
+    {
+      "id": "TRAD-24",
+      "description": "Duplicate trade id across buckets rejected.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "taxpayer": {
+          "taxpayer_type": "INDIVIDUAL",
+          "residency": "ROR"
+        },
+        "fno_trades": [
+          {
+            "id": "T1",
+            "instrument": "FUTURES",
+            "pnl": "100.00"
+          }
+        ],
+        "intraday_equity_trades": [
+          {
+            "id": "T1",
+            "pnl": "100.00"
+          }
+        ]
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "INVALID_TRADE_ID"
+        ]
+      }
+    }
+  ]
+}

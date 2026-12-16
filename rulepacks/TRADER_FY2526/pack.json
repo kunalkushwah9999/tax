@@ -1,0 +1,37 @@
+{
+  "pack_id": "TRADER_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "DEV-03",
+  "depends_on_contracts": ["ICI_0_1"],
+  "description": "FY2025-26 F&O (s.43(5)(d) non-speculative) and intraday equity (s.43(5) speculative) P&L, ICAI turnover, and s.44AB audit flag for INDIVIDUAL traders.",
+  "entrypoints": {
+    "python": "reference_model.py",
+    "functions": ["run", "compute", "run_json", "from_return_input", "to_ici_part"]
+  },
+  "parameters": {
+    "legal": {
+      "L_44AB_TURNOVER_STD": {"value": "10000000.00", "citations": {"IT_ACT_1961": "s.44AB(a)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44AB_TURNOVER_DIGITAL": {"value": "100000000.00", "citations": {"IT_ACT_1961": "s.44AB(a) Proviso (<=5% cash)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_SPECULATIVE_SEPARATE": {"value": true, "citations": {"IT_ACT_1961": "ss.43(5), 73", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"}
+    },
+    "reading": {
+      "RD-TRAD-01": {"value": "ABS_PNL_ONLY", "citations": {"IT_ACT_1961": "s.44AB / ICAI Guidance Note (Options Turnover)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"},
+      "RD-TRAD-02": {"value": "TURNOVER_RATIO", "citations": {"IT_ACT_1961": "ss.37, 43(5) Common Overhead Split", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"}
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "DUAL",
+  "taxpayer": {
+    "taxpayer_type": "INDIVIDUAL",
+    "residency": "ROR"
+  },
+  "fno_trades": [
+    {
+      "id": "F1",
+      "instrument": "FUTURES",
+      "pnl": "400000.00"
+    }
+  ],
+  "prior_44ad_opt_out": true
+}
