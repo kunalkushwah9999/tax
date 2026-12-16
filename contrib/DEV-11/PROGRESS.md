@@ -1,6 +1,6 @@
 # PROGRESS - DEV-11 (Gemini 4 Neon)
 
-Updated: 2026-12-16 14:05 IST   Mode: A   Branch: neon/work   Base: origin/main 59a3b08 (merged fast-forward from 8dc64dd)
+Updated: 2026-12-16 14:12 IST   Mode: A   Branch: neon/work   Base: origin/main 59a3b08 (merged fast-forward from 8dc64dd)
 
 ## Seal
 
@@ -30,12 +30,13 @@ Date: 2026-12-16 13:15 IST   Python: `Python 3.12.10`   Merged: `origin/main` `5
 | Full test runner | `python -I -B integration\run_all_tests.py` | `SUMMARY: 16/16 suites PASSED; failed=[]` (`259` tests across 16 suites: `integration/tests` 22, `RETURN_INPUT_V1` 8, `COMPUTE_RESULT_V1` 9, `ICI_0_1_1` 10, `PACK_MANIFEST_V1` 7, `ENGINE_PROTOCOL_V1` 7, `HPOS_FY2526` 118, `SALEXEMP_FY2526` 10, `SETOFF_FY2526` 2, `LIABILITY_FY2526` 35, `ASSEMBLER_FY2526` 10, `integration/engine` 9, `integration/platform` 6, `integration/contract_tests` 1, `web/tests` 2, `ops/tests` 3) |
 | Repo scan | `python -I -B integration\scan_repo.py` | `scan_repo: CLEAN (0 findings)` |
 
-Work order (Session 2): `U0` (`SALPERQ_FY2526` [done] -> `SALEXEMP` M2 [done] -> `HPOS` M3 -> `DEDVIA` intake report) -> `U2` (coverage matrix) -> `U3` (`workings` model) -> `U4` (`prepush.cmd`/`prepush.py`) -> `U5` (known-gap burn-down) -> `T1` -> `T2` -> `T3` -> `T4` -> `T5` -> `T7`. Holding `U00`, `U1`, `T6`, `N6` until scan-fixed developer SHAs / main pack landings / `freeze v1.1` arrive.
+Work order (Session 2): `U0` [complete: `SALPERQ` + `SALEXEMP` M2 + `HPOS` M3 + `DEDVIA` intake report] -> `U2` (coverage matrix) -> `U3` (`workings` model) -> `U4` (`prepush.cmd`/`prepush.py`) -> `U5` (known-gap burn-down) -> `T1` -> `T2` -> `T3` -> `T4` -> `T5` -> `T7`. Holding `U00`, `U1`, `T6`, `N6` until scan-fixed developer SHAs / main pack landings / `freeze v1.1` arrive.
 
 - **`U0.1` Complete (`SALPERQ_FY2526` wiring):** Pushed `7be39f9` to `origin/neon/work`. Report: `contrib/DEV-11/U0_SALPERQ_REPORT.md`, `_HANDOFF.md`.
 - **`U0.2` Complete (`SALEXEMP_FY2526` M2 wiring):** Pushed `598b21e` to `origin/neon/work`. Report: `contrib/DEV-11/U0_SALEXEMP_REPORT.md`, `_HANDOFF.md`.
-- **`U0.3` Complete (`HPOS_FY2526` M3 wiring):** Verified 2-SOP aggregate `200000.00` cap (`V17`) + `other_sources_unmodelled_category` forwarding (`V18`) + `RETURN_INPUT_V1/proposals/v1_1/` (`31/31` `ASSEMBLER` mutants, `29/29` `RETURN_INPUT_V1` mutants, `16/16` suites PASS, `scan_repo: CLEAN`). Report: `contrib/DEV-11/U0_HPOS_REPORT.md`, `_HANDOFF.md`.
-- **Next (`U0.4`):** Record `DEDVIA_FY2526` M2 `pack_intake.py` findings verbatim in `contrib/DEV-11/INTAKE_DEDVIA_FY2526.md`.
+- **`U0.3` Complete (`HPOS_FY2526` M3 wiring):** Pushed `47eaca2` to `origin/neon/work`. Report: `contrib/DEV-11/U0_HPOS_REPORT.md`, `_HANDOFF.md`.
+- **`U0.4` Complete (`DEDVIA_FY2526` M2 intake audit):** Recorded verbatim `pack_intake.py` `FAIL` (`5_NO_FLOAT_OR_NET_EXEC`, `6_RUN_HOSTILE_INPUTS`) alongside passing `235` tests, `115/115` mutants, `44` manifest files in `contrib/DEV-11/INTAKE_DEDVIA_FY2526.md` (+ `U0_DEDVIA_INTAKE_REPORT.md`, `_HANDOFF.md`); `DEDVIA_FY2526` untouched, M2 `80EEB` held.
+- **Next (`U2`):** Generate `contrib/DEV-11/COVERAGE_MATRIX.md` + generator script + regression test across all `30` golden and `12` ITR cases.
 
 ## Steps
 
@@ -61,6 +62,7 @@ Scope expanded on 2026-12-15 by founder instruction to cover FULL Stage A + rema
 - [x] `U0.1` — Wired `SALPERQ_FY2526` (`v0.1.0`, `pack_intake.py` PASS) into `integration/engine/config.json`, `ASSEMBLER_FY2526` (`R-ASM-04`, per-regime `SALEXEMP` merge, `ADR-011` `OQ-PERQ-*`, `V13..V15`, `29/29` mutants, `38` manifest files), `RETURN_INPUT_V1/proposals/v1_1/` (`58` manifest files, `29/29` mutants), and `integration/platform/test_platform.py` (`16/16` suites / `260` tests PASS, `scan_repo: CLEAN`)
 - [x] `U0.2` — Re-verified `SALEXEMP_FY2526` M2 (`v0.2.0`, `pack_intake.py` PASS, `40/40` mutants, `71` files), wired `"salary_exemptions"` M2 schedules + workings into `ASSEMBLER_FY2526` (`V16`, `30/30` mutants, `39` manifest files), extended `RETURN_INPUT_V1/proposals/v1_1/` (`salary_exemptions_ext`, `29/29` mutants), and added live API regression test (`16/16` suites PASS, `scan_repo: CLEAN`)
 - [x] `U0.3` — Re-verified `HPOS_FY2526` M3 (`v0.3.0`, `47/47` mutants, `118/118` tests), wired `other_sources_unmodelled_category` + verified 2-SOP `200000.00` aggregate cap (`V17`, `V18`, `31/31` `ASSEMBLER` mutants, `41` manifest files), extended `RETURN_INPUT_V1/proposals/v1_1/` (`other_sources_ext.unmodelled_category`, `29/29` mutants, `58` files), and added TCP API regression test (`16/16` suites PASS, `scan_repo: CLEAN`)
+- [x] `U0.4` — Recorded `DEDVIA_FY2526` (`v0.2.0`) `pack_intake.py` `FAIL` (`5_NO_FLOAT_OR_NET_EXEC` + `6_RUN_HOSTILE_INPUTS`) alongside passing `235` tests / `115/115` mutants / `44` manifest files in `contrib/DEV-11/INTAKE_DEDVIA_FY2526.md` (+ `U0_DEDVIA_INTAKE_REPORT.md`, `_HANDOFF.md`); left `DEDVIA_FY2526` untouched and held M2 `80EEB` wiring (`16/16` suites PASS, `scan_repo: CLEAN`)
 
 ## READY_FOR_REVIEW
 
