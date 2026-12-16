@@ -70,6 +70,10 @@ MUTANTS = [
     ("M50", PACK, '"MAX_ABS_AMOUNT": {"value": "999999999999.99"', '"MAX_ABS_AMOUNT": {"value": "9999999999999.99"', "pack.json: amount ceiling raised"),
     ("M51", PACK, '"approved": false', '"approved": ' + TRUE, "pack.json: approval claim flag set"),
     ("M52", PACK, '"NO_SETOFF_POOLS": {\n      "value": ["capital_gains.VDA_115BBH", "other_sources.special.WINNINGS_115BB"]', '"NO_SETOFF_POOLS": {\n      "value": ["capital_gains.VDA_115BBH"]', "pack.json: winnings no longer protected"),
+    ("M55", MODEL, '        if b in seen_cg:\n            _fail("DUPLICATE_BUCKET", ip + ".bucket")', '        if False:\n            _fail("DUPLICATE_BUCKET", ip + ".bucket")', "ICI 0.1 duplicate CG bucket accepted"),
+    ("M56", MODEL, '        run_applied[key] = run_applied.get(key, ZERO) + Decimal(a["amount"])', '        run_applied[key] = Decimal(a["amount"])', "ICI 0.1 multi-bucket applied overwrites instead of sums"),
+    ("M57", MODEL, '    if env["workings"].get("alternative_document") is not None:\n        env["workings"]["alternative_document"] = _to_ici_doc(env["workings"]["alternative_document"])', '    if False:\n        env["workings"]["alternative_document"] = _to_ici_doc(env["workings"]["alternative_document"])', "ICI 0.1 alternative_document left in A6 shape"),
+    ("M58", MODEL, '    doc = request["ici"]\n    _plain(doc, "ici")', '    doc = request["ici"]', "ICI 0.1 pass-through float check bypassed"),
 ]
 
 

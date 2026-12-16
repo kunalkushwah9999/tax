@@ -10,6 +10,10 @@
 | F-4 | `taxpayer`, `set_off`, `options` set to null were silently treated as absent (but `cg_loss_remaining: null` was rejected) | Self-review for consistency | Strict handling; tests H93, H94, H95; mutants M53, M54 |
 | F-5 | One mutant (format "g") could never be killed (equivalent to the original) | First mutation run: 51 of 52 | Replaced by an exponent-format mutant (D-19) |
 | F-6 | Scenarios and code share one author, so a shared misreading would pass | Hostile-reviewer pass | Independent max-flow/min-cut oracle test (total set-off and GTI on 300 random documents, both readings) |
+| F-7 | `_to_ici_0_1_block` overwrote `applied_dict[key]` when two sub-buckets under `CAPITAL_GAINS` absorbed loss | DEV-03 Step 0 diff audit (`AF-12`) | Accumulated per-`(loss, head)` sums in `_to_ici_0_1_block`; test `C12` + `S45`, mutant `M56` |
+| F-8 | `_extract_ici_0_1_block` silently overwrote duplicate special-rate buckets in `ICI 0.1` | DEV-03 Step 0 diff audit | Added `DUPLICATE_BUCKET` rejection on `capital_gains.special` and `other_sources.special`; test `C13`, mutant `M55` |
+| F-9 | `_run_ici_0_1` left `workings.alternative_document` in A6 format while converting `results.document` to `ICI 0.1` | DEV-03 Step 0 diff audit (`SE-4`) | Shared `_to_ici_doc` conversion applied to both `document` and `alternative_document`; test `C14`, mutant `M57` |
+| F-10 | `_run_ici_0_1` passed through floats/negatives in `credits`, `deductions`, `exempt_income_for_rate`, and `set_off` | DEV-03 Step 0 diff audit (`SE-5/7/8`) | Enforced `_plain(doc, "ici")` and non-negative `_money` validation across all `ICI 0.1` pass-through subtrees; test `C15`, mutant `M58` |
 
 ## Still open
 
