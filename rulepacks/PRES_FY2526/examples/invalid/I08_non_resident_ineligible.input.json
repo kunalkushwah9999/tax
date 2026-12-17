@@ -1,0 +1,12 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "NEW",
+  "taxpayer": {
+    "taxpayer_type": "INDIVIDUAL",
+    "residency": "NON_RESIDENT"
+  },
+  "scheme": "44ADA",
+  "digital_receipts": "2000000.00",
+  "cash_receipts": "0.00"
+}

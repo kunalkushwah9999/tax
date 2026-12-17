@@ -1,0 +1,30 @@
+{
+  "pack_id": "TRADER_FY2526",
+  "period": "FY2025-26",
+  "sources": [
+    {
+      "source_id": "ITD_SPECULATIVE_DERIVATIVES_43_5",
+      "title": "Income Tax Department Summary - Speculative vs Eligible Derivatives under s.43(5)",
+      "citation": "Income-tax Act, 1961 ss.43(5), 43(5)(d), 73",
+      "reading_level": "OFFICIAL_SUMMARY_READ"
+    },
+    {
+      "source_id": "ITD_TAX_AUDIT_44AB",
+      "title": "Income Tax Department Tax Audit Chart - s.44AB(a) Rs 1Cr / Rs 10Cr Thresholds",
+      "citation": "Income-tax Act, 1961 s.44AB(a) & Proviso",
+      "reading_level": "OFFICIAL_SUMMARY_READ"
+    },
+    {
+      "source_id": "ICAI_GUIDANCE_NOTE_44AB",
+      "title": "ICAI Guidance Note on Tax Audit u/s 44AB (Derivatives / Options / Speculative Turnover)",
+      "citation": "ICAI GN u/s 44AB (Post-2020 Revision & Option Premium Reading)",
+      "reading_level": "SECONDARY_SOURCE"
+    },
+    {
+      "source_id": "DEV03_SECONDARY_TRADER_NOTES",
+      "title": "DEV-03 Trader P&L and Common Overhead Allocation Engineering Notes",
+      "citation": "Contract ICI_0_1_1 PC-02 & ADR-012 Set-off Boundary",
+      "reading_level": "SECONDARY_SOURCE"
+    }
+  ]
+}

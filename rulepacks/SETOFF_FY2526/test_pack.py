@@ -259,6 +259,20 @@ def _():
     assert M.run_json(text.encode("utf-8")) == M.run(json.loads(text))
 
 
+@test("EXAMPLES-VALID-AND-INVALID-DIR")
+def _():
+    val = sorted((HERE / "examples" / "valid").glob("*.input.json"))
+    inv = sorted((HERE / "examples" / "invalid").glob("*.input.json"))
+    assert len(val) >= 10 and len(inv) >= 10
+    for vp in val:
+        env = M.run_json(vp.read_bytes())
+        assert env["status"] == "CALCULATED_UNAPPROVED", (vp.name, env)
+        assert env["results"]["document"]["ici_version"] == "0.1", vp.name
+    for ip in inv:
+        env = M.run_json(ip.read_bytes())
+        assert env["status"] in ("INPUT_REJECTED", "SCOPE_BLOCKED"), (ip.name, env)
+
+
 @test("ENVELOPE-AND-CLAIMS")
 def _():
     env = M.run(base_request())
@@ -984,17 +998,18 @@ def _():
         return  # mutation copies and work-in-progress trees have no manifest
     repo = HERE.parents[1]
     listed = set()
+    digest = None
     for line in man.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
-        digest, size, rel = line.split("  ")
+        digest, rel = line.split("  ", 1)
         assert not rel.startswith("/") and ".." not in Path(rel).parts, rel
-        data = (repo / rel).read_bytes()
-        assert hashlib.sha256(data).hexdigest() == digest and len(data) == int(size), rel
+        data = (HERE / rel).read_bytes()
+        assert hashlib.sha256(data).hexdigest() == digest, rel
         listed.add(rel)
     for f in HERE.rglob("*"):
-        if f.is_file() and f.name != "MANIFEST.sha256" and "__pycache__" not in f.parts:
-            assert f.relative_to(repo).as_posix() in listed, f
+        if f.is_file() and f.name != "MANIFEST.sha256" and "__pycache__" not in f.parts and f.suffix != ".pyc":
+            assert f.relative_to(HERE).as_posix() in listed, f
 
 
 @test("SPEED-measured-compute-time-sandbox-only")
@@ -1015,15 +1030,97 @@ def _():
     assert p95 < 300  # the product target is p95 <= 300 ms; this only guards against a pathological slowdown
 
 
+@test("C11-negative-cg-head-refused")
+def _():
+    for path in ("STCG_111A", "LTCG_112A", "LTCG_112_NO_INDEX", "LTCG_112_INDEXED_OPTION", "VDA_115BBH"):
+        bad = make_doc({"kind": "SINGLE", "regime": "OLD", "heads": {"SAL": "500000.00"}})
+        bad["heads"]["capital_gains"][path] = "-1.00"
+        rejected(M.run({"ici": bad}), "NEGATIVE_NOT_ALLOWED", "ici.heads.capital_gains." + path)
+
+
+def _ici01_template(sal="500000.00", hp="0.00", bus="0.00", spec="0.00", os_norm="0.00", cg_list=None, os_list=None):
+    return {
+        "ici_version": "0.1",
+        "period": {"act": "ITA_1961", "income_fy": "2025-26", "assessment_year": "2026-27", "tax_year": None},
+        "taxpayer": {"type": "INDIVIDUAL", "residency": "ROR", "dob": "1990-01-31", "age_category": "BELOW_60"},
+        "regime": "OLD",
+        "heads": {
+            "salary": {"net": sal},
+            "house_property": {"net": hp},
+            "business_profession": {"net": bus, "speculative_net": spec},
+            "capital_gains": {"normal_rate": "0.00", "special": cg_list or []},
+            "other_sources": {"normal_rate": os_norm, "special": os_list or []},
+        },
+        "set_off": {"applied": {}, "carry_forward_out": {}},
+        "deductions": {"chapter_via_allowed": "0.00", "by_section": {}},
+        "exempt_income_for_rate": {"agricultural": "0.00"},
+        "credits": {"tds": "0.00", "tcs": "0.00", "advance_tax": "0.00", "self_assessment_tax": "0.00"},
+    }
+
+
+@test("C12-ici01-multi-bucket-cg-applied-sum")
+def _():
+    doc = _ici01_template(
+        sal="500000.00", bus="-150000.00",
+        cg_list=[{"bucket": "STCG_111A", "amount": "100000.00"}, {"bucket": "LTCG_112A", "amount": "200000.00"}],
+    )
+    env = M.run({"ici": doc})
+    assert env["status"] == "CALCULATED_UNAPPROVED", env
+    out = env["results"]["document"]
+    assert out["set_off"]["applied"] == {"BUSINESS_LOSS_AGAINST_CAPITAL_GAINS": "150000.00"}, out["set_off"]
+    cg_out = {x["bucket"]: x["amount"] for x in out["heads"]["capital_gains"]["special"]}
+    assert cg_out == {"STCG_111A": "0.00", "LTCG_112A": "150000.00"}, cg_out
+
+
+@test("C13-ici01-duplicate-bucket-rejected")
+def _():
+    d_cg = _ici01_template(cg_list=[{"bucket": "STCG_111A", "amount": "10000.00"}, {"bucket": "STCG_111A", "amount": "20000.00"}])
+    rejected(M.run({"ici": d_cg}), "DUPLICATE_BUCKET", "ici.heads.capital_gains.special[1].bucket")
+    d_os = _ici01_template(os_list=[{"bucket": "WINNINGS_115BB", "amount": "1000.00"}, {"bucket": "WINNINGS_115BB", "amount": "2000.00"}])
+    rejected(M.run({"ici": d_os}), "DUPLICATE_BUCKET", "ici.heads.other_sources.special[1].bucket")
+
+
+@test("C14-ici01-alternative-document-valid-format")
+def _():
+    doc = _ici01_template(
+        sal="200000.00", hp="300000.00", bus="-500000.00", os_norm="300000.00",
+        cg_list=[{"bucket": "STCG_111A", "amount": "500000.00"}],
+    )
+    env = M.run({"ici": doc})
+    assert env["status"] == "CALCULATED_UNAPPROVED"
+    alt = env["workings"]["alternative_document"]
+    assert alt is not None and alt["ici_version"] == "0.1"
+    assert "normal_rate" in alt["heads"]["other_sources"]
+    assert alt["heads"]["capital_gains"]["special"] == [{"bucket": "STCG_111A", "amount": "0.00"}]
+    ici_ref = HERE.parent / "_contracts" / "ICI_0_1" / "reference_model.py"
+    if ici_ref.is_file():
+        spec = importlib.util.spec_from_file_location("ici01_chk", ici_ref)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        findings = mod.validate(alt)
+        assert not [f for f in findings if f["severity"] == "ERROR"], findings
+
+
+@test("C15-ici01-passthrough-floats-and-negatives-rejected")
+def _():
+    d1 = _ici01_template()
+    d1["credits"]["tds"] = 100.5  # not money
+    rejected(M.run({"ici": d1}), "INVALID_TYPE", "ici.credits.tds")
+    d2 = _ici01_template()
+    d2["deductions"]["by_section"]["80C"] = 1234.5  # not money
+    rejected(M.run({"ici": d2}), "INVALID_TYPE", "ici.deductions.by_section.80C")
+    d3 = _ici01_template()
+    d3["exempt_income_for_rate"]["agricultural"] = 5000.5  # not money
+    rejected(M.run({"ici": d3}), "INVALID_TYPE", "ici.exempt_income_for_rate.agricultural")
+    d4 = _ici01_template()
+    d4["set_off"]["applied"] = {"X": "-10.00"}
+    rejected(M.run({"ici": d4}), "NEGATIVE_NOT_ALLOWED", "ici.set_off.applied.X")
+
+
 import unittest
 
 
 class SetoffUnittestSuite(unittest.TestCase):
-    def test_all_registered_setoff_checks(self):
-        for name, fn in TESTS:
-            with self.subTest(case=name):
-                fn()
-
     def test_real_ici_0_1_examples_contract_probe(self):
         ici_ex = HERE.parent / "_contracts" / "ICI_0_1" / "examples"
         if not ici_ex.is_dir():
@@ -1039,6 +1136,19 @@ class SetoffUnittestSuite(unittest.TestCase):
         env_bad = M.run({"ici": i13})
         self.assertEqual(env_bad["status"], "INPUT_REJECTED")
         self.assertEqual(env_bad["results"]["error"]["code"], "SET_OFF_AMBIGUOUS")
+
+
+def _bind_registered_unittests():
+    for idx, (tname, tfn) in enumerate(TESTS, start=1):
+        safe = re.sub(r"[^0-9A-Za-z_]+", "_", tname).strip("_")
+        mname = f"test_{idx:03d}_{safe}"
+        def _runner(self, _fn=tfn):
+            _fn()
+        _runner.__name__ = mname
+        setattr(SetoffUnittestSuite, mname, _runner)
+
+
+_bind_registered_unittests()
 
 
 # ------------------------------------------------------------------ runner

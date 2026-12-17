@@ -1,0 +1,38 @@
+{
+  "ici": {
+    "ici_version": "0.1.0",
+    "act": "IT_ACT_1961",
+    "period": "FY2025-26",
+    "kind": "SINGLE",
+    "taxpayer": {
+      "residential_status": "RESIDENT",
+      "age_category": "BELOW_60"
+    },
+    "regime": "OLD",
+    "heads": {
+      "salary": {
+        "net": "900000.00"
+      },
+      "house_property": {
+        "net": "-250000.00"
+      },
+      "business_profession": {
+        "net": "0.00",
+        "speculative_net": "0.00"
+      },
+      "capital_gains": {
+        "STCG_111A": "-100.00",
+        "LTCG_112A": "0.00",
+        "LTCG_112_NO_INDEX": "0.00",
+        "LTCG_112_INDEXED_OPTION": "0.00",
+        "VDA_115BBH": "0.00"
+      },
+      "other_sources": {
+        "normal": "0.00",
+        "special": {
+          "WINNINGS_115BB": "0.00"
+        }
+      }
+    }
+  }
+}
