@@ -1,15 +1,15 @@
 {
   "schema_version": "coverage-matrix-v1",
   "status": "DRAFT_UNAPPROVED",
-  "bundle_sha256": "e7a1c1e8a1688ad8a7232838890d6bcae729187eee4fbd8e9086132506c76343",
+  "bundle_sha256": "7df86fc1fd626a705d2ba175c1a2b70899af2b9148879fe064c262b0a85f784b",
   "approved_golden_cases": 0,
   "total_golden_cases": 30,
-  "golden_calculated_unapproved": 25,
-  "golden_scope_blocked": 5,
+  "golden_calculated_unapproved": 26,
+  "golden_scope_blocked": 4,
   "approved_itr_cases": 0,
   "total_itr_cases": 12,
-  "itr_calculated_unapproved": 2,
-  "itr_scope_blocked": 10,
+  "itr_calculated_unapproved": 3,
+  "itr_scope_blocked": 9,
   "claims": {
     "approved": false,
     "filing_ready": false,
@@ -505,7 +505,7 @@
       "case_id": "G25",
       "title": "Total income above supported cap",
       "regime": "NEW",
-      "status": "SCOPE_BLOCKED",
+      "status": "CALCULATED_UNAPPROVED",
       "inputs_complete": true,
       "packs_run": [
         "SALPERQ_FY2526",
@@ -515,13 +515,9 @@
         "DEDVIA_FY2526",
         "LIABILITY_FY2526"
       ],
-      "blocking_packs": [
-        "LIABILITY_FY2526"
-      ],
-      "scope_blocked_codes": [
-        "SURCHARGE_RANGE_NOT_IN_M1"
-      ],
-      "new_total_tax_snapshot": "0.00",
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "1123210.00",
       "old_total_tax_snapshot": null,
       "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE"
     },
@@ -875,7 +871,7 @@
       "case_id": "F12",
       "title": "Salary with total income above 50 lakh",
       "regime": "BOTH",
-      "status": "SCOPE_BLOCKED",
+      "status": "CALCULATED_UNAPPROVED",
       "inputs_complete": true,
       "packs_run": [
         "SALPERQ_FY2526",
@@ -885,14 +881,10 @@
         "DEDVIA_FY2526",
         "LIABILITY_FY2526"
       ],
-      "blocking_packs": [
-        "LIABILITY_FY2526"
-      ],
-      "scope_blocked_codes": [
-        "SURCHARGE_RANGE_NOT_IN_M1"
-      ],
-      "new_total_tax_snapshot": "0.00",
-      "old_total_tax_snapshot": "0.00",
+      "blocking_packs": [],
+      "scope_blocked_codes": [],
+      "new_total_tax_snapshot": "1383100.00",
+      "old_total_tax_snapshot": "1655940.00",
       "snapshot_label": "SNAPSHOT_NOT_EXPECTED_VALUE",
       "review_decision": "PENDING",
       "reviewer_question": "Is the 50 lakh test applied to total income after Chapter VI-A deductions?"

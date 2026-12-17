@@ -21,6 +21,7 @@ PACK_VERSION = "0.1.0"
 
 PACK_DIR = Path(__file__).resolve().parent
 PARAMS_PATH = PACK_DIR / "params" / "FY2025-26.json"
+MAX_INPUT_STRING_CHARS = 4096
 
 ZERO = Decimal("0.00")
 CENT = Decimal("0.01")
@@ -169,7 +170,7 @@ def _check_depth_and_plain(obj: Any, max_depth: int, max_digits: int) -> None:
         if isinstance(node, float):
             raise PackBlockError("INVALID_TYPE", path, "JSON floats forbidden; use decimal strings")
         if isinstance(node, str):
-            if len(node) > 4096:
+            if len(node) > MAX_INPUT_STRING_CHARS:
                 raise PackBlockError("INPUT_TOO_LARGE", path, "String exceeds 4096 chars")
             return
         obj_id = id(node)

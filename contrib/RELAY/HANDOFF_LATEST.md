@@ -1,46 +1,44 @@
-# TAXDESK RELAY HANDOFF - LATEST (worker R7, 17 Dec 2026)
+# TAXDESK RELAY HANDOFF - LATEST (worker R8, 17 Dec 2026, checkpoint C2)
 
-Always overwritten by the newest worker. Read this, then contrib/RELAY/STATE.md. Continue from the first unchecked item in section 3.
+Read this first and continue from the first unchecked item. Overwrite this file after every unit.
 
 ## 0. Rules that never change
-- NEVER write "CA approved", "CA verified" or any independent approval. Independent CA counts stay 0/30 (golden) and 0/12 (ITR-form) until a real independent CA fills the cases. All claim flags stay false. No capacity claim. Synthetic data only.
-- Founder directive (17 Dec 2026): CA sign-off must NOT block the work. Build the platform so that almost every case is cleared by independent machine assurance; a CA is needed only for extreme complexity or where the law itself requires a CA (for example the tax-audit report under section 44AB). Statuses must say what is true: AUTO_CLEARED means "passed independent machine assurance", never "CA approved".
-- Public repo: no Drive links or folder ids, no secrets, no absolute paths, no real data.
-- Code is written straight into files, not printed in chat. After EVERY unit: update this file and STATE.md, rebuild the zip with /home/claude/tools/mkzip.sh logic (see section 6), deliver it.
+- NEVER write "CA approved", "CA verified" or any independent approval. Independent CA counts stay 0/30 (golden)
+  and 0/12 (ITR-form) until a real independent CA signs. All claim flags stay false. Synthetic data only.
+- Founder (17 Dec 2026): CA sign-off must NOT block work. Automate so a CA is needed only for extreme complexity
+  or where law requires one. AUTO_CLEARED means "passed independent machine assurance", never "CA approved".
+  "0.001 percent need a CA" is a goal, not a measured fact; never state it as fact.
+- Public repo: no Drive links or folder ids, no secrets, no host paths, no real data.
+- Write code straight into files, do not print it in chat. After every unit: update this file, commit, rebuild zip.
 
-## 1. How to run things (all offline, python3 stdlib)
-- python3 integration/run_all_tests.py            (about 35 s)
-- python3 integration/scan_repo.py                (repo scanner: money floats, magic numbers, Drive refs ...)
-- python3 integration/make_manifest.py integration  (regenerate integration/MANIFEST.sha256 after editing integration/)
-- each pack: cd rulepacks/<PACK> and run its test_pack.py with python3 -I; mutation checks via its check_mutations.py or run_mutations.py
+## 1. Run (offline, python3 stdlib)
+- python3 integration/run_all_tests.py      (about 40 s)
+- python3 integration/scan_repo.py
+- after editing rulepacks/ or integration/: run each rulepacks/*/make_manifest.py, then
+  python3 integration/make_manifest.py integration, then python3 integration/engine/coverage_matrix.py --write
+- mutation checks: check_mutations.py or run_mutations.py inside each pack (and integration/engine/)
+- zip + bundle: sh contrib/RELAY/mkzip.sh OUTDIR CHECKPOINT   (commit first)
 
-## 2. State at checkpoint C1
-- Tree = main 66765e5 + dev-02/work (CG, LOTMATCH, CG_PROPERTY, BFCL, VDA, ESOP_RSU, CG_EXEMPT) + dev-03/work (SETOFF M3, PRES, TRADER, WHATIF) + dev-04/work (SURCHARGE, LIABILITY M3, COMPLIANCE, ITRFORM_SELECT) + dev-08/work (web review) + relay/work (STATE.md). No merge conflicts.
-- Baseline after merge: 13 of 16 run_all_tests suites pass. Failing: ASSEMBLER (3), integration/engine (4), integration/platform (1). One cause: surcharge is now in scope, so golden G25 changes from SCOPE_BLOCKED to CALCULATED_UNAPPROVED (item 9 below).
+## 2. Work list
+- [x] C1 merge dev-02/03/04/08 + relay/work (R7)
+- [x] 1-8 scan fixes (named constants, scaleb, fy_start from params name, parse_float, not-money, NEEDS_VERIFICATION, scanner CONTRACT_POLICY + duplicate-fixture rule with test, LIABILITY sys.path)
+- [x] 9-10 surcharge in scope: G25 = 1123210.00 (surcharge 7.00); manifests + coverage matrix regenerated
+- [x] A rerun suite + mutation checks
+- [ ] C integration/assurance/ (TOP PRIORITY): independent FY2025-26 calculator from law, official examples, random differential tests, routing AUTO_CLEARED / NEEDS_INFO / EXPERT_REVIEW / CA_REQUIRED_BY_LAW
+- [ ] B income above 50 lakh never shown as ITR-1; wire ITRFORM_SELECT
+- [ ] D wire CG, VDA, ESOP, PRES, TRADER, COMPLIANCE into the engine
+- [ ] E scan of rulepacks on main: old findings incl. 3 DRIVE_REFERENCE (public repo)
+- [ ] F keep zip + handoff current
 
-## 3. Work list (redo list from the previous account; tick when done and tested)
-- [ ] 1  Bounds 4096/65536/10000/1000/100000 -> named constants (MAX_INPUT_*, MAX_ITEMS_*, CHUNK_BYTES) in the new packs
-- [ ] 2  Decimal(10)**(-places) -> Decimal(1).scaleb(-places); LOTMATCH QTY_QUANT -> Decimal(1).scaleb(-3)
-- [ ] 3  PRES/TRADER fy_start=2025 -> derive from the params file name
-- [ ] 4  New packs' json.load/loads -> parse_float=Decimal
-- [ ] 5  "# not money" on flagged float lines in tests
-- [ ] 6  P_FY_START/P_FY_END (ESOP_RSU, CG_EXEMPT, VDA) -> NEEDS_VERIFICATION
-- [ ] 7  scan_repo.py: allow CONTRACT_POLICY only for policy params or TEAM_CONTRACT* sources; duplicate keys only in invalid/ files with "dup" in name; add a test
-- [ ] 8  LIABILITY test_pack.py: sys.path insert (so python3 -I works)
-- [ ] 9  ASSEMBLER: surcharge now in scope. G25 = 1123210.00 (surcharge 7.00). Update tests, V-ASM-11, pack.json scope_out, V12 example, coverage_matrix.py (G25, F12), G25 mutant, test_engine; counts 25->26, 2->3, 10->9; run coverage_matrix.py --write
-- [ ] 10 Regenerate pack manifests; python3 integration/make_manifest.py integration
-- [ ] A  Re-run run_all_tests, scan_repo, pack mutation checks (expect golden_scope_blocked 5->4)
-- [ ] B  Ensure income above 50 lakh is never shown as ITR-1; wire ITRFORM_SELECT
-- [ ] C  integration/assurance/: independent FY2025-26 calculator written from the law (not from LIABILITY code), government examples, random differential tests, routing AUTO_CLEARED / NEEDS_INFO / EXPERT_REVIEW / CA_REQUIRED_BY_LAW. CA counts stay 0/30 and 0/12 but stop blocking. (TOP PRIORITY from the founder)
-- [ ] D  Wire CG, VDA, ESOP, PRES, TRADER, COMPLIANCE into the engine
-- [ ] E  Full scan of rulepacks on main: 78 old findings, including 3 DRIVE_REFERENCE (public repo). Inspect and fix.
-- [ ] F  Keep zip + this handoff current after every unit
+## 3. Verified at this checkpoint
+- run_all_tests 16/16 suites PASS. Engine mutants 26/26, coverage-matrix mutants 22/22.
+- Pack mutants all killed except documented equivalents (LIABILITY C20, COMPLIANCE M03, SURCHARGE M02 + M08).
 
-## 4. Log (newest last)
-- C1: merged branches, wrote this file. Nothing else changed yet.
+## 4. Known gaps / honest limits
+- Nothing is pushed to GitHub until the founder pushes the bundle.
+- Independent CA counts 0/30 and 0/12.
 
-## 5. Push (founder)
-git fetch <bundle> relay/integrate-r7:relay/integrate-r7 ; git push origin relay/integrate-r7:relay/work   (see the final chat message of the worker for exact commands)
-
-## 6. Rebuilding the zip (no .git inside the zip)
-Commit everything, then: git archive --format=zip --prefix=tax-main/ -o <name>.zip HEAD ; add 00_READ_ME_FIRST.txt at the zip root ; git bundle create <name>.bundle main..<branch>.
+## 5. Push (founder, from a clone of the GitHub repo)
+git fetch TAXDESK_RELAY_C2.bundle HEAD:relay/integrate-r8
+git push origin relay/integrate-r8
+Then open a pull request relay/integrate-r8 -> main (or merge after review).

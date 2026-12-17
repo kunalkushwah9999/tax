@@ -163,7 +163,7 @@ class TestWhatIfPropertiesAndLiveCompute(unittest.TestCase):
 
 class TestWhatIfSafety(unittest.TestCase):
     def test_hostile_and_param_deletion_and_ast(self) -> None:
-        for h in (None, [], "bad", 42, float("1.5"), {"period": "FY2024-25"}):
+        for h in (None, [], "bad", 42, float("1.5"), {"period": "FY2024-25"}):  # not money
             self.assertEqual(model.run(h)["status"], "SCOPE_BLOCKED")
         self.assertEqual(model.run({"period": "FY2025-26", "act": "ITA_1961", "filing_timeliness": "ON_TIME", "base_input": {}, "scenarios": []}, compute="not_fn")["status"], "SCOPE_BLOCKED")
         for raw in (b'{"a": NaN}', b'{"a": 1.25}', b'{"a": 1, "a": 2}'):

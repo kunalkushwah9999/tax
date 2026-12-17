@@ -242,7 +242,7 @@ class PropertyAndOracleTests(unittest.TestCase):
         for idx in range(240):
             gains = {}
             for b in BUCKETS:
-                if rng.random() < 0.7:
+                if rng.random() < 0.7:  # not money
                     gains[b] = f"{rng.randint(0, 500000)}.{rng.randint(0, 99):02d}"
             lots = []
             for j in range(rng.randint(0, 8)):
@@ -266,7 +266,7 @@ class PropertyAndOracleTests(unittest.TestCase):
                     "RD-BFCL-03": rng.choice(("RESTRICTED_LTCL_FIRST", "OLDEST_AY_FIRST_FIFO")),
                 },
             }
-            if rng.random() < 0.35:
+            if rng.random() < 0.35:  # not money
                 doc["current_year_losses"] = {
                     "STCL": f"{rng.randint(0, 50000)}.{rng.randint(0, 99):02d}",
                     "LTCL": f"{rng.randint(0, 50000)}.{rng.randint(0, 99):02d}",

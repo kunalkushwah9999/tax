@@ -40,7 +40,7 @@
       "citation_1961": "s.3",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
+      "reading_level": "NEEDS_VERIFICATION",
       "note": "Start of FY2025-26."
     },
     "P_FY_END": {
@@ -53,7 +53,7 @@
       "citation_1961": "s.3",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
+      "reading_level": "NEEDS_VERIFICATION",
       "note": "End of FY2025-26."
     },
     "P_ALLOWED_TAXPAYER_TYPES": {

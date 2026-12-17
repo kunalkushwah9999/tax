@@ -197,8 +197,8 @@ class PropertyAndOracleTests(unittest.TestCase):
                         "valuation_source_note": "MB / Exchange SBI TTBR",
                     }
                 )
-                if rng.random() < 0.7:
-                    sold_q = sh_q if rng.random() < 0.5 else (sh_q * Decimal("0.50")).quantize(Decimal("0.0001"))
+                if rng.random() < 0.7:  # not money
+                    sold_q = sh_q if rng.random() < 0.5 else (sh_q * Decimal("0.50")).quantize(Decimal("0.0001"))  # not money
                     s_ex = max(datetime.date.fromisoformat(ex_s), datetime.date(2025, 4, 1))
                     s_date = datetime.date(2025, 4, 1) + datetime.timedelta(days=rng.randint((s_ex - datetime.date(2025, 4, 1)).days, 364))
                     sp = Decimal(rng.randint(100, 150000)) / Decimal("100")

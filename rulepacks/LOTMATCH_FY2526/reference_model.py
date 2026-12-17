@@ -27,7 +27,7 @@ PARAMS_PATH = PACK_DIR / "params" / "FY2025-26.json"
 ZERO = Decimal("0.00")
 QTY_ZERO = Decimal("0.000")
 CENT = Decimal("0.01")
-QTY_QUANT = Decimal("0.001")
+QTY_QUANT = Decimal(1).scaleb(-3)
 
 RE_ASCII_ID = re.compile(r"^[A-Za-z0-9_.-]+\Z")
 RE_DATE = re.compile(r"^([0-9]{4})-([0-9]{2})-([0-9]{2})\Z")
@@ -390,7 +390,7 @@ def _parse_qty(val: Any, path: str, store: ParamStore) -> Decimal:
 def _quantize_money(val: Decimal, store: ParamStore) -> Decimal:
     rounding_name = store.policy_str("PP_ROUNDING_MODE")
     places = store.policy_int("PP_MONEY_PLACES")
-    quantum = Decimal(10) ** (-places)
+    quantum = Decimal(1).scaleb(-places)
     rounding_const = getattr(decimal, rounding_name, None)
     if rounding_const is None:
         raise PackBlockError("MISSING_PARAMETER", "$.params.product_policy.PP_ROUNDING_MODE", f"Unknown rounding mode {rounding_name!r}")
@@ -404,7 +404,7 @@ def _fmt_money(val: Decimal, store: ParamStore) -> str:
 
 def _fmt_qty(val: Decimal, store: ParamStore) -> str:
     places = store.policy_int("PP_QTY_MAX_DECIMALS")
-    quantum = Decimal(10) ** (-places)
+    quantum = Decimal(1).scaleb(-places)
     out = val.quantize(quantum)
     return format(QTY_ZERO if out == QTY_ZERO else out, "f")
 

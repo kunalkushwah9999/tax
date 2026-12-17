@@ -67,7 +67,7 @@ class SurchargeError(Exception):
 def load_params(params_path: Path = DEFAULT_PARAMS_PATH) -> dict[str, Any]:
     """Load default FY2025-26 parameter file from disk."""
     with params_path.open("r", encoding="utf-8") as fh:
-        return json.load(fh)
+        return json.load(fh, parse_float=Decimal)
 
 
 def _get_param_allowed(params_doc: Any, param_id: str) -> set[str]:

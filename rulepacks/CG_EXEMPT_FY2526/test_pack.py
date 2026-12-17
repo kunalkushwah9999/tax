@@ -225,15 +225,15 @@ class PropertyAndOracleTests(unittest.TestCase):
                     "invested_amount": f"{inv:.2f}",
                     "investment_date": inv_d.isoformat(),
                 }
-                if sec != "54EC" and rng.random() < 0.4:
+                if sec != "54EC" and rng.random() < 0.4:  # not money
                     c_obj["cgas_deposited"] = f"{rng.randint(1000, 5000000)}.00"
                     c_obj["cgas_deposited_on_time"] = rng.choice((True, False))
                 if sec == "54F":
                     nc = max(g_val + Decimal("10000.00"), g_val * Decimal("2"))
                     c_obj["net_consideration"] = f"{nc:.2f}"
-                    c_obj["owns_more_than_one_other_house"] = rng.random() < 0.15
+                    c_obj["owns_more_than_one_other_house"] = rng.random() < 0.15  # not money
                 if sec == "54B":
-                    c_obj["prior_2yr_agri_use"] = rng.random() < 0.85
+                    c_obj["prior_2yr_agri_use"] = rng.random() < 0.85  # not money
                 claims.append(c_obj)
 
             doc = {

@@ -97,9 +97,11 @@
     {
       "id": "V-ASM-11",
       "source": "golden:G25",
-      "derivation": "Salary 5075010 - 75000 = 5000010 NEW > 5000000 M1 surcharge gate -> SCOPE_BLOCKED (SURCHARGE_RANGE_NOT_IN_M1)",
-      "expected_status": "SCOPE_BLOCKED",
-      "expected_scope_code": "SURCHARGE_RANGE_NOT_IN_M1"
+      "derivation": "Salary 5075010 - 75000 = 5000010 NEW. Slab tax 1080003.00; 10% surcharge limited by marginal relief to tax at 5000000 (1080000.00) + 10 = 1080010.00, surcharge 7.00; cess 4% = 43200.40; 1123210.40 rounds to 1123210.00",
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_regime": "NEW",
+      "expected_total_tax": "1123210.00",
+      "expected_surcharge": "7.00"
     },
     {
       "id": "V-ASM-12",

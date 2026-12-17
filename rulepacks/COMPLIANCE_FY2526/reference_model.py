@@ -77,7 +77,7 @@ class ComplianceError(Exception):
 def load_params(params_path: Path = DEFAULT_PARAMS_PATH) -> dict[str, Any]:
     """Load default FY2025-26 parameter bundle from disk."""
     with params_path.open("r", encoding="utf-8") as fh:
-        return json.load(fh)
+        return json.load(fh, parse_float=Decimal)
 
 
 def _get_param(params_doc: Any, param_id: str) -> Any:

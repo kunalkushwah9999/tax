@@ -170,6 +170,31 @@ class ScanRepoTests(unittest.TestCase):
             self._write(root, "not_aadhaar.txt", bad_aadhaar + "\n")
             self.assertNotIn("PII_AADHAAR", self._codes(root))
 
+    def test_contract_policy_and_duplicate_fixture_exceptions_are_narrow(self):
+        level = '"reading_level": "CONTRACT_' + 'POLICY"'
+        allowed = {
+            "pack/sources.json": '[{"id": "TEAM_CONTRACT_X", %s}]' % level,
+            "pack/params/FY.json": '[{"id": "P_X", "kind": "PRODUCT_POLICY", %s}]' % level,
+            "pack/examples/invalid/I02_duplicate_key.input.json": '{"a": 1, "a": 2}',
+        }
+        refused = [
+            ("pack/sources.json", '[{"id": "ACT_1961", %s}]' % level, "READING_LEVEL"),
+            ("pack/params/FY.json", '[{"id": "L_X", "kind": "LEGAL", %s}]' % level, "READING_LEVEL"),
+            ("pack/rules.json", '[{"id": "P_X", "kind": "PRODUCT_POLICY", %s}]' % level, "READING_LEVEL"),
+            ("pack/examples/invalid/I03_bad.input.json", '{"a": 1, "a": 2}', "JSON_DUPLICATE_KEY"),
+            ("pack/examples/V1_duplicate.input.json", '{"a": 1, "a": 2}', "JSON_DUPLICATE_KEY"),
+        ]
+        for rel, body in allowed.items():
+            with tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                self._write(root, rel, body + "\n")
+                self.assertEqual(self._codes(root) & {"READING_LEVEL", "JSON_DUPLICATE_KEY"}, set(), rel)
+        for rel, body, code in refused:
+            with tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                self._write(root, rel, body + "\n")
+                self.assertIn(code, self._codes(root), rel)
+
     def test_json_hygiene_reading_levels_and_primary_date(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

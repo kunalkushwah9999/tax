@@ -22,6 +22,8 @@ PACK_ID = "PRES_FY2526"
 PACK_VERSION = "0.1.0"
 PACK_DIR = Path(__file__).resolve().parent
 PARAMS_PATH = PACK_DIR / "params" / "FY2025-26.json"
+MAX_ITEMS_VEHICLES = 1000
+FY_START_YEAR = int(PARAMS_PATH.stem[2:6])
 MONEY_RE = re.compile(r"^(?:0|[1-9][0-9]*)\.[0-9]{2}$")
 
 CLAIMS_FALSE = {
@@ -66,7 +68,7 @@ class PresumptiveError(Exception):
 
 
 def _load_default_params() -> dict[str, Any]:
-    return json.loads(PARAMS_PATH.read_text(encoding="utf-8"))
+    return json.loads(PARAMS_PATH.read_text(encoding="utf-8"), parse_float=Decimal)
 
 
 def _get_param(params_doc: dict[str, Any], param_id: str) -> Any:
@@ -393,7 +395,7 @@ def _validate_and_parse(doc: Any, params_doc: dict[str, Any], readings: dict[str
             raise PresumptiveError("MISSING_REQUIRED_FIELD", "44AE requires a non-empty vehicles list.")
         if digital > 0 or cash > 0:
             raise PresumptiveError("INCONSISTENT_INPUT", "44AE must not receive 44AD/44ADA receipt fields.")
-        max_owned_arg = _parse_int(doc.get("max_vehicles_owned_during_year", len(doc["vehicles"])), "max_vehicles_owned_during_year", 1, 1000)
+        max_owned_arg = _parse_int(doc.get("max_vehicles_owned_during_year", len(doc["vehicles"])), "max_vehicles_owned_during_year", 1, MAX_ITEMS_VEHICLES)
         seen_ids: set[str] = set()
         for idx, v in enumerate(doc["vehicles"]):
             if not isinstance(v, dict):
@@ -637,7 +639,7 @@ def from_return_input(return_input: dict[str, Any], pres_context: dict[str, Any]
     return run(out_doc)
 
 
-def _age_category(dob_str: str, fy_start: int = 2025) -> str:
+def _age_category(dob_str: str, fy_start: int = FY_START_YEAR) -> str:
     dob = date.fromisoformat(dob_str)
     ref = date(fy_start + 1, 3, 31) + timedelta(days=1)
     age = ref.year - dob.year - ((ref.month, ref.day) < (dob.month, dob.day))

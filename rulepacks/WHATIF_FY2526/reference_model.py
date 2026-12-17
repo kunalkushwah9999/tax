@@ -79,7 +79,7 @@ class WhatIfError(Exception):
 
 
 def _load_default_params() -> dict[str, Any]:
-    return json.loads(PARAMS_PATH.read_text(encoding="utf-8"))
+    return json.loads(PARAMS_PATH.read_text(encoding="utf-8"), parse_float=Decimal)
 
 
 def _get_param(params_doc: dict[str, Any], param_id: str) -> Any:

@@ -116,7 +116,8 @@ class EngineIntegrationTests(unittest.TestCase):
         self.assertTrue(all(v is False for v in report["claims"].values()))
         by_id = {row["case_id"]: row for row in report["golden_results"]}
         self.assertEqual(by_id["G09"]["by_regime"]["NEW"]["total_tax"], "73400.00")
-        self.assertEqual(by_id["G25"]["status"], "SCOPE_BLOCKED")
+        self.assertEqual(by_id["G25"]["status"], "CALCULATED_UNAPPROVED")
+        self.assertEqual(by_id["G25"]["by_regime"]["NEW"]["total_tax"], "1123210.00")
         self.assertEqual(by_id["G30"]["status"], "CALCULATED_UNAPPROVED")
 
 

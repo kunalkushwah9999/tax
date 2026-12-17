@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import sys
 
+CHUNK_BYTES = 65536
+
 PACK_DIR = Path(__file__).resolve().parent
 MANIFEST_NAME = "MANIFEST.sha256"
 EXCLUDED_DIRS = {"__pycache__", ".git", ".pytest_cache", ".mypy_cache"}
@@ -31,7 +33,7 @@ def _iter_files(root: Path) -> list[str]:
 def _sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
+        for chunk in iter(lambda: fh.read(CHUNK_BYTES), b""):
             h.update(chunk)
     return h.hexdigest()
 

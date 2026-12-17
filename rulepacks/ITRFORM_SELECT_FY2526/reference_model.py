@@ -98,7 +98,7 @@ class ItrSelectError(Exception):
 
 def _load_default_params() -> dict[str, Any]:
     raw = PARAMS_PATH.read_text(encoding="utf-8")
-    return json.loads(raw)
+    return json.loads(raw, parse_float=Decimal)
 
 
 def _get_param(params_doc: dict[str, Any], param_id: str) -> Any:
@@ -154,7 +154,11 @@ def _parse_bool(value: Any, field: str) -> bool:
     return value
 
 
-def _parse_nonneg_int(value: Any, field: str, max_val: int = 10000) -> int:
+MAX_INPUT_COUNT = 10000
+MAX_INPUT_CARRIAGES = 1000
+
+
+def _parse_nonneg_int(value: Any, field: str, max_val: int = MAX_INPUT_COUNT) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise ItrSelectError("INVALID_INTEGER", f"{field} must be a strict non-negative integer.")
     if value < 0 or value > max_val:
@@ -317,7 +321,7 @@ def _validate_and_parse(doc: Any, params_doc: dict[str, Any], readings: dict[str
     lim_44ad_dig = _parse_money(_get_param(params_doc, "L_44AD_MAX_TURNOVER_DIGITAL"), "L_44AD_MAX_TURNOVER_DIGITAL", max_abs, max_digits)
     lim_44ada_std = _parse_money(_get_param(params_doc, "L_44ADA_MAX_RECEIPTS_STD"), "L_44ADA_MAX_RECEIPTS_STD", max_abs, max_digits)
     lim_44ada_dig = _parse_money(_get_param(params_doc, "L_44ADA_MAX_RECEIPTS_DIGITAL"), "L_44ADA_MAX_RECEIPTS_DIGITAL", max_abs, max_digits)
-    lim_44ae = _parse_nonneg_int(_get_param(params_doc, "L_44AE_MAX_CARRIAGES"), "L_44AE_MAX_CARRIAGES", max_val=1000)
+    lim_44ae = _parse_nonneg_int(_get_param(params_doc, "L_44AE_MAX_CARRIAGES"), "L_44AE_MAX_CARRIAGES", max_val=MAX_INPUT_CARRIAGES)
 
     rd01_meta = _get_reading_meta(params_doc, "RD-ITR-01")
     rd02_meta = _get_reading_meta(params_doc, "RD-ITR-02")
@@ -394,7 +398,7 @@ def _validate_and_parse(doc: Any, params_doc: dict[str, Any], readings: dict[str
         raise ItrSelectError("INVALID_BUSINESS_MODE", f"Invalid business_mode: {bmode!r}")
     turnover = _parse_money(ip.get("business_turnover_or_receipts", "0.00"), "income_profile.business_turnover_or_receipts", max_abs, max_digits)
     cash_within_5pct = _parse_bool(ip.get("cash_receipts_within_5pct", False), "income_profile.cash_receipts_within_5pct")
-    carriages = _parse_nonneg_int(ip.get("goods_carriages_count", 0), "income_profile.goods_carriages_count", max_val=1000)
+    carriages = _parse_nonneg_int(ip.get("goods_carriages_count", 0), "income_profile.goods_carriages_count", max_val=MAX_INPUT_CARRIAGES)
     agro = _parse_money(ip["agricultural_income"], "income_profile.agricultural_income", max_abs, max_digits)
     has_115bbe = _parse_bool(ip.get("has_special_rate_115bbe", False), "income_profile.has_special_rate_115bbe")
 

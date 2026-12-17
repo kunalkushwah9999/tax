@@ -32,6 +32,7 @@ ALLOWED_READING_LEVELS = {
     "MEMORY_ONLY",
     "NEEDS_VERIFICATION",
 }
+POLICY_PARAM_KINDS = {"CONTRACT_POLICY", "PRODUCT_POLICY"}
 ALLOWED_STATUS = {"DRAFT_UNAPPROVED", "CALCULATED_UNAPPROVED", "SCOPE_BLOCKED"}
 BANNED_STATUS = {
     "APP" + "ROVED",
@@ -404,6 +405,13 @@ def _money_like(key: str) -> bool:
     return bool(tokens & money_words) and not (tokens & skip_words)
 
 
+def _contract_policy_allowed(rel: str, is_sources_json: bool, node: dict) -> bool:
+    """CONTRACT_POLICY is a reading level for team contracts and policy parameters, never for law."""
+    if is_sources_json:
+        return str(node.get("id", "")).startswith("TEAM_CONTRACT")
+    return "params" in rel.split("/")[:-1] and node.get("kind") in POLICY_PARAM_KINDS
+
+
 def _scan_json(rel: str, text: str, ctx: dict, report: Reporter) -> None:
     duplicates: list[str] = []
     nonfinite: list[str] = []
@@ -431,7 +439,10 @@ def _scan_json(rel: str, text: str, ctx: dict, report: Reporter) -> None:
         report.add("JSON_INVALID", type(exc).__name__)
         return
 
-    for k in duplicates[:MAX_PER_CODE]:
+    # A duplicate key is legitimate only in a fixture that exists to prove duplicates are rejected.
+    parts = rel.lower().split("/")
+    dup_fixture = "invalid" in parts[:-1] and "dup" in parts[-1]
+    for k in ([] if dup_fixture else duplicates[:MAX_PER_CODE]):
         report.add("JSON_DUPLICATE_KEY", k[:60])
     for name in nonfinite[:MAX_PER_CODE]:
         report.add("JSON_NONFINITE", name)
@@ -464,7 +475,9 @@ def _scan_json(rel: str, text: str, ctx: dict, report: Reporter) -> None:
                 if sk == "status" and isinstance(v, str) and v.upper() in BANNED_STATUS and not ctx["invalid"]:
                     report.add("CLAIM_STATUS", f"banned status {v!r}")
                 if sk.lower() in READING_KEY_NAMES and isinstance(v, str):
-                    if re.fullmatch(r"[A-Z][A-Z0-9_]{3,}", v) and v not in ALLOWED_READING_LEVELS:
+                    if v == "CONTRACT_POLICY" and _contract_policy_allowed(rel, is_sources_json, node):
+                        pass
+                    elif re.fullmatch(r"[A-Z][A-Z0-9_]{3,}", v) and v not in ALLOWED_READING_LEVELS:
                         report.add("READING_LEVEL", f"invalid reading level {v!r}")
                 stack.append((v, sk, False, depth + 1))
         elif isinstance(node, list):

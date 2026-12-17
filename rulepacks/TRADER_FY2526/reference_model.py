@@ -22,6 +22,8 @@ PACK_ID = "TRADER_FY2526"
 PACK_VERSION = "0.1.0"
 PACK_DIR = Path(__file__).resolve().parent
 PARAMS_PATH = PACK_DIR / "params" / "FY2025-26.json"
+MAX_ITEMS_TRADES = 100000
+FY_START_YEAR = int(PARAMS_PATH.stem[2:6])
 NONNEG_MONEY_RE = re.compile(r"^(?:0|[1-9][0-9]*)\.[0-9]{2}$")
 SIGNED_MONEY_RE = re.compile(r"^-?(?:0|[1-9][0-9]*)\.[0-9]{2}$")
 
@@ -64,7 +66,7 @@ class TraderError(Exception):
 
 
 def _load_default_params() -> dict[str, Any]:
-    return json.loads(PARAMS_PATH.read_text(encoding="utf-8"))
+    return json.loads(PARAMS_PATH.read_text(encoding="utf-8"), parse_float=Decimal)
 
 
 def _get_param(params_doc: dict[str, Any], param_id: str) -> Any:
@@ -263,7 +265,7 @@ def _validate_and_parse(doc: Any, params_doc: dict[str, Any], readings: dict[str
     max_depth = _parse_int(_get_param(params_doc, "P_MAX_JSON_DEPTH"), "P_MAX_JSON_DEPTH", 2, 64)
     max_digits = _parse_int(_get_param(params_doc, "P_MAX_DIGIT_CHARS"), "P_MAX_DIGIT_CHARS", 8, 256)
     max_abs = Decimal(str(_get_param(params_doc, "P_MAX_ABS_AMOUNT")))
-    max_trades = _parse_int(_get_param(params_doc, "P_MAX_TRADES_PER_BUCKET"), "P_MAX_TRADES_PER_BUCKET", 1, 100000)
+    max_trades = _parse_int(_get_param(params_doc, "P_MAX_TRADES_PER_BUCKET"), "P_MAX_TRADES_PER_BUCKET", 1, MAX_ITEMS_TRADES)
 
     limit_std = _parse_money(_get_param(params_doc, "L_44AB_TURNOVER_STD"), "L_44AB_TURNOVER_STD", max_abs, max_digits)
     limit_dig = _parse_money(_get_param(params_doc, "L_44AB_TURNOVER_DIGITAL"), "L_44AB_TURNOVER_DIGITAL", max_abs, max_digits)
@@ -590,7 +592,7 @@ def from_return_input(return_input: dict[str, Any], trader_context: dict[str, An
     return run(out_doc)
 
 
-def _age_category(dob_str: str, fy_start: int = 2025) -> str:
+def _age_category(dob_str: str, fy_start: int = FY_START_YEAR) -> str:
     dob = date.fromisoformat(dob_str)
     ref = date(fy_start + 1, 3, 31) + timedelta(days=1)
     age = ref.year - dob.year - ((ref.month, ref.day) < (dob.month, dob.day))

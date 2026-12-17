@@ -312,7 +312,7 @@ def _quantize(val: Decimal, store: ParamStore) -> Decimal:
     rconst = getattr(decimal, rmode, None)
     if rconst is None:
         raise PackBlockError("MISSING_PARAMETER", "$.params.product_policy.PP_ROUNDING_MODE", f"Unknown rounding {rmode!r}")
-    q = val.quantize(Decimal(10) ** (-places), rounding=rconst)
+    q = val.quantize(Decimal(1).scaleb(-places), rounding=rconst)
     return ZERO if q == ZERO else q
 
 

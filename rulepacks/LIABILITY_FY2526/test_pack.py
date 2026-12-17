@@ -10,13 +10,15 @@ import copy
 import json
 import random
 import re
+import sys
 import unittest
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-import reference_impl as ri
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # so python3 -I works
+import reference_impl as ri  # noqa: E402
 from ici_check import PackInputError
 
 PACK_DIR = Path(__file__).resolve().parent

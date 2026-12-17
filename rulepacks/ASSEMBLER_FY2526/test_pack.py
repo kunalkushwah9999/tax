@@ -118,8 +118,9 @@ class AssemblerPackTests(unittest.TestCase):
                     self.assertEqual(r["by_regime"][reg][fk], fv, msg=f"{vid} ({cid}) {fk}")
             elif vid == "V-ASM-11":
                 r = asm.run_golden_case(cases["G25"])
-                self.assertEqual(r["status"], "SCOPE_BLOCKED")
-                self.assertEqual(r["scope_blocked"][0]["code"], "SURCHARGE_RANGE_NOT_IN_M1")
+                self.assertEqual(r["status"], vec["expected_status"])
+                self.assertEqual(r["by_regime"]["NEW"]["total_tax"], vec["expected_total_tax"])
+                self.assertEqual(r["by_regime"]["NEW"]["surcharge"], vec["expected_surcharge"])
             elif vid == "V-ASM-12":
                 expected_sb = {
                     "G26": "RESIDENCY_NOT_SUPPORTED",
@@ -226,6 +227,7 @@ class AssemblerPackTests(unittest.TestCase):
             "G22": ("CALCULATED_UNAPPROVED", "OLD", "20800.00"),
             "G23": ("CALCULATED_UNAPPROVED", "NEW", "0.00"),
             "G24": ("CALCULATED_UNAPPROVED", "NEW", "1123200.00"),
+            "G25": ("CALCULATED_UNAPPROVED", "NEW", "1123210.00"),
         }
         for case in self.golden["cases"]:
             cid = case["case_id"]

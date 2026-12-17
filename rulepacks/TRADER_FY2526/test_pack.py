@@ -182,7 +182,7 @@ class TestTraderProperties(unittest.TestCase):
 class TestTraderSafetyAndContracts(unittest.TestCase):
     def test_hostile_and_boundary_inputs(self) -> None:
         hostiles = [
-            None, [], "bad", 99, float("1.5"),
+            None, [], "bad", 99, float("1.5"),  # not money
             {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}},
             {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "BOGUS"}, "fno_trades": []},
             {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "fno_trades": [{"id": "F1", "instrument": "COMMODITY", "pnl": "10.00"}]},

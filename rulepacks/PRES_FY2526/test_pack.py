@@ -204,7 +204,7 @@ class TestPresProperties(unittest.TestCase):
 class TestPresSafetyAndContracts(unittest.TestCase):
     def test_hostile_and_boundary_inputs(self) -> None:
         hostiles = [
-            None, [], "bad", 42, float("1.5"),
+            None, [], "bad", 42, float("1.5"),  # not money
             {"period": "FY2024-25", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "0.00", "cash_receipts": "0.00"},
             {"period": "FY2025-26", "act": "ITA_2025", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "0.00", "cash_receipts": "0.00"},
             {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "HUF", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "0.00", "cash_receipts": "0.00"},
