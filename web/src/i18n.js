@@ -3,6 +3,8 @@
 const CACHE = {};
 let currentLang = "en";
 
+export const HI_TRANSLATION_STATUS = "DRAFT_TRANSLATION";
+
 export async function loadMessages(lang) {
   const safeLang = lang === "hi" ? "hi" : "en";
   if (!CACHE[safeLang]) {
