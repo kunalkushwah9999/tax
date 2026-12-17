@@ -20,8 +20,8 @@
         <span class="brand-sub" data-i18n="brand.subtitle">FY 2025-26 (AY 2026-27) | Resident Individual | Local Draft Tool</span>
       </div>
       <div class="header-controls">
-        <span id="session-pill" class="badge">Anonymous Session</span>
-        <button id="lang-toggle-btn" type="button" class="btn btn-secondary">हिंदी (Draft)</button>
+        <span id="session-pill" class="badge" role="status">Anonymous Session</span>
+        <button id="lang-toggle-btn" type="button" class="btn btn-secondary">Hindi (Draft)</button>
       </div>
     </div>
   </header>
@@ -116,13 +116,13 @@
         </div>
       </form>
 
-      <div id="qc-result" class="hidden" aria-live="polite"></div>
+      <div id="qc-result" class="hidden" aria-live="polite" aria-atomic="true"></div>
     </section>
 
     <!-- SC05 / SC06: Full Guided Wizard -->
     <section class="card hidden" data-view="wizard" aria-labelledby="wiz-heading">
       <h2 id="wiz-heading" data-i18n="wizard.heading">SC05: Full Guided Preparation Wizard</h2>
-      <p id="wiz-return-status" class="badge">Draft ready (sign in to persist return versions)</p>
+      <p id="wiz-return-status" class="badge" aria-live="polite" aria-atomic="true">Draft ready (sign in to persist return versions)</p>
 
       <div class="grid-2">
         <div class="field">
@@ -184,29 +184,29 @@
         <button id="wiz-run-btn" type="button" class="btn" data-i18n="wizard.save_run">Save Inputs &amp; Run Full Calculation</button>
       </div>
 
-      <div id="wiz-result" class="hidden" aria-live="polite"></div>
+      <div id="wiz-result" class="hidden" aria-live="polite" aria-atomic="true"></div>
     </section>
 
     <!-- SC03: Account Sign In / Register -->
     <section class="card hidden" data-view="account" aria-labelledby="acc-heading">
       <h2 id="acc-heading" data-i18n="account.heading">SC03: Account Sign-In, Registration &amp; Consent</h2>
-      <p id="auth-msg" class="badge">Ready to register or sign in</p>
+      <p id="auth-msg" class="badge" aria-live="polite" aria-atomic="true">Ready to register or sign in</p>
 
       <div class="grid-2">
         <form id="auth-reg-form" class="sub-item">
           <h3>Create Personal Account</h3>
           <div class="field"><label for="reg-name">Display Name</label><input id="reg-name" type="text" value="Resident Preparer"></div>
-          <div class="field"><label for="reg-email">Email (synthetic @example.invalid)</label><input id="reg-email" type="email" value="user1@example.invalid"></div>
-          <div class="field"><label for="reg-password">Passphrase (12+ chars)</label><input id="reg-password" type="password"></div>
+          <div class="field"><label for="reg-email">Email (synthetic @example.invalid)</label><input id="reg-email" type="email" autocomplete="email" value="user1@example.invalid"></div>
+          <div class="field"><label for="reg-password">Passphrase (12+ chars)</label><input id="reg-password" type="password" autocomplete="new-password"></div>
           <label class="checkbox-label"><input id="reg-consent-check" type="checkbox" checked> Grant ACCOUNT_AND_TAX_PREPARATION consent (Notice 2026-12-v1)</label>
           <div class="btn-row"><button id="reg-submit-btn" type="submit" class="btn">Create Account</button></div>
         </form>
 
         <form id="auth-login-form" class="sub-item">
           <h3>Sign In</h3>
-          <div class="field"><label for="login-email">Email</label><input id="login-email" type="email"></div>
-          <div class="field"><label for="login-password">Passphrase</label><input id="login-password" type="password"></div>
-          <div class="field"><label for="login-totp">TOTP Code (if enabled)</label><input id="login-totp" type="text"></div>
+          <div class="field"><label for="login-email">Email</label><input id="login-email" type="email" autocomplete="email"></div>
+          <div class="field"><label for="login-password">Passphrase</label><input id="login-password" type="password" autocomplete="current-password"></div>
+          <div class="field"><label for="login-totp">TOTP Code (if enabled)</label><input id="login-totp" type="text" autocomplete="one-time-code"></div>
           <div class="btn-row">
             <button id="login-submit-btn" type="submit" class="btn">Sign In</button>
             <button id="auth-logout-btn" type="button" class="btn btn-secondary">Sign Out</button>
@@ -218,14 +218,14 @@
     <!-- SC08: Privacy Centre -->
     <section class="card hidden" data-view="privacy" aria-labelledby="priv-heading">
       <h2 id="priv-heading" data-i18n="privacy.heading">SC08: DPDP Privacy &amp; Consent Centre</h2>
-      <div id="privacy-status">Loading privacy status...</div>
+      <div id="privacy-status" aria-live="polite" aria-atomic="true">Loading privacy status...</div>
       <div class="btn-row">
         <button id="priv-grant-btn" type="button" class="btn btn-secondary">Grant Analytics Consent</button>
         <button id="priv-withdraw-btn" type="button" class="btn btn-secondary">Withdraw Analytics Consent</button>
         <button id="priv-export-btn" type="button" class="btn">Request DPDP Data Export</button>
         <button id="priv-erasure-btn" type="button" class="btn btn-secondary">Request Account Erasure (7-day Cooling Off)</button>
       </div>
-      <p id="priv-action-msg" class="mono"></p>
+      <p id="priv-action-msg" class="mono" aria-live="polite" aria-atomic="true"></p>
     </section>
 
     <!-- SC04: Static Pricing & Honest Scope Card (works even without JS!) -->
@@ -248,7 +248,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>TaxDesk Open Preparation Project (FY 2025-26 / AY 2026-27) — Synthetic placeholders only; strict same-origin CSP; zero third-party requests.</p>
+    <p>TaxDesk Open Preparation Project (FY 2025-26 / AY 2026-27) - Synthetic placeholders only; strict same-origin CSP; zero third-party requests.</p>
   </footer>
 
   <script type="module" src="/src/main.js"></script>

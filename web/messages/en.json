@@ -44,7 +44,11 @@
   },
   "scope": {
     "heading": "SC09: Outside Starter Calculation Scope",
-    "note": "No partial tax estimate or unverified assumption is shown for out-of-scope cases."
+    "note": "No partial tax estimate or unverified assumption is shown for out-of-scope cases.",
+    "next_heading": "What to do next",
+    "next_ca": "Ask a CA whether this item can be prepared and filed for your facts.",
+    "next_docs": "Keep the source documents for the blocked item with your tax records.",
+    "next_recheck": "Recheck TaxDesk after this scope is added; no partial number is guessed here."
   },
   "pricing": {
     "heading": "SC04: Transparent Plan Summary (Draft)"

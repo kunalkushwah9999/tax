@@ -20,89 +20,18 @@ function clearNode(node) {
   }
 }
 
-export function renderErrorBox(container, message) {
-  clearNode(container);
-  container.classList.remove("hidden");
-  const box = el("div", "error-panel");
-  box.setAttribute("role", "alert");
-  box.appendChild(el("strong", "", "Request could not be completed: "));
-  box.appendChild(el("span", "", message));
-  container.appendChild(box);
+function isBelatedRun(apiResult, summary) {
+  const timeliness = String(
+    summary?.filing_timeliness
+    || apiResult?.filing_timeliness
+    || apiResult?.filing?.return_type
+    || "",
+  ).toUpperCase();
+  return timeliness === "BELATED";
 }
 
-/** Render calm SC09 panel when ASSEMBLER returns SCOPE_BLOCKED. */
-export function renderScopeBlocked(container, summary, bundles) {
-  clearNode(container);
-  const panel = el("div", "scope-panel");
-  const title = bundles?.scope?.heading || "SC09: Outside Starter Calculation Scope";
-  panel.appendChild(el("h3", "", title));
-  panel.appendChild(el("p", "", bundles?.scope?.note || "No partial tax estimate is shown for out-of-scope cases."));
-
-  const list = el("ul");
-  for (const b of summary.scope_blocked || []) {
-    const li = el("li");
-    li.appendChild(el("span", "badge", b.code));
-    li.appendChild(el("span", "", ` (${b.pack_id}): ${b.reason}`));
-    list.appendChild(li);
-  }
-  panel.appendChild(list);
-  panel.appendChild(el("p", "mono", `Status: ${summary.status || "SCOPE_BLOCKED"} | Disclaimer: ${summary.comparison?.disclaimer || "DRAFT - not reviewed by a CA - not for filing"}`));
-  container.appendChild(panel);
-}
-
-/** Render SC02 & SC06 result comparison, tables, workings, open questions (ADR-011), and manifest hashes. */
-export function renderComputeResult(container, apiResult, summary, bundles, { showDetailed = true } = {}) {
-  clearNode(container);
-  container.classList.remove("hidden");
-
-  if (!summary) {
-    renderErrorBox(container, "Unexpected engine response shape (missing ASSEMBLER summary).");
-    return;
-  }
-
-  // Always show permanent draft banner & claims gate above every result
-  const draftStrip = el("div", "warn-panel");
-  draftStrip.appendChild(el("strong", "", summary.comparison?.disclaimer || "DRAFT - not reviewed by a CA - not for filing"));
-  const msSuffix = apiResult.duration_ms !== undefined && apiResult.duration_ms !== null ? ` | engine_ms=${apiResult.duration_ms}` : "";
-  draftStrip.appendChild(el("div", "mono", `Status: ${apiResult.status} | approved=${String(apiResult.claims?.approved)} | filing_ready=${String(apiResult.claims?.filing_ready)} | ca_reviewed=${String(apiResult.claims?.ca_reviewed)}${msSuffix}`));
-  container.appendChild(draftStrip);
-
-  if (apiResult.status === "SCOPE_BLOCKED") {
-    const scopeHost = el("div");
-    renderScopeBlocked(scopeHost, summary, bundles);
-    container.appendChild(scopeHost);
-    return;
-  }
-
-  // R16 comparison / belated suppression card
-  const cmp = summary.comparison || {};
-  const cmpCard = el("div", "card");
-  cmpCard.appendChild(el("h3", "", bundles?.calc?.result_heading || "Draft Tax Comparison"));
-
-  if (cmp.recommendation_suppressed) {
-    const warn = el("div", "warn-panel");
-    warn.appendChild(el("span", "badge badge-warn", cmp.suppression_reason || "COMPARISON_SUPPRESSED"));
-    warn.appendChild(el("p", "", summary.filing_timeliness === "BELATED"
-      ? "Belated AY 2026-27 return: no regime recommendation or savings claim is shown."
-      : "Comparison recommendation is suppressed for this run."));
-    cmpCard.appendChild(warn);
-  } else if (cmp.cheaper_regime) {
-    const badge = el("p");
-    badge.appendChild(el("span", "badge", `Lower draft figure: ${cmp.cheaper_regime}`));
-    badge.appendChild(el("span", "money", ` Difference: ${formatInr(cmp.difference_rupees)}`));
-    cmpCard.appendChild(badge);
-  }
-
-  const linesUl = el("ul");
-  for (const ln of cmp.summary_lines || []) {
-    linesUl.appendChild(el("li", "", sanitizeSummaryLineForTimeliness(ln, summary.filing_timeliness)));
-  }
-  cmpCard.appendChild(linesUl);
-  container.appendChild(cmpCard);
-
-  // Side-by-side breakdown table
+function appendBreakdownTable(container, summary, activeRegs) {
   const regMap = summary.by_regime || {};
-  const activeRegs = ["NEW", "OLD"].filter((r) => regMap[r] !== null && regMap[r] !== undefined);
   const tblCard = el("div", "card");
   tblCard.appendChild(el("h3", "", "Tax Breakdown by Regime"));
   const scroll = el("div", "table-scroll");
@@ -147,6 +76,107 @@ export function renderComputeResult(container, apiResult, summary, bundles, { sh
   scroll.appendChild(tbl);
   tblCard.appendChild(scroll);
   container.appendChild(tblCard);
+}
+
+export function renderErrorBox(container, message) {
+  clearNode(container);
+  container.classList.remove("hidden");
+  const box = el("div", "error-panel");
+  box.setAttribute("role", "alert");
+  box.appendChild(el("strong", "", "Request could not be completed: "));
+  box.appendChild(el("span", "", message));
+  container.appendChild(box);
+}
+
+/** Render calm SC09 panel when ASSEMBLER returns SCOPE_BLOCKED. */
+export function renderScopeBlocked(container, summary, bundles) {
+  clearNode(container);
+  const panel = el("div", "scope-panel");
+  const title = bundles?.scope?.heading || "SC09: Outside Starter Calculation Scope";
+  panel.appendChild(el("h3", "", title));
+  panel.appendChild(el("p", "", bundles?.scope?.note || "No partial tax estimate is shown for out-of-scope cases."));
+
+  const list = el("ul");
+  for (const b of summary.scope_blocked || []) {
+    const li = el("li");
+    li.appendChild(el("span", "badge", b.code));
+    li.appendChild(el("span", "", ` (${b.pack_id}): ${b.reason}`));
+    list.appendChild(li);
+  }
+  panel.appendChild(list);
+
+  const nextSteps = el("div");
+  nextSteps.appendChild(el("h4", "", bundles?.scope?.next_heading || "What to do next"));
+  const nextList = el("ul");
+  nextList.appendChild(el("li", "", bundles?.scope?.next_ca || "Ask a CA whether this item can be prepared and filed for your facts."));
+  nextList.appendChild(el("li", "", bundles?.scope?.next_docs || "Keep the source documents for the blocked item with your tax records."));
+  nextList.appendChild(el("li", "", bundles?.scope?.next_recheck || "Recheck TaxDesk after this scope is added; no partial number is guessed here."));
+  nextSteps.appendChild(nextList);
+  panel.appendChild(nextSteps);
+
+  panel.appendChild(el("p", "mono", `Status: ${summary.status || "SCOPE_BLOCKED"} | Disclaimer: ${summary.comparison?.disclaimer || "DRAFT - not reviewed by a CA - not for filing"}`));
+  container.appendChild(panel);
+}
+
+/** Render SC02 & SC06 result comparison, tables, workings, open questions (ADR-011), and manifest hashes. */
+export function renderComputeResult(container, apiResult, summary, bundles, { showDetailed = true } = {}) {
+  clearNode(container);
+  container.classList.remove("hidden");
+
+  if (!summary) {
+    renderErrorBox(container, "Unexpected engine response shape (missing ASSEMBLER summary).");
+    return;
+  }
+
+  // Always show permanent draft banner & claims gate above every result
+  const draftStrip = el("div", "warn-panel");
+  draftStrip.appendChild(el("strong", "", summary.comparison?.disclaimer || "DRAFT - not reviewed by a CA - not for filing"));
+  const msSuffix = apiResult.duration_ms !== undefined && apiResult.duration_ms !== null ? ` | engine_ms=${apiResult.duration_ms}` : "";
+  draftStrip.appendChild(el("div", "mono", `Status: ${apiResult.status} | approved=${String(apiResult.claims?.approved)} | filing_ready=${String(apiResult.claims?.filing_ready)} | ca_reviewed=${String(apiResult.claims?.ca_reviewed)}${msSuffix}`));
+  container.appendChild(draftStrip);
+
+  if (apiResult.status === "SCOPE_BLOCKED") {
+    const scopeHost = el("div");
+    renderScopeBlocked(scopeHost, summary, bundles);
+    container.appendChild(scopeHost);
+    return;
+  }
+
+  const belated = isBelatedRun(apiResult, summary);
+  const cmp = summary.comparison || {};
+  const regMap = summary.by_regime || {};
+  const activeRegs = ["NEW", "OLD"].filter((r) => regMap[r] !== null && regMap[r] !== undefined);
+  const cmpCard = el("div", "card");
+  cmpCard.appendChild(el("h3", "", bundles?.calc?.result_heading || "Draft Tax Comparison"));
+
+  const suppressedByEngine = Boolean(cmp.recommendation_suppressed);
+  if (belated || suppressedByEngine) {
+    const warn = el("div", "warn-panel");
+    warn.appendChild(el("span", "badge badge-warn", belated ? "BELATED_CA_REVIEW" : (cmp.suppression_reason || "COMPARISON_SUPPRESSED")));
+    warn.appendChild(el("p", "", belated
+      ? "Belated AY 2026-27 return: TaxDesk does not show a regime recommendation, saving claim, or side-by-side comparison. Ask a CA before choosing a regime."
+      : "Comparison recommendation is suppressed for this run."));
+    cmpCard.appendChild(warn);
+  } else if (cmp.cheaper_regime) {
+    const badge = el("p");
+    badge.appendChild(el("span", "badge", `Lower draft figure: ${cmp.cheaper_regime}`));
+    badge.appendChild(el("span", "money", ` Difference: ${formatInr(cmp.difference_rupees)}`));
+    cmpCard.appendChild(badge);
+  }
+
+  if (!belated) {
+    const linesUl = el("ul");
+    for (const ln of cmp.summary_lines || []) {
+      linesUl.appendChild(el("li", "", sanitizeSummaryLineForTimeliness(ln, summary.filing_timeliness)));
+    }
+    cmpCard.appendChild(linesUl);
+  }
+  container.appendChild(cmpCard);
+
+  // For a belated BOTH run, legal regime choice/switch effects are not guessed in UI.
+  if (!belated || activeRegs.length === 1) {
+    appendBreakdownTable(container, summary, activeRegs);
+  }
 
   // ADR-011 Open Questions (both amounts shown clearly)
   if ((summary.open_questions || []).length > 0) {

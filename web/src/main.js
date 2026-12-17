@@ -12,8 +12,14 @@ let currentView = "calc";
 let activeReturnId = null;
 let activeInputsVersion = 1;
 let refreshInFlight = null;
+let dynamicControlSeq = 0;
 
 const $ = (id) => document.getElementById(id);
+
+function nextControlId(prefix) {
+  dynamicControlSeq += 1;
+  return `${prefix}-${dynamicControlSeq}`;
+}
 
 async function withBusy(btn, busyLabel, fn) {
   if (!btn) {
@@ -43,12 +49,23 @@ function showSection(viewName) {
   }
 }
 
+function focusSection(viewName) {
+  const section = document.querySelector(`[data-view="${viewName}"]`);
+  if (!section) {
+    return;
+  }
+  if (!section.hasAttribute("tabindex")) {
+    section.setAttribute("tabindex", "-1");
+  }
+  section.focus({ preventScroll: false });
+}
+
 async function switchLang(lang) {
   msgBundle = await loadMessages(lang);
   applyTranslations(document, msgBundle);
   const toggleBtn = $("lang-toggle-btn");
   if (toggleBtn) {
-    toggleBtn.textContent = lang === "hi" ? "Switch to English" : "हिंदी (Draft)";
+    toggleBtn.textContent = lang === "hi" ? "Switch to English" : "Hindi (Draft)";
   }
 }
 
@@ -109,6 +126,18 @@ async function runQuickCalculator(ev) {
   });
 }
 
+function updateEmployerRemoveButtons() {
+  const rows = Array.from(document.querySelectorAll(".wiz-emp-row"));
+  const disabled = rows.length <= 1;
+  for (const row of rows) {
+    const btn = row.querySelector("button");
+    if (btn) {
+      btn.disabled = disabled;
+      btn.setAttribute("aria-disabled", String(disabled));
+    }
+  }
+}
+
 function makeEmployerRow(data = { gross: "1200000.00", basic: "600000.00", hra: "0.00", rent: "0.00", pt: "0.00", nps2: "0.00", metro: false }) {
   const row = document.createElement("div");
   row.className = "sub-item wiz-emp-row";
@@ -129,9 +158,12 @@ function makeEmployerRow(data = { gross: "1200000.00", basic: "600000.00", hra: 
     const l = document.createElement("label");
     l.textContent = lbl;
     const inp = document.createElement("input");
+    const inputId = nextControlId(cls);
     inp.type = "text";
+    inp.id = inputId;
     inp.className = cls;
     inp.value = val;
+    l.htmlFor = inputId;
     f.append(l, inp);
     grid.appendChild(f);
   }
@@ -152,6 +184,7 @@ function makeEmployerRow(data = { gross: "1200000.00", basic: "600000.00", hra: 
   rmBtn.addEventListener("click", () => {
     if (document.querySelectorAll(".wiz-emp-row").length > 1) {
       row.remove();
+      updateEmployerRemoveButtons();
     }
   });
 
@@ -170,7 +203,10 @@ function makeHpRow(data = { type: "LET_OUT", rent: "100000.00", munTax: "0.00", 
   const tl = document.createElement("label");
   tl.textContent = "Property Type";
   const sel = document.createElement("select");
+  const selectId = nextControlId("hp-type");
+  sel.id = selectId;
   sel.className = "hp-type";
+  tl.htmlFor = selectId;
   for (const opt of ["SELF_OCCUPIED", "LET_OUT", "DEEMED_LET_OUT"]) {
     const o = document.createElement("option");
     o.value = opt;
@@ -191,9 +227,12 @@ function makeHpRow(data = { type: "LET_OUT", rent: "100000.00", munTax: "0.00", 
     const l = document.createElement("label");
     l.textContent = lbl;
     const inp = document.createElement("input");
+    const inputId = nextControlId(cls);
     inp.type = "text";
+    inp.id = inputId;
     inp.className = cls;
     inp.value = val;
+    l.htmlFor = inputId;
     f.append(l, inp);
     grid.appendChild(f);
   }
@@ -382,7 +421,7 @@ async function refreshAccountAndPrivacy() {
       ]);
       pill.textContent = `Signed in: ${me.data.email} (${me.data.tenant.role})`;
       if (!activeReturnId) {
-        $("wiz-return-status").textContent = "Signed in — inputs save as versioned returns when you run.";
+        $("wiz-return-status").textContent = "Signed in - inputs save as versioned returns when you run.";
       }
       renderPrivacyStatus(privOut, me.data, cons.data, aud.data);
     } catch (err) {
@@ -400,8 +439,10 @@ async function init() {
 
   for (const btn of document.querySelectorAll("[data-nav]")) {
     btn.addEventListener("click", () => {
-      showSection(btn.getAttribute("data-nav"));
-      if (btn.getAttribute("data-nav") === "privacy") {
+      const target = btn.getAttribute("data-nav");
+      showSection(target);
+      focusSection(target);
+      if (target === "privacy") {
         refreshAccountAndPrivacy();
       }
     });
@@ -417,8 +458,10 @@ async function init() {
   $("preset-scope-btn").addEventListener("click", () => fillQuickPreset("scope"));
 
   $("wiz-employers").appendChild(makeEmployerRow());
+  updateEmployerRemoveButtons();
   $("wiz-add-emp-btn").addEventListener("click", () => {
     $("wiz-employers").appendChild(makeEmployerRow({ gross: "250000.00", basic: "120000.00", hra: "0.00", rent: "0.00", pt: "0.00", nps2: "0.00", metro: false }));
+    updateEmployerRemoveButtons();
   });
   $("wiz-add-hp-btn").addEventListener("click", () => {
     $("wiz-hps").appendChild(makeHpRow());

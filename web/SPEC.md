@@ -16,3 +16,5 @@ Status: **DRAFT_UNAPPROVED** (`0/30` golden cases and `0/12` ITR-form cases inde
   - `SC08` Privacy & DPDP Data Centre (Consent Grant/Withdraw, Data Export, Cooling-Off Erasure, Audit Hash Chain Verification).
   - `SC09` Calm Scope-Blocked Explanation (`SCOPE_BLOCKED` with zero guessed tax numbers).
 - Bilingual: `web/messages/en.json` and `web/messages/hi.json` (`status: "DRAFT_TRANSLATION"`).
+- DEV-08 Z1 quality gate: `web/tools/check_web.py` enforces strict CSP, XSS-sink, URL, storage, accessibility, money-string, i18n, privacy and no-overclaim rules; `web/tests/test_web.py` runs that gate, same-origin HTTP asset checks, and optional `node --test` logic tests under `web/tests/*.test.mjs`.
+- DEV-08 Z1 fixes: safe API problem mapping without echoing raw server detail, strict Indian-grouped money normalization, belated-filer comparison suppression, associated dynamic labels, remove-button disabled state, aria-live status regions, autocomplete attributes, higher-contrast focus token, and SC09 next-step guidance.

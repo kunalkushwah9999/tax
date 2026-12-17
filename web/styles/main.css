@@ -12,7 +12,7 @@
   --scope-bg: #eef2ff;
   --scope-border: #3730a3;
   --border: #d1d5db;
-  --focus: #d97706;
+  --focus: #92400e;
   --radius: 8px;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -360,3 +360,10 @@ td:not(:first-child) {
   color: var(--ink-muted);
   font-size: 0.86rem;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
