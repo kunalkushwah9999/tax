@@ -1,0 +1,20 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "buckets": {
+    "LTCG_112_NO_INDEX": "18000000.00"
+  },
+  "claims": [
+    {
+      "id": "V06_TWO_HOUSES",
+      "section": "54",
+      "bucket": "LTCG_112_NO_INDEX",
+      "transfer_date": "2025-08-01",
+      "gain_amount": "18000000.00",
+      "reinvestment_mode": "PURCHASE",
+      "invested_amount": "18000000.00",
+      "investment_date": "2025-12-01",
+      "claiming_two_houses_option": true
+    }
+  ]
+}

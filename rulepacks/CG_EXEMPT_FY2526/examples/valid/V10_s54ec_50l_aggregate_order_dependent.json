@@ -1,0 +1,30 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "buckets": {
+    "LTCG_112_NO_INDEX": "4000000.00",
+    "LTCG_112_INDEXED_OPTION": "4000000.00"
+  },
+  "claims": [
+    {
+      "id": "B_LOW",
+      "section": "54EC",
+      "bucket": "LTCG_112_NO_INDEX",
+      "transfer_date": "2025-06-01",
+      "gain_amount": "4000000.00",
+      "reinvestment_mode": "SPECIFIED_BONDS",
+      "invested_amount": "3500000.00",
+      "investment_date": "2025-08-01"
+    },
+    {
+      "id": "Z_HIGH",
+      "section": "54EC",
+      "bucket": "LTCG_112_INDEXED_OPTION",
+      "transfer_date": "2025-07-01",
+      "gain_amount": "4000000.00",
+      "reinvestment_mode": "SPECIFIED_BONDS",
+      "invested_amount": "3500000.00",
+      "investment_date": "2025-09-01"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "current_year_gains": {
+    "LTCG_112_NO_INDEX": "100000.00"
+  },
+  "brought_forward_losses": [
+    {
+      "id": "V06_EXP9",
+      "loss_ay": "AY2017-18",
+      "loss_type": "LTCL",
+      "amount": "150000.00",
+      "filing_timeliness": "ON_TIME"
+    }
+  ]
+}

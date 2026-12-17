@@ -1,0 +1,23 @@
+{
+  "act": "ITA_1961",
+  "asset_class": "LISTED_EQUITY",
+  "lots": [
+    {
+      "date": "2024-01-10",
+      "expenses": "20.00",
+      "id": "L1",
+      "quantity": "100",
+      "unit_cost": "100.00"
+    }
+  ],
+  "period": "FY2025-26",
+  "sales": [
+    {
+      "date": "2025-06-15",
+      "expenses": "12.00",
+      "id": "S1",
+      "price": "150.00",
+      "quantity": "40"
+    }
+  ]
+}

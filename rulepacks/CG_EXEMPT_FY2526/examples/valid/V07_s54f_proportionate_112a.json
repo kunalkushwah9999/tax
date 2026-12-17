@@ -1,0 +1,20 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "buckets": {
+    "LTCG_112A": "500000.00"
+  },
+  "claims": [
+    {
+      "id": "V07_54F_PROP",
+      "section": "54F",
+      "bucket": "LTCG_112A",
+      "transfer_date": "2025-09-01",
+      "gain_amount": "500000.00",
+      "net_consideration": "900000.00",
+      "reinvestment_mode": "PURCHASE",
+      "invested_amount": "300000.00",
+      "investment_date": "2025-10-01"
+    }
+  ]
+}

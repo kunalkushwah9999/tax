@@ -1,0 +1,31 @@
+{
+  "sources": [
+    {
+      "id": "IT_ACT_1961_EXEMPTIONS_INCOMETAX_INDIA",
+      "title": "Income-tax Act, 1961 ss.54, 54B, 54EC, 54F and CGAS u/s 139(1) due date (official portal summaries)",
+      "publisher": "Income Tax Department, Government of India (incometaxindia.gov.in)",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Confirmed s.54F Rs 10 crore cost ceiling & proportionate formula (gain * cost / net consideration), s.54EC Rs 50 lakh aggregate cap across transfer FY & subsequent FY within 6 months, and s.54B STCG/LTCG agricultural land 2-year prior use, 2-year purchase, CGAS before s.139(1), and 3-year lock-in."
+    },
+    {
+      "id": "DEV02_SECONDARY_54_FA2023_NOTES",
+      "title": "Secondary commentary on Finance Act 2023 s.54 Rs 10 crore cap, s.54 Rs 2 crore two-house option, pre-sale construction, and ITA 2025 s.82/85/86 mapping",
+      "publisher": "Secondary tax commentaries (bare-Act PDF not opened)",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-15",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Used for s.54 purchase (-1y/+2y) vs construction (+3y), Rs 2 crore two-house proviso, pre-sale construction reading RD-CGX-01, and multi-claim 54EC allocation order RD-CGX-02."
+    },
+    {
+      "id": "TEAM_CONTRACT_ICI_0_1_ADR011",
+      "title": "TaxDesk ICI 0.1.0, RETURN_INPUT_V1, and ADR-011 Contracts",
+      "publisher": "TaxDesk Team Architecture",
+      "url": "repo:rulepacks/_contracts/ICI_0_1/SPEC.md",
+      "accessed_date": "2026-12-15",
+      "reading_level": "CONTRACT_POLICY",
+      "note": "Defines ICI 0.1.0 capital_gains buckets and ORDER_DEPENDENT alternative_total structure."
+    }
+  ]
+}

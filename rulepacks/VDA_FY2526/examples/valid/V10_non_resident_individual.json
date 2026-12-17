@@ -1,0 +1,18 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "taxpayer": {
+    "type": "INDIVIDUAL",
+    "residency": "NON_RESIDENT"
+  },
+  "transfers": [
+    {
+      "id": "V10_NR",
+      "transfer_date": "2025-12-15",
+      "asset_symbol": "ETH",
+      "currency": "INR",
+      "full_value_of_consideration": "300000.00",
+      "cost_of_acquisition": "200000.00"
+    }
+  ]
+}

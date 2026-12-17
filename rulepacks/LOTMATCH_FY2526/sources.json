@@ -1,0 +1,56 @@
+{
+  "sources_version": "0.1.0",
+  "pack_id": "LOTMATCH_FY2526",
+  "retrieved": "2026-12-15",
+  "reading_levels": [
+    "PRIMARY_TEXT_READ",
+    "EXCERPT",
+    "SECONDARY_SOURCE",
+    "OFFICIAL_SUMMARY_READ",
+    "MEMORY_ONLY",
+    "NEEDS_VERIFICATION"
+  ],
+  "note": "No full bare Act text was opened verbatim in this session. OFFICIAL_SUMMARY_READ = official PIB/ITD summary read via search_web on 2026-12-15; SECONDARY_SOURCE = secondary commentary or tax articles via search_web; MEMORY_ONLY / NEEDS_VERIFICATION = unverified boundary details awaiting CA review.",
+  "sources": {
+    "SRC_PIB_BUDGET2024_CG": {
+      "title": "Union Budget 2024 / Finance (No. 2) Act, 2024 Capital Gains Holding Period Rationalisation (12 months / 24 months)",
+      "issuer": "Press Information Bureau / Income Tax Department",
+      "url": "https://www.pib.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "used_for": "12-month holding period for listed shares/equity MF/listed units and 24-month holding period for unlisted shares/other assets from 23 July 2024"
+    },
+    "SRC_ITD_55_2_AC": {
+      "title": "Income Tax Department - Section 55(2)(ac) Cost of Acquisition Grandfathering on 31 January 2018",
+      "issuer": "Income Tax Department, Government of India",
+      "url": "https://www.incometaxindia.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "used_for": "Section 55(2)(ac) max(actual cost, min(FMV on 2018-01-31, full value of consideration)) for assets acquired before 1 Feb 2018"
+    },
+    "SRC_ITD_CIRC_FIFO": {
+      "title": "CBDT Circular No. 704 (1995) and Circular No. 768 (1998) on FIFO for Shares and Demat Securities (s.45(2A))",
+      "issuer": "CBDT (via secondary tax summaries)",
+      "url": "https://www.incometaxindia.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "Mandatory FIFO matching for demat securities, account-wise tracking, contract note date for holding period, disallowance of moving-average cost"
+    },
+    "SRC_ITA2025_MAP": {
+      "title": "Income-tax Act, 2025 Capital Gains Section Mapping Summary",
+      "issuer": "Secondary tax commentary",
+      "url": "https://taxguru.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "Informational 2025 Act references (s.90 for s.55, s.198 for s.112A); exact sub-sections remain NEEDS_VERIFICATION"
+    },
+    "SRC_MEMORY_HOLDING_DAYS": {
+      "title": "Statutory calendar-months vs 365-day leap-year holding-period edge case",
+      "issuer": "Internal legal question (MEMORY_ONLY / NEEDS_VERIFICATION)",
+      "url": "",
+      "retrieved": "2026-12-15",
+      "reading_level": "NEEDS_VERIFICATION",
+      "used_for": "RD-LM-01 calendar months vs 365/730 days in leap years"
+    }
+  }
+}

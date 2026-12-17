@@ -1,0 +1,6 @@
+# BFCL_FY2526 - OPEN_QUESTIONS
+
+- **`OQ-BFCL-01` (`RD-BFCL-01`, `MEMORY_ONLY` / `NEEDS_VERIFICATION`):** Confirm whether any practical scenarios (e.g., portal-processed historical Schedule CFL accepted in an earlier `143(1)` intimation despite belated original filing, or pending `s.119(2)(b)` application) justify exposing `ALLOW_PROVISIONAL` vs hard-disallowing all `BELATED` returns under `s.80`.
+- **`OQ-BFCL-02` (`RD-BFCL-03`, `NEEDS_VERIFICATION`):** When both Year-8 expiring `STCL` (`AY2018-19`) and newer `LTCL` (`AY2024-25`) exist alongside zero STCG and positive LTCG (`BF-14`), confirm whether tax computation utilities/ITR Schedule BFLA allow consuming expiring `AY2018-19 STCL` before newer `AY2024-25 LTCL` (`OLDEST_AY_FIRST_FIFO`) or enforce column-wise `LTCL` before `STCL` (`RESTRICTED_LTCL_FIRST`).
+- **`OQ-BFCL-03` (`RD-BFCL-02`, `NEEDS_VERIFICATION`):** Confirm `LTCG_112A` vs `LTCG_112_NO_INDEX` absorption order when `LTCG_112A` falls below Rs 1,25,000 (where wasting BF loss against exempt `112A` gain is suboptimal relative to absorbing taxable `112_NO_INDEX`).
+- **`OQ-BFCL-04` (Contract Integration):** Confirm with Team Lead where `BFCL_FY2526` sits relative to `CG_FY2526`'s `s.112A` exemption deduction (`Stage B` pipeline spec).

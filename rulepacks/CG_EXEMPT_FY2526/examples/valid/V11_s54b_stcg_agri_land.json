@@ -1,0 +1,22 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "buckets": {
+    "STCG_NORMAL": "800000.00"
+  },
+  "claims": [
+    {
+      "id": "V11_54B",
+      "section": "54B",
+      "bucket": "STCG_NORMAL",
+      "transfer_date": "2025-07-01",
+      "gain_amount": "800000.00",
+      "reinvestment_mode": "PURCHASE",
+      "invested_amount": "500000.00",
+      "investment_date": "2025-10-01",
+      "cgas_deposited": "200000.00",
+      "cgas_deposited_on_time": true,
+      "prior_2yr_agri_use": true
+    }
+  ]
+}

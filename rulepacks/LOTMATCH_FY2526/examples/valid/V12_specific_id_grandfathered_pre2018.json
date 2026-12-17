@@ -1,0 +1,38 @@
+{
+  "act": "ITA_1961",
+  "asset_class": "LISTED_EQUITY",
+  "lots": [
+    {
+      "date": "2017-10-15",
+      "expenses": "0.00",
+      "fmv_2018_01_31": "180.00",
+      "id": "L1",
+      "quantity": "20",
+      "unit_cost": "100.00"
+    },
+    {
+      "date": "2025-05-01",
+      "expenses": "0.00",
+      "id": "L2",
+      "quantity": "20",
+      "unit_cost": "200.00"
+    }
+  ],
+  "matching_method": "SPECIFIC_ID",
+  "period": "FY2025-26",
+  "sales": [
+    {
+      "date": "2025-09-01",
+      "expenses": "0.00",
+      "id": "S1",
+      "lot_allocations": [
+        {
+          "lot_id": "L1",
+          "quantity": "10"
+        }
+      ],
+      "price": "250.00",
+      "quantity": "10"
+    }
+  ]
+}

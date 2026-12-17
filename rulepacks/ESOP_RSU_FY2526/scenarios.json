@@ -1,0 +1,346 @@
+{
+  "pack_id": "ESOP_RSU_FY2526",
+  "scenarios": [
+    {
+      "id": "ES-01",
+      "description": "Empty allotments and sales yields 0.00 everywhere.",
+      "derivation": "No exercises or sales -> perquisite_taxable=0.00, CG=0.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "allotments": [], "sales": []},
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "0.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-02",
+      "description": "FY2025-26 listed Indian ESOP exercise only (held, unsold): salary perquisite computed, 0 CG.",
+      "derivation": "100 shares, FMV 800.00 - strike 200.00 = 600.00/sh -> perquisite_taxable = 60000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "A2", "award_type": "ESOP", "share_type": "LISTED_INDIA", "exercise_date": "2025-06-10", "shares": "100", "exercise_price_per_share_inr": "200.00", "fmv_at_exercise_per_share_inr": "800.00", "valuation_source_note": "NSE Rule 3(8) avg"}
+        ],
+        "sales": []
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "60000.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-03",
+      "description": "FY2025-26 exercise + immediate same-FY sell-to-cover sale of 50 listed shares (STT paid -> STCG_111A).",
+      "derivation": "Perq on 100 sh = (1000-0)*100 = 100000.00 (RSU). Sale of 50 sh at 1050.00 - cost s.49(2AA) 1000.00 = 2500.00 -> STCG_111A.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "A3", "award_type": "RSU", "share_type": "LISTED_INDIA", "exercise_date": "2025-07-01", "shares": "100", "exercise_price_per_share_inr": "0.00", "fmv_at_exercise_per_share_inr": "1000.00"}
+        ],
+        "sales": [
+          {"id": "S3", "allotment_id": "A3", "sale_date": "2025-07-15", "shares_sold": "50", "sale_price_per_share_inr": "1050.00", "stt_paid": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "100000.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "2500.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-04",
+      "description": "Prior-year listed RSU (held > 12m, STT paid) sold in FY2025-26 -> 0 FY perq, LTCG_112A above Rs 1.25L exemption.",
+      "derivation": "Exercised 2023-05-01 -> FY2025-26 perq = 0.00. 200 sh sold 2025-08-01 (>12m) at 2500.00 - FMV 1500.00 = 200000.00 gross 112A - 125000.00 = 75000.00 taxable LTCG_112A.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "A4", "award_type": "RSU", "share_type": "LISTED_INDIA", "exercise_date": "2023-05-01", "shares": "200", "exercise_price_per_share_inr": "0.00", "fmv_at_exercise_per_share_inr": "1500.00"}
+        ],
+        "sales": [
+          {"id": "S4", "allotment_id": "A4", "sale_date": "2025-08-01", "shares_sold": "200", "sale_price_per_share_inr": "2500.00", "stt_paid": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "0.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "75000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-05",
+      "description": "Same scenario with apply_112a_exemption=false preserves gross 200000.00 LTCG_112A for upstream CG aggregation.",
+      "derivation": "apply_112a_exemption=false -> 200000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "apply_112a_exemption": false,
+        "allotments": [
+          {"id": "A5", "award_type": "RSU", "share_type": "LISTED_INDIA", "exercise_date": "2023-05-01", "shares": "200", "exercise_price_per_share_inr": "0.00", "fmv_at_exercise_per_share_inr": "1500.00"}
+        ],
+        "sales": [
+          {"id": "S5", "allotment_id": "A5", "sale_date": "2025-08-01", "shares_sold": "200", "sale_price_per_share_inr": "2500.00", "stt_paid": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "0.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "200000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-06",
+      "description": "Foreign (US NASDAQ) RSU held 18 months is SHORT (requires >24 months) -> STCG_NORMAL.",
+      "derivation": "Exercised 2024-01-10, sold 2025-07-10 (~18m <= 24m) -> STCG_NORMAL (5000 - 4000)*10 - 150.00 sell_expenses = 9850.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "US18M", "award_type": "RSU", "share_type": "FOREIGN_SHARE", "exercise_date": "2024-01-10", "shares": "10", "exercise_price_per_share_inr": "0.00", "fmv_at_exercise_per_share_inr": "4000.00", "valuation_source_note": "NASDAQ vest close converted via SBI TTBR"}
+        ],
+        "sales": [
+          {"id": "S_US1", "allotment_id": "US18M", "sale_date": "2025-07-10", "shares_sold": "10", "sale_price_per_share_inr": "5000.00", "sell_expenses_inr": "150.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "0.00",
+      "expected_buckets": {"STCG_NORMAL": "9850.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-07",
+      "description": "Foreign RSU held > 24 months (e.g. 2023-01-10 to 2025-08-10) -> LTCG_112_NO_INDEX (12.5%).",
+      "derivation": ">24m unlisted/foreign -> LTCG_112_NO_INDEX = (6000 - 4000)*25 = 50000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "US30M", "award_type": "RSU", "share_type": "FOREIGN_SHARE", "exercise_date": "2023-01-10", "shares": "25", "exercise_price_per_share_inr": "0.00", "fmv_at_exercise_per_share_inr": "4000.00", "valuation_source_note": "NASDAQ close SBI TTBR"}
+        ],
+        "sales": [
+          {"id": "S_US2", "allotment_id": "US30M", "sale_date": "2025-08-10", "shares_sold": "25", "sale_price_per_share_inr": "6000.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "0.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "50000.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-08",
+      "description": "Unlisted Indian ESOP with Rule 3(9) merchant banker certificate exercised in FY2025-26.",
+      "derivation": "1000 sh, FMV 350.00 - strike 50.00 = 300000.00 salary perq. Later 200 sh sold after 2m at 400.00 -> STCG_NORMAL (400-350)*200 = 10000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "UNL1", "award_type": "ESOP", "share_type": "UNLISTED_INDIA", "exercise_date": "2025-05-01", "shares": "1000", "exercise_price_per_share_inr": "50.00", "fmv_at_exercise_per_share_inr": "350.00", "valuation_source_note": "Rule 3(9) Merchant Banker Report 2025-04-20"}
+        ],
+        "sales": [
+          {"id": "S_UNL1", "allotment_id": "UNL1", "sale_date": "2025-07-05", "shares_sold": "200", "sale_price_per_share_inr": "400.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "300000.00",
+      "expected_buckets": {"STCG_NORMAL": "10000.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-09",
+      "description": "Exact 12-month listed anniversary date is strictly SHORT (requires > 12 months).",
+      "derivation": "Exercised 2024-06-15, sold 2025-06-15 -> NOT > 2025-06-15 -> STCG_111A.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "ANN1", "award_type": "ESPP", "share_type": "LISTED_INDIA", "exercise_date": "2024-06-15", "shares": "10", "exercise_price_per_share_inr": "100.00", "fmv_at_exercise_per_share_inr": "120.00"}
+        ],
+        "sales": [
+          {"id": "S_ANN1", "allotment_id": "ANN1", "sale_date": "2025-06-15", "shares_sold": "10", "sale_price_per_share_inr": "200.00", "stt_paid": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "0.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "800.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-10",
+      "description": "Exact 12-month + 1 day listed share is LONG.",
+      "derivation": "Exercised 2024-06-15, sold 2025-06-16 -> LONG -> LTCG_112A (covered within 125000.00 exempt cap -> 0.00 taxable).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "apply_112a_exemption": false,
+        "allotments": [
+          {"id": "ANN2", "award_type": "ESPP", "share_type": "LISTED_INDIA", "exercise_date": "2024-06-15", "shares": "10", "exercise_price_per_share_inr": "100.00", "fmv_at_exercise_per_share_inr": "120.00"}
+        ],
+        "sales": [
+          {"id": "S_ANN2", "allotment_id": "ANN2", "sale_date": "2025-06-16", "shares_sold": "10", "sale_price_per_share_inr": "200.00", "stt_paid": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "0.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "800.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-11",
+      "description": "RD-ESOP-01 leap-day boundary: 2024-02-29 exercise sold 2026-02-28 (730d) vs 2023-03-01 sold 2025-03-01? Wait: 2024-04-01 listed? Actually 2023-08-01 UNLISTED sold 2025-08-01: 731 days (leap yr 2024 included!) > 730d = LONG under EXACT_DAYS_365_730, SHORT under CALENDAR_MONTHS.",
+      "derivation": "Exercised 2023-08-01, sold 2025-08-01: 24 calendar months exact -> SHORT (STCG_NORMAL = 5000.00) under CALENDAR_MONTHS; 731 days (>730) -> LONG (LTCG_112_NO_INDEX = 5000.00) under EXACT_DAYS_365_730.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "LEAP_U", "award_type": "ESOP", "share_type": "UNLISTED_INDIA", "exercise_date": "2023-08-01", "shares": "100", "exercise_price_per_share_inr": "10.00", "fmv_at_exercise_per_share_inr": "100.00", "valuation_source_note": "Merchant Banker 2023"}
+        ],
+        "sales": [
+          {"id": "S_LEAP", "allotment_id": "LEAP_U", "sale_date": "2025-08-01", "shares_sold": "100", "sale_price_per_share_inr": "150.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "0.00",
+      "expected_buckets": {"STCG_NORMAL": "5000.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expect_alternative": true,
+      "expected_alt_key": "ESOP:RD-ESOP-01"
+    },
+    {
+      "id": "ES-12",
+      "description": "Underwater exercise (FMV < exercise_price) floors salary perquisite at 0.00 and triggers RD-ESOP-02 ORDER_DEPENDENT on sale.",
+      "derivation": "Strike 500.00, FMV 300.00, 10 sh -> perq 0.00. Sold at 450.00: FMV_ONLY_S49_2AA gives (450-300)*10 = +1500.00 gain; HIGHER_OF gives (450-500)*10 = -500.00 STCL!",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "UW1", "award_type": "ESOP", "share_type": "LISTED_INDIA", "exercise_date": "2025-05-10", "shares": "10", "exercise_price_per_share_inr": "500.00", "fmv_at_exercise_per_share_inr": "300.00"}
+        ],
+        "sales": [
+          {"id": "S_UW1", "allotment_id": "UW1", "sale_date": "2025-09-10", "shares_sold": "10", "sale_price_per_share_inr": "450.00", "stt_paid": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "0.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "1500.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expect_alternative": true,
+      "expected_alt_key": "ESOP:RD-ESOP-02"
+    },
+    {
+      "id": "ES-13",
+      "description": "Fractional RSU shares (0.3333) rounded once at end ROUND_HALF_UP without mid-way rounding.",
+      "derivation": "0.3333 sh, (1000-0)*0.3333 = 333.30 perq; sold at 1300.01 -> (300.01 * 0.3333) = 99.993333 -> 99.99 STCG_NORMAL (foreign).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "FRAC", "award_type": "RSU", "share_type": "FOREIGN_SHARE", "exercise_date": "2025-05-01", "shares": "0.3333", "exercise_price_per_share_inr": "0.00", "fmv_at_exercise_per_share_inr": "1000.00", "valuation_source_note": "NYSE SBI TTBR"}
+        ],
+        "sales": [
+          {"id": "S_FRAC", "allotment_id": "FRAC", "sale_date": "2025-10-01", "shares_sold": "0.3333", "sale_price_per_share_inr": "1300.01"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "333.30",
+      "expected_buckets": {"STCG_NORMAL": "99.99", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-14",
+      "description": "Multiple partial sales against one allotment (300 + 200 <= 500).",
+      "derivation": "Allotment 500 sh @ strike 0 FMV 200 (perq 100000.00); Sale 1 (300 sh @ 250 = +15000); Sale 2 (200 sh @ 180 = -4000). Intra s.70 setoff -> 11000.00 STCG_111A.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "MULTI", "award_type": "RSU", "share_type": "LISTED_INDIA", "exercise_date": "2025-04-10", "shares": "500", "exercise_price_per_share_inr": "0.00", "fmv_at_exercise_per_share_inr": "200.00"}
+        ],
+        "sales": [
+          {"id": "S_M1", "allotment_id": "MULTI", "sale_date": "2025-06-01", "shares_sold": "300", "sale_price_per_share_inr": "250.00", "stt_paid": true},
+          {"id": "S_M2", "allotment_id": "MULTI", "sale_date": "2025-08-01", "shares_sold": "200", "sale_price_per_share_inr": "180.00", "stt_paid": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "100000.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "11000.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-15",
+      "description": "Listed Indian shares sold off-market without STT -> STCG_NORMAL and LTCG_112_NO_INDEX (never 111A/112A).",
+      "derivation": "Off-market (stt_paid=false) short sale gain 10000.00 -> STCG_NORMAL; long (>12m) off-market gain 20000.00 -> LTCG_112_NO_INDEX.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "OFF_S", "award_type": "ESOP", "share_type": "LISTED_INDIA", "exercise_date": "2025-05-01", "shares": "10", "exercise_price_per_share_inr": "100.00", "fmv_at_exercise_per_share_inr": "200.00"},
+          {"id": "OFF_L", "award_type": "ESOP", "share_type": "LISTED_INDIA", "exercise_date": "2022-05-01", "shares": "10", "exercise_price_per_share_inr": "100.00", "fmv_at_exercise_per_share_inr": "200.00"}
+        ],
+        "sales": [
+          {"id": "S_OFF_S", "allotment_id": "OFF_S", "sale_date": "2025-09-01", "shares_sold": "10", "sale_price_per_share_inr": "1200.00", "stt_paid": false},
+          {"id": "S_OFF_L", "allotment_id": "OFF_L", "sale_date": "2025-09-01", "shares_sold": "10", "sale_price_per_share_inr": "2200.00", "stt_paid": false}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "1000.00",
+      "expected_buckets": {"STCG_NORMAL": "10000.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "20000.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-16",
+      "description": "Same-day vest & sale (holding_days = 0) of foreign RSUs -> STCG_NORMAL small brokerage loss.",
+      "derivation": "Vest & sell-to-cover same day at FMV 2000.00, proceeds 2000.00 - 2000.00 - 50.00 fee = -50.00 STCL remaining.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "D0", "award_type": "RSU", "share_type": "FOREIGN_SHARE", "exercise_date": "2025-11-01", "shares": "10", "exercise_price_per_share_inr": "0.00", "fmv_at_exercise_per_share_inr": "2000.00", "valuation_source_note": "NASDAQ vest close SBI TTBR"}
+        ],
+        "sales": [
+          {"id": "S_D0", "allotment_id": "D0", "sale_date": "2025-11-01", "shares_sold": "10", "sale_price_per_share_inr": "2000.00", "sell_expenses_inr": "50.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "20000.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expected_loss_remaining": {"STCL": "50.00", "LTCL": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-17",
+      "description": "Intra-pack s.70 set-off: STCL offsets LTCG_112_NO_INDEX leaving reduced gain.",
+      "derivation": "Short loss -20000.00 sets off LTCG_112_NO_INDEX 60000.00 -> net 40000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "L17", "award_type": "ESOP", "share_type": "UNLISTED_INDIA", "exercise_date": "2022-01-01", "shares": "100", "exercise_price_per_share_inr": "100.00", "fmv_at_exercise_per_share_inr": "200.00", "valuation_source_note": "MB 2022"},
+          {"id": "S17", "award_type": "ESOP", "share_type": "UNLISTED_INDIA", "exercise_date": "2025-05-01", "shares": "100", "exercise_price_per_share_inr": "100.00", "fmv_at_exercise_per_share_inr": "400.00", "valuation_source_note": "MB 2025"}
+        ],
+        "sales": [
+          {"id": "SL17", "allotment_id": "L17", "sale_date": "2025-08-01", "shares_sold": "100", "sale_price_per_share_inr": "800.00"},
+          {"id": "SS17", "allotment_id": "S17", "sale_date": "2025-08-01", "shares_sold": "100", "sale_price_per_share_inr": "200.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "30000.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "40000.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "ES-18",
+      "description": "Sweat equity with grant_date prior to exercise_date and exact 125000.00 112A exemption threshold.",
+      "derivation": "LTCG_112A gain 125000.00 - 125000.00 cap = 0.00 taxable.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "allotments": [
+          {"id": "SW18", "award_type": "SWEAT_EQUITY", "share_type": "LISTED_INDIA", "grant_date": "2020-01-01", "exercise_date": "2022-06-01", "shares": "1000", "exercise_price_per_share_inr": "0.00", "fmv_at_exercise_per_share_inr": "100.00"}
+        ],
+        "sales": [
+          {"id": "SSW18", "allotment_id": "SW18", "sale_date": "2025-09-01", "shares_sold": "1000", "sale_price_per_share_inr": "225.00", "stt_paid": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_perquisite": "0.00",
+      "expected_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "0.00", "LTCG_112_NO_INDEX": "0.00", "LTCG_112A": "0.00"},
+      "expect_alternative": false
+    }
+  ]
+}

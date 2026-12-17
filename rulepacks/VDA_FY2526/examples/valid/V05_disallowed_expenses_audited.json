@@ -1,0 +1,16 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "transfers": [
+    {
+      "id": "V05_EXP",
+      "transfer_date": "2025-09-01",
+      "asset_symbol": "SOL",
+      "currency": "INR",
+      "full_value_of_consideration": "80000.00",
+      "cost_of_acquisition": "30000.00",
+      "transfer_expenses": "2000.00",
+      "mining_or_infra_expenses": "15000.00"
+    }
+  ]
+}

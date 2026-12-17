@@ -1,0 +1,14 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "transfers": [
+    {
+      "id": "V11_LOSS",
+      "transfer_date": "2026-02-01",
+      "asset_symbol": "SHIB",
+      "currency": "INR",
+      "full_value_of_consideration": "5000.00",
+      "cost_of_acquisition": "30000.00"
+    }
+  ]
+}

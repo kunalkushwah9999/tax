@@ -1,0 +1,291 @@
+{
+  "pack_id": "CG_EXEMPT_FY2526",
+  "scenarios": [
+    {
+      "id": "EX-01",
+      "description": "Empty gains and empty exemption claims produces zero everywhere.",
+      "derivation": "No claims, 0 gains -> exempt_total=0.00, remaining_taxable_total=0.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "buckets": {}, "claims": []},
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "0.00", "remaining_taxable_total": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-02",
+      "description": "s.54 partial purchase within 2y after transfer leaves uninvested balance taxable.",
+      "derivation": "3000000.00 LTCG_112_INDEXED_OPTION, invested 2500000.00 -> exempt 2500000.00, remaining 500000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_INDEXED_OPTION": "3000000.00"},
+        "claims": [
+          {"id": "C54_P", "section": "54", "bucket": "LTCG_112_INDEXED_OPTION", "transfer_date": "2025-05-10", "gain_amount": "3000000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "2500000.00", "investment_date": "2025-11-01"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "2500000.00", "remaining_taxable_total": "500000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-03",
+      "description": "s.54 purchase exact 12 months before transfer qualifies; 12m+1d before fails window.",
+      "derivation": "2025-10-15 minus 12m = 2024-10-15 (inclusive) -> full 3000000.00 exempt.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_NO_INDEX": "3000000.00"},
+        "claims": [
+          {"id": "C54_PRE1Y", "section": "54", "bucket": "LTCG_112_NO_INDEX", "transfer_date": "2025-10-15", "gain_amount": "3000000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "3500000.00", "investment_date": "2024-10-15"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "3000000.00", "remaining_taxable_total": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-04",
+      "description": "s.54 Finance Act 2023 Rs 10 crore ceiling caps 15 Cr investment on 12 Cr gain to 10 Cr exempt.",
+      "derivation": "Gain 12 Cr, invested 15 Cr -> cost capped at 10 Cr -> exempt 100000000.00, taxable 20000000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_NO_INDEX": "120000000.00"},
+        "claims": [
+          {"id": "C54_10CR", "section": "54", "bucket": "LTCG_112_NO_INDEX", "transfer_date": "2025-06-01", "gain_amount": "120000000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "150000000.00", "investment_date": "2025-12-01"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "100000000.00", "remaining_taxable_total": "20000000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-05",
+      "description": "s.54 CGAS deposited on time adds to invested_amount.",
+      "derivation": "1000000.00 direct + 4000000.00 timely CGAS = 5000000.00 exempt -> 0.00 taxable.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_INDEXED_OPTION": "5000000.00"},
+        "claims": [
+          {"id": "C54_CGAS_OK", "section": "54", "bucket": "LTCG_112_INDEXED_OPTION", "transfer_date": "2025-07-01", "gain_amount": "5000000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "1000000.00", "investment_date": "2025-09-01", "cgas_deposited": "4000000.00", "cgas_deposited_on_time": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "5000000.00", "remaining_taxable_total": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-06",
+      "description": "Late CGAS deposit (cgas_deposited_on_time=false) disallowed -> only direct investment exempt.",
+      "derivation": "1000000.00 direct OK, 4000000.00 late CGAS disallowed -> exempt 1000000.00, taxable 4000000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_INDEXED_OPTION": "5000000.00"},
+        "claims": [
+          {"id": "C54_CGAS_LATE", "section": "54", "bucket": "LTCG_112_INDEXED_OPTION", "transfer_date": "2025-07-01", "gain_amount": "5000000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "1000000.00", "investment_date": "2025-09-01", "cgas_deposited": "4000000.00", "cgas_deposited_on_time": false}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "1000000.00", "remaining_taxable_total": "4000000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-07",
+      "description": "s.54 two-house option allowed within Rs 2 crore gain cap (18000000.00 <= 20000000.00).",
+      "derivation": "Gain 1.8 Cr <= 2 Cr -> claiming_two_houses_option=true grants full 18000000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_NO_INDEX": "18000000.00"},
+        "claims": [
+          {"id": "C54_2H_OK", "section": "54", "bucket": "LTCG_112_NO_INDEX", "transfer_date": "2025-08-01", "gain_amount": "18000000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "18000000.00", "investment_date": "2025-12-01", "claiming_two_houses_option": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "18000000.00", "remaining_taxable_total": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-08",
+      "description": "s.54 two-house option disallowed at Rs 2 crore + 0.01 threshold.",
+      "derivation": "Gain 20000000.01 > 20000000.00 cap -> exempt 0.00, taxable 20000000.01.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_NO_INDEX": "20000000.01"},
+        "claims": [
+          {"id": "C54_2H_BAD", "section": "54", "bucket": "LTCG_112_NO_INDEX", "transfer_date": "2025-08-01", "gain_amount": "20000000.01", "reinvestment_mode": "PURCHASE", "invested_amount": "20000000.01", "investment_date": "2025-12-01", "claiming_two_houses_option": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "0.00", "remaining_taxable_total": "20000000.01"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-09",
+      "description": "s.54F full net-consideration reinvestment on LTCG_112A exempts 100% of gain.",
+      "derivation": "Net consideration 10000000.00, invested 12000000.00 >= net_consideration -> full 4000000.00 LTCG_112A exempt.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112A": "4000000.00"},
+        "claims": [
+          {"id": "C54F_FULL", "section": "54F", "bucket": "LTCG_112A", "transfer_date": "2025-08-15", "gain_amount": "4000000.00", "net_consideration": "10000000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "12000000.00", "investment_date": "2025-12-15"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "4000000.00", "remaining_taxable_total": "0.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-10",
+      "description": "s.54F proportionate exemption rounded once ROUND_HALF_UP (non-terminating 500000/3).",
+      "derivation": "500000.00 * 300000.00 / 900000.00 = 166666.6666... -> 166666.67 exempt; 333333.33 taxable.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112A": "500000.00"},
+        "claims": [
+          {"id": "C54F_PROP", "section": "54F", "bucket": "LTCG_112A", "transfer_date": "2025-09-01", "gain_amount": "500000.00", "net_consideration": "900000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "300000.00", "investment_date": "2025-10-01"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "166666.67", "remaining_taxable_total": "333333.33"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-11",
+      "description": "s.54F Rs 10 crore cap applied to house cost BEFORE proportionate division.",
+      "derivation": "Gain 10 Cr, net_consideration 20 Cr, invested 15 Cr -> capped cost = 10 Cr -> 10 Cr * 10 Cr / 20 Cr = 50000000.00 (5 Cr) exempt, 50000000.00 taxable.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112A": "100000000.00"},
+        "claims": [
+          {"id": "C54F_10CR", "section": "54F", "bucket": "LTCG_112A", "transfer_date": "2025-09-10", "gain_amount": "100000000.00", "net_consideration": "200000000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "150000000.00", "investment_date": "2025-11-10"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "50000000.00", "remaining_taxable_total": "50000000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-12",
+      "description": "s.54F disqualified if taxpayer already owns >1 other residential house.",
+      "derivation": "owns_more_than_one_other_house=true -> 0.00 exempt.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112A": "1000000.00"},
+        "claims": [
+          {"id": "C54F_MULTI", "section": "54F", "bucket": "LTCG_112A", "transfer_date": "2025-09-15", "gain_amount": "1000000.00", "net_consideration": "3000000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "3000000.00", "investment_date": "2025-11-15", "owns_more_than_one_other_house": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "0.00", "remaining_taxable_total": "1000000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-13",
+      "description": "s.54EC bonds exact 6-month deadline qualifies.",
+      "derivation": "Transfer 2025-05-15 -> 6m deadline 2025-11-15 inclusive -> 4000000.00 exempt, 2000000.00 taxable.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_INDEXED_OPTION": "6000000.00"},
+        "claims": [
+          {"id": "C54EC_OK", "section": "54EC", "bucket": "LTCG_112_INDEXED_OPTION", "transfer_date": "2025-05-15", "gain_amount": "6000000.00", "reinvestment_mode": "SPECIFIED_BONDS", "invested_amount": "4000000.00", "investment_date": "2025-11-15"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "4000000.00", "remaining_taxable_total": "2000000.00", "s54ec_cap_remaining": "1000000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-14",
+      "description": "s.54EC bonds 6 months + 1 day misses window -> 0.00 exempt.",
+      "derivation": "Transfer 2025-05-15, bond 2025-11-16 -> late -> 0.00 exempt.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_INDEXED_OPTION": "6000000.00"},
+        "claims": [
+          {"id": "C54EC_LATE", "section": "54EC", "bucket": "LTCG_112_INDEXED_OPTION", "transfer_date": "2025-05-15", "gain_amount": "6000000.00", "reinvestment_mode": "SPECIFIED_BONDS", "invested_amount": "4000000.00", "investment_date": "2025-11-16"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "0.00", "remaining_taxable_total": "6000000.00", "s54ec_cap_remaining": "5000000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-15",
+      "description": "s.54EC Rs 50L aggregate cap across two buckets triggers RD-CGX-02 ORDER_DEPENDENT.",
+      "derivation": "Two 54EC claims (35L on 112_NO_INDEX id B_LOW, 35L on 112_INDEXED id Z_HIGH). Aggregate exempt capped at 5000000.00. HIGHEST_TAX_RATE_BUCKET_FIRST gives 35L to Z_HIGH + 15L to B_LOW; SORTED_BY_ID reverses to 35L B_LOW + 15L Z_HIGH.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_NO_INDEX": "4000000.00", "LTCG_112_INDEXED_OPTION": "4000000.00"},
+        "claims": [
+          {"id": "B_LOW", "section": "54EC", "bucket": "LTCG_112_NO_INDEX", "transfer_date": "2025-06-01", "gain_amount": "4000000.00", "reinvestment_mode": "SPECIFIED_BONDS", "invested_amount": "3500000.00", "investment_date": "2025-08-01"},
+          {"id": "Z_HIGH", "section": "54EC", "bucket": "LTCG_112_INDEXED_OPTION", "transfer_date": "2025-07-01", "gain_amount": "4000000.00", "reinvestment_mode": "SPECIFIED_BONDS", "invested_amount": "3500000.00", "investment_date": "2025-09-01"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "5000000.00", "remaining_taxable_total": "3000000.00", "s54ec_cap_remaining": "0.00"},
+      "expected_remaining_buckets": {"STCG_NORMAL": "0.00", "STCG_111A": "0.00", "LTCG_112_INDEXED_OPTION": "500000.00", "LTCG_112_NO_INDEX": "2500000.00", "LTCG_112A": "0.00", "VDA_115BBH": "0.00"},
+      "expect_alternative": true,
+      "expected_alt_key": "CG_EXEMPT:RD-CGX-02"
+    },
+    {
+      "id": "EX-16",
+      "description": "s.54B urban agricultural land STCG_NORMAL with prior 2y agri use + purchase + timely CGAS.",
+      "derivation": "STCG_NORMAL 800000.00 -> 500000.00 purchase + 200000.00 timely CGAS = 700000.00 exempt, 100000.00 taxable.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"STCG_NORMAL": "800000.00"},
+        "claims": [
+          {"id": "C54B_ST", "section": "54B", "bucket": "STCG_NORMAL", "transfer_date": "2025-07-01", "gain_amount": "800000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "500000.00", "investment_date": "2025-10-01", "cgas_deposited": "200000.00", "cgas_deposited_on_time": true, "prior_2yr_agri_use": true}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "700000.00", "remaining_taxable_total": "100000.00"},
+      "expect_alternative": false
+    },
+    {
+      "id": "EX-17",
+      "description": "RD-CGX-01 pre-sale construction triggers ORDER_DEPENDENT counterfactual.",
+      "derivation": "Transfer 2025-12-01, CONSTRUCTION 2025-06-01 (6m prior): primary STRICT_POST_TRANSFER_ONLY = 0.00 exempt; alt ALLOW_PRE_SALE_IF_WITHIN_3Y = 2000000.00 exempt.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_NO_INDEX": "2000000.00"},
+        "claims": [
+          {"id": "C54_PRECON", "section": "54", "bucket": "LTCG_112_NO_INDEX", "transfer_date": "2025-12-01", "gain_amount": "2000000.00", "reinvestment_mode": "CONSTRUCTION", "invested_amount": "2500000.00", "investment_date": "2025-06-01"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "0.00", "remaining_taxable_total": "2000000.00"},
+      "expect_alternative": true,
+      "expected_alt_key": "CG_EXEMPT:RD-CGX-01"
+    },
+    {
+      "id": "EX-18",
+      "description": "Two claims (s.54 + s.54EC) against one bucket never push taxable gain negative.",
+      "derivation": "Bucket LTCG_112_NO_INDEX = 4000000.00. Claim1 s.54 grants 3000000.00, leaving 1000000.00 bucket balance; Claim2 s.54EC (3000000.00 bonds) capped at 1000000.00 -> total exempt = 4000000.00, taxable = 0.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "buckets": {"LTCG_112_NO_INDEX": "4000000.00"},
+        "claims": [
+          {"id": "A_54", "section": "54", "bucket": "LTCG_112_NO_INDEX", "transfer_date": "2025-06-01", "gain_amount": "4000000.00", "reinvestment_mode": "PURCHASE", "invested_amount": "3000000.00", "investment_date": "2025-08-01"},
+          {"id": "B_54EC", "section": "54EC", "bucket": "LTCG_112_NO_INDEX", "transfer_date": "2025-06-01", "gain_amount": "4000000.00", "reinvestment_mode": "SPECIFIED_BONDS", "invested_amount": "3000000.00", "investment_date": "2025-08-01"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"exempt_total": "4000000.00", "remaining_taxable_total": "0.00"},
+      "expect_alternative": false
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "transfers": [
+    {
+      "id": "I02_MINING",
+      "transfer_date": "2025-07-01",
+      "asset_symbol": "BTC",
+      "tx_type": "MINING",
+      "currency": "INR",
+      "full_value_of_consideration": "10000.00",
+      "cost_of_acquisition": "0.00"
+    }
+  ]
+}

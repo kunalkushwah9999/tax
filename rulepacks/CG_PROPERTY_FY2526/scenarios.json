@@ -1,0 +1,319 @@
+{
+  "schema_version": "0.1.0",
+  "pack_id": "CG_PROPERTY_FY2526",
+  "note": "22 hand-derived scenarios written before executing code against them.",
+  "scenarios": [
+    {
+      "id": "PV-01",
+      "title": "Empty properties list",
+      "derivation": "0 properties -> all buckets 0.00, net_taxable_total 0.00, carried_forward 0.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "properties": []},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "net_taxable_total": "0.00"}
+    },
+    {
+      "id": "PV-02",
+      "title": "Short-term LAND_BUILDING (<= 24 months) routes to STCG_NORMAL without indexation",
+      "derivation": "Acquired 2024-06-01, sold 2025-10-01 (16m <= 24m -> SHORT). Sale 5000000, SDV 5200000 (<= 5500000 -> FVC 5000000), cost 4000000, exp 100000 -> STCG_NORMAL 900000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2024-06-01", "sale_date": "2025-10-01",
+          "sale_consideration": "5000000.00", "stamp_duty_value": "5200000.00",
+          "cost_of_acquisition": "4000000.00", "transfer_expenses": "100000.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_NORMAL": "900000.00"}, "s50c_applied": false, "order_dependent": false}
+    },
+    {
+      "id": "PV-03",
+      "title": "Section 50C exact 110.00% tolerance keeps sale consideration",
+      "derivation": "Sale 1000000.00, SDV 1100000.00 (exactly 110%). s50c_applied=false -> FVC 1000000.00. Acq 2022-06-01 (CII 331), cost 800000.00. Unindexed gain 200000 (12.5% tax=25000); indexed cost=800000*376/331=908761.33, indexed gain 91238.67 (20% tax=18247.73) -> chooses INDEXED_20 = 91238.67.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2022-06-01", "sale_date": "2025-07-01",
+          "sale_consideration": "1000000.00", "stamp_duty_value": "1100000.00",
+          "cost_of_acquisition": "800000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "s50c_applied": false, "fvc": "1000000.00", "buckets_net": {"LTCG_112_INDEXED_OPTION": "91238.67"}}
+    },
+    {
+      "id": "PV-04",
+      "title": "Section 50C one paisa above 110% substitutes SDV",
+      "derivation": "Sale 1000000.00, SDV 1100000.01 (> 1100000.00). s50c_applied=true -> FVC 1100000.01. Unindexed gain 300000.01 (tax=37500.00); indexed cost=908761.33, indexed gain=191238.68 (tax=38247.74) -> chooses NO_INDEX_12_5 = 300000.01.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2022-06-01", "sale_date": "2025-07-01",
+          "sale_consideration": "1000000.00", "stamp_duty_value": "1100000.01",
+          "cost_of_acquisition": "800000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "s50c_applied": true, "fvc": "1100000.01", "buckets_net": {"LTCG_112_NO_INDEX": "300000.01"}}
+    },
+    {
+      "id": "PV-05",
+      "title": "Pre-2001 property uses FMV as on 2001-04-01 when higher than actual cost and <= SDV 2001",
+      "derivation": "Acq 1995-06-01 cost 200000, FMV_2001 1000000, SDV_2001 1200000 -> base_cost 1000000 at CII 100 (2001-02). Sold 2025-07-01 for 5000000 -> indexed cost=1000000*376/100=3760000 (gain 1240000 @ 20% = 248000) vs unindexed gain 4000000 (@ 12.5% = 500000) -> INDEXED_20 = 1240000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "1995-06-01", "sale_date": "2025-07-01",
+          "sale_consideration": "5000000.00", "stamp_duty_value": "5000000.00",
+          "cost_of_acquisition": "200000.00", "fmv_2001_04_01": "1000000.00", "sdv_2001_04_01": "1200000.00",
+          "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_INDEXED_OPTION": "1240000.00"}}
+    },
+    {
+      "id": "PV-06",
+      "title": "Pre-2001 property retains actual cost when higher than 2001 FMV",
+      "derivation": "Acq 1999-06-01 cost 1500000, FMV_2001 1000000, SDV_2001 1200000 -> base_cost 1500000 (max). Sale 6000000 -> indexed cost 1500000*3.76=5640000 (gain 360000 @ 20% = 72000) vs unindexed gain 4500000 (@ 12.5% = 562500) -> INDEXED_20 = 360000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "1999-06-01", "sale_date": "2025-07-01",
+          "sale_consideration": "6000000.00", "stamp_duty_value": "6000000.00",
+          "cost_of_acquisition": "1500000.00", "fmv_2001_04_01": "1000000.00", "sdv_2001_04_01": "1200000.00",
+          "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_INDEXED_OPTION": "360000.00"}}
+    },
+    {
+      "id": "PV-07",
+      "title": "Section 55(2)(b) proviso caps 2001 FMV at 2001 SDV on LAND_BUILDING",
+      "derivation": "Acq 1995-06-01 cost 200000, FMV_2001 1500000, SDV_2001 1000000 -> FMV capped at 1000000. Sale 5000000 -> indexed gain 1240000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "1995-06-01", "sale_date": "2025-07-01",
+          "sale_consideration": "5000000.00", "stamp_duty_value": "5000000.00",
+          "cost_of_acquisition": "200000.00", "fmv_2001_04_01": "1500000.00", "sdv_2001_04_01": "1000000.00",
+          "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_INDEXED_OPTION": "1240000.00"}, "base_cost": "1000000.00"}
+    },
+    {
+      "id": "PV-08",
+      "title": "Pre-2001 improvements ignored while post-2001 improvements indexed",
+      "derivation": "Acq 1998-05-01 base 1000000 (2001-02 CII 100). Imp1 1999-05-01 amt 300000 ignored (PRE_2001_IMPROVEMENT_IGNORED). Imp2 2012-06-01 (CII 200) amt 500000 indexed: 500000*376/200=940000. Total indexed cost=3760000+940000=4700000. Sale 6000000 -> indexed gain 1300000 (tax 260000) vs unindexed 4500000 (tax 562500) -> INDEXED_20 = 1300000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "1998-05-01", "sale_date": "2025-07-01",
+          "sale_consideration": "6000000.00", "stamp_duty_value": "6000000.00",
+          "cost_of_acquisition": "1000000.00", "fmv_2001_04_01": "1000000.00", "sdv_2001_04_01": "1000000.00",
+          "improvements": [
+            {"date": "1999-05-01", "amount": "300000.00", "description": "Pre-2001 roof"},
+            {"date": "2012-06-01", "amount": "500000.00", "description": "2012 floor"}
+          ],
+          "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_INDEXED_OPTION": "1300000.00"}, "warning_codes": ["PRE_2001_IMPROVEMENT_IGNORED"]}
+    },
+    {
+      "id": "PV-09",
+      "title": "No mid-way rounding across multiple CII indexation terms",
+      "derivation": "Acq 2010-06-01 (CII 167) 1000000; Imp 2015-06-01 (CII 254) 500000; Sale 2025-07-01 (CII 376) 4000000. Exact indexed_cost = 1000000*376/167 + 500000*376/254 = 2991654.486303... -> 2991654.49. Gain = 1008345.51 (tax 201669.10) vs unindexed 2500000 (tax 312500.00).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2010-06-01", "sale_date": "2025-07-01",
+          "sale_consideration": "4000000.00", "stamp_duty_value": "4000000.00",
+          "cost_of_acquisition": "1000000.00",
+          "improvements": [{"date": "2015-06-01", "amount": "500000.00"}],
+          "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "indexed_cost_total": "2991654.49", "buckets_net": {"LTCG_112_INDEXED_OPTION": "1008345.51"}}
+    },
+    {
+      "id": "PV-10",
+      "title": "Pre-23-Jul-2024 property where 20% indexed beats 12.5% unindexed",
+      "derivation": "Sale 10000000, acq 2010-06-01 (CII 167) 3000000, sold 2025-07-01 (CII 376). Unindexed gain 7000000 (tax 875000) vs indexed cost 6754491.02 gain 3245508.98 (tax 649101.80) -> LTCG_112_INDEXED_OPTION 3245508.98, alternative_total 7000000.00, ORDER_DEPENDENT.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2010-06-01", "sale_date": "2025-07-01",
+          "sale_consideration": "10000000.00", "stamp_duty_value": "10000000.00",
+          "cost_of_acquisition": "3000000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_INDEXED_OPTION": "3245508.98"}, "alternative_total": "7000000.00", "order_dependent": true}
+    },
+    {
+      "id": "PV-11",
+      "title": "Pre-23-Jul-2024 property where 12.5% unindexed beats 20% indexed",
+      "derivation": "Sale 10000000, acq 2022-06-01 (CII 331) 2000000, sold 2025-07-01 (CII 376). Unindexed gain 8000000 (tax 1000000) vs indexed gain 7728096.68 (tax 1545619.34) -> LTCG_112_NO_INDEX 8000000.00, alternative_total 7728096.68, ORDER_DEPENDENT.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2022-06-01", "sale_date": "2025-07-01",
+          "sale_consideration": "10000000.00", "stamp_duty_value": "10000000.00",
+          "cost_of_acquisition": "2000000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_NO_INDEX": "8000000.00"}, "alternative_total": "7728096.68", "order_dependent": true}
+    },
+    {
+      "id": "PV-12",
+      "title": "Property acquired on 2024-07-23 sold in FY2025-26 is SHORT term (no 112 option)",
+      "derivation": "2024-07-23 -> 2026-03-31 is <= 24 months -> STCG_NORMAL 1000000.00, dual_option_eligible false.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2024-07-23", "sale_date": "2026-03-31",
+          "sale_consideration": "5000000.00", "stamp_duty_value": "5000000.00",
+          "cost_of_acquisition": "4000000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_NORMAL": "1000000.00"}, "order_dependent": false}
+    },
+    {
+      "id": "PV-13",
+      "title": "OTHER_LONG_TERM_ASSET (gold/other) gets no 20% indexation option",
+      "derivation": "OTHER_LONG_TERM_ASSET acq 2010-06-01 cost 1000000 sold 2025-07-01 for 3000000 -> LTCG_112_NO_INDEX 2000000.00, order_dependent false.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "OTHER_LONG_TERM_ASSET", "acquisition_date": "2010-06-01", "sale_date": "2025-07-01",
+          "sale_consideration": "3000000.00", "cost_of_acquisition": "1000000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_NO_INDEX": "2000000.00"}, "order_dependent": false}
+    },
+    {
+      "id": "PV-14",
+      "title": "NON_RESIDENT LAND_BUILDING gets no 20% indexation option",
+      "derivation": "residency=NON_RESIDENT -> ineligible for s.112(1)(a) 2nd proviso -> LTCG_112_NO_INDEX 7000000.00, warning NON_RESIDENT_NO_INDEXATION_OPTION.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "residency": "NON_RESIDENT",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2010-06-01", "sale_date": "2025-07-01",
+          "sale_consideration": "10000000.00", "stamp_duty_value": "10000000.00",
+          "cost_of_acquisition": "3000000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_NO_INDEX": "7000000.00"}, "order_dependent": false, "warning_codes": ["NON_RESIDENT_NO_INDEXATION_OPTION"]}
+    },
+    {
+      "id": "PV-15",
+      "title": "RD-CGP-02 positive unindexed gain vs negative indexed gain (tax cap vs loss)",
+      "derivation": "Sale 5000000, acq 2015-05-01 (CII 254) 4000000. Unindexed +1000000 (tax 125000); indexed cost=5921259.84, raw indexed -921259.84 (tax 0). FLOORED_ZERO_TAX_CAP gives LTCG_112_INDEXED_OPTION 0.00, CF 0.00; ALLOW_INDEXED_LOSS gives CF LTCL 921259.84.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2015-05-01", "sale_date": "2025-07-01",
+          "sale_consideration": "5000000.00", "stamp_duty_value": "5000000.00",
+          "cost_of_acquisition": "4000000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_INDEXED_OPTION": "0.00"}, "cf_ltcl": "0.00", "order_dependent": true}
+    },
+    {
+      "id": "PV-16",
+      "title": "Leap-day 2024-02-29 exact 24m clamp on 2026-02-28 stays SHORT",
+      "derivation": "2024-02-29 -> 2026-02-28 (730d, 24m) -> SHORT STCG_NORMAL 1000000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2024-02-29", "sale_date": "2026-02-28",
+          "sale_consideration": "5000000.00", "stamp_duty_value": "5000000.00",
+          "cost_of_acquisition": "4000000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_NORMAL": "1000000.00"}, "order_dependent": false}
+    },
+    {
+      "id": "PV-17",
+      "title": "Leap-day 2024-02-29 sold 2026-03-01 crosses >24m into LONG",
+      "derivation": "2024-02-29 (CII 348) -> 2026-03-01 (CII 376, 731d) -> LONG. Sale 5000000, cost 4000000 -> unindexed 1000000 (tax 125000) vs indexed cost 4000000*376/348=4321839.08, gain 678160.92 (tax 135632.18) -> NO_INDEX_12_5 1000000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2024-02-29", "sale_date": "2026-03-01",
+          "sale_consideration": "5000000.00", "stamp_duty_value": "5000000.00",
+          "cost_of_acquisition": "4000000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_NO_INDEX": "1000000.00"}, "order_dependent": true}
+    },
+    {
+      "id": "PV-18",
+      "title": "RD-CGP-03 leap-year 731d within 24 calendar months (2023-05-10 -> 2025-05-10)",
+      "derivation": "2023-05-10 -> 2025-05-10 is 731d (>730) yet 24 calendar months. CALENDAR_MONTHS gives STCG_NORMAL 500000.00; EXACT_DAYS_730 gives LONG.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "OTHER_LONG_TERM_ASSET", "acquisition_date": "2023-05-10", "sale_date": "2025-05-10",
+          "sale_consideration": "1500000.00", "cost_of_acquisition": "1000000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"STCG_NORMAL": "500000.00"}, "order_dependent": true}
+    },
+    {
+      "id": "PV-19",
+      "title": "Two properties mixed: STCG loss absorbs LTCG property gain",
+      "derivation": "P1 SHORT loss -100000, P2 OTHER_LONG_TERM_ASSET LONG gain +500000 -> STCL reduces LTCG_112_NO_INDEX to 400000.00, CF 0.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [
+          {"id": "P1", "asset_class": "LAND_BUILDING", "acquisition_date": "2024-06-01", "sale_date": "2025-07-01", "sale_consideration": "900000.00", "stamp_duty_value": "900000.00", "cost_of_acquisition": "1000000.00", "transfer_expenses": "0.00"},
+          {"id": "P2", "asset_class": "OTHER_LONG_TERM_ASSET", "acquisition_date": "2020-01-01", "sale_date": "2025-07-01", "sale_consideration": "1500000.00", "cost_of_acquisition": "1000000.00", "transfer_expenses": "0.00"}
+        ]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_NO_INDEX": "400000.00"}, "net_taxable_total": "400000.00"}
+    },
+    {
+      "id": "PV-20",
+      "title": "Explicit reading override RD-CGP-01=NO_INDEX_12_5 forces unindexed bucket",
+      "derivation": "Same as PV-10 with RD-CGP-01=NO_INDEX_12_5 -> outputs LTCG_112_NO_INDEX 7000000.00, alternative_total 3245508.98.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "readings": {"RD-CGP-01": "NO_INDEX_12_5"},
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2010-06-01", "sale_date": "2025-07-01",
+          "sale_consideration": "10000000.00", "stamp_duty_value": "10000000.00",
+          "cost_of_acquisition": "3000000.00", "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_NO_INDEX": "7000000.00"}, "alternative_total": "3245508.98", "order_dependent": true}
+    },
+    {
+      "id": "PV-21",
+      "title": "Boundary date 2001-03-31 permits 2001 FMV while 2001-04-01 rejects it",
+      "derivation": "Acq 2001-03-31 (< 2001-04-01) allows fmv_2001_04_01=1000000 at CII 100. Sale 5000000 -> INDEXED_20 1240000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2001-03-31", "sale_date": "2025-07-01",
+          "sale_consideration": "5000000.00", "stamp_duty_value": "5000000.00",
+          "cost_of_acquisition": "500000.00", "fmv_2001_04_01": "1000000.00", "sdv_2001_04_01": "1000000.00",
+          "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "CALCULATED_UNAPPROVED", "buckets_net": {"LTCG_112_INDEXED_OPTION": "1240000.00"}}
+    },
+    {
+      "id": "PV-22",
+      "title": "Improvement dated before acquisition_date blocks cleanly",
+      "derivation": "Improvement 2010-01-01 before acquisition_date 2015-01-01 -> SCOPE_BLOCKED IMPROVEMENT_BEFORE_ACQUISITION.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961",
+        "properties": [{
+          "asset_class": "LAND_BUILDING", "acquisition_date": "2015-01-01", "sale_date": "2025-07-01",
+          "sale_consideration": "5000000.00", "stamp_duty_value": "5000000.00",
+          "cost_of_acquisition": "2000000.00",
+          "improvements": [{"date": "2010-01-01", "amount": "100000.00"}],
+          "transfer_expenses": "0.00"
+        }]
+      },
+      "expected": {"status": "SCOPE_BLOCKED", "scope_code": "IMPROVEMENT_BEFORE_ACQUISITION"}
+    }
+  ]
+}
