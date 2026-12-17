@@ -1,0 +1,31 @@
+{
+  "sources": [
+    {
+      "id": "FINANCE_ACT_FIRST_SCHED_INCOMETAX_INDIA",
+      "title": "Finance Act First Schedule Paragraph A & Income Tax Department Surcharge Rules (10%/15%/25%/37%, NEW regime 25% cap, 15% cap on ss.111A/112/112A/dividend, marginal relief)",
+      "publisher": "Income Tax Department, Government of India (incometax.gov.in / indiabudget.gov.in)",
+      "url": "https://www.incometax.gov.in",
+      "accessed_date": "2026-12-16",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Confirmed surcharge bands (50L, 1Cr, 2Cr, 5Cr), NEW regime s.115BAC max 25% surcharge rate above 2Cr/5Cr, 15% cap on ss.111A, 112, 112A, and dividend including exclusion proviso when checking 2Cr/5Cr threshold, and marginal relief formula."
+    },
+    {
+      "id": "DEV04_SECONDARY_SURCHARGE_BOUNDARY_NOTES",
+      "title": "Secondary commentary on marginal relief boundary-tax stacking when tax_at_thresholds is omitted",
+      "publisher": "Secondary tax commentary (bare Finance Act First Schedule PDF not directly opened)",
+      "url": "https://www.incometax.gov.in",
+      "accessed_date": "2026-12-16",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Documents RD-SUR-01 (2Cr/5Cr threshold basis when capped_15_income is omitted) and RD-SUR-02 (NORMAL_ON_TOP vs SPECIAL_ON_TOP slice removal when tax_at_thresholds is omitted)."
+    },
+    {
+      "id": "TEAM_CONTRACT_ADR_011_ICI",
+      "title": "TaxDesk ADR-011 & ICI 0.1.0 Special-Rate Capital Gains / Other Sources Contract",
+      "publisher": "TaxDesk Team Architecture",
+      "url": "repo:rulepacks/_contracts/ICI_0_1/SPEC.md",
+      "accessed_date": "2026-12-16",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Defines special-rate bucket names (STCG_111A, LTCG_112A, LTCG_112_NO_INDEX, LTCG_112_INDEXED_OPTION, VDA_115BBH, WINNINGS_115BB) and ORDER_DEPENDENT alternative_total."
+    }
+  ]
+}

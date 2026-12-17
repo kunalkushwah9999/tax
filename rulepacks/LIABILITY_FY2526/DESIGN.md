@@ -1,6 +1,6 @@
-# LIABILITY_FY2526 Design
+# LIABILITY_FY2526 - DESIGN (M3)
 
-- All legal rates, slab rows, rebate thresholds, rounding steps, and span year bounds (`span_modulo`, `span_start_min`, `span_start_max`) live exclusively in `rules.json` (read once via `json.load(..., parse_float=Decimal)`).
-- Sibling `ici_check.py` is loaded via `importlib.util.spec_from_file_location` (respecting existing `sys.modules["ici_check"]` identity for `PackInputError`), leaving zero non-stdlib top-level imports.
-- `reference_model.py` exposes `compute`, `run`, and `run_json` cleanly over `reference_impl.py`.
-- Proven equivalent to frozen `rulepacks/_contracts/ICI_0_1/reference_model.py` across valid and invalid `ICI 0.1` documents via automated parity test.
+- Parameterized rules in `rules.json` loaded via `_get_param(params_map, name)` with fail-closed `MISSING_PARAMETER` on missing keys and optional runtime `params=` / `readings=` overrides (`LF-01`).
+- Exact `fractions.Fraction` surcharge and boundary marginal relief evaluator (`_compute_surcharge_exact`) mirroring `SURCHARGE_FY2526` with post-rounding monotonicity guard, paired with optional `surcharge_result` JSON envelope consumption without cross-pack code imports.
+- Preserves exact M1 `Decimal` / `ROUND_HALF_UP` / `s.288A` / `s.288B` tax outputs across all existing M1 cases while quantizing `12.5%`, `15%`, `25%`, `37%`, and `4%` cess cleanly at each statutory line (`LF-13`).
+- Strict `run_json` deserialization (`LF-02`, `LF-03`) rejects duplicate object keys, bare JSON float tokens, `NaN`/`Infinity`, oversized byte payloads, and excessive JSON nesting before validation.

@@ -1,0 +1,6 @@
+# ITRFORM_SELECT_FY2526 - DECISIONS
+
+- **D-ITR-01 (`eligible_forms` + `recommended_form`):** Output returns BOTH the single minimum-complexity `recommended_form` AND every legally allowed form in `eligible_forms` with per-form `excluded_forms` reasons, so downstream UIs/CA reviewers see whether filing ITR-2/ITR-3 voluntarily is also lawful.
+- **D-ITR-02 (Cross-field consistency fail-closed):** Contradictory profiles (`has_business_or_profession=false` with `business_mode != "NONE"`, `has_capital_gains=false` with `ltcg_112a_amount > "0.00"`, `PRESUMPTIVE_44AE` with `goods_carriages_count == 0`, `vda_is_business=true` without `has_vda_income`) fail closed with `SCOPE_BLOCKED` rather than guessing taxpayer intent.
+- **D-ITR-03 (`RD-ITR-01` & `RD-ITR-02` ADR-011 readings):** Two house properties in ITR-1/ITR-4 (CBDT Notification No. 45/2026) and s.194N TDS in presumptive ITR-4 are modeled explicitly with `ORDER_DEPENDENT` warnings rather than silent hardcoded assumptions because the bare Gazette PDF has not been signed off.
+- **D-ITR-04 (`s.44AD`/`44ADA` business turnover caps vs ITR-4 Rs 50L total income cap):** Both caps are checked independently: high turnover (`>2Cr`/`3Cr` or `>50L`/`75L`) forces `ITR-3` regardless of taxable profit, whereas `total_income > 50L` forces `ITR-3` (with business) or `ITR-2` (without business).

@@ -1,0 +1,52 @@
+{
+  "pack_id": "ITRFORM_SELECT_FY2526",
+  "pack_version": "0.1.0",
+  "status": "CALCULATED_UNAPPROVED",
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  },
+  "results": {
+    "recommended_form": "ITR-1",
+    "eligible_forms": [
+      "ITR-1",
+      "ITR-2",
+      "ITR-3"
+    ],
+    "excluded_forms": {
+      "ITR-4": [
+        "NO_PRESUMPTIVE_BUSINESS_OR_PROFESSION"
+      ]
+    },
+    "is_presumptive": false,
+    "form_10iea_context_relevant": false,
+    "order_dependent": true,
+    "alternative_recommended_form": "ITR-2",
+    "readings_applied": {
+      "RD-ITR-01": "TWO_HOUSE_PROPERTIES",
+      "RD-ITR-02": "ALLOW_ITR4_FOR_PRESUMPTIVE"
+    }
+  },
+  "warnings": [
+    {
+      "code": "ORDER_DEPENDENT",
+      "reading_id": "RD-ITR-01",
+      "selected_reading": "TWO_HOUSE_PROPERTIES",
+      "alternative_reading": "ONE_HOUSE_PROPERTY",
+      "alternative_recommended_form": "ITR-2",
+      "note": "CBDT Notif 45/2026 two-house-property Rule 12 amendment sits at OFFICIAL_SUMMARY_READ / NEEDS_VERIFICATION."
+    }
+  ],
+  "reason_codes": [
+    "RECOMMENDED_ITR1",
+    "ORDER_DEPENDENT_RD_ITR_01"
+  ]
+}

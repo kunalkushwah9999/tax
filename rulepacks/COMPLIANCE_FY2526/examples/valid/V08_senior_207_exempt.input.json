@@ -1,0 +1,24 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "OLD",
+  "taxpayer": {
+    "taxpayer_type": "INDIVIDUAL",
+    "residency": "ROR",
+    "age_category": "SENIOR",
+    "has_business_profession": false
+  },
+  "total_income": "2000000.00",
+  "assessed_tax": "200000.00",
+  "tds": "0.00",
+  "tcs": "0.00",
+  "payments": [
+    {
+      "kind": "SELF_ASSESSMENT",
+      "date": "2026-07-31",
+      "amount": "200000.00"
+    }
+  ],
+  "due_date": "2026-07-31",
+  "filing_date": "2026-07-31"
+}

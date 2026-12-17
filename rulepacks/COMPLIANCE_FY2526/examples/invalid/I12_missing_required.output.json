@@ -1,0 +1,7 @@
+{
+  "status": "SCOPE_BLOCKED",
+  "violates_rule": "MISSING_REQUIRED_FIELD",
+  "reason_codes": [
+    "MISSING_REQUIRED_FIELD"
+  ]
+}

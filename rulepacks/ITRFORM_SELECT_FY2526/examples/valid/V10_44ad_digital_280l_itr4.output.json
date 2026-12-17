@@ -1,0 +1,50 @@
+{
+  "pack_id": "ITRFORM_SELECT_FY2526",
+  "pack_version": "0.1.0",
+  "status": "CALCULATED_UNAPPROVED",
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  },
+  "results": {
+    "recommended_form": "ITR-4",
+    "eligible_forms": [
+      "ITR-4",
+      "ITR-3"
+    ],
+    "excluded_forms": {
+      "ITR-1": [
+        "BUSINESS_OR_PROFESSION_PRESENT"
+      ],
+      "ITR-2": [
+        "BUSINESS_OR_PROFESSION_PRESENT"
+      ]
+    },
+    "is_presumptive": true,
+    "form_10iea_context_relevant": true,
+    "order_dependent": false,
+    "alternative_recommended_form": null,
+    "readings_applied": {
+      "RD-ITR-01": "TWO_HOUSE_PROPERTIES",
+      "RD-ITR-02": "ALLOW_ITR4_FOR_PRESUMPTIVE"
+    }
+  },
+  "warnings": [
+    {
+      "code": "FORM_10IEA_CONTEXT_RELEVANT",
+      "note": "OLD regime s.115BAC(6) opt-out with business/profession requires timely Form 10-IEA filing."
+    }
+  ],
+  "reason_codes": [
+    "RECOMMENDED_ITR4",
+    "FORM_10IEA_CONTEXT_RELEVANT"
+  ]
+}

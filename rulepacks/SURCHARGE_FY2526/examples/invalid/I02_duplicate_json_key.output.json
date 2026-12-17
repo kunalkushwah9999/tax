@@ -1,0 +1,7 @@
+{
+  "status": "SCOPE_BLOCKED",
+  "violates_rule": "DUPLICATE_KEY",
+  "reason_codes": [
+    "DUPLICATE_KEY"
+  ]
+}
