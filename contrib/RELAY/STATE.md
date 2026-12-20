@@ -61,3 +61,5 @@ Status values: PENDING, IN_PROGRESS, DONE_UNVERIFIED, VERIFIED, REJECTED_FIXES_N
 ## LOG (append only, newest at the bottom)
 - 16 Dec 2026 Team Lead: file created. No relay session has started yet.
 - 17 Dec 2026 R7 worker: merged dev-02/03/04/08 + relay/work (clean). Baseline 13/16 suites pass; ASSEMBLER/engine/platform fail only because surcharge is now in scope (G25). Working through the redo list in HANDOFF_LATEST.md.
+- 17 Dec 2026 R8 worker: scan fixes 1-8, surcharge in scope (G25), checkpoint C2 (branch relay/integrate-r8, pushed by the founder).
+- 20 Dec 2026 R9 worker: ASSEMBLER employer_type CENTRAL_STATE_GOVT bug fixed (4 tests); ASSEMBLER mutation checker was vacuous (probe failed on the unmutated source) and is repaired (42 planted, 41 killed, 1 documented equivalent). Checkpoint C3 (branch relay/integrate-r9). Next: audit the other mutation scripts, then integration/assurance/ (see HANDOFF_LATEST.md).

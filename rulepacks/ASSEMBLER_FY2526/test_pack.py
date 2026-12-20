@@ -514,6 +514,71 @@ class AssemblerPackTests(unittest.TestCase):
                     )
                 self.assertEqual(li["outputs"]["total_tax"], reg_sum["total_tax"], msg=f"{label}/{reg} LIAB->total_tax")
 
+    # ---- s.80CCD(2) employer type: RETURN_INPUT_V1 enum value is CENTRAL_STATE_GOVT (relay R9 fix) ----
+    def _govt_nps_doc(self, types: list[str], nps: list[str]) -> dict:
+        """V02 (OLD regime, basic 800000 on EMP_1) re-cut with the given employer types and employer NPS amounts."""
+        doc = json.loads((PACK_DIR / "examples" / "valid" / "V02_on_time_dual_old_lower_hra_nps.json").read_text(encoding="utf-8"))
+        doc["regime"] = "OLD"
+        base = doc["salary_by_employer"][0]
+        base["employer_type"] = types[0]
+        base["employer_nps_80ccd2"] = nps[0]
+        for idx in range(1, len(types)):
+            extra = {
+                "id": f"EMP_{idx + 1}",
+                "gross_salary_before_standard_deduction": "400000.00",
+                "basic_plus_da": "200000.00",
+                "employer_type": types[idx],
+                "employer_nps_80ccd2": nps[idx],
+            }
+            doc["salary_by_employer"].append(extra)
+        return doc
+
+    def test_80ccd2_govt_employer_gets_14_percent_old_regime(self) -> None:
+        # Hand derivation (V02 shape, OLD): GTI 1167500.00; 80C 150000 + 80D min(50000,25000) 25000 + 80CCD(1B) 50000.
+        # GOVT: 14% x 800000 = 112000 allowed (112000 paid) -> Chapter VI-A 337000.00 -> total income 830500.00.
+        #   slab: 5% x 250000 (250000..500000) = 12500 + 20% x 330500 = 66100 -> 78600; cess 4% = 3144 -> 81744;
+        #   s.288B nearest 10 -> 81740.00.
+        # OTHER: 10% x 800000 = 80000 allowed (112000 paid) -> 305000.00 -> total income 862500.00 -> 85000 + cess 3400 = 88400.00.
+        govt = asm.run(self._govt_nps_doc(["CENTRAL_STATE_GOVT"], ["112000.00"]))
+        other = asm.run(self._govt_nps_doc(["OTHER"], ["112000.00"]))
+        self.assertEqual(govt["status"], "CALCULATED_UNAPPROVED")
+        self.assertEqual(govt["by_regime"]["OLD"]["chapter_via_deductions"], "337000.00")
+        self.assertEqual(govt["by_regime"]["OLD"]["total_income_rounded"], "830500.00")
+        self.assertEqual(govt["by_regime"]["OLD"]["total_tax"], "81740.00")
+        self.assertEqual(other["by_regime"]["OLD"]["chapter_via_deductions"], "305000.00")
+        self.assertEqual(other["by_regime"]["OLD"]["total_tax"], "88400.00")
+        # PSU and PRIVATE are not Central/State Government: they use the 10% rate.
+        for t in ("PSU", "PRIVATE"):
+            res = asm.run(self._govt_nps_doc([t], ["112000.00"]))
+            self.assertEqual(res["by_regime"]["OLD"]["chapter_via_deductions"], "305000.00", msg=t)
+
+    def test_80ccd2_employer_type_has_no_effect_in_new_regime(self) -> None:
+        # NEW regime uses 14% for every employer type (L_80CCD2_RATE_NEW_ALL): results must be identical.
+        a = asm.run(self._govt_nps_doc(["CENTRAL_STATE_GOVT"], ["112000.00"]))
+        b = asm.run(self._govt_nps_doc(["OTHER"], ["112000.00"]))
+        self.assertEqual(a["by_regime"]["NEW"], b["by_regime"]["NEW"])
+
+    def test_80ccd2_mixed_employer_types_use_lower_rate_and_warn(self) -> None:
+        # EMP_1 govt (basic 800000), EMP_2 private (basic 200000): mixed -> OTHER rate on the 1000000 total basic.
+        # 10% x 1000000 = 100000 allowed; paid 112000 + 20000 = 132000 -> 100000. Warning present.
+        mixed = asm.run(self._govt_nps_doc(["CENTRAL_STATE_GOVT", "PRIVATE"], ["112000.00", "20000.00"]))
+        self.assertEqual(mixed["status"], "CALCULATED_UNAPPROVED")
+        self.assertIn("MIXED_EMPLOYER_TYPES_80CCD2", [w["code"] for w in mixed["warnings"]])
+        all_govt = asm.run(self._govt_nps_doc(["CENTRAL_STATE_GOVT", "CENTRAL_STATE_GOVT"], ["112000.00", "20000.00"]))
+        self.assertNotIn("MIXED_EMPLOYER_TYPES_80CCD2", [w["code"] for w in all_govt["warnings"]])
+        # all-govt: 14% x 1000000 = 140000 allowed, paid 132000 -> 132000 deducted; mixed -> 100000 deducted: 32000 less.
+        diff = Decimal(all_govt["by_regime"]["OLD"]["chapter_via_deductions"]) - Decimal(mixed["by_regime"]["OLD"]["chapter_via_deductions"])
+        self.assertEqual(diff, Decimal("32000.00"))
+        # No employer NPS paid -> no warning even when the types are mixed.
+        quiet = asm.run(self._govt_nps_doc(["CENTRAL_STATE_GOVT", "PRIVATE"], ["0.00", "0.00"]))
+        self.assertNotIn("MIXED_EMPLOYER_TYPES_80CCD2", [w["code"] for w in quiet["warnings"]])
+
+    def test_80ccd2_employer_type_missing_is_treated_as_other(self) -> None:
+        doc = self._govt_nps_doc(["OTHER"], ["112000.00"])
+        del doc["salary_by_employer"][0]["employer_type"]
+        res = asm.run(doc)
+        self.assertEqual(res["by_regime"]["OLD"]["chapter_via_deductions"], "305000.00")
+
 
 if __name__ == "__main__":
     unittest.main()
