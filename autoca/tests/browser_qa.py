@@ -138,6 +138,22 @@ def main() -> int:
         driver.find_element(By.ID, "btn-verify-audit").click()
         wait.until(lambda d: "OK=true" in d.find_element(By.ID, "audit-status").text)
         _rec("ca_firm_client_and_audit_chain", True, "Riya Sharma added + hash chain OK=true")
+
+        # v8: Compliance Calendar, CA Tasks & GST/TDS Suite
+        _rec("v8_compliance_calendar_visible", "GSTR-3B" in driver.find_element(By.ID, "compliance-calendar-host").text)
+        driver.find_element(By.ID, "tsk-title").send_keys("Verify Form 16 Part B")
+        driver.find_element(By.ID, "btn-add-task").click()
+        wait.until(lambda d: "Verify Form 16 Part B" in d.find_element(By.ID, "firm-tasks-list").text)
+        _rec("v8_ca_task_created", True)
+
+        driver.find_element(By.CSS_SELECTOR, "button[data-tab='gst']").click()
+        driver.find_element(By.ID, "btn-load-demo-gst").click()
+        wait.until(lambda d: "VALID GSTIN" in d.find_element(By.ID, "gstin-result").text)
+        wait.until(lambda d: "Rule 88A ITC Utilization Trace" in d.find_element(By.ID, "gst-suite-result").text)
+        _rec("v8_gst_mod36_gstr1_2b_3b_rule88a", True)
+        driver.find_element(By.ID, "btn-run-tds").click()
+        wait.until(lambda d: "194J_PROF" in d.find_element(By.ID, "tds-result").text)
+        _rec("v8_tds_fa2025_calc", True)
         driver.save_screenshot(str(SHOTS_DIR / "03_ca_firm_desk.png"))
 
         # 6. AIS / Auto-Fix Mismatch / Notice Doctor auto-sync / What-If Sim / ITR-U / Hindi Toggle

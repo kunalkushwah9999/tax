@@ -9,9 +9,11 @@ from typing import Any
 import zlib
 
 MAX_PDF_BYTES = 5_242_880  # 5 MB
+MAX_STREAM_OUT_BYTES = 4_194_304  # 4 MB per FlateDecode stream (anti-zip-bomb)
+MAX_TOTAL_OUT_BYTES = 16_777_216  # 16 MB cumulative extracted text cap
 ZERO = Decimal("0.00")
 
-RE_MONEY = re.compile(r"([0-9][0-9,]*(?:\.[0-9]{1,2})?)")
+RE_MONEY = re.compile(r"(-?[0-9][0-9,]*(?:\.[0-9]{1,2})?)")
 
 
 def _d(raw: str | None) -> Decimal:
@@ -28,29 +30,49 @@ def _m(v: Decimal) -> str:
     return f"{v.quantize(Decimal('0.01')):.2f}"
 
 
-def _extract_pdf_flate_stdlib(pdf_bytes: bytes) -> str:
-    """Best-effort pure-stdlib PDF text extractor for uncompressed & FlateDecode streams."""
+def _extract_pdf_flate_stdlib(pdf_bytes: bytes) -> tuple[str, bool]:
+    """Bounded linear-time pure-stdlib PDF text extractor (prevents zip bombs & ReDoS)."""
     chunks: list[str] = []
-    for match in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", pdf_bytes, re.DOTALL):
-        raw = match.group(1)
+    total_out = 0
+    pos = 0
+    n = len(pdf_bytes)
+    while pos < n:
+        s_idx = pdf_bytes.find(b"stream", pos)
+        if s_idx == -1:
+            break
+        nl_idx = pdf_bytes.find(b"\n", s_idx + 6)
+        if nl_idx == -1 or nl_idx - s_idx > 8:
+            pos = s_idx + 6
+            continue
+        e_idx = pdf_bytes.find(b"endstream", nl_idx + 1)
+        if e_idx == -1:
+            break
+        raw = pdf_bytes[nl_idx + 1:e_idx].rstrip(b"\r\n")
+        pos = e_idx + 9
         data = raw
         try:
-            data = zlib.decompress(raw)
+            decomp = zlib.decompressobj()
+            data = decomp.decompress(raw, MAX_STREAM_OUT_BYTES + 1)
+            if len(data) > MAX_STREAM_OUT_BYTES or decomp.unconsumed_tail:
+                return "", True  # decompression bomb tripped
         except zlib.error:
             pass
+        total_out += len(data)
+        if total_out > MAX_TOTAL_OUT_BYTES:
+            return "", True
         if b"BT" not in data or (b"Tj" not in data and b"TJ" not in data):
             continue
         for t in re.findall(rb"\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj", data):
             txt = t.replace(rb"\(", b"(").replace(rb"\)", b")").replace(rb"\\", b"\\")
             chunks.append(txt.decode("latin-1", errors="ignore"))
-        for arr in re.findall(rb"\[(.*?)\]\s*TJ", data, re.DOTALL):
+        for arr in re.findall(rb"\[([^\]]{0,16384})\]\s*TJ", data, re.DOTALL):
             parts = [
                 p.replace(rb"\(", b"(").replace(rb"\)", b")").replace(rb"\\", b"\\").decode("latin-1", errors="ignore")
                 for p in re.findall(rb"\(([^()\\]*(?:\\.[^()\\]*)*)\)", arr)
             ]
             if parts:
                 chunks.append("".join(parts))
-    return "\n".join(chunks)
+    return "\n".join(chunks), False
 
 
 def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> dict[str, Any]:
@@ -88,7 +110,9 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> dict[str, Any]:
             return {"ok": False, "code": "PDF_TIMEOUT", "message": "Local PDF extraction timed out.", "text": ""}
 
     if not text:
-        text = _extract_pdf_flate_stdlib(pdf_bytes).strip()
+        text, bombed = _extract_pdf_flate_stdlib(pdf_bytes)
+        if bombed:
+            return {"ok": False, "code": "PDF_DECOMPRESSION_BOMB", "message": "PDF compressed stream exceeds safe memory cap.", "text": ""}
         method = "stdlib_flate"
 
     if len(text) < 10:

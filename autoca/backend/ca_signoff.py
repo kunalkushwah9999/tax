@@ -18,8 +18,38 @@ RE_MEM_NO = re.compile(r"^[0-9]{6}$")
 
 
 def _snapshot_sha256(case_id: str, period: str, eng_res: dict[str, Any]) -> str:
-    canonical = json.dumps({"case_id": case_id, "period": period, "by_regime": eng_res.get("by_regime", {})}, sort_keys=True, separators=(",", ":"))
+    canonical = json.dumps(
+        {
+            "case_id": case_id,
+            "period": period,
+            "act": eng_res.get("act"),
+            "filing_type": eng_res.get("filing_type"),
+            "itr_form": eng_res.get("itr_form"),
+            "warnings": eng_res.get("warnings", []),
+            "ca_escalation_reasons": eng_res.get("ca_escalation_reasons", []),
+            "open_questions": eng_res.get("open_questions", []),
+            "by_regime": eng_res.get("by_regime", {}),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def compute_expected_case_sha256(reg: CppEngineRegistry, case_id: str, period: str = "FY2025-26") -> str:
+    """Recompute exact server-side snapshot hash for a golden case (never trust caller-supplied expected hash!)."""
+    from rulepacks._contracts.RETURN_INPUT_V1.reference_model import from_golden_case
+
+    golden = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
+    for c in golden.get("cases", []):
+        cid = str(c.get("case_id", c.get("id", "")))
+        if cid == case_id:
+            req = from_return_input_v1(from_golden_case(c))
+            out = reg.get(period).compute(req)
+            if not out.get("ok"):
+                return ""
+            return _snapshot_sha256(cid, period, out)
+    return ""
 
 
 def build_ca_review_packet(reg: CppEngineRegistry, *, period: str = "FY2025-26", max_cases: int = 30) -> dict[str, Any]:

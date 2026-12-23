@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 from decimal import Decimal
 import json
+import re
 from typing import Any
 
 from .engine_pool import CppEnginePool
@@ -233,7 +234,7 @@ def optimize_return(req: dict[str, Any], base_res: dict[str, Any], pool: CppEngi
             w = pool._pool.get(timeout=2.0)  # not money
             try:
                 base_80e = _d(orig_ded.get("80E"))
-                for _ in range(18):
+                for _ in range(22):  # 2^22 > 2,500,000 => exact Rs 1 break-even precision
                     mid = (lo + hi) // 2
                     pd["80E"] = _m(base_80e + Decimal(mid))
                     om = w.compute(sim_req)
@@ -499,7 +500,7 @@ def build_notice_reply_draft(notice: dict[str, Any], taxpayer_label: str = "Taxp
     if rep["ca_required"]:
         mode = "CA_HANDOFF_BRIEF"
         lines = [
-            "AUTOCA v7 — CA LITIGATION / ESCALATION HANDOFF BRIEF (DRAFT_NOT_LEGAL_ADVICE)",
+            "AUTOCA v8 — CA LITIGATION / ESCALATION HANDOFF BRIEF (DRAFT_NOT_LEGAL_ADVICE)",
             "==============================================================================",
             f"Taxpayer / Case : {clean_label}",
             f"Period          : {clean_period}",
@@ -523,7 +524,7 @@ def build_notice_reply_draft(notice: dict[str, Any], taxpayer_label: str = "Taxp
             "",
             "Status: DRAFT_NOT_LEGAL_ADVICE | Independent practicing CA review required before filing.",
         ]
-        slug = ntype.replace("(", "").replace(")", "").replace("/", "_")
+        slug = re.sub(r"[^A-Za-z0-9_-]", "_", ntype)[:24]
         return {
             "draft_status": "DRAFT_NOT_LEGAL_ADVICE",
             "mode": mode,
@@ -570,7 +571,7 @@ def build_notice_reply_draft(notice: dict[str, Any], taxpayer_label: str = "Taxp
         f"Deadline   : {rep['deadline']}",
         "Disclaimer : DRAFT_NOT_LEGAL_ADVICE | Verify every figure, DIN, and due date against the official PDF.",
     ]
-    slug = ntype.replace("(", "").replace(")", "").replace("/", "_")
+    slug = re.sub(r"[^A-Za-z0-9_-]", "_", ntype)[:24]
     return {
         "draft_status": "DRAFT_NOT_LEGAL_ADVICE",
         "mode": mode,
@@ -691,12 +692,15 @@ def parse_strict_json_bytes(raw: bytes, max_bytes: int = 512_000) -> dict[str, A
     def _no_const(tok: str) -> Any:
         raise ValueError(f"Non-finite constant not allowed: {tok!r}")
 
-    data = json.loads(
-        raw.decode("utf-8", errors="strict"),
-        object_pairs_hook=_no_dup,
-        parse_float=_no_float,
-        parse_constant=_no_const,
-    )
+    try:
+        data = json.loads(
+            raw.decode("utf-8", errors="strict"),
+            object_pairs_hook=_no_dup,
+            parse_float=_no_float,
+            parse_constant=_no_const,
+        )
+    except RecursionError as exc:
+        raise ValueError("JSON nesting depth exceeded") from exc
     if not isinstance(data, dict):
         raise ValueError("JSON root must be an object")
     return data

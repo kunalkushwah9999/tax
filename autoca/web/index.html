@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
-  <title>AutoCA v7 — Intelligent Indian Tax Workbench</title>
+  <title>AutoCA v8 — Enterprise Indian TaxTech Platform</title>
   <link rel="stylesheet" href="/styles/app.css">
 </head>
 <body>
@@ -44,6 +44,7 @@
       <button type="button" class="tab-btn" data-tab="planners" id="tab-lbl-planners">Advance Tax &amp; CTC</button>
       <button type="button" class="tab-btn" data-tab="ais" id="tab-lbl-ais">AIS / 26AS Sync</button>
       <button type="button" class="tab-btn" data-tab="notice" id="tab-lbl-notice">Notice Doctor</button>
+      <button type="button" class="tab-btn" data-tab="gst" id="tab-lbl-gst">GST &amp; TDS</button>
       <button type="button" class="tab-btn" data-tab="firm" id="tab-lbl-firm">CA Firm Desk</button>
       <button type="button" class="tab-btn" data-tab="vault" id="tab-lbl-vault">Saved &amp; Account</button>
     </div>
@@ -144,6 +145,8 @@
           </details>
 
           <details class="card accordion">
+            <summary class="card-head">
+              <span class="head-title" id="sec-hp">3. House Property &amp; Home Loan</span>
               <span class="head-meta">SOP (₹2L cap OLD) &amp; Let-Out</span>
             </summary>
             <div class="card-body grid-2">
@@ -476,6 +479,55 @@
       </div>
     </section>
 
+    <!-- TAB 9: GST & TDS BUSINESS COMPLIANCE SUITE -->
+    <section data-panel="gst" class="hidden">
+      <div class="card">
+        <h2>GSTIN Validator (Mod-36 Checksum &amp; State/Entity Lookup)</h2>
+        <p class="muted">Offline exact Mod-36 checksum verification — extracts state code, embedded PAN, and entity type.</p>
+        <div class="grid-2 mt-sm">
+          <div class="field"><label for="gst-in-val">GSTIN (15 characters, synthetic)</label><input id="gst-in-val" type="text" value="29ABCDE1234F1Z5"></div>
+          <div class="action-bar"><button id="btn-val-gstin" type="button" class="btn btn-primary btn-sm">Validate GSTIN</button><button id="btn-load-demo-gst" type="button" class="btn btn-secondary btn-sm">Load Demo GSTR-1 / 2B / 3B</button></div>
+        </div>
+        <div id="gstin-result" class="mt-sm"></div>
+      </div>
+
+      <div class="card mt-md">
+        <h2>GSTR-1 Preparation, GSTR-2B Reconciliation &amp; Rule 88A ITC Set-Off</h2>
+        <p class="muted">Notification 12/2024 B2CL threshold (₹1,00,000 inter-state), exact s.16(2)(aa) ITC hold, and Section 49 / Rule 88A IGST-first utilization (CGST↔SGST strictly blocked). Strictly draft preparation — NOT filed with GSTN.</p>
+        <div class="field mt-sm"><label for="gst-json-input">GST Outward Invoices + Purchase Books + GSTR-2B JSON</label><textarea id="gst-json-input" rows="6" class="mono-area" placeholder="Click 'Load Demo GSTR-1 / 2B / 3B' above..."></textarea></div>
+        <div class="action-bar"><button id="btn-run-gst" type="button" class="btn btn-primary btn-sm">Run GSTR-1 + 2B Recon + Rule 88A 3B</button></div>
+        <div id="gst-suite-result" class="mt-md"></div>
+      </div>
+
+      <div class="card mt-md">
+        <h2>TDS Quarterly Compliance Calculator (Finance Act 2025 · 24Q / 26Q)</h2>
+        <p class="muted">Updated FY 2025-26 thresholds (194J ₹50k, 194I ₹50k/mo, 194A ₹50k/₹1L sr, 194H 2%) + s.206AA missing-PAN 20% + s.201(1A) interest + s.234E late fee.</p>
+        <div class="grid-3 mt-sm">
+          <div class="field">
+            <label for="tds-sec">TDS Section</label>
+            <select id="tds-sec">
+              <option value="194J_PROF" selected>194J — Professional Fees (10%, &gt;₹50k/yr)</option>
+              <option value="194J_TECH">194J — Technical Services (2%, &gt;₹50k/yr)</option>
+              <option value="194C_IND">194C — Contractor Ind/HUF (1%)</option>
+              <option value="194C_OTH">194C — Contractor Co/Firm (2%)</option>
+              <option value="194I_LAND">194I — Rent Land/Building (10%, &gt;₹50k/mo)</option>
+              <option value="194I_PLANT">194I — Rent Plant/Machinery (2%, &gt;₹50k/mo)</option>
+              <option value="194H">194H — Commission/Brokerage (2%, &gt;₹20k/yr)</option>
+              <option value="194A_BANK">194A — Bank FD Interest Gen (10%, &gt;₹50k/yr)</option>
+              <option value="194A_BANK_SR">194A — Bank FD Interest Sr 60+ (10%, &gt;₹1L/yr)</option>
+              <option value="194S">194S — Crypto/VDA Transfer (1%)</option>
+            </select>
+          </div>
+          <div class="field"><label for="tds-amt">Payment Amount (₹)</label><input id="tds-amt" type="text" value="120000.00"></div>
+          <div class="field"><label for="tds-late-dep">Months Late Deposit (1.5%/mo)</label><input id="tds-late-dep" type="text" value="0"></div>
+          <div class="field"><label for="tds-late-234e">Days Late Return (s.234E ₹200/day)</label><input id="tds-late-234e" type="text" value="0"></div>
+          <label class="check-row"><input id="tds-pan-ok" type="checkbox" checked><span>Payee PAN furnished &amp; valid (uncheck for s.206AA 20% rate)</span></label>
+        </div>
+        <div class="action-bar"><button id="btn-run-tds" type="button" class="btn btn-primary btn-sm">Calculate TDS &amp; Challan</button></div>
+        <div id="tds-result" class="mt-md"></div>
+      </div>
+    </section>
+
     <!-- TAB 7: CA FIRM DESK (B2B2C Multi-Tenant SaaS) -->
     <section data-panel="firm" class="hidden">
       <div class="grid-2">
@@ -526,10 +578,51 @@
           <div class="action-bar">
             <button id="btn-add-client" type="button" class="btn btn-primary btn-sm">Add Client</button>
             <button id="btn-verify-audit" type="button" class="btn btn-secondary btn-sm">Verify Audit Hash Chain</button>
+            <button id="btn-bulk-recompute" type="button" class="btn btn-ghost btn-sm">Queue Bulk Portfolio Audit Job</button>
           </div>
           <div id="audit-status" class="mt-sm"></div>
+          <div id="bulk-job-status" class="mt-sm"></div>
+          <div class="grid-3 mt-md">
+            <div class="field"><label for="cli-search">Search Clients</label><input id="cli-search" type="text" placeholder="Name, masked PAN, notes..."></div>
+            <div class="field">
+              <label for="cli-filter-status">Filter by Status</label>
+              <select id="cli-filter-status">
+                <option value="">All Statuses</option>
+                <option value="INTAKE">INTAKE</option>
+                <option value="DOCS_PENDING">DOCS_PENDING</option>
+                <option value="AUTO_SOLVED">AUTO_SOLVED</option>
+                <option value="NEEDS_CA_REVIEW">NEEDS_CA_REVIEW</option>
+                <option value="READY_FOR_FILING">READY_FOR_FILING</option>
+              </select>
+            </div>
+            <div class="action-bar"><button id="btn-filter-clients" type="button" class="btn btn-secondary btn-sm">Apply Filter</button></div>
+          </div>
           <div id="firm-clients-list" class="mt-md"></div>
+
+          <h3 class="mt-md">Tasks &amp; Document Requests</h3>
+          <div class="grid-3 mt-sm">
+            <div class="field"><label for="tsk-title">Task / Document Request</label><input id="tsk-title" type="text" placeholder="Collect Form 16 Part B"></div>
+            <div class="field">
+              <label for="tsk-type">Type</label>
+              <select id="tsk-type">
+                <option value="DOC_REQUEST">DOC_REQUEST</option>
+                <option value="FILING">FILING</option>
+                <option value="RECON">RECON</option>
+                <option value="NOTICE">NOTICE</option>
+                <option value="GST">GST</option>
+                <option value="TDS">TDS</option>
+              </select>
+            </div>
+            <div class="field"><label for="tsk-due">Due Date (YYYY-MM-DD)</label><input id="tsk-due" type="text" value="2026-07-15"></div>
+          </div>
+          <div class="action-bar"><button id="btn-add-task" type="button" class="btn btn-primary btn-sm">Create Task</button></div>
+          <div id="firm-tasks-list" class="mt-sm"></div>
         </div>
+      </div>
+
+      <div class="card mt-md">
+        <h3>Statutory Compliance Calendar (ITR, Advance Tax, GST, TDS &amp; Audit)</h3>
+        <div id="compliance-calendar-host" class="mt-sm"></div>
       </div>
     </section>
 
@@ -603,7 +696,7 @@
   </main>
 
   <footer class="footer">
-    AutoCA v7 · Multi-Act C++20 Exact Engine (FY25-26 ITA 1961 + TY26-27 ITA 2025) · Localhost Prototype (NOT_REPRESENTATIVE) · Strict CSP
+    AutoCA v8 · Enterprise Multi-Act C++20 Engine + GST/TDS + Practice Ops · Localhost Prototype (NOT_REPRESENTATIVE) · Strict CSP
   </footer>
 
   <script type="module" src="/src/app.js"></script>

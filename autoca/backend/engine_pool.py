@@ -38,7 +38,9 @@ class CppEngineRegistry:
         key = str(period or "FY2025-26").strip().upper()
         if key in ("TY2026-27", "2026-27", "ITA_2025"):
             return self.pools["TY2026-27"]
-        return self.pools["FY2025-26"]
+        if key in ("FY2025-26", "2025-26", "ITA_1961"):
+            return self.pools["FY2025-26"]
+        raise ValueError(f"Unsupported tax period: {period!r} (allowed: FY2025-26, TY2026-27)")
 
     def ping_all(self) -> bool:
         return all(p.ping() for p in self.pools.values())

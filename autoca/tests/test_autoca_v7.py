@@ -148,7 +148,7 @@ class AutoCAv7Tests(unittest.TestCase):
     def test_eri_preflight_validator_and_mock_sandbox(self) -> None:
         st, h = self._req("GET", "/health")
         self.assertEqual(st, 200)
-        self.assertEqual(h["service"], "autoca-v7")
+        self.assertTrue(h["service"].startswith("autoca-"))
 
         # Missing PAN/Aadhaar/IFSC -> blocked
         st, blk = self._req("POST", "/api/v2/eri/preflight", {

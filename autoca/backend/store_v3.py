@@ -14,6 +14,7 @@ import threading
 import time
 from typing import Any
 
+from .jobs_v8 import DurableJobQueue
 from .kms_envelope import KmsProvider, LocalEnvKekProvider
 
 ZERO_HEX64 = "0" * 64
@@ -193,7 +194,45 @@ CREATE TABLE IF NOT EXISTS tenant_keys (
     created_at TEXT NOT NULL,
     shredded_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+    tenant_id TEXT NOT NULL,
+    idem_key TEXT NOT NULL,
+    status_code INTEGER NOT NULL,
+    response_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, idem_key)
+);
+
+CREATE TABLE IF NOT EXISTS ca_tasks (
+    tenant_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    client_id TEXT,
+    title TEXT NOT NULL,
+    task_type TEXT NOT NULL CHECK (task_type IN ('FILING','DOC_REQUEST','RECON','NOTICE','GST','TDS')),
+    due_date TEXT NOT NULL DEFAULT '',
+    priority TEXT NOT NULL CHECK (priority IN ('LOW','MEDIUM','HIGH','CRITICAL')),
+    status TEXT NOT NULL CHECK (status IN ('OPEN','IN_PROGRESS','BLOCKED','DONE')),
+    assigned_to TEXT NOT NULL DEFAULT '',
+    version INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_clients_tenant_status ON clients(tenant_id, status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_clients_tenant_updated ON clients(tenant_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_returns_tenant_created ON saved_returns(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_returns_tenant_client ON saved_returns(tenant_id, client_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_tenant_user ON sessions(tenant_id, user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_ms);
+CREATE INDEX IF NOT EXISTS idx_tasks_tenant_status ON ca_tasks(tenant_id, status, due_date);
+CREATE INDEX IF NOT EXISTS idx_tasks_tenant_client ON ca_tasks(tenant_id, client_id);
 """
+
+VALID_TASK_TYPES = ("FILING", "DOC_REQUEST", "RECON", "NOTICE", "GST", "TDS")
+VALID_TASK_PRIORITIES = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
+VALID_TASK_STATUSES = ("OPEN", "IN_PROGRESS", "BLOCKED", "DONE")
 
 
 class AutoCAStoreV3:
@@ -207,10 +246,16 @@ class AutoCAStoreV3:
         self._conn = sqlite3.connect(db_path, check_same_thread=False, isolation_level=None)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys=ON")
+        self._conn.execute("PRAGMA secure_delete=ON")
         if db_path != ":memory:":
             self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA busy_timeout=5000")
         self._conn.executescript(SCHEMA_V3)
+        # Safe additive migration: add optimistic-locking version column on existing DBs
+        cols = {str(r[1]) for r in self._conn.execute("PRAGMA table_info(clients)").fetchall()}
+        if "version" not in cols:
+            self._conn.execute("ALTER TABLE clients ADD COLUMN version INTEGER NOT NULL DEFAULT 1")
+        self.jobs = DurableJobQueue(self._conn, self._lock)
         # Ensure dedicated local anonymous demo workspace exists for frictionless free preview saves
         self._ensure_public_demo_tenant()
 
@@ -387,9 +432,9 @@ class AutoCAStoreV3:
         return _etm_encrypt(dek, pt, aad)
 
     def _decrypt_return_locked(self, tenant_id: str, rid: str, stored: str) -> dict[str, Any]:
-        if stored.startswith("{"):
-            # Backward-compatible read for any unencrypted legacy row
-            return json.loads(stored)
+        # Fail closed: never silently accept downgraded plaintext JSON rows in runtime reads!
+        if not stored.startswith("ETM1:"):
+            raise ValueError("Unsupported or downgraded ciphertext envelope")
         row = self._conn.execute("SELECT dek_b64, state FROM tenant_keys WHERE tenant_id = ?", (tenant_id,)).fetchone()
         if row is None or str(row["state"]) != "ACTIVE":
             raise CryptoShreddedError(f"Tenant key shredded for {tenant_id}")
@@ -465,52 +510,232 @@ class AutoCAStoreV3:
             return False
 
     # --- CA Firm Client Management ---
-    def create_client(self, tenant_id: str, actor_uid: str, display_name: str, pan: str | None, category: str, status: str = "INTAKE", notes: str = "") -> dict[str, Any]:
+    def create_client(
+        self,
+        tenant_id: str,
+        actor_uid: str,
+        display_name: str,
+        pan: str | None,
+        category: str,
+        status: str = "INTAKE",
+        notes: str = "",
+        *,
+        idem_key: str | None = None,
+    ) -> dict[str, Any]:
         cid = f"cli_{secrets.token_hex(6)}"
         cat = category.upper() if category.upper() in ("SALARIED", "INVESTOR", "FREELANCER", "BUSINESS", "HNI") else "SALARIED"
         st = status.upper() if status.upper() in VALID_CLIENT_STATUSES else "INTAKE"
         now = _now_iso()
         masked = _mask_pan(pan)
+        clean_idem = f"clients.post:{idem_key.strip()[:128]}" if (idem_key and idem_key.strip()) else None
         with self._lock:
-            self._conn.execute(
-                "INSERT INTO clients (tenant_id, id, display_name, pan_masked, category, status, notes, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
-                (tenant_id, cid, display_name[:100], masked, cat, st, notes[:400], now, now),
-            )
-            self._audit_locked(tenant_id, actor_uid, "clients.create", cid, f"category={cat}")
-        return {"id": cid, "display_name": display_name[:100], "pan_masked": masked, "category": cat, "status": st, "notes": notes[:400], "created_at": now}
+            if clean_idem:
+                cached = self._conn.execute(
+                    "SELECT response_json FROM idempotency_keys WHERE tenant_id = ? AND idem_key = ?",
+                    (tenant_id, clean_idem),
+                ).fetchone()
+                if cached is not None:
+                    doc = json.loads(str(cached["response_json"]))
+                    return {**doc["client"], "_replayed": True}
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                self._conn.execute(
+                    "INSERT INTO clients (tenant_id, id, display_name, pan_masked, category, status, notes, version, created_at, updated_at) VALUES (?,?,?,?,?,?,?,1,?,?)",
+                    (tenant_id, cid, display_name[:100], masked, cat, st, notes[:400], now, now),
+                )
+                self._audit_locked(tenant_id, actor_uid, "clients.create", cid, f"category={cat}")
+                cli_obj = {"id": cid, "display_name": display_name[:100], "pan_masked": masked, "category": cat, "status": st, "notes": notes[:400], "version": 1, "created_at": now, "updated_at": now}
+                if clean_idem:
+                    self._conn.execute(
+                        "INSERT INTO idempotency_keys (tenant_id, idem_key, status_code, response_json, created_at) VALUES (?,?,?,?,?)",
+                        (tenant_id, clean_idem, 201, json.dumps({"ok": True, "client": cli_obj}, separators=(",", ":")), now),
+                    )
+                self._conn.execute("COMMIT")
+                return cli_obj
+            except BaseException:
+                self._conn.execute("ROLLBACK")
+                raise
 
     def list_clients(self, tenant_id: str) -> list[dict[str, Any]]:
-        with self._lock:
-            rows = self._conn.execute(
-                "SELECT id, display_name, pan_masked, category, status, notes, created_at, updated_at FROM clients WHERE tenant_id = ? ORDER BY updated_at DESC LIMIT 500",
-                (tenant_id,),
-            ).fetchall()
-        return [dict(r) for r in rows]
+        return self.list_clients_paged(tenant_id, limit=500, offset=0)["items"]
 
-    def update_client_status(self, tenant_id: str, actor_uid: str, cid: str, status: str) -> dict[str, Any] | None:
+    def list_clients_paged(
+        self,
+        tenant_id: str,
+        *,
+        q: str = "",
+        status: str = "",
+        category: str = "",
+        sort: str = "updated_desc",
+        limit: int = 50,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        clauses = ["tenant_id = ?"]
+        params: list[Any] = [tenant_id]
+        if q.strip():
+            esc_q = q.strip()[:60].replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            like = f"%{esc_q}%"
+            clauses.append("(display_name LIKE ? ESCAPE '\\' OR COALESCE(pan_masked,'') LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\')")
+            params.extend([like, like, like])
+        if status.strip() and status.strip().upper() in VALID_CLIENT_STATUSES:
+            clauses.append("status = ?")
+            params.append(status.strip().upper())
+        if category.strip() and category.strip().upper() in ("SALARIED", "INVESTOR", "FREELANCER", "BUSINESS", "HNI"):
+            clauses.append("category = ?")
+            params.append(category.strip().upper())
+        where = " AND ".join(clauses)
+        order_sql = {
+            "updated_desc": "updated_at DESC, id DESC",
+            "name_asc": "LOWER(display_name) ASC, id ASC",
+            "status_asc": "status ASC, updated_at DESC",
+        }.get(sort, "updated_at DESC, id DESC")
+        lim = max(1, min(500, int(limit)))
+        off = max(0, int(offset))
+        with self._lock:
+            total = int(self._conn.execute(f"SELECT COUNT(*) FROM clients WHERE {where}", params).fetchone()[0])
+            rows = self._conn.execute(
+                f"SELECT id, display_name, pan_masked, category, status, notes, version, created_at, updated_at FROM clients WHERE {where} ORDER BY {order_sql} LIMIT ? OFFSET ?",
+                [*params, lim, off],
+            ).fetchall()
+        return {"items": [dict(r) for r in rows], "total": total, "limit": lim, "offset": off}
+
+    def update_client_status(self, tenant_id: str, actor_uid: str, cid: str, status: str, *, expected_version: int | None = None) -> dict[str, Any] | None:
         st = status.upper()
         if st not in VALID_CLIENT_STATUSES:
             raise AuthError(422, "INVALID_STATUS", f"Status must be one of {VALID_CLIENT_STATUSES}")
         now = _now_iso()
         with self._lock:
+            if expected_version is not None:
+                cur = self._conn.execute(
+                    "UPDATE clients SET status = ?, version = version + 1, updated_at = ? WHERE tenant_id = ? AND id = ? AND version = ?",
+                    (st, now, tenant_id, cid, int(expected_version)),
+                )
+                if cur.rowcount == 0:
+                    exists = self._conn.execute("SELECT version FROM clients WHERE tenant_id = ? AND id = ?", (tenant_id, cid)).fetchone()
+                    if exists is None:
+                        return None
+                    raise AuthError(409, "VERSION_CONFLICT", f"Client was modified concurrently (current version={exists['version']}, expected={expected_version})")
+            else:
+                cur = self._conn.execute(
+                    "UPDATE clients SET status = ?, version = version + 1, updated_at = ? WHERE tenant_id = ? AND id = ?",
+                    (st, now, tenant_id, cid),
+                )
+                if cur.rowcount == 0:
+                    return None
+            self._audit_locked(tenant_id, actor_uid, "clients.status", cid, f"status={st}")
+            row = self._conn.execute("SELECT id, display_name, pan_masked, category, status, notes, version, created_at, updated_at FROM clients WHERE tenant_id = ? AND id = ?", (tenant_id, cid)).fetchone()
+        return dict(row)
+
+    # --- Idempotency Keys ---
+    def get_idempotent(self, tenant_id: str, idem_key: str) -> tuple[int, dict[str, Any]] | None:
+        clean_k = idem_key.strip()[:128]
+        if not clean_k:
+            return None
+        with self._lock:
+            row = self._conn.execute("SELECT status_code, response_json FROM idempotency_keys WHERE tenant_id = ? AND idem_key = ?", (tenant_id, clean_k)).fetchone()
+        if row is None:
+            return None
+        return int(row["status_code"]), json.loads(str(row["response_json"]))
+
+    def save_idempotent(self, tenant_id: str, idem_key: str, status_code: int, body: dict[str, Any]) -> None:
+        clean_k = idem_key.strip()[:128]
+        if not clean_k:
+            return
+        with self._lock:
+            self._conn.execute(
+                "INSERT OR IGNORE INTO idempotency_keys (tenant_id, idem_key, status_code, response_json, created_at) VALUES (?,?,?,?,?)",
+                (tenant_id, clean_k, int(status_code), json.dumps(body, separators=(",", ":")), _now_iso()),
+            )
+
+    # --- CA Tasks & Document Requests ---
+    def create_task(self, tenant_id: str, actor_uid: str, title: str, *, client_id: str | None = None, task_type: str = "FILING", due_date: str = "", priority: str = "MEDIUM", assigned_to: str = "") -> dict[str, Any]:
+        tt = task_type.upper() if task_type.upper() in VALID_TASK_TYPES else "FILING"
+        pr = priority.upper() if priority.upper() in VALID_TASK_PRIORITIES else "MEDIUM"
+        clean_title = title.strip()[:160]
+        if not clean_title:
+            raise AuthError(422, "INVALID_TITLE", "Task title is required")
+        tid_task = f"tsk_{secrets.token_hex(6)}"
+        now = _now_iso()
+        with self._lock:
+            if client_id:
+                c = self._conn.execute("SELECT id FROM clients WHERE tenant_id = ? AND id = ?", (tenant_id, client_id)).fetchone()
+                if c is None:
+                    raise AuthError(404, "CLIENT_NOT_FOUND", "Client not found in this workspace")
+            self._conn.execute(
+                "INSERT INTO ca_tasks (tenant_id, id, client_id, title, task_type, due_date, priority, status, assigned_to, version, created_at, updated_at) "
+                "VALUES (?,?,?,?,?,?,?,'OPEN',?,1,?,?)",
+                (tenant_id, tid_task, client_id, clean_title, tt, due_date.strip()[:16], pr, assigned_to.strip()[:80], now, now),
+            )
+            self._audit_locked(tenant_id, actor_uid, "tasks.create", tid_task, f"type={tt} priority={pr}")
+        return {"id": tid_task, "client_id": client_id, "title": clean_title, "task_type": tt, "due_date": due_date.strip()[:16], "priority": pr, "status": "OPEN", "assigned_to": assigned_to.strip()[:80], "version": 1, "created_at": now, "updated_at": now}
+
+    def list_tasks(self, tenant_id: str, *, status: str = "", limit: int = 100, offset: int = 0) -> dict[str, Any]:
+        clauses = ["tenant_id = ?"]
+        params: list[Any] = [tenant_id]
+        if status.strip() and status.strip().upper() in VALID_TASK_STATUSES:
+            clauses.append("status = ?")
+            params.append(status.strip().upper())
+        where = " AND ".join(clauses)
+        lim = max(1, min(200, int(limit)))
+        off = max(0, int(offset))
+        with self._lock:
+            total = int(self._conn.execute(f"SELECT COUNT(*) FROM ca_tasks WHERE {where}", params).fetchone()[0])
+            rows = self._conn.execute(
+                f"SELECT id, client_id, title, task_type, due_date, priority, status, assigned_to, version, created_at, updated_at FROM ca_tasks WHERE {where} ORDER BY due_date ASC, updated_at DESC LIMIT ? OFFSET ?",
+                [*params, lim, off],
+            ).fetchall()
+        return {"items": [dict(r) for r in rows], "total": total, "limit": lim, "offset": off}
+
+    def update_task_status(self, tenant_id: str, actor_uid: str, task_id: str, status: str) -> dict[str, Any] | None:
+        st = status.upper()
+        if st not in VALID_TASK_STATUSES:
+            raise AuthError(422, "INVALID_STATUS", f"Task status must be one of {VALID_TASK_STATUSES}")
+        now = _now_iso()
+        with self._lock:
             cur = self._conn.execute(
-                "UPDATE clients SET status = ?, updated_at = ? WHERE tenant_id = ? AND id = ?",
-                (st, now, tenant_id, cid),
+                "UPDATE ca_tasks SET status = ?, version = version + 1, updated_at = ? WHERE tenant_id = ? AND id = ?",
+                (st, now, tenant_id, task_id),
             )
             if cur.rowcount == 0:
                 return None
-            self._audit_locked(tenant_id, actor_uid, "clients.status", cid, f"status={st}")
-            row = self._conn.execute("SELECT id, display_name, pan_masked, category, status, notes, created_at, updated_at FROM clients WHERE tenant_id = ? AND id = ?", (tenant_id, cid)).fetchone()
+            self._audit_locked(tenant_id, actor_uid, "tasks.status", task_id, f"status={st}")
+            row = self._conn.execute("SELECT id, client_id, title, task_type, due_date, priority, status, assigned_to, version, created_at, updated_at FROM ca_tasks WHERE tenant_id = ? AND id = ?", (tenant_id, task_id)).fetchone()
         return dict(row)
+
+    def bulk_update_client_status(self, tenant_id: str, actor_uid: str, client_ids: list[str], status: str) -> int:
+        st = status.upper()
+        if st not in VALID_CLIENT_STATUSES:
+            raise AuthError(422, "INVALID_STATUS", f"Status must be one of {VALID_CLIENT_STATUSES}")
+        clean_ids = [str(c).strip() for c in client_ids[:200] if str(c).strip()]
+        if not clean_ids:
+            return 0
+        now = _now_iso()
+        ph = ",".join("?" for _ in clean_ids)
+        with self._lock:
+            cur = self._conn.execute(
+                f"UPDATE clients SET status = ?, version = version + 1, updated_at = ? WHERE tenant_id = ? AND id IN ({ph})",
+                [st, now, tenant_id, *clean_ids],
+            )
+            updated = cur.rowcount
+            self._audit_locked(tenant_id, actor_uid, "clients.bulk_status", None, f"status={st} count={updated}")
+        return updated
 
     def delete_client(self, tenant_id: str, actor_uid: str, cid: str) -> bool:
         with self._lock:
-            cur = self._conn.execute("DELETE FROM clients WHERE tenant_id = ? AND id = ?", (tenant_id, cid))
-            if cur.rowcount > 0:
-                self._conn.execute("DELETE FROM saved_returns WHERE tenant_id = ? AND client_id = ?", (tenant_id, cid))
-                self._audit_locked(tenant_id, actor_uid, "clients.delete", cid, "dpdp_delete")
-                return True
-            return False
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                cur = self._conn.execute("DELETE FROM clients WHERE tenant_id = ? AND id = ?", (tenant_id, cid))
+                if cur.rowcount > 0:
+                    self._conn.execute("DELETE FROM saved_returns WHERE tenant_id = ? AND client_id = ?", (tenant_id, cid))
+                    self._conn.execute("DELETE FROM ca_tasks WHERE tenant_id = ? AND client_id = ?", (tenant_id, cid))
+                    self._audit_locked(tenant_id, actor_uid, "clients.delete", cid, "dpdp_delete")
+                    self._conn.execute("COMMIT")
+                    return True
+                self._conn.execute("COMMIT")
+                return False
+            except BaseException:
+                self._conn.execute("ROLLBACK")
+                raise
 
     def firm_dashboard_kpis(self, tenant_id: str) -> dict[str, Any]:
         with self._lock:
@@ -575,6 +800,9 @@ class AutoCAStoreV3:
                 (ts, tenant_id),
             )
             self._conn.execute("DELETE FROM saved_returns WHERE tenant_id = ?", (tenant_id,))
+            self._conn.execute("DELETE FROM ca_tasks WHERE tenant_id = ?", (tenant_id,))
+            self._conn.execute("DELETE FROM idempotency_keys WHERE tenant_id = ?", (tenant_id,))
+            self._conn.execute("DELETE FROM jobs WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM clients WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM sessions WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM audit_events WHERE tenant_id = ?", (tenant_id,))
@@ -596,5 +824,6 @@ class AutoCAStoreV3:
         return {"tenants": t_cnt, "clients": c_cnt, "saved_returns": r_cnt, "active_deks": k_cnt}
 
     def close(self) -> None:
+        self.jobs.stop()
         with self._lock:
             self._conn.close()

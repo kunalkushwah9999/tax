@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections import defaultdict, deque
 import csv
+import re
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 import io
@@ -381,13 +382,14 @@ def parse_bank_interest_csv(csv_text: str) -> dict[str, Any]:
         desc = _pick(r, "description", "narration", "particulars", "remarks").upper()
         cr = _d(_pick(r, "credit", "deposit", "cr_amount", "amount"))
         dr = _d(_pick(r, "debit", "withdrawal", "dr_amount"))
-        if cr > ZERO and ("INT" in desc or "INTEREST" in desc):
+        is_int = bool(re.search(r"\b(?:INT|INTEREST)\b", desc))
+        if cr > ZERO and is_int:
             matched += 1
-            if "FD" in desc or "TERM DEPOSIT" in desc or "RD" in desc or "TDR" in desc:
+            if re.search(r"\b(?:FD|TERM DEPOSIT|RD|TDR)\b", desc):
                 fd += cr
             else:
                 sav += cr
-        elif dr > ZERO and "TDS" in desc and ("INT" in desc or "194A" in desc or "FD" in desc):
+        elif dr > ZERO and "TDS" in desc and (is_int or "194A" in desc or re.search(r"\bFD\b", desc)):
             tds += dr
     return {
         "rows_scanned": len(rows),

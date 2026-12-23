@@ -20,6 +20,20 @@ def _d(v: Any) -> Decimal:
         return Decimal("0.00")
 
 
+def _strict_bool(v: Any) -> bool:
+    return v is True
+
+
+def _d_strict(v: Any) -> Decimal | None:
+    if v in (None, ""):
+        return None
+    try:
+        d = Decimal(str(v))
+        return d if d.is_finite() else None
+    except Exception:
+        return None
+
+
 def validate_itr_preflight(
     req: dict[str, Any],
     bundle: dict[str, Any],
@@ -46,7 +60,7 @@ def validate_itr_preflight(
     else:
         blockers.append({"code": "INVALID_PAN", "message": "Valid 10-character PAN (entity code [ABCFGHLJPT]) required before e-filing."})
 
-    if not bool(meta.get("aadhaar_linked", False)):
+    if not _strict_bool(meta.get("aadhaar_linked")):
         blockers.append({"code": "AADHAAR_PAN_LINK", "message": "PAN-Aadhaar linkage confirmation is mandatory (Rule 114AAA)."})
 
     ifsc = str(meta.get("bank_ifsc") or "").strip().upper()
@@ -56,23 +70,23 @@ def validate_itr_preflight(
     if not (acct.isdigit() and 6 <= len(acct) <= 20):
         blockers.append({"code": "INVALID_BANK_ACCOUNT", "message": "Bank account number must be 6–20 digits for refund pre-validation."})
 
-    # Exact s.288A & s.288B rounding-to-nearest-10 invariants
-    ti = _d(r.get("total_income_rounded"))
-    tt = _d(r.get("total_tax"))
-    if ti % 10 != 0:
-        blockers.append({"code": "S288A_ROUNDING", "message": f"Total income {ti} not rounded to multiple of ₹10 u/s 288A."})
-    if tt % 10 != 0:
-        blockers.append({"code": "S288B_ROUNDING", "message": f"Total tax {tt} not rounded to multiple of ₹10 u/s 288B."})
+    # Exact s.288A & s.288B rounding-to-nearest-10 invariants (fail closed on missing/corrupt fields!)
+    ti = _d_strict(r.get("total_income_rounded"))
+    tt = _d_strict(r.get("total_tax"))
+    if ti is None or ti % 10 != 0:
+        blockers.append({"code": "S288A_ROUNDING", "message": f"Total income {r.get('total_income_rounded')} missing or not rounded to multiple of ₹10 u/s 288A."})
+    if tt is None or tt % 10 != 0:
+        blockers.append({"code": "S288B_ROUNDING", "message": f"Total tax {r.get('total_tax')} missing or not rounded to multiple of ₹10 u/s 288B."})
 
-    # Statutory form blockers
-    if r.get("audit_44ab_required") and not bool(meta.get("form_3cd_filed", False)):
+    # Statutory form blockers (strict boolean True only — string "false" NEVER bypasses!)
+    if r.get("audit_44ab_required") and not _strict_bool(meta.get("form_3cd_filed")):
         blockers.append({"code": "FORM_3CD_MISSING", "message": "Tax audit u/s 44AB triggered — upload CA-signed Form 3CA/3CB-3CD with UDIN first."})
-    if r.get("form_10iea_required") and reg_key == "OLD" and not bool(meta.get("form_10iea_filed", False)):
+    if r.get("form_10iea_required") and reg_key == "OLD" and not _strict_bool(meta.get("form_10iea_filed")):
         blockers.append({"code": "FORM_10IEA_MISSING", "message": "Business/profession opting OLD regime requires Form 10-IEA filed on or before s.139(1) due date."})
     cr = req.get("credits") or {}
-    if _d(cr.get("relief_89_1")) > 0 and not bool(meta.get("form_10e_filed", False)):
+    if _d(cr.get("relief_89_1")) > 0 and not _strict_bool(meta.get("form_10e_filed")):
         blockers.append({"code": "FORM_10E_MISSING", "message": "Arrears relief u/s 89(1) requires Form 10E filed online prior to ITR."})
-    if _d(cr.get("ftc_form67")) > 0 and not bool(meta.get("form_67_filed", False)):
+    if _d(cr.get("ftc_form67")) > 0 and not _strict_bool(meta.get("form_67_filed")):
         blockers.append({"code": "FORM_67_MISSING", "message": "Foreign Tax Credit (s.90/91) requires Form 67 filed online."})
     if esc.get("ca_required"):
         blockers.append({"code": "HUMAN_CA_ESCALATION", "message": "Case triggered 0.001% CA escalation gate — obtain practicing CA sign-off before submitting."})
@@ -108,7 +122,10 @@ class EriProvider(Protocol):
 class MockEriSandbox:
     """Offline mock ERI adapter for end-to-end integration tests (NEVER contacts incometax.gov.in)."""
 
-    def __init__(self) -> None:
+    def __init__(self, max_records: int = 1000) -> None:
+        import threading
+        self._lock = threading.Lock()
+        self._max_records = max(10, max_records)
         self._records: dict[str, dict[str, Any]] = {}
 
     def submit_draft(self, itr_schedule_json: dict[str, Any], preflight: dict[str, Any]) -> dict[str, Any]:
@@ -129,11 +146,15 @@ class MockEriSandbox:
             "payload_sha256": digest,
             "official_filing": False,
         }
-        self._records[ack] = rec
+        with self._lock:
+            if len(self._records) >= self._max_records:
+                self._records.pop(next(iter(self._records)), None)
+            self._records[ack] = rec
         return rec
 
     def poll_status(self, ack_ref: str) -> dict[str, Any]:
-        rec = self._records.get(ack_ref)
+        with self._lock:
+            rec = self._records.get(ack_ref)
         if rec is None:
             return {"found": False, "mode": "SANDBOX_NOT_OFFICIAL_CBDT", "status": "NOT_FOUND"}
         return {"found": True, **rec}

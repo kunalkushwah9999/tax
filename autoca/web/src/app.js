@@ -22,6 +22,13 @@ import {
   renderFirmClients,
   renderFirmKpis,
 } from "./render_v3.js";
+import {
+  renderComplianceCalendar,
+  renderGstinResult,
+  renderGstSuiteResult,
+  renderTasksList,
+  renderTdsResult,
+} from "./render_v8.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -419,23 +426,6 @@ async function runForm16Import() {
     $("in-sal-hra").value = e.hra_received;
     $("in-sal-rent").value = e.rent_paid;
     $("in-sal-metro").checked = Boolean(e.metro_city);
-  const e2 = (p.employers || [])[1] || {};
-  $("in-sal2-gross").value = e2.gross_salary || "0.00";
-  $("in-sal2-basic").value = e2.basic_plus_da || "0.00";
-  $("in-sal2-perq").value = e2.perquisites || "0.00";
-  $("in-sal2-hra").value = e2.hra_received || "0.00";
-  $("in-sal2-rent").value = e2.rent_paid || "0.00";
-  $("in-sal2-pt").value = e2.professional_tax || "0.00";
-  $("in-sal2-nps2").value = e2.employer_nps_80ccd2 || "0.00";
-  $("in-sal2-emp-type").value = e2.employer_type || "PRIVATE";
-  $("in-sal2-metro").checked = Boolean(e2.metro_city);
-  const bf = p.brought_forward_losses || {};
-  $("in-bf-hp").value = bf.hp_loss || "0.00";
-  $("in-bf-biz").value = bf.business_loss || "0.00";
-  $("in-bf-spec").value = bf.speculative_loss || "0.00";
-  $("in-bf-stcl").value = bf.stcl || "0.00";
-  $("in-bf-ltcl").value = bf.ltcl || "0.00";
-  $("in-bf-ontime").checked = bf.filed_within_due_date !== false;
     $("in-sal-pt").value = e.professional_tax;
     $("in-sal-nps2").value = e.employer_nps_80ccd2;
     $("in-ded-80c").value = imp.deductions["80C"];
@@ -643,6 +633,8 @@ async function runNoticeDraftReply() {
   try {
     // Keep Action Plan header strictly synced with current dropdown & demand!
     await runNotice();
+  await runTdsCalc();
+  await refreshCalendar();
     const res = await apiJson("POST", "/api/v2/notice/draft-reply", {
       notice_type: $("not-type").value,
       demand_amount: moneyField("not-demand"),
@@ -827,7 +819,63 @@ async function refreshVault() {
   }
 }
 
+async function runValidateGstin() {
+  try {
+    const res = await apiJson("POST", "/api/v2/gst/validate-gstin", { gstin: $("gst-in-val").value.trim().toUpperCase() });
+    renderGstinResult($("gstin-result"), res.result);
+  } catch (err) {
+    renderError($("gstin-result"), err.message);
+  }
+}
+
+async function loadDemoGst() {
+  try {
+    const res = await apiJson("GET", "/api/v2/gst/demo");
+    $("gst-in-val").value = res.demo.supplier_gstin;
+    $("gst-json-input").value = JSON.stringify(res.demo, null, 2);
+    await runValidateGstin();
+    await runGstSuite();
+  } catch (err) {
+    renderError($("gst-suite-result"), err.message);
+  }
+}
+
+async function runGstSuite() {
+  try {
+    const body = JSON.parse($("gst-json-input").value || "{}");
+    const res = await apiJson("POST", "/api/v2/gst/prepare-and-reconcile", body);
+    renderGstSuiteResult($("gst-suite-result"), res);
+  } catch (err) {
+    renderError($("gst-suite-result"), err.message);
+  }
+}
+
+async function runTdsCalc() {
+  try {
+    const res = await apiJson("POST", "/api/v2/tds/compute", {
+      section: $("tds-sec").value,
+      amount: moneyField("tds-amt"),
+      pan_available: Boolean($("tds-pan-ok").checked),
+      months_late_deposit: parseInt($("tds-late-dep").value || "0", 10) || 0,
+      days_late_return_234e: parseInt($("tds-late-234e").value || "0", 10) || 0,
+    });
+    renderTdsResult($("tds-result"), res.tds);
+  } catch (err) {
+    renderError($("tds-result"), err.message);
+  }
+}
+
+async function refreshCalendar() {
+  try {
+    const res = await apiJson("GET", `/api/v2/compliance/calendar?period=${encodeURIComponent(activePeriod())}`);
+    renderComplianceCalendar($("compliance-calendar-host"), res.items);
+  } catch (err) {
+    renderError($("compliance-calendar-host"), err.message);
+  }
+}
+
 async function refreshFirm() {
+  await refreshCalendar();
   if (!currentUser) {
     $("firm-gate-msg").classList.remove("hidden");
     $("firm-workspace").classList.add("hidden");
@@ -835,7 +883,13 @@ async function refreshFirm() {
   }
   $("firm-gate-msg").classList.add("hidden");
   $("firm-workspace").classList.remove("hidden");
-  const [kpiR, cliR] = await Promise.all([apiJson("GET", "/api/v2/firm/dashboard"), apiJson("GET", "/api/v2/clients")]);
+  const q = encodeURIComponent(($("cli-search")?.value || "").trim());
+  const stf = encodeURIComponent(($("cli-filter-status")?.value || "").trim());
+  const [kpiR, cliR, tskR] = await Promise.all([
+    apiJson("GET", "/api/v2/firm/dashboard"),
+    apiJson("GET", `/api/v2/clients?q=${q}&status=${stf}&limit=50&offset=0`),
+    apiJson("GET", "/api/v2/tasks"),
+  ]);
   renderFirmKpis($("firm-kpis"), kpiR.kpis);
   renderFirmClients(
     $("firm-clients-list"),
@@ -849,6 +903,10 @@ async function refreshFirm() {
       await refreshFirm();
     },
   );
+  renderTasksList($("firm-tasks-list"), tskR.items, async (tid, st) => {
+    await apiJson("PATCH", `/api/v2/tasks/${encodeURIComponent(tid)}`, { status: st });
+    await refreshFirm();
+  });
 }
 
 function applyLang(s) {
@@ -861,6 +919,7 @@ function applyLang(s) {
   $("tab-lbl-planners").textContent = s.tabPlanners;
   $("tab-lbl-ais").textContent = s.tabAis;
   $("tab-lbl-notice").textContent = s.tabNotice;
+  $("tab-lbl-gst").textContent = s.tabGst;
   $("tab-lbl-firm").textContent = s.tabFirm;
   $("tab-lbl-vault").textContent = s.tabVault;
   $("preset-strip-label").textContent = s.presetLabel;
@@ -897,6 +956,45 @@ async function init() {
   $("btn-extract-pdf").addEventListener("click", runPdfExtract);
   $("btn-run-preflight").addEventListener("click", runEriPreflight);
   $("btn-load-signoff").addEventListener("click", loadCaSignoffPacket);
+  $("btn-val-gstin").addEventListener("click", runValidateGstin);
+  $("btn-load-demo-gst").addEventListener("click", loadDemoGst);
+  $("btn-run-gst").addEventListener("click", runGstSuite);
+  $("btn-run-tds").addEventListener("click", runTdsCalc);
+  $("btn-filter-clients").addEventListener("click", refreshFirm);
+  $("btn-add-task").addEventListener("click", async () => {
+    try {
+      await apiJson("POST", "/api/v2/tasks", {
+        title: $("tsk-title").value.trim(),
+        task_type: $("tsk-type").value,
+        due_date: $("tsk-due").value.trim(),
+        priority: "HIGH",
+      });
+      $("tsk-title").value = "";
+      await refreshFirm();
+    } catch (err) {
+      renderError($("firm-tasks-list"), err.message);
+    }
+  });
+  $("btn-bulk-recompute").addEventListener("click", async () => {
+    try {
+      const enq = await apiJson("POST", "/api/v2/firm/bulk-recompute", {});
+      const jid = enq.job.id;
+      $("bulk-job-status").textContent = `Queued background job ${jid} (${enq.job.status})...`;
+      $("bulk-job-status").className = "alert alert-info mono";
+      setTimeout(async () => {
+        try {
+          const st = await apiJson("GET", `/api/v2/jobs/${encodeURIComponent(jid)}`);
+          const j = st.job;
+          $("bulk-job-status").textContent = `Job ${j.id}: ${j.status} · attempts=${j.attempts} · result=${JSON.stringify(j.result || {})}`;
+          $("bulk-job-status").className = j.status === "SUCCEEDED" ? "alert alert-ok mono" : "alert alert-warn mono";
+        } catch (err) {
+          renderError($("bulk-job-status"), err.message);
+        }
+      }, 400);
+    } catch (err) {
+      renderError($("bulk-job-status"), err.message);
+    }
+  });
   bindLocalFileInput("file-broker-csv", "imp-broker-text", runBrokerImport);
   bindLocalFileInput("file-f16", "imp-f16-text", runForm16Import);
   bindLocalFileInput("file-bank-csv", "imp-bank-text", runBankImport);
@@ -1007,6 +1105,8 @@ async function init() {
   await runItru();
   await runAis();
   await runNotice();
+  await runTdsCalc();
+  await refreshCalendar();
 }
 
 init().catch((err) => renderError($("hero-card"), err.message));

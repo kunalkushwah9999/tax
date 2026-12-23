@@ -137,6 +137,8 @@ def optimize_ctc_structure(gross_ctc: Decimal, metro_city: bool, rent_paid_annua
             ],
         }
     )
+    if not naive.get("ok") or not opt_res.get("ok"):
+        return {"ok": False, "reason": "CTC parameters out of engine range"}
     naive_best = min(_d(naive["by_regime"]["NEW"]["total_tax"]), _d(naive["by_regime"]["OLD"]["total_tax"]))
     opt_new = _d(opt_res["by_regime"]["NEW"]["total_tax"])
     opt_old = _d(opt_res["by_regime"]["OLD"]["total_tax"])

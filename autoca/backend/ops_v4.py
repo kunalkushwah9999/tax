@@ -97,8 +97,14 @@ def verified_restore(backup_db: Path, target_db: Path, *, expected_sha256: str |
     meta = verify_sqlite_and_audit(backup_db)
     if expected_sha256 and meta["sha256"] != expected_sha256.lower():
         raise RuntimeError("Backup SHA-256 mismatch")
+    for suf in ("-wal", "-shm"):
+        sidecar = Path(f"{target_db}{suf}")
+        if sidecar.exists() and sidecar.stat().st_size > 0:
+            raise RuntimeError(f"Refusing restore while active WAL/SHM sidecar exists: {sidecar}")
     target_db.parent.mkdir(parents=True, exist_ok=True)
     stage = target_db.with_name(f".{target_db.name}.{secrets.token_hex(4)}.restore")
+    fd = os.open(str(stage), os.O_CREAT | os.O_RDWR | os.O_TRUNC, 0o600)
+    os.close(fd)
     sconn = sqlite3.connect(str(backup_db), isolation_level=None)
     dconn = sqlite3.connect(str(stage), isolation_level=None)
     try:
