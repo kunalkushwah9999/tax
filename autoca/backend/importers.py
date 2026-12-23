@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections import defaultdict, deque
 import csv
 import re
+import calendar
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 import io
@@ -74,6 +75,45 @@ def _safe_text(s: str, max_len: int = 80) -> str:
     if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
         s = "'" + s
     return s[:max_len]
+
+
+def _is_long_term_holding(buy_dt: date | None, sell_dt: date | None, months_required: int) -> bool:
+    """Exact calendar-month holding rule (e.g. 2024-02-28 -> 2025-02-28 is 12 mo STCG, NOT 366-day LTCG)."""
+    if buy_dt is None or sell_dt is None or sell_dt <= buy_dt:
+        return False
+    tot_m = buy_dt.year * 12 + (buy_dt.month - 1) + months_required
+    ny, nm = divmod(tot_m, 12)
+    nm += 1
+    nd = min(buy_dt.day, calendar.monthrange(ny, nm)[1])
+    return sell_dt > date(ny, nm, nd)
+
+
+def _parse_strict_json_obj(text: str, label: str) -> dict[str, Any]:
+    raw = text.encode("utf-8")
+    if raw.startswith(b"\xef\xbb\xbf"):
+        raise ValueError(f"{label} UTF-8 BOM not allowed")
+
+    def _no_dup(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for k, v in pairs:
+            if k in out:
+                raise ValueError(f"Duplicate key in {label}: {k!r}")
+            out[k] = v
+        return out
+
+    def _no_float(tok: str) -> Any:
+        raise ValueError(f"Numeric float literal not allowed in {label}: {tok!r}")
+
+    def _no_const(tok: str) -> Any:
+        raise ValueError(f"Non-finite constant not allowed in {label}: {tok!r}")
+
+    try:
+        doc = json.loads(raw.decode("utf-8", errors="strict"), object_pairs_hook=_no_dup, parse_float=_no_float, parse_constant=_no_const)
+    except RecursionError as exc:
+        raise ValueError(f"{label} JSON nesting depth exceeded") from exc
+    if not isinstance(doc, dict):
+        raise ValueError(f"{label} JSON must be an object")
+    return doc
 
 
 def _read_csv_rows(csv_text: str) -> list[dict[str, str]]:
@@ -145,9 +185,9 @@ def parse_broker_pnl_csv(csv_text: str) -> dict[str, Any]:
             matched_lots.append({"symbol": _safe_text(symbol), "bucket": "SPECULATIVE_43_5", "qty": _m(qty), "gain": _m(pnl)})
             return
 
-        # Holding period thresholds (post-Budget 2024): listed equity/equity MF = >365 days; other (unlisted/gold/property) = >730 days
+        # Holding period thresholds (post-Budget 2024): listed equity/equity MF = >12 calendar months; other = >24 calendar months
         is_equity = at in ("EQUITY", "EQUITY_MF", "MUTUAL_FUND_EQUITY", "LISTED_EQUITY", "STOCK", "")
-        is_lt = days > (365 if is_equity else 730)
+        is_lt = _is_long_term_holding(buy_dt, sell_dt, 12 if is_equity else 24)
 
         eff_cost = buy_val
         if is_equity and stt_paid and is_lt and buy_dt is not None and buy_dt <= GRANDFATHER_DATE and fmv_2018_total > ZERO:
@@ -259,11 +299,11 @@ def parse_broker_pnl_csv(csv_text: str) -> dict[str, Any]:
 
 def parse_form16_payload(raw_text: str, fmt: str = "auto") -> dict[str, Any]:
     """Parse synthetic Form 16 Part-B JSON or key-value CSV into AutoCA employer & deduction fields."""
+    if raw_text.startswith("\ufeff"):
+        raise ValueError("Form 16 UTF-8 BOM not allowed")
     text = raw_text.strip()
     if fmt == "json" or (fmt == "auto" and text.startswith("{")):
-        doc = json.loads(text, parse_float=Decimal)
-        if not isinstance(doc, dict):
-            raise ValueError("Form 16 JSON must be an object")
+        doc = _parse_strict_json_obj(text, "Form 16")
         return {
             "employer": {
                 "gross_salary": _m(_d(doc.get("gross_salary") or doc.get("salary_17_1"))),
@@ -315,6 +355,8 @@ def parse_form16_payload(raw_text: str, fmt: str = "auto") -> dict[str, Any]:
 
 def parse_ais_statement(raw_text: str) -> dict[str, str]:
     """Normalize ITD AIS/26AS JSON (incl. SFT-016/017/018 & TDS-192/194/194A/194S codes) OR CSV."""
+    if raw_text.startswith("\ufeff"):
+        raise ValueError("AIS UTF-8 BOM not allowed")
     text = raw_text.strip()
     totals = {
         "salary": ZERO,
@@ -337,9 +379,7 @@ def parse_ais_statement(raw_text: str) -> dict[str, str]:
     }
 
     if text.startswith("{"):
-        doc = json.loads(text, parse_float=Decimal)
-        if not isinstance(doc, dict):
-            raise ValueError("AIS JSON must be an object")
+        doc = _parse_strict_json_obj(text, "AIS")
         for k in list(totals):
             if k in doc:
                 totals[k] += _d(doc[k])

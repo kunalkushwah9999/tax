@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import base64
 from decimal import Decimal, InvalidOperation
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -424,7 +425,7 @@ class _Handler(BaseHTTPRequestHandler):
                 self.server.req_total += 1
             if path == "/health" and self.command == "GET":
                 kms_info = self.server.store.kms.describe() if self.server.store.kms is not None else {"provider": "LOCAL_SQLITE_RAW_DEK", "cloud_kms_configured": False}
-                self._json(200, {"status": "ok", "service": "autoca-v8", "kms": kms_info})
+                self._json(200, {"status": "ok", "service": "autoca-v9", "kms": kms_info})
                 return
             if path == "/ready" and self.command == "GET":
                 ok = self.server.registry.ping_all()
@@ -765,6 +766,7 @@ class _Handler(BaseHTTPRequestHandler):
                         status=str(body.get("status") or "INTAKE"),
                         notes=str(body.get("notes") or ""),
                         idem_key=idem,
+                        request_sha256=hashlib.sha256(raw).hexdigest(),
                     )
                     replayed = bool(cli.pop("_replayed", False))
                     self._json(201, {"ok": True, "client": cli}, {"X-Idempotent-Replay": "true"} if replayed else None)
@@ -870,6 +872,22 @@ class _Handler(BaseHTTPRequestHandler):
                 u, _tok, _src = self._auth_user(require=True)
                 assert u is not None
                 self._json(200, {"ok": True, "kpis": self.server.store.firm_dashboard_kpis(u["tenant_id"])})
+                return
+            if path == "/api/v2/firm/staff" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                if u["role"] != "FIRM_OWNER":
+                    raise AuthError(403, "FORBIDDEN", "Only FIRM_OWNER can invite STAFF accounts")
+                body = parse_strict_json_bytes(raw)
+                stf = self.server.store.create_staff_member(
+                    u["tenant_id"],
+                    u["id"],
+                    str(body.get("email") or ""),
+                    str(body.get("password") or ""),
+                    str(body.get("display_name") or "Staff Member"),
+                )
+                self._json(201, {"ok": True, "staff": stf})
                 return
             if path == "/api/v2/audit/verify" and self.command == "GET":
                 u, _tok, _src = self._auth_user(require=True)

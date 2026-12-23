@@ -94,7 +94,8 @@ def render_a4_report(record: dict[str, Any]) -> str:
         for r in esc.get("reasons", [])
     ) or "<li>No mandatory CA escalation triggers detected.</li>"
 
-    ref_wk = (rn if rn else ro).get("workings", [])
+    rec_reg = "OLD" if eng.get("comparison", {}).get("cheaper_regime") == "OLD" and ro else "NEW"
+    ref_wk = (ro if rec_reg == "OLD" else (rn if rn else ro)).get("workings", [])
     wk_html = "".join(
         f"<tr><td>{_e(w.get('step'))}</td><td>{_e(w.get('section_1961'))}</td><td>{_e(w.get('section_2025'))}</td>"
         f"<td>{_e(w.get('label'))}</td><td class='num'>{_e(fmt_inr(w.get('amount')))}</td></tr>"
@@ -105,7 +106,8 @@ def render_a4_report(record: dict[str, Any]) -> str:
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>AutoCA Computation Sheet — {_e(record.get('id', 'DRAFT'))}</title>
+<meta http-equiv="Content-Security-Policy" content="{_e(EXPORT_CSP)}">
+<title>AutoCA v9 Computation Sheet — {_e(record.get('id', 'DRAFT'))}</title>
 <style>
   @page {{ size: A4; margin: 14mm; }}
   body {{ font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #111827; line-height: 1.4; font-size: 12px; }}
@@ -142,13 +144,13 @@ def render_a4_report(record: dict[str, Any]) -> str:
   <h2>3. CA Escalation Assessment (0.001% Boundary)</h2>
   <p>Complexity Score: <strong>{_e(esc.get('complexity_score'))}/100</strong> &nbsp;|&nbsp; Tier: <strong>{_e(esc.get('tier'))}</strong> &nbsp;|&nbsp; Summary: {_e(esc.get('summary'))}</p>
   <ul>{esc_html}</ul>
-  <h2>4. Audit Trail &amp; Dual-Act Section Mapping (ITA 1961 → ITA 2025)</h2>
+  <h2>4. Audit Trail &amp; Dual-Act Section Mapping (ITA 1961 → ITA 2025 — {rec_reg} Regime)</h2>
   <table>
-    <thead><tr><th>Step</th><th>ITA 1961</th><th>ITA 2025</th><th>Description</th><th class="num">Amount</th></tr></thead>
+    <thead><tr><th>Step</th><th>ITA 1961</th><th>ITA 2025</th><th>Description</th><th class="num">Amount ({rec_reg})</th></tr></thead>
     <tbody>{wk_html}</tbody>
   </table>
   <div class="foot">
-    Generated deterministically by AutoCA v2 ({_e(eng.get('engine'))}). Zero floating-point math.
+    Generated deterministically by AutoCA v9 ({_e(eng.get('engine'))}). Zero floating-point math.
     Official ITD ITR JSON utility schemas are not embedded in this draft worksheet; verify statutory readings with a practicing CA before filing.
   </div>
 </body>

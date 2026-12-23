@@ -16,7 +16,7 @@ MUTANTS: list[tuple[str, str, str, str]] = [
     ("M01_formula_inj", "backend/importers.py", 'if s and s[0] in ("=", "+", "-", "@", "\\t", "\\r"):', "if False:"),
     ("M02_grandfather_off", "backend/importers.py", "eff_cost = max(buy_val, min(fmv_2018_total, sell_val))", "eff_cost = buy_val"),
     ("M03_fno_turnover", "backend/importers.py", "fno_turnover += abs(pnl)", "fno_turnover += pnl"),
-    ("M04_equity_lt_days", "backend/importers.py", "is_lt = days > (365 if is_equity else 730)", "is_lt = days > 730"),
+    ("M04_equity_lt_days", "backend/importers.py", "is_lt = _is_long_term_holding(buy_dt, sell_dt, 12 if is_equity else 24)", "is_lt = _is_long_term_holding(buy_dt, sell_dt, 24)"),
     ("M05_unmatched_sell_warn", "backend/importers.py", 'warnings.append(f"Unmatched SELL quantity', 'pass #'),
     ("M06_ais_under_report", "backend/intelligence.py", 'status = "UNDER_REPORTED"\n            risk = "HIGH"\n            high_risk += 1', 'status = "MATCH"\n            risk = "LOW"'),
     ("M07_notice_2l_escalate", "backend/intelligence.py", 'ca_req = bool(book["ca_required"]) or demand >= Decimal("200000.00")', 'ca_req = bool(book["ca_required"])'),

@@ -146,6 +146,14 @@ def main() -> int:
         wait.until(lambda d: "Verify Form 16 Part B" in d.find_element(By.ID, "firm-tasks-list").text)
         _rec("v8_ca_task_created", True)
 
+        # v9: Least-privilege STAFF member creation
+        driver.find_element(By.ID, "staff-name").send_keys("Neha Article")
+        driver.find_element(By.ID, "staff-email").send_keys("neha@example.invalid")
+        driver.find_element(By.ID, "staff-pass").send_keys("Test_Staff_Pass!99")
+        driver.find_element(By.ID, "btn-add-staff").click()
+        wait.until(lambda d: "STAFF account created" in d.find_element(By.ID, "staff-status").text)
+        _rec("v9_staff_rbac_invite", True)
+
         driver.find_element(By.CSS_SELECTOR, "button[data-tab='gst']").click()
         driver.find_element(By.ID, "btn-load-demo-gst").click()
         wait.until(lambda d: "VALID GSTIN" in d.find_element(By.ID, "gstin-result").text)

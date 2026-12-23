@@ -94,9 +94,13 @@ def _mask_pan(raw: str | None) -> str | None:
     return "MASKED"
 
 
+PBKDF2_SEM = threading.BoundedSemaphore(8)
+
+
 def hash_password(password: str, iterations: int = 210_000) -> str:
     salt = secrets.token_bytes(16)
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    with PBKDF2_SEM:
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
     return f"pbkdf2_sha256${iterations}${salt.hex()}${dk.hex()}"
 
 
@@ -105,7 +109,8 @@ def verify_password(password: str, stored: str) -> bool:
         algo, iters_s, salt_hex, dk_hex = stored.split("$", 3)
         if algo != "pbkdf2_sha256":
             return False
-        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), int(iters_s))
+        with PBKDF2_SEM:
+            dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), int(iters_s))
         return hmac.compare_digest(dk, bytes.fromhex(dk_hex))
     except Exception:
         return False
@@ -198,6 +203,7 @@ CREATE TABLE IF NOT EXISTS tenant_keys (
 CREATE TABLE IF NOT EXISTS idempotency_keys (
     tenant_id TEXT NOT NULL,
     idem_key TEXT NOT NULL,
+    request_sha256 TEXT NOT NULL DEFAULT '',
     status_code INTEGER NOT NULL,
     response_json TEXT NOT NULL,
     created_at TEXT NOT NULL,
@@ -255,6 +261,9 @@ class AutoCAStoreV3:
         cols = {str(r[1]) for r in self._conn.execute("PRAGMA table_info(clients)").fetchall()}
         if "version" not in cols:
             self._conn.execute("ALTER TABLE clients ADD COLUMN version INTEGER NOT NULL DEFAULT 1")
+        icols = {str(r[1]) for r in self._conn.execute("PRAGMA table_info(idempotency_keys)").fetchall()}
+        if "request_sha256" not in icols:
+            self._conn.execute("ALTER TABLE idempotency_keys ADD COLUMN request_sha256 TEXT NOT NULL DEFAULT ''")
         self.jobs = DurableJobQueue(self._conn, self._lock)
         # Ensure dedicated local anonymous demo workspace exists for frictionless free preview saves
         self._ensure_public_demo_tenant()
@@ -521,6 +530,7 @@ class AutoCAStoreV3:
         notes: str = "",
         *,
         idem_key: str | None = None,
+        request_sha256: str = "",
     ) -> dict[str, Any]:
         cid = f"cli_{secrets.token_hex(6)}"
         cat = category.upper() if category.upper() in ("SALARIED", "INVESTOR", "FREELANCER", "BUSINESS", "HNI") else "SALARIED"
@@ -531,10 +541,13 @@ class AutoCAStoreV3:
         with self._lock:
             if clean_idem:
                 cached = self._conn.execute(
-                    "SELECT response_json FROM idempotency_keys WHERE tenant_id = ? AND idem_key = ?",
+                    "SELECT request_sha256, response_json FROM idempotency_keys WHERE tenant_id = ? AND idem_key = ?",
                     (tenant_id, clean_idem),
                 ).fetchone()
                 if cached is not None:
+                    old_sha = str(cached["request_sha256"] or "")
+                    if old_sha and request_sha256 and old_sha != request_sha256:
+                        raise AuthError(409, "IDEMPOTENCY_PAYLOAD_MISMATCH", "Idempotency-Key reused with a different request payload")
                     doc = json.loads(str(cached["response_json"]))
                     return {**doc["client"], "_replayed": True}
             self._conn.execute("BEGIN IMMEDIATE")
@@ -547,8 +560,8 @@ class AutoCAStoreV3:
                 cli_obj = {"id": cid, "display_name": display_name[:100], "pan_masked": masked, "category": cat, "status": st, "notes": notes[:400], "version": 1, "created_at": now, "updated_at": now}
                 if clean_idem:
                     self._conn.execute(
-                        "INSERT INTO idempotency_keys (tenant_id, idem_key, status_code, response_json, created_at) VALUES (?,?,?,?,?)",
-                        (tenant_id, clean_idem, 201, json.dumps({"ok": True, "client": cli_obj}, separators=(",", ":")), now),
+                        "INSERT INTO idempotency_keys (tenant_id, idem_key, request_sha256, status_code, response_json, created_at) VALUES (?,?,?,?,?,?)",
+                        (tenant_id, clean_idem, request_sha256, 201, json.dumps({"ok": True, "client": cli_obj}, separators=(",", ":")), now),
                     )
                 self._conn.execute("COMMIT")
                 return cli_obj
@@ -779,13 +792,68 @@ class AutoCAStoreV3:
         ok = (len(rows) == int(trow["audit_seq"])) and (prev == str(trow["audit_head"]))
         return {"ok": ok, "checked": len(rows), "head_hash": prev}
 
+    def create_staff_member(self, tenant_id: str, actor_uid: str, email: str, password: str, display_name: str) -> dict[str, Any]:
+        """Add a least-privilege STAFF user inside an existing FIRM tenant."""
+        em = email.strip().lower()
+        if not RE_EMAIL.fullmatch(em):
+            raise AuthError(422, "INVALID_EMAIL", "Provide a valid email address")
+        if len(password) < 10 or len(password) > 128:
+            raise AuthError(422, "WEAK_PASSWORD", "Passphrase must be 10-128 characters")
+        pw_hash = hash_password(password, self.pbkdf2_iterations)
+        uid = f"usr_{secrets.token_hex(6)}"
+        now = _now_iso()
+        with self._lock:
+            trow = self._conn.execute("SELECT kind FROM tenants WHERE id = ?", (tenant_id,)).fetchone()
+            if trow is None or str(trow["kind"]) != "FIRM":
+                raise AuthError(403, "FORBIDDEN", "Only CA Firm workspaces can invite STAFF users")
+            if self._conn.execute("SELECT id FROM users WHERE email_lc = ?", (em,)).fetchone() is not None:
+                raise AuthError(409, "EMAIL_EXISTS", "An account with this email already exists")
+            self._conn.execute(
+                "INSERT INTO users (id, tenant_id, email_lc, display_name, role, password_hash, failed_logins, locked_until_ms, created_at) VALUES (?,?,?,?,?,?,0,0,?)",
+                (uid, tenant_id, em, display_name.strip()[:80] or "Staff Member", "STAFF", pw_hash, now),
+            )
+            self._audit_locked(tenant_id, actor_uid, "staff.create", uid, f"role=STAFF")
+        return {"id": uid, "tenant_id": tenant_id, "email": em, "display_name": display_name.strip()[:80] or "Staff Member", "role": "STAFF", "created_at": now}
+
+    def prune_expired_records(self, *, idem_max_age_days: int = 7, job_max_age_days: int = 30) -> dict[str, int]:
+        """Remove expired sessions, stale idempotency keys, and old terminal jobs."""
+        now_ms = int(time.time() * 1000)
+        from datetime import timedelta
+        idem_cut = (datetime.now(timezone.utc) - timedelta(days=idem_max_age_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        job_cut = (datetime.now(timezone.utc) - timedelta(days=job_max_age_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with self._lock:
+            s_del = self._conn.execute("DELETE FROM sessions WHERE expires_ms < ?", (now_ms,)).rowcount
+            i_del = self._conn.execute("DELETE FROM idempotency_keys WHERE created_at < ?", (idem_cut,)).rowcount
+            j_del = self._conn.execute("DELETE FROM jobs WHERE status IN ('SUCCEEDED','DEAD_LETTER','FAILED') AND updated_at < ?", (job_cut,)).rowcount
+        return {"sessions_pruned": s_del, "idempotency_pruned": i_del, "jobs_pruned": j_del}
+
     def export_tenant_data(self, tenant_id: str) -> dict[str, Any]:
+        with self._lock:
+            u_rows = self._conn.execute(
+                "SELECT id, email_lc AS email, display_name, role, created_at FROM users WHERE tenant_id = ? ORDER BY created_at ASC",
+                (tenant_id,),
+            ).fetchall()
+            c_rows = self._conn.execute(
+                "SELECT id, display_name, pan_masked, category, status, notes, version, created_at, updated_at FROM clients WHERE tenant_id = ? ORDER BY updated_at DESC",
+                (tenant_id,),
+            ).fetchall()
+            r_rows = self._conn.execute(
+                "SELECT id, record_json FROM saved_returns WHERE tenant_id = ? ORDER BY created_at DESC",
+                (tenant_id,),
+            ).fetchall()
+            decrypted_returns = [self._decrypt_return_locked(tenant_id, str(r["id"]), str(r["record_json"])) for r in r_rows]
+            t_rows = self._conn.execute(
+                "SELECT id, client_id, title, task_type, due_date, priority, status, assigned_to, version, created_at, updated_at FROM ca_tasks WHERE tenant_id = ? ORDER BY created_at DESC",
+                (tenant_id,),
+            ).fetchall()
         return {
-            "export_kind": "DPDP_DATA_EXPORT_DRAFT",
+            "export_kind": "DPDP_DATA_EXPORT_FULL_PORTABILITY_DRAFT",
             "tenant_id": tenant_id,
             "exported_at": _now_iso(),
-            "clients": self.list_clients(tenant_id),
-            "returns": self.list_returns(tenant_id),
+            "users": [dict(u) for u in u_rows],
+            "clients": [dict(c) for c in c_rows],
+            "tasks": [dict(t) for t in t_rows],
+            "returns": decrypted_returns,
             "audit_chain": self.verify_audit_chain(tenant_id),
         }
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
-  <title>AutoCA v8 — Enterprise Indian TaxTech Platform</title>
+  <title>AutoCA v9 — Enterprise Indian TaxTech Platform</title>
   <link rel="stylesheet" href="/styles/app.css">
 </head>
 <body>
@@ -617,6 +617,15 @@
           </div>
           <div class="action-bar"><button id="btn-add-task" type="button" class="btn btn-primary btn-sm">Create Task</button></div>
           <div id="firm-tasks-list" class="mt-sm"></div>
+
+          <h3 class="mt-md">Team Access (Add Least-Privilege STAFF Member)</h3>
+          <div class="grid-3 mt-sm">
+            <div class="field"><label for="staff-name">Staff Name</label><input id="staff-name" type="text" placeholder="e.g. Neha Article"></div>
+            <div class="field"><label for="staff-email">Staff Email (synthetic)</label><input id="staff-email" type="email" placeholder="staff@example.invalid"></div>
+            <div class="field"><label for="staff-pass">Passphrase (10+ chars)</label><input id="staff-pass" type="password"></div>
+          </div>
+          <div class="action-bar"><button id="btn-add-staff" type="button" class="btn btn-secondary btn-sm">Invite STAFF</button></div>
+          <div id="staff-status" class="mt-sm"></div>
         </div>
       </div>
 
@@ -696,7 +705,7 @@
   </main>
 
   <footer class="footer">
-    AutoCA v8 · Enterprise Multi-Act C++20 Engine + GST/TDS + Practice Ops · Localhost Prototype (NOT_REPRESENTATIVE) · Strict CSP
+    AutoCA v9 · Enterprise Multi-Act C++20 Engine + GST/TDS + Practice Ops · Localhost Prototype (NOT_REPRESENTATIVE) · Strict CSP
   </footer>
 
   <script type="module" src="/src/app.js"></script>

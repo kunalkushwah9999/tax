@@ -37,6 +37,7 @@ let activePreset = null;
 let currentUser = null;
 let demoCsvs = { broker_pnl_csv: "", fifo_tradebook_csv: "" };
 let lastBundle = null;
+let computeSeq = 0;
 
 async function apiJson(method, url, body = null) {
   const opts = {
@@ -123,7 +124,11 @@ function collectPayload() {
   const ps = moneyField("in-prop-sale");
   const pc = moneyField("in-prop-cost");
   if (ps !== "0.00" || pc !== "0.00") {
-    cg.pre_2024_properties = [{ sale_price: ps, cost_actual: pc, purchase_fy_start: parseInt($("in-prop-year").value, 10) || 2010, exemption_54_54ec: "0.00" }];
+    const rawYr = $("in-prop-year").value.trim();
+    if (!/^[0-9]{4}$/.test(rawYr)) throw new Error("Property purchase FY start must be a 4-digit year (e.g. 2010).");
+    const py = parseInt(rawYr, 10);
+    if (py < 2001 || py > 2024) throw new Error("Pre-2024 property purchase FY start must be between 2001 and 2024.");
+    cg.pre_2024_properties = [{ sale_price: ps, cost_actual: pc, purchase_fy_start: py, exemption_54_54ec: "0.00" }];
   }
   return {
     taxpayer: { dob: $("in-dob").value.trim(), residency: $("in-residency").value },
@@ -321,11 +326,13 @@ function switchTab(name) {
 }
 
 async function runCompute() {
+  const seq = ++computeSeq;
   const btn = $("btn-compute");
   btn.disabled = true;
   try {
     const payload = collectPayload();
     const bundle = await apiJson("POST", "/api/v2/compute", { period: activePeriod(), return_data: payload });
+    if (seq !== computeSeq) return; // Discard stale slower response
     lastBundle = bundle;
     renderHeroCard($("hero-card"), bundle);
     renderChartCard($("chart-card"), bundle);
@@ -337,9 +344,9 @@ async function runCompute() {
     renderAdvanceTax($("adv-tax-host"), bundle.advance_tax_schedule);
     $("engine-pill").textContent = `${bundle.engine_result.act} · ${bundle.engine_result.engine_compute_us ?? 0}µs`;
   } catch (err) {
-    renderError($("hero-card"), err.message);
+    if (seq === computeSeq) renderError($("hero-card"), err.message);
   } finally {
-    btn.disabled = false;
+    if (seq === computeSeq) btn.disabled = false;
   }
 }
 
@@ -610,11 +617,13 @@ async function autoFixAis() {
 
 async function runItru() {
   try {
-    const months = parseInt($("itru-months").value.trim() || "0", 10);
+    const rawM = $("itru-months").value.trim();
+    if (!/^[0-9]+$/.test(rawM)) throw new Error("Enter a valid non-negative integer for months after AY end.");
+    const months = parseInt(rawM, 10);
     const res = await apiJson("POST", "/api/v2/plan/itru", {
       additional_tax_payable: moneyField("itru-tax"),
       additional_interest: moneyField("itru-int"),
-      months_after_ay_end: Number.isFinite(months) ? months : 0,
+      months_after_ay_end: months,
       is_reducing_liability_or_refund: Boolean($("itru-reduce").checked),
     });
     if (!res.eligible) {
@@ -717,9 +726,13 @@ async function runPdfExtract() {
     if (kind === "FORM16") {
       if (imp.employer.gross_salary !== "0.00") $("in-sal-gross").value = imp.employer.gross_salary;
       if (imp.employer.gross_salary !== "0.00") $("in-sal-basic").value = imp.employer.basic_plus_da;
+      if (imp.employer.perquisites && imp.employer.perquisites !== "0.00") $("in-sal-perq").value = imp.employer.perquisites;
       if (imp.employer.hra_received !== "0.00") $("in-sal-hra").value = imp.employer.hra_received;
+      if (imp.employer.professional_tax && imp.employer.professional_tax !== "0.00") $("in-sal-pt").value = imp.employer.professional_tax;
+      if (imp.employer.employer_nps_80ccd2 && imp.employer.employer_nps_80ccd2 !== "0.00") $("in-sal-nps2").value = imp.employer.employer_nps_80ccd2;
       if (imp.deductions["80C"] !== "0.00") $("in-ded-80c").value = imp.deductions["80C"];
       if (imp.deductions["80D"] !== "0.00") $("in-ded-80d").value = imp.deductions["80D"];
+      if (imp.deductions["80CCD_1B"] && imp.deductions["80CCD_1B"] !== "0.00") $("in-ded-80ccd1b").value = imp.deductions["80CCD_1B"];
       if (imp.credits.tds !== "0.00") $("in-cr-tds").value = imp.credits.tds;
       $("pdf-result").textContent = `Extracted Form 16 (${res.extract_method}): Gross ₹${imp.employer.gross_salary}, TDS ₹${imp.credits.tds} — applied to Tax Studio!`;
     } else {
@@ -973,6 +986,22 @@ async function init() {
       await refreshFirm();
     } catch (err) {
       renderError($("firm-tasks-list"), err.message);
+    }
+  });
+  $("btn-add-staff").addEventListener("click", async () => {
+    try {
+      const r = await apiJson("POST", "/api/v2/firm/staff", {
+        display_name: $("staff-name").value.trim(),
+        email: $("staff-email").value.trim(),
+        password: $("staff-pass").value,
+      });
+      $("staff-name").value = "";
+      $("staff-email").value = "";
+      $("staff-pass").value = "";
+      $("staff-status").textContent = `STAFF account created: ${r.staff.email} (cannot export/erase full firm tenant).`;
+      $("staff-status").className = "alert alert-ok";
+    } catch (err) {
+      renderError($("staff-status"), err.message);
     }
   });
   $("btn-bulk-recompute").addEventListener("click", async () => {

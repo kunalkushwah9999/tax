@@ -57,6 +57,9 @@ class EngineError(RuntimeError):
     """Raised when the C++20 tax engine fails or returns invalid output."""
 
 
+MAX_ENGINE_OUT_BYTES = 4_194_304  # 4 MB stdout cap per IPC response
+
+
 class _CppWorker:
     def __init__(self, binary: Path, params_path: Path, timeout_s: float = 5.0) -> None:  # not money
         self.binary = binary
@@ -106,18 +109,27 @@ class _CppWorker:
                     nl = buf.find(b"\n")
                     if nl != -1:
                         chunks.append(buf[:nl])
+                        if sum(len(c) for c in chunks) > MAX_ENGINE_OUT_BYTES:
+                            raise EngineError("C++ engine response exceeded 4 MB cap")
                         if nl + 1 < len(buf):
                             # Store overflow bytes if ever pipelined
                             raise EngineError("Unexpected pipelined bytes from daemon")
                         break
                     chunks.append(buf)
+                    if sum(len(c) for c in chunks) > MAX_ENGINE_OUT_BYTES:
+                        raise EngineError("C++ engine response exceeded 4 MB cap")
                 raw = b"".join(chunks)
             else:
-                raw = stdout_p.readline()
+                raw = stdout_p.readline(MAX_ENGINE_OUT_BYTES + 1)
+                if len(raw) > MAX_ENGINE_OUT_BYTES:
+                    raise EngineError("C++ engine response exceeded 4 MB cap")
         except TimeoutError as exc:
             self.close(force=True)
             raise EngineError(f"C++ engine timed out after {self.timeout_s}s") from exc
-        except BaseException as exc:
+        except EngineError:
+            self.close(force=True)
+            raise
+        except Exception as exc:
             self.close(force=True)
             raise EngineError(f"C++ engine IPC failed: {exc}") from exc
         if not raw:
