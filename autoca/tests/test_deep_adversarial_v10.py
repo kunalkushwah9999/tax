@@ -1,0 +1,279 @@
+"""Deep step-by-step adversarial verification suite (AutoCA v10) covering 12 complex real-world tax, GST, FIFO, concurrency & HTTP edge cases."""
+from __future__ import annotations
+
+import concurrent.futures
+from decimal import Decimal
+import http.client
+import json
+from pathlib import Path
+import sys
+import threading
+import unittest
+
+TESTS_DIR = Path(__file__).resolve().parent
+REPO_ROOT = TESTS_DIR.parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from autoca.backend.engine_pool import CppEngineRegistry  # noqa: E402
+from autoca.backend.gst_engine import (  # noqa: E402
+    DEMO_SUPPLIER_GSTIN,
+    apply_rule_88a_itc_setoff,
+    prepare_gstr1,
+)
+from autoca.backend.importers import parse_ais_statement, parse_broker_pnl_csv  # noqa: E402
+from autoca.backend.server import create_server  # noqa: E402
+from autoca.backend.store_v3 import AutoCAStoreV3  # noqa: E402
+
+
+class DeepAdversarialV10Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.reg = CppEngineRegistry(size_per_period=2)
+        cls.reg.warm()
+        cls.srv = create_server(host="127.0.0.1", port=0, db_path=":memory:", pool_size=2, pbkdf2_iterations=1000)
+        cls.port = cls.srv.server_address[1]
+        cls.thread = threading.Thread(target=cls.srv.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.srv.shutdown()
+        cls.srv.server_close()
+        cls.srv.registry.close()
+        cls.srv.store.close()
+        cls.reg.close()
+
+    def _compute(self, req: dict, period: str = "FY2025-26") -> dict:
+        out = self.reg.get(period).compute(req)
+        self.assertTrue(out["ok"], out)
+        return out
+
+    # 1. Senior (60+) & Super-Senior (80+) OLD vs NEW + 80TTB / 80D
+    def test_01_senior_and_super_senior_80ttb_80d_old_vs_new(self) -> None:
+        out_sr = self._compute({
+            "taxpayer": {"dob": "1960-01-01", "residency": "ROR"},
+            "regime": "BOTH",
+            "other_sources": {"interest_savings": "15000.00", "interest_deposits": "60000.00"},
+            "deductions": {"80D": "60000.00", "80D_parents": "60000.00", "parents_senior": True},
+        })
+        ro = out_sr["by_regime"]["OLD"]
+        rn = out_sr["by_regime"]["NEW"]
+        self.assertEqual(out_sr["age_category"], "SENIOR")
+        self.assertEqual(ro["deductions_breakdown"]["80TTA_TTB"], "50000.00")
+        self.assertEqual(ro["deductions_breakdown"]["80D"], "100000.00")
+        self.assertEqual(rn["chapter_via_deductions"], "0.00")
+
+        out_ss = self._compute({
+            "taxpayer": {"dob": "1940-01-01", "residency": "ROR"},
+            "regime": "OLD",
+            "employers": [{"gross_salary": "550000.00"}],  # net 5L == super-senior basic exemption
+        })
+        self.assertEqual(out_ss["age_category"], "SUPER_SENIOR")
+        self.assertEqual(out_ss["by_regime"]["OLD"]["total_tax"], "0.00")
+
+    # 2. FA 2025 s.87A special-rate exclusion + marginal relief
+    def test_02_87a_special_rate_exclusion_and_marginal_relief(self) -> None:
+        out_sr = self._compute({
+            "regime": "NEW",
+            "employers": [{"gross_salary": "1100000.00"}],  # taxable 10.25L
+            "capital_gains": {"stcg_111a": "200000.00"},
+        })
+        rn = out_sr["by_regime"]["NEW"]
+        # Normal slab tax rebated completely; STCG 111A 20% = 40,000 + 4% cess = 41,600 (NOT rebated!)
+        self.assertEqual(rn["special_rate_tax"], "40000.00")
+        self.assertEqual(rn["total_tax"], "41600.00")
+
+        out_mr = self._compute({
+            "regime": "NEW",
+            "employers": [{"gross_salary": "1275000.00"}],
+            "other_sources": {"interest_deposits": "1000.00"},  # taxable 12,01,000 -> marginal relief caps tax+surcharge pre-cess at 1,000
+        })
+        rm = out_mr["by_regime"]["NEW"]
+        self.assertEqual(Decimal(rm["tax_after_rebate"]), Decimal("1000.00"))
+        self.assertEqual(Decimal(rm["total_tax"]), Decimal("1040.00"))
+
+    # 3. NRI MUST NOT get unused basic exemption shift against 112A!
+    def test_03_nri_vs_resident_112a_basic_exemption_shift(self) -> None:
+        res_out = self._compute({
+            "taxpayer": {"dob": "1992-05-01", "residency": "ROR"},
+            "regime": "NEW",
+            "capital_gains": {"ltcg_112a": "450000.00"},
+        })
+        nri_out = self._compute({
+            "taxpayer": {"dob": "1992-05-01", "residency": "NON_RESIDENT"},
+            "regime": "NEW",
+            "capital_gains": {"ltcg_112a": "450000.00"},
+        })
+        self.assertEqual(res_out["by_regime"]["NEW"]["total_tax"], "0.00")
+        # NRI: (4,50,000 - 1,25,000) * 12.5% = 40,625 + 4% cess = 42,250.00
+        self.assertEqual(nri_out["by_regime"]["NEW"]["total_tax"], "42250.00")
+
+    # 4. Surcharge 15% cap on equity CG + 50L marginal relief cliff
+    def test_04_surcharge_15pct_cap_and_50l_marginal_relief(self) -> None:
+        out_cap = self._compute({
+            "regime": "NEW",
+            "employers": [{"gross_salary": "6000000.00"}],
+            "capital_gains": {"ltcg_112a": "25000000.00"},
+        })
+        rc = out_cap["by_regime"]["NEW"]
+        self.assertGreater(Decimal(rc["surcharge"]), Decimal("0.00"))
+        # Total tax on Rs 2.5Cr 112A + Rs 60L salary MUST be far below uncapped 25% surcharge on CG!
+        uncapped_cg_sc = Decimal("24875000") * Decimal("0.125") * Decimal("0.25")
+        capped_cg_sc = Decimal("24875000") * Decimal("0.125") * Decimal("0.15")
+        self.assertLess(Decimal(rc["surcharge"]), uncapped_cg_sc)
+        self.assertGreater(Decimal(rc["surcharge"]), capped_cg_sc * Decimal("0.9"))
+
+        base_50 = self._compute({"regime": "NEW", "employers": [{"gross_salary": "5075000.00"}]})["by_regime"]["NEW"]
+        over_50 = self._compute({"regime": "NEW", "employers": [{"gross_salary": "5076000.00"}]})["by_regime"]["NEW"]
+        pre_diff = (Decimal(over_50["tax_after_rebate"]) + Decimal(over_50["surcharge"])) - (Decimal(base_50["tax_after_rebate"]) + Decimal(base_50["surcharge"]))
+        self.assertLessEqual(pre_diff, Decimal("1000.00"))
+
+    # 5. 44ADA cash > 5% loses ₹75L presumptive limit -> triggers 44AB audit!
+    def test_05_44ada_cash_pct_triggers_44ab_audit(self) -> None:
+        ok_ada = self._compute({
+            "regime": "NEW",
+            "business": {"ada_gross_receipts": "7000000.00", "ada_cash_receipts": "300000.00"},  # 4.2% <= 5%
+        })["by_regime"]["NEW"]
+        bad_ada = self._compute({
+            "regime": "NEW",
+            "business": {"ada_gross_receipts": "7000000.00", "ada_cash_receipts": "1000000.00"},  # 14.3% > 5%
+        })["by_regime"]["NEW"]
+        self.assertFalse(ok_ada["audit_44ab_required"])
+        self.assertTrue(bad_ada["audit_44ab_required"])
+
+    # 6. HP loss ₹2L cap (OLD) vs ₹0 (NEW) + VDA loss ring-fence
+    def test_06_hp_loss_cap_and_vda_ringfence(self) -> None:
+        hp = self._compute({
+            "regime": "BOTH",
+            "employers": [{"gross_salary": "1500000.00"}],
+            "house_properties": [{"type": "SELF_OCCUPIED", "ownership_pct": 100, "annual_rent": "0.00", "municipal_taxes": "0.00", "interest_paid": "350000.00"}],
+        })
+        self.assertEqual(hp["by_regime"]["OLD"]["hp_taxable"], "-200000.00")
+        self.assertEqual(hp["by_regime"]["NEW"]["hp_taxable"], "0.00")
+        self.assertEqual(hp["by_regime"]["NEW"]["hp_cf_out"], "0.00")  # SOP 24(b) disallowed in NEW!
+
+        vda = self._compute({
+            "regime": "NEW",
+            "capital_gains": {"vda_proceeds": "100000.00", "vda_cost": "0.00", "stcg_111a": "-50000.00"},
+        })["by_regime"]["NEW"]
+        self.assertEqual(vda["cg_vda_115bbh"], "100000.00")
+        self.assertEqual(vda["special_rate_tax"], "30000.00")
+
+    # 7. Pre-23-Jul-2024 Property CII=376 comparator selects INDEXED_20
+    def test_07_pre_2024_property_cii376_comparator(self) -> None:
+        out = self._compute({
+            "taxpayer": {"dob": "1985-04-01", "residency": "ROR"},
+            "regime": "NEW",
+            "employers": [{"gross_salary": "2000000.00"}],
+            "capital_gains": {
+                "pre_2024_properties": [{"sale_price": "12000000.00", "cost_actual": "5000000.00", "purchase_fy_start": 2010, "exemption_54_54ec": "0.00"}],
+            },
+        })["by_regime"]["NEW"]
+        self.assertEqual(out["cg_prop_best_mode"], "INDEXED_20_PERCENT")
+        self.assertGreater(Decimal(out["cg_prop_savings"]), Decimal("700000.00"))
+
+    # 8. GST Rule 88A optimal allocation + B2CL exact ₹1,00,000 boundary
+    def test_08_gst_rule88a_optimal_and_b2cl_boundary(self) -> None:
+        so = apply_rule_88a_itc_setoff(
+            Decimal("0"), Decimal("10000"), Decimal("10000"),
+            Decimal("10000"), Decimal("10000"), Decimal("0"),
+        )
+        # Optimal IGST->SGST + CGST->CGST MUST yield Rs 0.00 cash outflow!
+        self.assertEqual(so["cash_payable"]["total"], "0.00")
+
+        g1 = prepare_gstr1(DEMO_SUPPLIER_GSTIN, [
+            {"invoice_no": "EQ-1L", "buyer_gstin": "", "place_of_supply": "27", "taxable_value": "100000.00", "gst_rate_pct": "0"},
+            {"invoice_no": "GT-1L", "buyer_gstin": "", "place_of_supply": "27", "taxable_value": "100000.01", "gst_rate_pct": "0"},
+        ])
+        self.assertEqual(g1["tables"]["b2cl_count"], 1)
+        self.assertEqual(g1["tables"]["b2cl"][0]["invoice_no"], "GT-1L")
+
+    # 9. Hostile FIFO: case-insensitive symbol, missing trade_date MUST NOT falsely grandfather!
+    def test_09_fifo_symbol_case_and_missing_date_no_false_grandfather(self) -> None:
+        tb = (
+            "symbol,asset_type,trade_type,trade_date,quantity,price,stt_paid,fmv_2018_total\n"
+            "infy,EQUITY,BUY,2017-01-10,10,100.00,true,5000.00\n"
+            "INFY,EQUITY,SELL,2025-10-10,10,800.00,true,0.00\n"
+        )
+        r = parse_broker_pnl_csv(tb)
+        self.assertEqual(r["lots_matched"], 1)
+        self.assertEqual(r["grandfathered_112a_lots"], 1)
+
+        tb_nodate = (
+            "symbol,asset_type,trade_type,trade_date,quantity,price,stt_paid,fmv_2018_total\n"
+            "TCS,EQUITY,BUY,,10,100.00,true,5000.00\n"
+            "TCS,EQUITY,SELL,2025-10-10,10,800.00,true,0.00\n"
+        )
+        rn = parse_broker_pnl_csv(tb_nodate)
+        self.assertEqual(rn["grandfathered_112a_lots"], 0)
+
+    # 10. AIS JSON double-count check (top-level totals + entries)
+    def test_10_ais_json_no_double_count_when_both_top_and_entries(self) -> None:
+        ais = parse_ais_statement(json.dumps({
+            "salary": "1800000.00",
+            "entries": [{"code": "TDS-192", "amount": "1800000.00", "tds": "145000.00"}],
+        }))
+        # Catch bug if both top-level salary AND TDS-192 entry were blindly summed to 36L!
+        self.assertEqual(ais["salary"], "1800000.00")
+        self.assertEqual(ais["tds"], "145000.00")
+
+    # 11. 8-thread multi-tenant concurrency + DEAD_LETTER job failure isolation
+    def test_11_multitenant_8thread_concurrency_and_dead_letter(self) -> None:
+        st = AutoCAStoreV3(":memory:", pbkdf2_iterations=1000)
+
+        def _tenant_flow(idx: int) -> bool:
+            u = st.register(f"t{idx}@example.invalid", f"Test_Conc_Synth!{idx}9", f"Firm {idx}", "FIRM")
+            tid, uid = u["user"]["tenant_id"], u["user"]["id"]
+            c = st.create_client(tid, uid, f"Cli {idx}", "ABCDE1234F", "SALARIED")
+            st.update_client_status(tid, uid, c["id"], "AUTO_SOLVED", expected_version=1)
+            st.create_task(tid, uid, f"Task {idx}", client_id=c["id"])
+            return st.verify_audit_chain(tid)["ok"]
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            results = list(ex.map(_tenant_flow, range(8)))
+        self.assertTrue(all(results))
+
+        # Job hitting DEAD_LETTER after max_attempts=2
+        st.jobs.register("ALWAYS_FAIL", lambda _t, _p: (_ for _ in ()).throw(RuntimeError("boom")))
+        j = st.jobs.enqueue("ten_local_demo", "ALWAYS_FAIL", {}, max_attempts=2)
+        st.jobs.process_one()
+        with st._lock:
+            st._conn.execute("UPDATE jobs SET next_run_ms = 0 WHERE id = ?", (j["id"],))
+        st.jobs.process_one()
+        self.assertEqual(st.jobs.get("ten_local_demo", j["id"])["status"], "DEAD_LETTER")
+        st.close()
+
+    # 12. Hostile HTTP framing & path traversal fuzzing
+    def test_12_hostile_http_framing_and_traversal(self) -> None:
+        for bad_host in ("evil.example", "127.0.0.1.evil.example", "localhost.attacker.test"):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.putrequest("GET", "/health", skip_host=True)
+            conn.putheader("Host", bad_host)
+            conn.endheaders()
+            self.assertEqual(conn.getresponse().status, 421, bad_host)
+            conn.close()
+
+        for bad_path in ("/%2e%2e/backend/server.py", "/..\\backend\\server.py", "/api/v2/compute"):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.request("GET", bad_path)
+            st = conn.getresponse().status
+            conn.close()
+            self.assertIn(st, (400, 404), bad_path)
+
+        # Deeply nested JSON -> 422 (NOT 500!)
+        deep = '{"a":' * 1200 + '1' + '}' * 1200
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("POST", "/api/v2/compute", body=deep.encode("utf-8"), headers={"Content-Type": "application/json", "Content-Length": str(len(deep))})
+        self.assertEqual(conn.getresponse().status, 422)
+        conn.close()
+
+        # DELETE with unexpected body -> 400
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("DELETE", "/api/v2/returns/ac_nope", body=b"{}", headers={"Content-Type": "application/json", "Content-Length": "2"})
+        self.assertEqual(conn.getresponse().status, 400)
+        conn.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

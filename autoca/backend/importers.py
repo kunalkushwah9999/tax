@@ -230,14 +230,20 @@ def parse_broker_pnl_csv(csv_text: str) -> dict[str, Any]:
             stt_raw = _pick(r, "stt_paid", "stt", default="true").lower()
             stt = stt_raw not in ("false", "0", "no", "n")
             fmv_u = _d(_pick(r, "fmv_2018", "fmv_31jan2018", default="0"))
-            enriched.append((dt or date.min, idx, sym, side, qty, (val / qty if qty > 0 else ZERO), at, stt, fmv_u))
-        enriched.sort(key=lambda x: (x[0], x[1]))
+            if fmv_u == ZERO and qty > ZERO:
+                fmv_tot_r = _d(_pick(r, "fmv_2018_total", "fmv_2018_value", default="0"))
+                if fmv_tot_r > ZERO:
+                    fmv_u = fmv_tot_r / qty
+            if dt is None:
+                warnings.append(f"Missing trade_date for {_safe_text(sym)} — s.112A grandfathering blocked.")
+            enriched.append((dt, idx, sym, side, qty, (val / qty if qty > 0 else ZERO), at, stt, fmv_u))
+        enriched.sort(key=lambda x: (x[0] is None, x[0] or date.max, x[1]))
 
         buy_q: dict[tuple[str, str], deque[list[Any]]] = defaultdict(deque)
         for dt, _idx, sym, side, qty, unit_p, at, stt, fmv_u in enriched:
             if qty <= ZERO:
                 continue
-            key = (sym, at.upper())
+            key = (sym.strip().upper(), at.upper())
             if side in ("BUY", "B"):
                 buy_q[key].append([dt, qty, unit_p, stt, fmv_u])
             elif side in ("SELL", "S"):
@@ -380,9 +386,7 @@ def parse_ais_statement(raw_text: str) -> dict[str, str]:
 
     if text.startswith("{"):
         doc = _parse_strict_json_obj(text, "AIS")
-        for k in list(totals):
-            if k in doc:
-                totals[k] += _d(doc[k])
+        entry_seen: set[str] = set()
         for entry in doc.get("entries") or []:
             if not isinstance(entry, dict):
                 continue
@@ -390,8 +394,15 @@ def parse_ais_statement(raw_text: str) -> dict[str, str]:
             amt = _d(entry.get("amount"))
             tds_amt = _d(entry.get("tds"))
             if code in code_map:
-                totals[code_map[code]] += amt
-            totals["tds"] += tds_amt
+                fld = code_map[code]
+                totals[fld] += amt
+                entry_seen.add(fld)
+            if tds_amt != ZERO:
+                totals["tds"] += tds_amt
+                entry_seen.add("tds")
+        for k in list(totals):
+            if k in doc and k not in entry_seen:
+                totals[k] += _d(doc[k])
         return {k: _m(v) for k, v in totals.items()}
 
     rows = _read_csv_rows(text)
