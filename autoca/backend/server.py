@@ -40,6 +40,7 @@ from autoca.backend.intelligence import (  # noqa: E402
 from autoca.backend.planners import (  # noqa: E402
     build_advance_tax_schedule,
     build_draft_itr_schedule_json,
+    estimate_itru_140b,
     generate_document_checklist,
     optimize_ctc_structure,
 )
@@ -345,7 +346,7 @@ class _Handler(BaseHTTPRequestHandler):
             # --- Public Health, Metrics & Meta ---
             self.server.req_total += 1
             if path == "/health" and self.command == "GET":
-                self._json(200, {"status": "ok", "service": "autoca-v5"})
+                self._json(200, {"status": "ok", "service": "autoca-v6"})
                 return
             if path == "/ready" and self.command == "GET":
                 ok = self.server.registry.ping_all()
@@ -473,6 +474,14 @@ class _Handler(BaseHTTPRequestHandler):
                 period = str(body.get("period") or "FY2025-26")
                 self._json(200, optimize_ctc_structure(ctc, metro, rent, self.server.registry.get(period)))
                 return
+            if path == "/api/v2/plan/itru" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                addl_tax = Decimal(str(body.get("additional_tax_payable") or "0.00"))
+                addl_int = Decimal(str(body.get("additional_interest") or "0.00"))
+                months = int(body.get("months_after_ay_end") if body.get("months_after_ay_end") is not None else 0)
+                reducing = bool(body.get("is_reducing_liability_or_refund", False))
+                self._json(200, estimate_itru_140b(addl_tax, addl_int, months, is_reducing_liability_or_refund=reducing))
+                return
             if path == "/api/v2/export/itr-draft" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
                 bundle = self._compute_bundle(body)
@@ -509,6 +518,7 @@ class _Handler(BaseHTTPRequestHandler):
                     if not bundle.get("ok"):
                         self._json(422, bundle)
                         return
+                    bundle["return_data"] = body.get("return_data") if isinstance(body.get("return_data"), dict) else {}
                     meta = self.server.store.save_return(tid, uid, label, bundle, client_id=body.get("client_id"))
                     self._json(201, {"ok": True, "saved": meta})
                     return

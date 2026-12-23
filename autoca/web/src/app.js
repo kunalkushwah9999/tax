@@ -1,6 +1,6 @@
-/** AutoCA v5 main controller: Multi-Act, Job Switcher, BFLA, File Upload, Notice Draft, CA Firm Desk & DPDP. */
+/** AutoCA v6 main controller: Multi-Act, Job Switcher, BFLA, What-If Sim, AIS Auto-Fix, ITR-U, Notice Draft Sync & Vault Reload. */
 
-import { cleanMoney } from "./format.js";
+import { cleanMoney, formatInr, toPaiseBigInt } from "./format.js";
 import { toggleLang } from "./i18n.js";
 import {
   renderAisReport,
@@ -29,6 +29,7 @@ let presets = [];
 let activePreset = null;
 let currentUser = null;
 let demoCsvs = { broker_pnl_csv: "", fifo_tradebook_csv: "" };
+let lastBundle = null;
 
 async function apiJson(method, url, body = null) {
   const opts = {
@@ -188,8 +189,12 @@ function applyPreset(preset) {
   for (const btn of document.querySelectorAll(".preset-chip")) {
     btn.classList.toggle("active", btn.getAttribute("data-preset") === preset.id);
   }
-  const p = preset.payload;
-  $("in-label").value = preset.title;
+  applyPayloadToForm(preset.payload, preset.title);
+  if (preset.demo_ais) loadDemoAis();
+}
+
+function applyPayloadToForm(p, label) {
+  $("in-label").value = label || "Loaded Draft";
   $("in-dob").value = p.taxpayer?.dob || "1995-06-15";
   $("in-residency").value = p.taxpayer?.residency || "ROR";
   $("in-filing-type").value = p.filing?.return_type || "ORIGINAL";
@@ -282,7 +287,6 @@ function applyPreset(preset) {
   $("in-cx-fa").checked = Boolean(cx.foreign_assets_or_income);
   $("in-cx-148").checked = Boolean(cx.search_or_reassessment_notice);
   $("in-cx-tp").checked = Boolean(cx.transfer_pricing_or_pe);
-  if (preset.demo_ais) loadDemoAis();
 }
 
 function loadDemoAis() {
@@ -315,6 +319,7 @@ async function runCompute() {
   try {
     const payload = collectPayload();
     const bundle = await apiJson("POST", "/api/v2/compute", { period: activePeriod(), return_data: payload });
+    lastBundle = bundle;
     renderHeroCard($("hero-card"), bundle);
     renderChartCard($("chart-card"), bundle);
     renderEscalationCard($("escalation-card"), bundle);
@@ -506,8 +511,138 @@ async function runNotice() {
   }
 }
 
+function safeCsvCell(val) {
+  const s = String(val ?? "");
+  const clean = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+  return `"${clean.replaceAll('"', '""')}"`;
+}
+
+function downloadComparisonCsv() {
+  if (!lastBundle?.engine_result) {
+    renderError($("hero-card"), "Compute a return first before exporting CSV.");
+    return;
+  }
+  const eng = lastBundle.engine_result;
+  const rn = eng.by_regime?.NEW || {};
+  const ro = eng.by_regime?.OLD || {};
+  const keys = [
+    "gross_salary", "hra_exempt", "standard_deduction", "salary_net",
+    "hp_taxable", "biz_taxable", "cg_stcg_111a", "cg_ltcg_112a_taxable",
+    "cg_ltcg_112_no_index", "cg_ltcg_112_indexed", "cg_vda_115bbh",
+    "os_normal", "gross_total_income", "chapter_via_deductions",
+    "total_income_rounded", "slab_tax", "special_rate_tax", "rebate_87a",
+    "marginal_relief_87a", "surcharge", "cess", "total_tax",
+    "interest_234a", "interest_234b", "interest_234c", "fee_234f",
+    "taxes_paid", "net_tax_payable", "refund_due",
+  ];
+  const lines = [["Metric", `NEW (${eng.period})`, `OLD (${eng.period})`].map(safeCsvCell).join(",")];
+  for (const k of keys) {
+    lines.push([k, rn[k] || "0.00", ro[k] || "0.00"].map(safeCsvCell).join(","));
+  }
+  downloadBlob(lines.join("\n") + "\n", `autoca-${activePeriod().toLowerCase()}-comparison.csv`, "text/csv;charset=utf-8");
+}
+
+async function runWhatIfSim() {
+  try {
+    const base = lastBundle || await apiJson("POST", "/api/v2/compute", { period: activePeriod(), return_data: collectPayload() });
+    const sim = collectPayload();
+    sim.deductions["80C"] = moneyField("sim-80c");
+    sim.deductions["80D"] = moneyField("sim-80d");
+    sim.deductions["80CCD_1B"] = moneyField("sim-80ccd1b");
+    if (sim.employers.length > 0) sim.employers[0].employer_nps_80ccd2 = moneyField("sim-nps2");
+    const hpInt = moneyField("sim-hp-int");
+    if (hpInt !== "0.00") {
+      if (sim.house_properties.length === 0) {
+        sim.house_properties.push({ type: "SELF_OCCUPIED", ownership_pct: 100, annual_rent: "0.00", municipal_taxes: "0.00", interest_paid: hpInt });
+      } else {
+        sim.house_properties[0].interest_paid = hpInt;
+      }
+    }
+    const sRes = await apiJson("POST", "/api/v2/compute", { period: activePeriod(), return_data: sim });
+    const bestBase = toPaiseBigInt(base.engine_result.comparison?.cheaper_regime === "OLD" ? base.engine_result.by_regime.OLD.total_tax : base.engine_result.by_regime.NEW.total_tax);
+    const bestSimReg = sRes.engine_result.comparison?.cheaper_regime === "OLD" ? "OLD" : "NEW";
+    const bestSim = toPaiseBigInt(sRes.engine_result.by_regime[bestSimReg].total_tax);
+    const diff = bestBase - bestSim;
+    const fmtPaise = (p) => {
+      const neg = p < 0n;
+      const a = neg ? -p : p;
+      return `${neg ? "-" : ""}${(a / 100n).toString()}.${(a % 100n).toString().padStart(2, "0")}`;
+    };
+    const msg = diff >= 0n
+      ? `Simulated Tax: ${formatInr(fmtPaise(bestSim))} (${bestSimReg}) vs Current: ${formatInr(fmtPaise(bestBase))} → Extra Saving: ${formatInr(fmtPaise(diff))}`
+      : `Simulated Tax: ${formatInr(fmtPaise(bestSim))} (${bestSimReg}) vs Current: ${formatInr(fmtPaise(bestBase))} → Higher by ${formatInr(fmtPaise(-diff))}`;
+    $("sim-result").textContent = msg;
+    $("sim-result").className = diff >= 0n ? "alert alert-ok" : "alert alert-warn";
+  } catch (err) {
+    renderError($("sim-result"), err.message);
+  }
+}
+
+async function applyWhatIfSim() {
+  try {
+    $("in-ded-80c").value = moneyField("sim-80c");
+    $("in-ded-80d").value = moneyField("sim-80d");
+    $("in-ded-80ccd1b").value = moneyField("sim-80ccd1b");
+    $("in-sal-nps2").value = moneyField("sim-nps2");
+    const hpInt = moneyField("sim-hp-int");
+    if (hpInt !== "0.00") {
+      if ($("in-hp-type").value === "NONE") $("in-hp-type").value = "SELF_OCCUPIED";
+      $("in-hp-interest").value = hpInt;
+    }
+    await runCompute();
+    $("sim-result").textContent = "Applied to Tax Studio and recomputed!";
+    $("sim-result").className = "alert alert-ok";
+  } catch (err) {
+    renderError($("sim-result"), err.message);
+  }
+}
+
+async function autoFixAis() {
+  try {
+    const raiseIfLower = (studioId, aisId) => {
+      const a = toPaiseBigInt(moneyField(aisId));
+      const d = toPaiseBigInt(moneyField(studioId));
+      if (a > d) $(studioId).value = moneyField(aisId);
+    };
+    raiseIfLower("in-os-sav", "ais-sav");
+    raiseIfLower("in-os-fd", "ais-fd");
+    raiseIfLower("in-os-div", "ais-div");
+    raiseIfLower("in-cg-111a", "ais-111a");
+    raiseIfLower("in-cg-112a", "ais-112a");
+    raiseIfLower("in-cg-vda-proc", "ais-vda");
+    $("in-cr-tds").value = moneyField("ais-tds");
+    await runCompute();
+    await runAis();
+  } catch (err) {
+    renderError($("ais-result"), err.message);
+  }
+}
+
+async function runItru() {
+  try {
+    const months = parseInt($("itru-months").value.trim() || "0", 10);
+    const res = await apiJson("POST", "/api/v2/plan/itru", {
+      additional_tax_payable: moneyField("itru-tax"),
+      additional_interest: moneyField("itru-int"),
+      months_after_ay_end: Number.isFinite(months) ? months : 0,
+      is_reducing_liability_or_refund: Boolean($("itru-reduce").checked),
+    });
+    if (!res.eligible) {
+      $("itru-result").textContent = `Not eligible: ${res.reason}`;
+      $("itru-result").className = "alert alert-risk";
+    } else {
+      $("itru-result").textContent = `Eligible (${res.window_band}) · Additional Tax u/s 140B: ${res.additional_tax_pct}% (${formatInr(res.additional_tax_140b)}) · Total Payable Before Filing: ${formatInr(res.total_payable)}`;
+      $("itru-result").className = "alert alert-ok";
+    }
+  } catch (err) {
+    renderError($("itru-result"), err.message);
+  }
+}
+
 async function runNoticeDraftReply() {
   try {
+    // Keep Action Plan header strictly synced with current dropdown & demand!
+    await runNotice();
     const res = await apiJson("POST", "/api/v2/notice/draft-reply", {
       notice_type: $("not-type").value,
       demand_amount: moneyField("not-demand"),
@@ -581,10 +716,23 @@ async function refreshAuth() {
 async function refreshVault() {
   try {
     const res = await apiJson("GET", "/api/v2/returns");
-    renderVaultList($("vault-list"), res.items || [], async (id) => {
-      await apiJson("DELETE", `/api/v2/returns/${encodeURIComponent(id)}`);
-      await refreshVault();
-    });
+    renderVaultList(
+      $("vault-list"),
+      res.items || [],
+      async (id) => {
+        await apiJson("DELETE", `/api/v2/returns/${encodeURIComponent(id)}`);
+        await refreshVault();
+      },
+      async (id) => {
+        const doc = await apiJson("GET", `/api/v2/returns/${encodeURIComponent(id)}`);
+        if (doc.period) $("period-select").value = doc.period;
+        if (doc.return_data && Object.keys(doc.return_data).length > 0) {
+          applyPayloadToForm(doc.return_data, doc.label);
+        }
+        switchTab("studio");
+        await runCompute();
+      },
+    );
   } catch (err) {
     renderError($("vault-list"), err.message);
   }
@@ -639,6 +787,11 @@ async function init() {
   $("btn-save").addEventListener("click", runSave);
   $("btn-export-preview").addEventListener("click", downloadA4Preview);
   $("btn-export-itr").addEventListener("click", downloadItrDraft);
+  $("btn-export-csv").addEventListener("click", downloadComparisonCsv);
+  $("btn-run-sim").addEventListener("click", runWhatIfSim);
+  $("btn-apply-sim").addEventListener("click", applyWhatIfSim);
+  $("btn-autofix-ais").addEventListener("click", autoFixAis);
+  $("btn-run-itru").addEventListener("click", runItru);
   $("btn-demo-pnl").addEventListener("click", () => { $("imp-broker-text").value = demoCsvs.broker_pnl_csv; });
   $("btn-demo-fifo").addEventListener("click", () => { $("imp-broker-text").value = demoCsvs.fifo_tradebook_csv; });
   $("btn-parse-broker").addEventListener("click", runBrokerImport);
@@ -647,6 +800,8 @@ async function init() {
   $("btn-run-ctc").addEventListener("click", runCtc);
   $("btn-load-demo-ais").addEventListener("click", () => { loadDemoAis(); runAis(); });
   $("btn-run-ais").addEventListener("click", runAis);
+  $("not-type").addEventListener("change", runNotice);
+  $("not-demand").addEventListener("change", runNotice);
   $("btn-run-notice").addEventListener("click", runNotice);
   $("btn-draft-reply").addEventListener("click", runNoticeDraftReply);
   $("btn-import-ais").addEventListener("click", runAisImport);
@@ -757,6 +912,7 @@ async function init() {
   await refreshAuth();
   await runCompute();
   await runCtc();
+  await runItru();
   await runAis();
   await runNotice();
 }

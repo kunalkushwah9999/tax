@@ -157,6 +157,68 @@ def optimize_ctc_structure(gross_ctc: Decimal, metro_city: bool, rent_paid_annua
     }
 
 
+def estimate_itru_140b(
+    additional_tax_payable: Decimal,
+    additional_interest: Decimal,
+    months_after_ay_end: int,
+    *,
+    is_reducing_liability_or_refund: bool = False,
+) -> dict[str, Any]:
+    """Estimate Updated Return (ITR-U u/s 139(8A) / s.140B, Finance Act 2025 48-month window)."""
+    if is_reducing_liability_or_refund:
+        return {
+            "eligible": False,
+            "reason": "ITR-U cannot be filed to reduce tax liability, claim/increase a refund, or report a net loss u/s 139(8A).",
+            "additional_tax_pct": 0,
+            "total_payable": "0.00",
+        }
+    if months_after_ay_end < 0:
+        return {
+            "eligible": False,
+            "reason": "Months after Assessment Year end must be >= 0 (if within revised/belated window, file u/s 139(4)/139(5) first).",
+            "additional_tax_pct": 0,
+            "total_payable": "0.00",
+        }
+    if months_after_ay_end > 48:
+        return {
+            "eligible": False,
+            "reason": "Beyond 48-month statutory ITR-U filing window from the end of the relevant Assessment Year.",
+            "additional_tax_pct": 0,
+            "total_payable": "0.00",
+        }
+    if months_after_ay_end <= 12:
+        pct = 25
+        band = "0–12 months"
+    elif months_after_ay_end <= 24:
+        pct = 50
+        band = "12–24 months"
+    elif months_after_ay_end <= 36:
+        pct = 60
+        band = "24–36 months (Finance Act 2025)"
+    else:
+        pct = 70
+        band = "36–48 months (Finance Act 2025)"
+
+    base_tax = max(ZERO, additional_tax_payable)
+    base_int = max(ZERO, additional_interest)
+    aggregate = base_tax + base_int
+    addl_tax = (aggregate * Decimal(pct) / Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    total = (aggregate + addl_tax).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return {
+        "eligible": True,
+        "window_band": band,
+        "months_after_ay_end": months_after_ay_end,
+        "base_tax": _m(base_tax),
+        "base_interest": _m(base_int),
+        "aggregate_tax_plus_interest": _m(aggregate),
+        "additional_tax_pct": pct,
+        "additional_tax_140b": _m(addl_tax),
+        "total_payable": _m(total),
+        "status": "DRAFT_ESTIMATE",
+        "note": "Pay full tax + interest + s.140B additional tax before uploading Form ITR-U. Excludes prior penalties/prosecution checks (consult CA for pending s.148/143(2)/132 proceedings).",
+    }
+
+
 def generate_document_checklist(req: dict[str, Any], eng_res: dict[str, Any]) -> list[dict[str, str]]:
     """Dynamically build exact required proofs checklist from active taxpayer schedules."""
     items: list[dict[str, str]] = [

@@ -128,17 +128,30 @@ def main() -> int:
         _rec("ca_firm_client_and_audit_chain", True, "Riya Sharma added + hash chain OK=true")
         driver.save_screenshot(str(SHOTS_DIR / "03_ca_firm_desk.png"))
 
-        # 6. AIS / Notice Doctor / Hindi Toggle
+        # 6. AIS / Auto-Fix Mismatch / Notice Doctor auto-sync / What-If Sim / ITR-U / Hindi Toggle
         driver.find_element(By.CSS_SELECTOR, "button[data-tab='ais']").click()
         driver.find_element(By.ID, "btn-load-demo-ais").click()
         wait.until(lambda d: "UNDER_REPORTED" in d.find_element(By.ID, "ais-result").text)
         _rec("ais_sync_tab", True)
+        driver.find_element(By.ID, "btn-autofix-ais").click()
+        wait.until(lambda d: "All checked income and TDS lines align" in d.find_element(By.ID, "ais-result").text)
+        _rec("v6_ais_autofix_clean", True)
+
+        driver.find_element(By.CSS_SELECTOR, "button[data-tab='optimizer']").click()
+        driver.find_element(By.ID, "btn-run-sim").click()
+        wait.until(lambda d: "Simulated Tax:" in d.find_element(By.ID, "sim-result").text)
+        _rec("v6_tax_saver_whatif_sim", True, driver.find_element(By.ID, "sim-result").text[:90])
+
+        driver.find_element(By.CSS_SELECTOR, "button[data-tab='planners']").click()
+        driver.find_element(By.ID, "btn-run-itru").click()
+        wait.until(lambda d: "60%" in d.find_element(By.ID, "itru-result").text)
+        _rec("v6_itru_140b_60pct", True)
 
         driver.find_element(By.CSS_SELECTOR, "button[data-tab='notice']").click()
         Select(driver.find_element(By.ID, "not-type")).select_by_value("148")
-        driver.find_element(By.ID, "btn-run-notice").click()
+        # v6 bugfix check: selecting 148 auto-updates action plan box without needing to click Generate first!
         wait.until(lambda d: "MANDATORY_CA" in d.find_element(By.ID, "notice-result").text)
-        _rec("notice_doctor_148", True)
+        _rec("notice_doctor_148_autosync", True)
 
         # v5: Notice Doctor CA Handoff Brief / Draft Reply generation
         driver.find_element(By.ID, "not-din").send_keys("ITBA/TEST/2026/99")

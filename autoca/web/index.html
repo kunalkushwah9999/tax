@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
-  <title>AutoCA v5 — Intelligent Indian Tax Workbench</title>
+  <title>AutoCA v6 — Intelligent Indian Tax Workbench</title>
   <link rel="stylesheet" href="/styles/app.css">
 </head>
 <body>
@@ -265,6 +265,7 @@
             <button id="btn-save" type="button" class="btn btn-secondary">Save Draft</button>
             <button id="btn-export-preview" type="button" class="btn btn-secondary">Download A4 HTML</button>
             <button id="btn-export-itr" type="button" class="btn btn-ghost">Draft ITR JSON</button>
+            <button id="btn-export-csv" type="button" class="btn btn-ghost">Comparison CSV</button>
           </div>
         </form>
       </div>
@@ -333,6 +334,22 @@
     <!-- TAB 3: TAX SAVER -->
     <section data-panel="optimizer" class="hidden">
       <div class="card">
+        <h2>Interactive Tax-Saving What-If Simulator</h2>
+        <p class="muted">Test extra deductions or employer NPS directly on the exact C++20 engine before investing a single rupee.</p>
+        <div class="grid-3 mt-sm">
+          <div class="field"><label for="sim-80c">80C (Cap ₹1.5L, ₹)</label><input id="sim-80c" type="text" value="150000.00"></div>
+          <div class="field"><label for="sim-80d">80D Self/Family (₹)</label><input id="sim-80d" type="text" value="25000.00"></div>
+          <div class="field"><label for="sim-80ccd1b">NPS 80CCD(1B) (Cap ₹50k, ₹)</label><input id="sim-80ccd1b" type="text" value="50000.00"></div>
+          <div class="field"><label for="sim-nps2">Employer NPS 80CCD(2) (₹)</label><input id="sim-nps2" type="text" value="126000.00"></div>
+          <div class="field"><label for="sim-hp-int">Home Loan 24(b) Interest (₹)</label><input id="sim-hp-int" type="text" value="0.00"></div>
+        </div>
+        <div class="action-bar">
+          <button id="btn-run-sim" type="button" class="btn btn-primary btn-sm">Simulate Exact Savings</button>
+          <button id="btn-apply-sim" type="button" class="btn btn-secondary btn-sm">Apply to Tax Studio</button>
+        </div>
+        <div id="sim-result" class="mt-md"></div>
+      </div>
+      <div class="card mt-md">
         <h2>Auto-CA Tax-Saving Opportunities</h2>
         <p class="muted">Real counterfactual simulations on the exact C++20 engine — showing legal rupee savings before you spend anything.</p>
         <div id="optimizer-host"></div>
@@ -357,6 +374,18 @@
         <div class="action-bar"><button id="btn-run-ctc" type="button" class="btn btn-primary btn-sm">Optimize My CTC</button></div>
         <div id="ctc-result" class="mt-md"></div>
       </div>
+      <div class="card mt-md">
+        <h2>ITR-U Updated Return Estimator (s.139(8A) / s.140B · 48 Months)</h2>
+        <p class="muted">Finance Act 2025 slabs: 25% (≤12 mo), 50% (12–24 mo), 60% (24–36 mo), 70% (36–48 mo) on (tax + interest payable).</p>
+        <div class="grid-3 mt-sm">
+          <div class="field"><label for="itru-tax">Additional Tax Payable (₹)</label><input id="itru-tax" type="text" value="50000.00"></div>
+          <div class="field"><label for="itru-int">Interest Payable u/s 234A/B/C (₹)</label><input id="itru-int" type="text" value="8000.00"></div>
+          <div class="field"><label for="itru-months">Months After End of AY (0–48)</label><input id="itru-months" type="text" value="30"></div>
+          <label class="check-row"><input id="itru-reduce" type="checkbox"><span>Return reduces liability / claims refund / reports loss (blocked by s.139(8A))</span></label>
+        </div>
+        <div class="action-bar"><button id="btn-run-itru" type="button" class="btn btn-primary btn-sm">Estimate ITR-U Payable</button></div>
+        <div id="itru-result" class="mt-md"></div>
+      </div>
     </section>
 
     <!-- TAB 5: AIS / 26AS RECONCILER -->
@@ -370,6 +399,7 @@
           <div class="btn-group">
             <button id="btn-load-demo-ais" type="button" class="btn btn-secondary btn-sm">Load Demo Mismatch</button>
             <button id="btn-run-ais" type="button" class="btn btn-primary btn-sm">Reconcile Now</button>
+            <button id="btn-autofix-ais" type="button" class="btn btn-ghost btn-sm">Auto-Fix Return to Match AIS</button>
           </div>
         </div>
         <div class="grid-2 mt-sm">
@@ -530,7 +560,7 @@
   </main>
 
   <footer class="footer">
-    AutoCA v5 · Multi-Act C++20 Exact Engine (FY25-26 ITA 1961 + TY26-27 ITA 2025) · Localhost Prototype (NOT_REPRESENTATIVE) · Strict CSP
+    AutoCA v6 · Multi-Act C++20 Exact Engine (FY25-26 ITA 1961 + TY26-27 ITA 2025) · Localhost Prototype (NOT_REPRESENTATIVE) · Strict CSP
   </footer>
 
   <script type="module" src="/src/app.js"></script>

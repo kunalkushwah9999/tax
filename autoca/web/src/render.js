@@ -393,7 +393,7 @@ export function renderNoticeReport(container, rep) {
   container.appendChild(ul);
 }
 
-export function renderVaultList(container, items, onDelete) {
+export function renderVaultList(container, items, onDelete, onLoad = null) {
   clear(container);
   if (!items || items.length === 0) {
     container.appendChild(el("div", "alert alert-info", "No saved drafts yet. Click 'Save Draft' in Tax Studio to persist a return & generate an A4 CA Handoff Packet."));
@@ -420,6 +420,12 @@ export function renderVaultList(container, items, onDelete) {
     tr.appendChild(el("td", "mono", item.created_at));
     const tdAct = el("td");
     const grp = el("div", "btn-group");
+    if (onLoad) {
+      const loadBtn = el("button", "btn btn-primary btn-sm", "Load");
+      loadBtn.type = "button";
+      loadBtn.addEventListener("click", () => onLoad(item.id));
+      grp.appendChild(loadBtn);
+    }
     const aHtml = el("a", "btn btn-secondary btn-sm", "A4 Report");
     aHtml.href = `/api/v2/returns/${encodeURIComponent(item.id)}/export?format=html`;
     aHtml.target = "_blank";
