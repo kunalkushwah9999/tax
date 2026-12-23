@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>AutoCA v5 — Intelligent Indian Tax Workbench</title>
+  <link rel="stylesheet" href="/styles/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-app">Skip to main content</a>
+
+  <div class="status-strip" role="status">
+    <span class="status-dot" aria-hidden="true"></span>
+    <span id="draft-banner-text">DRAFT — CALCULATED_UNAPPROVED — Not reviewed by a CA — Not for electronic filing (0/30 golden &amp; 0/12 ITR CA sign-offs)</span>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo-mark" aria-hidden="true">A</div>
+        <div>
+          <div class="brand-name" id="brand-title">AutoCA</div>
+          <div class="brand-sub" id="brand-sub">Multi-Act Exact C++20 Engine · ITA 1961 (FY25-26) &amp; ITA 2025 (TY26-27)</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <select id="period-select" class="period-select" aria-label="Tax Period">
+          <option value="FY2025-26" selected>FY 2025-26 (ITA 1961)</option>
+          <option value="TY2026-27">TY 2026-27 (ITA 2025)</option>
+        </select>
+        <span id="engine-pill" class="pill pill-mint">C++20 Exact</span>
+        <span id="auth-pill" class="pill pill-info">Demo Mode</span>
+        <button id="lang-btn" type="button" class="btn btn-ghost btn-sm">हिंदी (Draft)</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabbar" aria-label="Workspace navigation">
+    <div class="tabbar-inner">
+      <button type="button" class="tab-btn" data-tab="studio" aria-current="page" id="tab-lbl-studio">Tax Studio</button>
+      <button type="button" class="tab-btn" data-tab="import" id="tab-lbl-import">Smart Import</button>
+      <button type="button" class="tab-btn" data-tab="optimizer" id="tab-lbl-optimizer">Tax Saver</button>
+      <button type="button" class="tab-btn" data-tab="planners" id="tab-lbl-planners">Advance Tax &amp; CTC</button>
+      <button type="button" class="tab-btn" data-tab="ais" id="tab-lbl-ais">AIS / 26AS Sync</button>
+      <button type="button" class="tab-btn" data-tab="notice" id="tab-lbl-notice">Notice Doctor</button>
+      <button type="button" class="tab-btn" data-tab="firm" id="tab-lbl-firm">CA Firm Desk</button>
+      <button type="button" class="tab-btn" data-tab="vault" id="tab-lbl-vault">Saved &amp; Account</button>
+    </div>
+  </nav>
+
+  <main id="main-app" class="container">
+    <noscript>
+      <div class="alert alert-warn">JavaScript is required for interactive tax calculations. Strict same-origin ES modules, zero trackers.</div>
+    </noscript>
+
+    <!-- Persona quick-start strip -->
+    <section class="preset-strip" aria-label="One-click Indian taxpayer scenarios">
+      <div class="preset-label" id="preset-strip-label">Try a realistic profile:</div>
+      <div id="preset-buttons" class="preset-buttons"></div>
+    </section>
+
+    <!-- TAB 1: TAX STUDIO -->
+    <section data-panel="studio" class="studio-layout">
+      <div class="studio-inputs">
+        <form id="tax-form" novalidate>
+          <details class="card accordion" open>
+            <summary class="card-head">
+              <span class="head-title" id="sec-profile">1. Taxpayer Profile &amp; Filing</span>
+              <span class="head-meta">DOB, Residency, Timeliness</span>
+            </summary>
+            <div class="card-body grid-2">
+              <div class="field"><label for="in-label">Return Label</label><input id="in-label" type="text" value="Bengaluru Tech Salaried (₹18L)"></div>
+              <div class="field"><label for="in-dob">Date of Birth (YYYY-MM-DD)</label><input id="in-dob" type="text" value="1994-08-12"></div>
+              <div class="field">
+                <label for="in-residency">Residency Status</label>
+                <select id="in-residency">
+                  <option value="ROR" selected>Resident &amp; Ordinarily Resident (ROR)</option>
+                  <option value="RNOR">RNOR</option>
+                  <option value="NON_RESIDENT">Non-Resident (NRI)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="in-filing-type">Return Type</label>
+                <select id="in-filing-type">
+                  <option value="ORIGINAL" selected>Original (u/s 139(1))</option>
+                  <option value="BELATED">Belated (u/s 139(4))</option>
+                  <option value="REVISED">Revised (u/s 139(5))</option>
+                </select>
+              </div>
+              <div class="field"><label for="in-filing-date">Filing Date (YYYY-MM-DD)</label><input id="in-filing-date" type="text" value="2026-07-15"></div>
+              <div class="field"><label for="in-due-date">Due Date (YYYY-MM-DD)</label><input id="in-due-date" type="text" value="2026-07-31"></div>
+            </div>
+          </details>
+
+          <details class="card accordion" open>
+            <summary class="card-head">
+              <span class="head-title" id="sec-salary">2. Salary, HRA &amp; Employer NPS</span>
+              <span class="head-meta">s.15–17, s.10(13A), s.80CCD(2)</span>
+            </summary>
+            <div class="card-body grid-2">
+              <div class="field"><label for="in-sal-gross">Gross Salary (₹)</label><input id="in-sal-gross" type="text" value="1800000.00"></div>
+              <div class="field"><label for="in-sal-basic">Basic + DA (₹)</label><input id="in-sal-basic" type="text" value="900000.00"></div>
+              <div class="field"><label for="in-sal-perq">Taxable Perquisites s.17(2) (₹)</label><input id="in-sal-perq" type="text" value="0.00"></div>
+              <div class="field"><label for="in-sal-hra">HRA Received (₹)</label><input id="in-sal-hra" type="text" value="360000.00"></div>
+              <div class="field"><label for="in-sal-rent">Annual Rent Paid (₹)</label><input id="in-sal-rent" type="text" value="420000.00"></div>
+              <div class="field"><label for="in-sal-pt">Professional Tax (₹)</label><input id="in-sal-pt" type="text" value="2500.00"></div>
+              <div class="field"><label for="in-sal-nps2">Employer NPS 80CCD(2) (₹)</label><input id="in-sal-nps2" type="text" value="0.00"></div>
+              <div class="field">
+                <label for="in-emp-type">Employer Type</label>
+                <select id="in-emp-type">
+                  <option value="PRIVATE" selected>Private / Corporate</option>
+                  <option value="CENTRAL_GOVT">Central Government</option>
+                  <option value="STATE_GOVT">State Government</option>
+                </select>
+              </div>
+              <label class="check-row"><input id="in-sal-metro" type="checkbox" checked><span>Metro city (50% HRA cap: Delhi/Mumbai/Kolkata/Chennai)</span></label>
+            </div>
+          </details>
+
+          <details class="card accordion">
+            <summary class="card-head">
+              <span class="head-title" id="sec-salary2">2B. Second Employer — Job Switcher (Optional)</span>
+              <span class="head-meta">Prevents duplicate ₹75k std-deduction &amp; TDS shortfall traps</span>
+            </summary>
+            <div class="card-body grid-2">
+              <div class="field"><label for="in-sal2-gross">Employer 2 Gross Salary (₹)</label><input id="in-sal2-gross" type="text" value="0.00"></div>
+              <div class="field"><label for="in-sal2-basic">Employer 2 Basic + DA (₹)</label><input id="in-sal2-basic" type="text" value="0.00"></div>
+              <div class="field"><label for="in-sal2-perq">Employer 2 Perquisites (₹)</label><input id="in-sal2-perq" type="text" value="0.00"></div>
+              <div class="field"><label for="in-sal2-hra">Employer 2 HRA Received (₹)</label><input id="in-sal2-hra" type="text" value="0.00"></div>
+              <div class="field"><label for="in-sal2-rent">Employer 2 Rent Paid (₹)</label><input id="in-sal2-rent" type="text" value="0.00"></div>
+              <div class="field"><label for="in-sal2-pt">Employer 2 Prof. Tax (₹)</label><input id="in-sal2-pt" type="text" value="0.00"></div>
+              <div class="field"><label for="in-sal2-nps2">Employer 2 NPS 80CCD(2) (₹)</label><input id="in-sal2-nps2" type="text" value="0.00"></div>
+              <div class="field">
+                <label for="in-sal2-emp-type">Employer 2 Type</label>
+                <select id="in-sal2-emp-type">
+                  <option value="PRIVATE" selected>Private / Corporate</option>
+                  <option value="CENTRAL_GOVT">Central Government</option>
+                  <option value="STATE_GOVT">State Government</option>
+                </select>
+              </div>
+              <label class="check-row"><input id="in-sal2-metro" type="checkbox"><span>Employer 2 Metro city (50% HRA cap)</span></label>
+            </div>
+          </details>
+
+          <details class="card accordion">
+              <span class="head-meta">SOP (₹2L cap OLD) &amp; Let-Out</span>
+            </summary>
+            <div class="card-body grid-2">
+              <div class="field">
+                <label for="in-hp-type">Property Type</label>
+                <select id="in-hp-type">
+                  <option value="NONE" selected>No House Property</option>
+                  <option value="SELF_OCCUPIED">Self-Occupied (SOP)</option>
+                  <option value="LET_OUT">Let-Out / Rented (LOP)</option>
+                </select>
+              </div>
+              <div class="field"><label for="in-hp-rent">Annual Rent Received (₹)</label><input id="in-hp-rent" type="text" value="0.00"></div>
+              <div class="field"><label for="in-hp-muntax">Municipal Taxes Paid (₹)</label><input id="in-hp-muntax" type="text" value="0.00"></div>
+              <div class="field"><label for="in-hp-interest">Home Loan Interest u/s 24(b) (₹)</label><input id="in-hp-interest" type="text" value="0.00"></div>
+            </div>
+          </details>
+
+          <details class="card accordion">
+            <summary class="card-head">
+              <span class="head-title" id="sec-cg">4. Capital Gains, Property &amp; Crypto (VDA)</span>
+              <span class="head-meta">111A 20% · 112A 12.5% · 112 CII 376 · 115BBH 30%</span>
+            </summary>
+            <div class="card-body grid-2">
+              <div class="field"><label for="in-cg-stcg-norm">STCG Normal (Slab Rate, ₹)</label><input id="in-cg-stcg-norm" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cg-111a">Equity STCG u/s 111A (20%, ₹)</label><input id="in-cg-111a" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cg-112a">Equity LTCG u/s 112A (12.5% &gt; ₹1.25L, ₹)</label><input id="in-cg-112a" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cg-112">Other LTCG u/s 112 (12.5%, ₹)</label><input id="in-cg-112" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cg-vda-proc">Crypto / VDA Sale Proceeds (₹)</label><input id="in-cg-vda-proc" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cg-vda-cost">Crypto / VDA Cost of Acquisition (₹)</label><input id="in-cg-vda-cost" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cg-ex54">Exemption s.54 / 54F (₹)</label><input id="in-cg-ex54" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cg-ex54ec">Exemption s.54EC Bonds (₹)</label><input id="in-cg-ex54ec" type="text" value="0.00"></div>
+              <div class="field"><label for="in-prop-sale">Pre-23-Jul-2024 Property Sale Price (₹)</label><input id="in-prop-sale" type="text" value="0.00"></div>
+              <div class="field"><label for="in-prop-cost">Pre-23-Jul-2024 Property Cost (₹)</label><input id="in-prop-cost" type="text" value="0.00"></div>
+              <div class="field"><label for="in-prop-year">Property Purchase FY Start (e.g. 2010)</label><input id="in-prop-year" type="text" value="2010"></div>
+              <div class="field"><label for="in-cg-bb-proc">Share Buyback Proceeds (FY25-26 Div / TY26-27 CG, ₹)</label><input id="in-cg-bb-proc" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cg-bb-cost">Share Buyback Cost of Acquisition (₹)</label><input id="in-cg-bb-cost" type="text" value="0.00"></div>
+              <label class="check-row"><input id="in-cg-bb-ltcg" type="checkbox"><span>Buyback held &gt;12 months (LTCG 112A in TY 2026-27)</span></label>
+            </div>
+          </details>
+
+          <details class="card accordion">
+            <summary class="card-head">
+              <span class="head-title" id="sec-biz">5. Business, Freelance (44AD/44ADA) &amp; F&amp;O</span>
+              <span class="head-meta">Digital 6% / Cash 8% / Prof 50% / 44AB</span>
+            </summary>
+            <div class="card-body grid-2">
+              <div class="field"><label for="in-biz-ad-dig">44AD Digital Turnover (₹)</label><input id="in-biz-ad-dig" type="text" value="0.00"></div>
+              <div class="field"><label for="in-biz-ad-cash">44AD Cash Turnover (₹)</label><input id="in-biz-ad-cash" type="text" value="0.00"></div>
+              <div class="field"><label for="in-biz-ada-gr">44ADA Freelance Gross Receipts (₹)</label><input id="in-biz-ada-gr" type="text" value="0.00"></div>
+              <div class="field"><label for="in-biz-ada-cash">44ADA Cash Portion (₹)</label><input id="in-biz-ada-cash" type="text" value="0.00"></div>
+              <div class="field"><label for="in-biz-fno-prof">F&amp;O Net Profit / Loss (₹, signed)</label><input id="in-biz-fno-prof" type="text" value="0.00"></div>
+              <div class="field"><label for="in-biz-fno-turn">F&amp;O Absolute Turnover (₹)</label><input id="in-biz-fno-turn" type="text" value="0.00"></div>
+              <div class="field"><label for="in-biz-spec">Intraday Speculative Profit / Loss (₹)</label><input id="in-biz-spec" type="text" value="0.00"></div>
+              <div class="field"><label for="in-biz-reg">Regular Business Net Profit / Loss (₹)</label><input id="in-biz-reg" type="text" value="0.00"></div>
+            </div>
+          </details>
+
+          <details class="card accordion">
+            <summary class="card-head">
+              <span class="head-title" id="sec-bfla">5B. Brought-Forward Losses (Schedule BFLA / CFL)</span>
+              <span class="head-meta">Prior-year HP, Biz, Spec, STCL, LTCL &amp; s.80 timeliness</span>
+            </summary>
+            <div class="card-body grid-2">
+              <div class="field"><label for="in-bf-hp">BF House Property Loss (₹)</label><input id="in-bf-hp" type="text" value="0.00"></div>
+              <div class="field"><label for="in-bf-biz">BF Business / F&amp;O Loss (₹)</label><input id="in-bf-biz" type="text" value="0.00"></div>
+              <div class="field"><label for="in-bf-spec">BF Speculative Loss (₹)</label><input id="in-bf-spec" type="text" value="0.00"></div>
+              <div class="field"><label for="in-bf-stcl">BF Short-Term Capital Loss (₹)</label><input id="in-bf-stcl" type="text" value="0.00"></div>
+              <div class="field"><label for="in-bf-ltcl">BF Long-Term Capital Loss (₹)</label><input id="in-bf-ltcl" type="text" value="0.00"></div>
+              <label class="check-row"><input id="in-bf-ontime" type="checkbox" checked><span>Prior loss return filed on time u/s 139(1) (s.80 guard)</span></label>
+            </div>
+          </details>
+
+          <details class="card accordion" open>
+            <summary class="card-head">
+              <span class="head-title" id="sec-ded">6. Interest, Dividends, Agri &amp; Deductions</span>
+              <span class="head-meta">Chapter VI-A, 80C/80D/NPS, s.115BB</span>
+            </summary>
+            <div class="card-body grid-2">
+              <div class="field"><label for="in-os-sav">Savings Interest (₹)</label><input id="in-os-sav" type="text" value="14000.00"></div>
+              <div class="field"><label for="in-os-fd">Bank FD / RD Interest (₹)</label><input id="in-os-fd" type="text" value="32000.00"></div>
+              <div class="field"><label for="in-os-div">Dividends (15% surcharge cap, ₹)</label><input id="in-os-div" type="text" value="8000.00"></div>
+              <div class="field"><label for="in-os-fp">Family Pension (₹)</label><input id="in-os-fp" type="text" value="0.00"></div>
+              <div class="field"><label for="in-os-agri">Agricultural Income (₹)</label><input id="in-os-agri" type="text" value="0.00"></div>
+              <div class="field"><label for="in-os-win">Lottery / Online Gaming 115BB/BBJ (₹)</label><input id="in-os-win" type="text" value="0.00"></div>
+              <div class="field"><label for="in-ded-80c">Section 80C (Cap ₹1.5L, ₹)</label><input id="in-ded-80c" type="text" value="110000.00"></div>
+              <div class="field"><label for="in-ded-80d">Section 80D Self/Family (₹)</label><input id="in-ded-80d" type="text" value="18000.00"></div>
+              <div class="field"><label for="in-ded-80dp">Section 80D Parents (₹)</label><input id="in-ded-80dp" type="text" value="0.00"></div>
+              <div class="field"><label for="in-ded-80ccd1b">Section 80CCD(1B) NPS (Cap ₹50k, ₹)</label><input id="in-ded-80ccd1b" type="text" value="0.00"></div>
+              <div class="field"><label for="in-ded-80e">Section 80E Edu Loan Interest (₹)</label><input id="in-ded-80e" type="text" value="0.00"></div>
+              <div class="field"><label for="in-ded-80eeb">Section 80EEB EV Loan Interest (₹)</label><input id="in-ded-80eeb" type="text" value="0.00"></div>
+              <label class="check-row"><input id="in-ded-par-sen" type="checkbox"><span>Parents are Senior Citizens (age 60+)</span></label>
+            </div>
+          </details>
+
+          <details class="card accordion">
+            <summary class="card-head">
+              <span class="head-title" id="sec-taxpaid">7. Taxes Paid, Advance Tax &amp; CA Flags</span>
+              <span class="head-meta">TDS, Q1–Q4, 0.001% Escalation Signals</span>
+            </summary>
+            <div class="card-body grid-2">
+              <div class="field"><label for="in-cr-tds">TDS Deducted (Form 26AS, ₹)</label><input id="in-cr-tds" type="text" value="145000.00"></div>
+              <div class="field"><label for="in-cr-tcs">TCS Collected u/s 206C(1G) (₹)</label><input id="in-cr-tcs" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cr-sat">Self-Assessment Tax Paid (₹)</label><input id="in-cr-sat" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cr-rel89">Arrears Relief u/s 89(1) (Form 10E, ₹)</label><input id="in-cr-rel89" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cr-ftc">Foreign Tax Credit (Form 67, ₹)</label><input id="in-cr-ftc" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cr-q1">Advance Tax Q1 (Jun 15, ₹)</label><input id="in-cr-q1" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cr-q2">Advance Tax Q2 (Sep 15, ₹)</label><input id="in-cr-q2" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cr-q3">Advance Tax Q3 (Dec 15, ₹)</label><input id="in-cr-q3" type="text" value="0.00"></div>
+              <div class="field"><label for="in-cr-q4">Advance Tax Q4 (Mar 15, ₹)</label><input id="in-cr-q4" type="text" value="0.00"></div>
+              <label class="check-row"><input id="in-cx-dir" type="checkbox"><span>Company Director (forces ITR-2/3)</span></label>
+              <label class="check-row"><input id="in-cx-fa" type="checkbox"><span>Foreign Assets / Income (Schedule FA)</span></label>
+              <label class="check-row"><input id="in-cx-148" type="checkbox"><span>Search / s.148 Reassessment Notice (CA required)</span></label>
+              <label class="check-row"><input id="in-cx-tp" type="checkbox"><span>Transfer Pricing / DTAA PE Dispute (CA required)</span></label>
+            </div>
+          </details>
+
+          <div class="action-bar">
+            <button id="btn-compute" type="submit" class="btn btn-primary btn-lg">Calculate &amp; Optimize</button>
+            <button id="btn-save" type="button" class="btn btn-secondary">Save Draft</button>
+            <button id="btn-export-preview" type="button" class="btn btn-secondary">Download A4 HTML</button>
+            <button id="btn-export-itr" type="button" class="btn btn-ghost">Draft ITR JSON</button>
+          </div>
+        </form>
+      </div>
+
+      <aside class="studio-results" aria-live="polite">
+        <div id="hero-card" class="card hero-card">
+          <div class="muted">Enter figures or pick a persona above to run the C++20 engine.</div>
+        </div>
+        <div id="chart-card" class="card hidden"></div>
+        <div id="escalation-card" class="card hidden"></div>
+        <div id="compliance-card" class="card hidden"></div>
+      </aside>
+
+      <div id="detail-section" class="studio-full hidden"></div>
+      <div id="checklist-section" class="studio-full hidden"></div>
+    </section>
+
+    <!-- TAB 2: SMART IMPORT -->
+    <section data-panel="import" class="hidden">
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <h2>Smart Statement Importer (Zero Manual Typing)</h2>
+            <p class="muted">Drop Zerodha/Groww/Upstox-style P&amp;L or raw BUY/SELL tradebook CSVs (auto FIFO + 31-Jan-2018 grandfathering + ICAI F&amp;O turnover + Crypto 115BBH + Intraday).</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-demo-pnl" type="button" class="btn btn-secondary btn-sm">Load P&amp;L Demo</button>
+            <button id="btn-demo-fifo" type="button" class="btn btn-secondary btn-sm">Load FIFO Tradebook</button>
+          </div>
+        </div>
+        <div class="field mt-sm">
+          <label for="file-broker-csv">Upload Broker CSV File (local browser only, max 1 MB)</label>
+          <input id="file-broker-csv" type="file" accept=".csv,.txt">
+        </div>
+        <div class="field mt-sm">
+          <label for="imp-broker-text">Broker Realized P&amp;L or Tradebook CSV</label>
+          <textarea id="imp-broker-text" rows="6" class="mono-area" placeholder="Paste CSV rows here..."></textarea>
+        </div>
+        <div class="action-bar">
+          <button id="btn-parse-broker" type="button" class="btn btn-primary btn-sm">Parse &amp; Apply to Tax Studio</button>
+        </div>
+        <div id="imp-broker-result" class="mt-md"></div>
+      </div>
+
+      <div class="grid-2 mt-md">
+        <div class="card">
+          <h3>Form 16 Part-B JSON / CSV Importer</h3>
+          <div class="field"><label for="file-f16">Upload Form 16 JSON/CSV</label><input id="file-f16" type="file" accept=".json,.csv,.txt"></div>
+          <textarea id="imp-f16-text" rows="4" class="mono-area">{"gross_salary":"2400000.00","basic_plus_da":"1200000.00","hra_received":"480000.00","rent_paid":"480000.00","metro_city":true,"employer_nps_80ccd2":"120000.00","80C":"150000.00","tds":"280000.00"}</textarea>
+          <div class="action-bar"><button id="btn-parse-f16" type="button" class="btn btn-primary btn-sm">Import Form 16</button></div>
+          <div id="imp-f16-result" class="mt-sm"></div>
+        </div>
+        <div class="card">
+          <h3>Bank Interest CSV Scanner</h3>
+          <div class="field"><label for="file-bank-csv">Upload Bank CSV</label><input id="file-bank-csv" type="file" accept=".csv,.txt"></div>
+          <textarea id="imp-bank-text" rows="4" class="mono-area">date,description,credit,debit
+2025-06-30,SAVINGS BANK INTEREST,6450.00,0.00
+2025-09-30,TERM DEPOSIT FD INTEREST,28500.00,0.00
+2025-09-30,TDS 194A ON FD INT,0.00,2850.00</textarea>
+          <div class="action-bar"><button id="btn-parse-bank" type="button" class="btn btn-primary btn-sm">Scan Interest &amp; Apply</button></div>
+          <div id="imp-bank-result" class="mt-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TAX SAVER -->
+    <section data-panel="optimizer" class="hidden">
+      <div class="card">
+        <h2>Auto-CA Tax-Saving Opportunities</h2>
+        <p class="muted">Real counterfactual simulations on the exact C++20 engine — showing legal rupee savings before you spend anything.</p>
+        <div id="optimizer-host"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ADVANCE TAX & CTC PLANNER -->
+    <section data-panel="planners" class="hidden">
+      <div class="card">
+        <h2>Advance Tax Installment Planner (Zero 234B/234C Interest)</h2>
+        <p class="muted">Exact installment amounts derived from your active Tax Studio return.</p>
+        <div id="adv-tax-host" class="mt-sm"></div>
+      </div>
+      <div class="card mt-md">
+        <h2>Salary CTC Restructure Optimizer (Max Take-Home)</h2>
+        <p class="muted">Computes optimal Basic+DA, HRA, and 14% Employer NPS u/s 80CCD(2) split within your annual CTC budget.</p>
+        <div class="grid-3 mt-sm">
+          <div class="field"><label for="ctc-gross">Annual Gross CTC (₹)</label><input id="ctc-gross" type="text" value="2500000.00"></div>
+          <div class="field"><label for="ctc-rent">Annual Rent Paid (₹)</label><input id="ctc-rent" type="text" value="480000.00"></div>
+          <label class="check-row"><input id="ctc-metro" type="checkbox" checked><span>Metro city (50% HRA)</span></label>
+        </div>
+        <div class="action-bar"><button id="btn-run-ctc" type="button" class="btn btn-primary btn-sm">Optimize My CTC</button></div>
+        <div id="ctc-result" class="mt-md"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: AIS / 26AS RECONCILER -->
+    <section data-panel="ais" class="hidden">
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <h2>AIS &amp; Form 26AS Mismatch Detector</h2>
+            <p class="muted">Catch under-reported FD interest, dividends, crypto 194S, or TDS gaps before CPC u/s 143(1) does.</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-load-demo-ais" type="button" class="btn btn-secondary btn-sm">Load Demo Mismatch</button>
+            <button id="btn-run-ais" type="button" class="btn btn-primary btn-sm">Reconcile Now</button>
+          </div>
+        </div>
+        <div class="grid-2 mt-sm">
+          <div class="field"><label for="ais-salary">AIS Salary + Perquisites (₹)</label><input id="ais-salary" type="text" value="1800000.00"></div>
+          <div class="field"><label for="ais-sav">AIS Savings Interest (₹)</label><input id="ais-sav" type="text" value="18450.00"></div>
+          <div class="field"><label for="ais-fd">AIS FD Interest (₹)</label><input id="ais-fd" type="text" value="48200.00"></div>
+          <div class="field"><label for="ais-div">AIS Dividends (₹)</label><input id="ais-div" type="text" value="8000.00"></div>
+          <div class="field"><label for="ais-111a">AIS Equity STCG 111A (₹)</label><input id="ais-111a" type="text" value="0.00"></div>
+          <div class="field"><label for="ais-112a">AIS Equity LTCG 112A (₹)</label><input id="ais-112a" type="text" value="0.00"></div>
+          <div class="field"><label for="ais-vda">AIS VDA / Crypto 194S (₹)</label><input id="ais-vda" type="text" value="0.00"></div>
+          <div class="field"><label for="ais-tds">Form 26AS TDS Credit (₹)</label><input id="ais-tds" type="text" value="145000.00"></div>
+        </div>
+        <div id="ais-result" class="mt-md"></div>
+      </div>
+      <div class="card mt-md">
+        <h3>Import AIS / 26AS Statement (JSON or CSV)</h3>
+        <p class="muted">Upload or paste SFT-016/017/018 &amp; TDS-192/194/194A/194S JSON/CSV (processed locally on 127.0.0.1).</p>
+        <div class="field mt-sm"><label for="file-ais">Upload AIS/26AS File</label><input id="file-ais" type="file" accept=".json,.csv,.txt"></div>
+        <div class="field mt-sm"><label for="imp-ais-text">AIS / 26AS Raw JSON or CSV</label><textarea id="imp-ais-text" rows="3" class="mono-area" placeholder="code,amount&#10;TDS-192,145000.00&#10;SFT-016,48200.00"></textarea></div>
+        <div class="action-bar"><button id="btn-import-ais" type="button" class="btn btn-secondary btn-sm">Parse AIS &amp; Reconcile</button></div>
+        <div id="imp-ais-result" class="mt-sm"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: NOTICE DOCTOR -->
+    <section data-panel="notice" class="hidden">
+      <div class="card">
+        <h2>ITD Notice Doctor &amp; Action Playbook</h2>
+        <p class="muted">Instant statutory triage for common Income Tax notices — self-resolve routine intimations and escalate real litigation cleanly.</p>
+        <div class="grid-2">
+          <div class="field">
+            <label for="not-type">Notice Section</label>
+            <select id="not-type">
+              <option value="143(1)" selected>143(1) — CPC Intimation Adjustment</option>
+              <option value="139(9)">139(9) — Defective Return</option>
+              <option value="156">156 — Notice of Demand</option>
+              <option value="245">245 — Refund Set-Off Proposal</option>
+              <option value="142(1)">142(1) — Inquiry / Document Request</option>
+              <option value="143(2)">143(2) — Scrutiny Assessment (CA Required)</option>
+              <option value="148">148 / 148A — Reassessment (CA Required)</option>
+              <option value="132">132 / 153A — Search &amp; Seizure (CA Required)</option>
+            </select>
+          </div>
+          <div class="field"><label for="not-demand">Demand Amount (₹)</label><input id="not-demand" type="text" value="14500.00"></div>
+          <div class="field"><label for="not-din">Notice DIN / Reference (optional, synthetic)</label><input id="not-din" type="text" placeholder="e.g. ITBA/AST/2026-27/00001"></div>
+        </div>
+        <div class="action-bar mt-sm">
+          <button id="btn-run-notice" type="button" class="btn btn-primary btn-sm">Generate Action Plan</button>
+          <button id="btn-draft-reply" type="button" class="btn btn-secondary btn-sm">Draft Reply / CA Brief (.txt)</button>
+        </div>
+        <div id="notice-result" class="mt-md"></div>
+        <div id="notice-draft-wrap" class="mt-md hidden">
+          <h3>Generated Draft (DRAFT_NOT_LEGAL_ADVICE)</h3>
+          <textarea id="notice-draft-preview" rows="10" class="mono-area" readonly></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: CA FIRM DESK (B2B2C Multi-Tenant SaaS) -->
+    <section data-panel="firm" class="hidden">
+      <div class="card">
+        <h2>CA Firm Practice Desk (Multi-Tenant Workspace)</h2>
+        <p class="muted">Automate 99%+ of client returns and focus practicing CA hours strictly on the 0.001% escalations &amp; statutory signatures.</p>
+        <div id="firm-gate-msg" class="alert alert-info">Sign in under <strong>Saved &amp; Account</strong> (choose <em>CA Firm Workspace</em>) to manage tenant-isolated clients, live KPIs, and tamper-evident audit chains.</div>
+        <div id="firm-workspace" class="hidden">
+          <div id="firm-kpis" class="kpi-grid mt-sm"></div>
+          <div class="grid-3 mt-md">
+            <div class="field"><label for="cli-name">Client Name (synthetic)</label><input id="cli-name" type="text" placeholder="e.g. Aarav Verma"></div>
+            <div class="field"><label for="cli-pan">PAN (masked on store)</label><input id="cli-pan" type="text" value="ABCDE1234F"></div>
+            <div class="field">
+              <label for="cli-cat">Client Category</label>
+              <select id="cli-cat">
+                <option value="SALARIED">SALARIED</option>
+                <option value="INVESTOR">INVESTOR</option>
+                <option value="FREELANCER">FREELANCER</option>
+                <option value="BUSINESS">BUSINESS</option>
+                <option value="HNI">HNI</option>
+              </select>
+            </div>
+          </div>
+          <div class="action-bar">
+            <button id="btn-add-client" type="button" class="btn btn-primary btn-sm">Add Client</button>
+            <button id="btn-verify-audit" type="button" class="btn btn-secondary btn-sm">Verify Audit Hash Chain</button>
+          </div>
+          <div id="audit-status" class="mt-sm"></div>
+          <div id="firm-clients-list" class="mt-md"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 8: SAVED RETURNS, AUTH & DPDP -->
+    <section data-panel="vault" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Create Account (Personal or CA Firm)</h3>
+          <form id="auth-reg-form" novalidate>
+            <div class="field"><label for="reg-name">Name / Firm Name</label><input id="reg-name" type="text" value="Demo CA Associates"></div>
+            <div class="field"><label for="reg-email">Email (synthetic @example.invalid)</label><input id="reg-email" type="email" value="founder@example.invalid"></div>
+            <div class="field"><label for="reg-pass">Passphrase (10+ chars)</label><input id="reg-pass" type="password"></div>
+            <div class="field">
+              <label for="reg-kind">Workspace Type</label>
+              <select id="reg-kind">
+                <option value="INDIVIDUAL">Personal Taxpayer Vault</option>
+                <option value="FIRM" selected>CA Firm Multi-Client Workspace</option>
+              </select>
+            </div>
+            <div class="action-bar"><button id="btn-register" type="submit" class="btn btn-primary btn-sm">Create Workspace</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Sign In / DPDP Controls</h3>
+          <form id="auth-login-form" novalidate>
+            <div class="field"><label for="log-email">Email</label><input id="log-email" type="email"></div>
+            <div class="field"><label for="log-pass">Passphrase</label><input id="log-pass" type="password"></div>
+            <div class="action-bar">
+              <button id="btn-login" type="submit" class="btn btn-primary btn-sm">Sign In</button>
+              <button id="btn-logout" type="button" class="btn btn-secondary btn-sm">Sign Out</button>
+              <button id="btn-dpdp-export" type="button" class="btn btn-ghost btn-sm">DPDP Export</button>
+              <button id="btn-dpdp-erase" type="button" class="btn btn-danger btn-sm">Erase Account</button>
+            </div>
+          </form>
+          <div id="auth-msg" class="mt-sm muted">Anonymous free-preview mode active. Sign in for private tenant isolation.</div>
+        </div>
+      </div>
+
+      <div class="card mt-md">
+        <div class="row-between">
+          <div>
+            <h2>Saved Returns Vault</h2>
+            <p class="muted">Tenant-scoped SQLite WAL storage with A4 HTML, raw JSON, and Schedule-mapped Draft ITR JSON exports.</p>
+          </div>
+          <button id="btn-refresh-vault" type="button" class="btn btn-secondary btn-sm">Refresh</button>
+        </div>
+        <div id="vault-list" class="mt-md"></div>
+      </div>
+
+      <div class="card mt-md">
+        <h2>Transparent Pricing &amp; Honest Status</h2>
+        <div class="grid-3">
+          <div class="plan-box">
+            <div class="plan-tier">Free Forever</div>
+            <div class="plan-price">₹0</div>
+            <p class="muted">Full side-by-side Old vs New, CG/Crypto/44AD/44ADA, Smart CSV Importers, Optimizer, Advance Tax, CTC, AIS Sync, Notice Doctor.</p>
+          </div>
+          <div class="plan-box plan-box-accent">
+            <div class="plan-tier">AutoCA Pro (Planned)</div>
+            <div class="plan-price">₹499–₹999</div>
+            <p class="muted">Price shown before payment. Live ERI filing, multi-year loss carry-forward tracker, and schema exports once licensed and independently reviewed.</p>
+          </div>
+          <div class="plan-box">
+            <div class="plan-tier">CA Partner Desk (B2B2C)</div>
+            <div class="plan-price">₹18k–₹48k/yr</div>
+            <p class="muted">White-label multi-client workspace, automated doc chasing, tamper-evident audit chains, and 0.001% escalation packets.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    AutoCA v5 · Multi-Act C++20 Exact Engine (FY25-26 ITA 1961 + TY26-27 ITA 2025) · Localhost Prototype (NOT_REPRESENTATIVE) · Strict CSP
+  </footer>
+
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>

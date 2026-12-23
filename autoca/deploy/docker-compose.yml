@@ -1,0 +1,17 @@
+services:
+  autoca:
+    build:
+      context: ../..
+      dockerfile: autoca/deploy/Dockerfile
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - autoca_data:/data
+    network_mode: "host"
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  autoca_data:
