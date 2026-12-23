@@ -19,7 +19,102 @@ Status values: PENDING, IN_PROGRESS, DONE_UNVERIFIED, VERIFIED, REJECTED_FIXES_N
 - The queue rows below marked DONE_UNVERIFIED were merged by R7; the Team Lead alone sets VERIFIED.
 - Founder directive 17 Dec 2026: CA sign-off must not block work. Counts stay honestly 0/30 and 0/12. Build independent machine assurance and route cases; never write "CA approved".
 
-## QUEUE (priority order). SLOT/Z-item = where the unit's spec is, in section 12 of the relay prompt.
+## MASTER QUEUE (master prompt M1, 23 Dec 2026): the work packages are specified in contrib/RELAY/MASTER_PROMPT.md section 8
+Founder decision of 17 Dec 2026: lane A (relay) edits the engine, the assembler and the contracts; this replaces the sentence "Gemini wires finished packs; relay workers do not edit engine/assembler" above.
+Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DONE_UNVERIFIED, VERIFIED, REJECTED_FIXES_NEEDED, BLOCKED, SKIP_ALREADY_DONE. Lane F rows need a web search/fetch tool (else NOT_RUN).
+
+| ID | UNIT | LANE | PRIORITY / DEPENDS / LEGACY | STATUS | WORKER, DATE, NOTES |
+|----|------|------|-----------------------------|--------|---------------------|
+| A00 | COMPLETE THE SAFETY NET | A | [P0, no dependency] | PENDING | - |
+| A02 | SCANNER RELAXATION DECISION | A | [P0, after A00] | PENDING | - |
+| A01 | MUTATION-CHECKER VACUITY AUDIT | A | [P0, after A00] | PENDING | - |
+| A03 | OFFICIAL WORKED EXAMPLES | A | [P0, founder task 3] | PENDING | - |
+| A04 | INDEPENDENT ASSURANCE CALCULATOR | A | [P0, founder task 2, TOP PRIORITY] | PENDING | - |
+| A05 | ASSURANCE ROUTING, CONTRACT AND API | A | [P0, after A04] | PENDING | - |
+| A06 | DIFFERENTIAL FUZZING AND REGRESSION CORPUS | A | [P0, after A05] | PENDING | - |
+| A07 | CONTRACT v1.1 FREEZE (PRE-AUTHORISED BY THE TEAM LEAD, 23 Dec 2026) | A | [P1, after A00] | PENDING | - |
+| A08 | ITR FORM SELECTION (founder item B) | A | [P1, after A07] | PENDING | - |
+| A09 | CAPITAL-GAINS FAMILY WIRING (founder item D1) | A | [P1, after A07 and A08] | PENDING | - |
+| A10 | PRESUMPTIVE AND TRADER WIRING (founder item D2) | A | [P1, after A07 and A09 units 1-2] | PENDING | - |
+| A11 | COMPLIANCE STAGE: 234A, 234B, 234C, 234F, 140A, 244A (founder item D3) | A | [P1, after A07] | PENDING | - |
+| A12 | MULTI-YEAR CARRY-FORWARD LEDGER | A | [P1, after A09 unit 2 and C07] | PENDING | - |
+| A13 | ENGINE ROBUSTNESS, PERFORMANCE AND THE WARM-UP FIX | A | [P1, after A00] | PENDING | - |
+| A14 | GOLDEN CANDIDATES AND CORPUS GROWTH | A | [P2, grows with A09-A11]  (legacy R36) | PENDING | - |
+| A15 | YEAR-PARAMETRIC ENGINE AND TAX YEAR 2026-27 PACKS | A | [P1 design, after F01 for content] | PENDING | - |
+| B00 | PACK FOLLOW-UPS FROM DEV-01 AND HONESTY RELABEL | B | [P1]  (legacy R29) | PENDING | - |
+| B01 | OSRC_FY2526: OTHER SOURCES EXTENDED | B | [P1]  (legacy R04, after A07 for the input block) | PENDING | - |
+| B02 | DOCS_CANON_FY2526 | B | [P2]  (legacy R10) | PENDING | - |
+| B03 | DOCCHK_FY2526 | B | [P2, after B02]  (legacy R11) | PENDING | - |
+| B04 | CHECKLIST_FY2526 | B | [P2, after B02]  (legacy R12) | PENDING | - |
+| B05 | RECON_AIS_FY2526 | B | [P2]  (legacy R13) | PENDING | - |
+| B06 | NOTICE_FY2526 | B | [P2]  (legacy R14) | PENDING | - |
+| B07 | PRIVACY_DPDP pack | B | [P2]  (legacy R22, helped by C10) | PENDING | - |
+| B08 | CORE PACK GAP SWEEP | B | [P2, after A01] | PENDING | - |
+| C01 | PLATFORM RED TEAM | C | [P2]  (legacy R16) | PENDING | - |
+| C02 | PLATFORM FIXES AND ABUSE LIMITS | C | [P2, after C01]  (legacy R18 part) | PENDING | - |
+| C07 | DATABASE MIGRATIONS AND SCHEMA PARITY | C | [P2]  (legacy R17) | PENDING | - |
+| C03 | IDENTITY, RECOVERY AND NOTIFICATIONS | C | [P2, after C02]  (app G-05, G-19; security G20, G22, G23) | PENDING | - |
+| C08 | OBSERVABILITY AND HEALTH | C | [P2]  (app G-20) | PENDING | - |
+| C09 | SECURITY RECONCILIATION AND THE P0 SECURITY TESTS | C | [P2]  (legacy R19) | PENDING | - |
+| C05 | AUDIT ANCHOR, CHAIN VERIFICATION AND BACKUP DRILL | C | [P2]  (app G-07, G-16) | PENDING | - |
+| C06 | DOCUMENT UPLOAD (BYTES) PIPELINE | C | [P2]  (app G-12; security T09, G18, G19) | PENDING | - |
+| C04 | KEY MANAGEMENT AND FIELD ENCRYPTION | C | [P2, after C07]  (app G-08, G-22) | PENDING | - |
+| C10 | PRIVACY AND DPDP OPERATIONS | C | [P2]  (legacy R20; app G-21) | PENDING | - |
+| C11 | OPERATIONS TEMPLATES AND DEPLOYMENT | C | [P2]  (legacy R21; security G12; app G-27) | PENDING | - |
+| C13 | CA FIRM MODEL HARDENING AND CONSENTED SUPPORT ACCESS | C | [P2]  (security G15, G16; app G-11, G-29) | PENDING | - |
+| C12 | BILLING AND PLANS (PAY_ADAPTER) | C | [P3, after C02] | PENDING | - |
+| C14 | CAPACITY AND LOAD-TEST RUNBOOK | C | [P3, after C08]  (ops/loadtest G-LT-01..04) | PENDING | - |
+| D01 | WEB UX | D | [P2]  (legacy R24; web/GAPS.md items 4 and 5; app G-14, G-15) | PENDING | - |
+| D03 | RESULT PAGE V2: EXPLANATION, ASSURANCE, FORM HINT, INTEREST | D | [P2, as A05, A08, A11 land] | PENDING | - |
+| D02 | REAL BROWSER TESTS SC01..SC09 | D | [P2, after D01]  (legacy R25; web/GAPS.md item 3) | PENDING | - |
+| D04 | CA WORKBENCH UI | D | [P2, after C13; B02-B04 helpful]  (app G-24, G-30) | PENDING | - |
+| D05 | MOBILE AND LOW-BANDWIDTH BUDGETS | D | [P3]  (app G-13) | PENDING | - |
+| D06 | PUBLIC SITE: LANDING, PRICING, TRUST, PRIVACY, TERMS (honest copy) | D | [P3] | PENDING | - |
+| D07 | HINDI GLOSSARY AND REVIEW KIT | D | [P3]  (feeds human item H6) | PENDING | - |
+| E04 | REPOSITORY HYGIENE AND DECISIONS (founder item E) | E | [P1] | PENDING | - |
+| E01 | QA GATE UPGRADE AND NAMESPACES | E | [P2, after A00]  (legacy R26; qa G-03..G-13) | PENDING | - |
+| E02 | CONTINUOUS INTEGRATION | E | [P2, after E01 and A00]  (legacy R27) | PENDING | - |
+| E03 | QA COVERAGE MAP AND PIPELINE HARNESS | E | [P2]  (legacy R28; qa G-01) | PENDING | - |
+| E05 | RELEASE ENGINEERING AND GATES | E | [P3] | PENDING | - |
+| E06 | INTAKE OF THE UNPUSHED GEMINI WORK | E | [only when the branches exist on GitHub] | PENDING | - |
+| F01 | TAX YEAR 2026-27 AND THE INCOME-TAX ACT 2025: DELTA ANALYSIS | F | [P1] | PENDING | - |
+| F02 | PARAMETER AUDIT A: core packs (SALEXEMP, SALPERQ, HPOS, SETOFF, DEDVIA, LIABILITY, SURCHARGE, ASSEMBLER) | F | [P1, after B00]  (legacy R33) | PENDING | - |
+| F03 | PARAMETER AUDIT B: capital-gains family (LOTMATCH, CG, CG_PROPERTY, BFCL, CG_EXEMPT, VDA, ESOP_RSU) | F | [P1, after B00]  (legacy R34) | PENDING | - |
+| F04 | PARAMETER AUDIT C: PRES, TRADER, COMPLIANCE, ITRFORM_SELECT, WHATIF and the assurance params | F | [P1, after B00, A04]  (legacy R35) | PENDING | - |
+| F05 | HOSTILE REVIEWS: CG FAMILY, DEV-03 PACKS, DEV-04 PACKS | F | [P2]  (legacy R30, R31, R32 review) | PENDING | - |
+| F06 | OFFICIAL ITR JSON SCHEMAS AND MAPPING PLAN | F | [P3] | PENDING | - |
+| F07 | LAWYER AND COMPLIANCE BRIEF FOR THE FOUNDER | F | [P3] | PENDING | - |
+
+### Map of the legacy queue (R-ids) to the master queue
+| LEGACY | NOW |
+|--------|-----|
+| R01-R03g, R05-R09, R15, R23 | built and merged (DONE_UNVERIFIED); wiring of the unwired packs is WP A08-A13 |
+| R04 OSRC_FY2526 | B01 |
+| R10 DOCS_CANON | B02 |
+| R11 DOCCHK | B03 |
+| R12 CHECKLIST | B04 |
+| R13 RECON_AIS | B05 |
+| R14 NOTICE | B06 |
+| R16 PLATFORM_REDTEAM | C01 |
+| R17 DB_MIGRATION | C07 |
+| R18 APP_S2_FIXES | C02 (and parts of C03, C06, C08, C13) |
+| R19 SECURITY_RECONCILE | C09 |
+| R20 PRIVACY_REVIEW | C10 |
+| R21 OPS_TEMPLATES | C11 |
+| R22 PRIVACY_DPDP pack | B07 |
+| R24 WEB_UX | D01 |
+| R25 WEB_BROWSER_TESTS | D02 |
+| R26 QA_GATE_UPGRADE | E01 |
+| R27 CI | E02 |
+| R28 QA_COVERAGE_MAP | E03 |
+| R29 DEV01_FOLLOWUPS | B00 |
+| R30 REVIEW_CG, R31 REVIEW_DEV03, R32 REVIEW_DEV04 | F05 (R30-R36 existed only in the relay prompt of 17 Dec, not in this file) |
+| R33 PARAM_AUDIT_A, R34 PARAM_AUDIT_B, R35 PARAM_AUDIT_C | F02, F03, F04 |
+| R36 GOLDEN_CANDIDATES | A14 |
+
+Lanes: A = Core engine, assurance, contracts, wiring (sequential relay); B = Rule packs (parallel-safe); C = Platform hardening, security, privacy, operations; D = Web; E = QA, CI, release, repository hygiene; F = Research and review (needs a web tool).
+
+## LEGACY QUEUE (R01..R29; statuses of the done rows stay valid; new work uses the MASTER QUEUE above). SLOT/Z-item = where the unit's spec is, in section 12 of the relay prompt.
 | ID | UNIT | SLOT / Z-item | ALLOWED PATHS (plus contrib/RELAY/**) | DEPENDS | STATUS | NEXT_STEP / NOTES |
 |----|------|---------------|----------------------------------------|---------|--------|-------------------|
 | R01 | SURCHARGE_FY2526 M1 | DEV-04 Z1 (+STEP 0 review of LIABILITY) | rulepacks/SURCHARGE_FY2526/ | - | DONE_UNVERIFIED | merged into relay/integrate-r7 (R7, 17 Dec 2026); pack tests re-run by R7: see HANDOFF_LATEST.md |

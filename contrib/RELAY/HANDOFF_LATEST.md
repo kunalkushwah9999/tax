@@ -1,67 +1,73 @@
-# TAXDESK RELAY HANDOFF - LATEST (worker R9, 20 Dec 2026, checkpoint C3)
+# TAXDESK RELAY HANDOFF - LATEST (worker R9, 23 Dec 2026, checkpoint C3 final)
 
-Read this first and continue from the first unchecked item. Overwrite this file after every unit.
+Read this first. Then read contrib/RELAY/MASTER_PROMPT.md completely: it is the top master prompt (rules H1-H20,
+start procedure, engineering standards, definition of done, snapshot, backlog of 59 work packages, report formats).
+NEXT = lane A, WP A00 (complete the safety net), unless the founder's assignment line says otherwise.
+Overwrite this file after every unit. Only the Team Lead sets a WP to VERIFIED; a worker sets DONE_UNVERIFIED.
 
-## 0. Rules that never change
+## 0. Rules that never change (full text: MASTER_PROMPT.md section 2, H1-H20)
 - NEVER write "CA approved", "CA verified" or any independent approval. Independent CA counts stay 0/30 (golden)
-  and 0/12 (ITR-form) until a real independent CA signs. All claim flags stay false. Synthetic data only.
+  and 0/12 (ITR-form) until a real independent CA signs. All eight claims.* flags stay false. Synthetic data only.
 - Founder (17 Dec 2026): CA sign-off must NOT block work. Automate so a CA is needed only for extreme complexity
   or where law requires one. AUTO_CLEARED means "passed independent machine assurance", never "CA approved".
-  "0.001 percent need a CA" is a goal, not a measured fact; never state it as fact.
-- Public repo: no Drive links or folder ids, no secrets, no host paths, no real data.
-- Write code straight into files, do not print it in chat. After every unit: update this file, commit, rebuild zip.
+  A case the calculator cannot model is never AUTO_CLEARED. "0.001 percent need a CA" is a goal, not a measured fact.
+- Sealed taxdesk/ stays byte-identical: git rev-parse HEAD:taxdesk = d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8.
+- Public repo: no Drive links or folder ids, no secrets, no host paths, no real data. Money is Decimal, never float.
+- Git: workers push only their own branch, never main, never force-push, stage explicit paths, never git add -A.
+- Write code straight into files, do not print it in chat. After every unit: update this file, STATE.md, commit, rebuild zip.
 
-## 1. Run (offline, python3 stdlib)
-- python3 integration/run_all_tests.py      (about 30-40 s)
-- python3 integration/scan_repo.py          (delete every __pycache__ first, or run with PYTHONDONTWRITEBYTECODE=1,
+## 1. What this checkpoint contains
+- Unit 1 (done, R9): ASSEMBLER bug CENTRAL_STATE_GOVT fixed (government employees now get the 14 percent employer-NPS
+  limit under 80CCD(2) in the OLD regime; mixed employers use the lower rate and warn MIXED_EMPLOYER_TYPES_80CCD2)
+  and the vacuous ASSEMBLER mutation checker repaired (baseline run added, 42 planted, 41 killed, 1 documented equivalent).
+- Unit 2 (done, R9): contrib/RELAY/MASTER_PROMPT.md (the top master prompt) and the MASTER QUEUE in STATE.md
+  (59 rows A00..F07, all PENDING) plus the map from the old R-ids to the new WP ids.
+- Finding that became WP A00: integration/run_all_tests.py runs the tests of only 5 packs (HPOS, SALEXEMP, SETOFF,
+  LIABILITY, ASSEMBLER). The other 15 packs and ICI_0_1 are not in the 16 suites. Every pack test folder was run by
+  hand at this checkpoint and passed, but nothing guards them yet.
+
+## 2. Next steps (details in MASTER_PROMPT.md section 8)
+- Lane A runs one WP at a time, in this order: A00, A02, A01, A03, A04 (independent assurance calculator, TOP PRIORITY),
+  A05, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15.
+- Lanes B (rule packs), C (platform and security), D (web), E (QA, CI, repository), F (research and audits) are in the
+  same table in STATE.md. Take a WP only when its dependencies have the status VERIFIED or DONE_UNVERIFIED, as the WP says.
+- Before the first commit: check that your base contains the C3 commit (message starts with "R9: ASSEMBLER fix
+  CENTRAL_STATE_GOVT"). If it does not, ask the founder to push relay/integrate-r9 first or to attach TAXDESK_RELAY_C3.zip.
+
+## 3. Run (offline, python3 stdlib)
+- python3 -B integration/run_all_tests.py      (about 30-40 s; 16 suites)
+- python3 -B integration/scan_repo.py          (delete every __pycache__ first, or set PYTHONDONTWRITEBYTECODE=1,
   otherwise the scan reports GENERATED_DIR)
 - after editing rulepacks/ or integration/: run each rulepacks/*/make_manifest.py, then
   python3 integration/make_manifest.py integration, then python3 integration/engine/coverage_matrix.py --write
 - mutation checks: check_mutations.py or run_mutations.py inside each pack (and integration/engine/)
 - zip + bundle: sh contrib/RELAY/mkzip.sh OUTDIR CHECKPOINT   (commit first)
 
-## 2. Work list
-- [x] C1 merge dev-02/03/04/08 + relay/work (R7)
-- [x] 1-8 scan fixes (named constants, scaleb, fy_start from params name, parse_float, not-money, NEEDS_VERIFICATION, scanner CONTRACT_POLICY + duplicate-fixture rule with test, LIABILITY sys.path)
-- [x] 9-10 surcharge in scope: G25 = 1123210.00 (surcharge 7.00); manifests + coverage matrix regenerated
-- [x] A rerun suite + mutation checks
-- [x] 11 (R9) ASSEMBLER bug: employer_type "CENTRAL_STATE_GOVT" never matched ("CENTRAL_GOVT"/"STATE_GOVT" were
-      compared), so government employees never got the 14% employer-NPS (80CCD(2)) limit in the OLD regime.
-      Fixed (helper _employer_type_for_80ccd2), mixed employers use the lower rate and warn MIXED_EMPLOYER_TYPES_80CCD2.
-      4 new tests with hand derivation (govt old regime total tax 81740.00 vs OTHER 88400.00).
-- [x] 12 (R9) ASSEMBLER check_mutations.py was VACUOUS: its probe failed on the unmutated source (stale V02
-      expectation), so every mutant counted as "killed". Added a baseline sanity run, corrected the expectation,
-      strengthened probes, 42 planted / 41 killed + 1 documented equivalent (17_break_hp_aggregation).
-- [ ] 13 AUDIT the other kill-by-exception mutation scripts for the same vacuity bug (add a baseline run and an
-      identity-mutant check): integration/engine/check_mutations.py, integration/platform/check_mutations.py,
-      check_e2e_mutations.py, check_result_export_mutations.py, check_sqlite_ops_mutations.py, check_t7_mutations.py,
-      and every rulepacks/*/check_mutations.py that kills mutants by "any exception".
-- [ ] C integration/assurance/ (TOP PRIORITY): independent FY2025-26 calculator from law (no import of rulepacks),
-      official examples, random differential tests, routing AUTO_CLEARED / NEEDS_INFO / EXPERT_REVIEW /
-      CA_REQUIRED_BY_LAW. COMPUTE_RESULT_V1 is strict: put assurance in a separate field/endpoint
-      (integration/platform/router.py, /api/v1/compute). A case the calculator does not model is never AUTO_CLEARED.
-- [ ] PIB PRID=2098406 (table is an image): take the worked examples from another official source.
-- [ ] B income above 50 lakh never shown as ITR-1; wire ITRFORM_SELECT
-- [ ] D wire CG, VDA, ESOP, PRES, TRADER, COMPLIANCE into the engine
-- [ ] E scan of rulepacks on main: old findings incl. 3 DRIVE_REFERENCE (public repo); remove incoming-zips
-- [ ] F keep zip + handoff current
-- [ ] G review the scanner relaxation made in R8 (CONTRACT_POLICY allowed for policy params / TEAM_CONTRACT* sources,
-      duplicate keys only in invalid/ files with "dup" in the name): it behaves like a 7th reading level. Decide, document.
-
-## 3. Verified at this checkpoint (R9, from a clean working tree, 20 Dec 2026)
-- run_all_tests 16/16 suites PASS. scan_repo CLEAN (0 findings). Sealed taxdesk/ tree d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8 intact.
+## 4. Verified at this checkpoint (R9, clean working tree, 23 Dec 2026)
+- run_all_tests 16/16 suites PASS. scan_repo CLEAN (0 findings). Sealed taxdesk/ tree intact (hash in section 0).
 - ASSEMBLER mutants: 42 planted, 41 killed, 1 documented equivalent; the baseline probe passes on unmutated source.
-- Engine mutants 26/26, coverage-matrix mutants 22/22 (as in C2; their scripts still need the audit in item 13).
+- Engine mutants 26/26, coverage-matrix mutants 22/22 (their scripts still need the vacuity audit, WP A01).
 - Coverage matrix (generated by integration/engine/coverage_matrix.py): golden G01..G30 = 26 CALCULATED_UNAPPROVED +
   4 SCOPE_BLOCKED; ITR-form F01..F12 = 3 CALCULATED_UNAPPROVED + 9 SCOPE_BLOCKED. Approved cases: 0 and 0.
+- GitHub on 23 Dec 2026: no new branches since 17 Dec (main = neon/work 66765e5; dev-01, dev-02, dev-03, dev-04,
+  dev-08, dev-10, relay/integrate-r8, relay/work). No dev-05, dev-06, dev-07, dev-09 branch yet (WP E06 waits for them).
 
-## 4. Known gaps / honest limits
-- Nothing is pushed to GitHub until the founder pushes the bundle.
-- Independent CA counts 0/30 and 0/12. Most legal parameters are MEMORY_ONLY / NEEDS_VERIFICATION.
+## 5. Known gaps / honest limits
+- Nothing of C3 is on GitHub until the founder pushes the bundle (section 7).
+- Independent CA counts 0/30 and 0/12. Most legal parameters are MEMORY_ONLY or NEEDS_VERIFICATION.
 - Official AY2026-27 ITR JSON schemas are not available yet. Income-tax Act 2025 transition (tax year 2026-27) not verified.
+- Built but not wired into the engine: LOTMATCH, CG, CG_PROPERTY, BFCL, CG_EXEMPT, VDA, ESOP_RSU, PRES, TRADER,
+  COMPLIANCE, ITRFORM_SELECT, WHATIF (WPs A08 to A13).
 - No capacity claim: 1 lakh users / 30 concurrent / p95 <= 300 ms are TARGETS until measured on real hardware.
 
-## 5. Push (founder, from a clone of the GitHub repo; Windows cmd.exe, one command per line)
+## 6. Decisions the Team Lead took that the founder may reverse
+- Lane A (relay) may edit the engine, the assembler and the contracts (founder decision of 17 Dec 2026, now written down).
+- WP A07 (contract v1.1 freeze) is pre-authorised under the conditions C1-C6 in MASTER_PROMPT.md. The founder can remove
+  this by telling the Team Lead; then A07 waits for a written decision.
+- Decision D-RL1 (engineering limits get reading level MEMORY_ONLY plus the note "engineering limit, not law") is not yet
+  in team/DECISIONS.md; WP E04 records it.
+
+## 7. Push (founder, from a clone of the GitHub repo; Windows cmd.exe, one command per line)
 git fetch D:\Downloads\TAXDESK_RELAY_C3.bundle HEAD:refs/heads/relay/integrate-r9
 git push origin relay/integrate-r9
 Then open a pull request relay/integrate-r9 -> main (or merge after review).
