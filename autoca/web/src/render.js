@@ -164,13 +164,18 @@ export function renderComplianceCard(container, bundle) {
   const i234c = toPaiseBigInt(r.interest_234c);
   const f234f = toPaiseBigInt(r.fee_234f);
   const propSave = toPaiseBigInt(r.cg_prop_savings);
+  const bflaBlocked = Boolean(r.bfla_blocked_belated);
   const warns = eng.warnings || [];
-  if (i234a + i234b + i234c + f234f === 0n && propSave === 0n && warns.length === 0) {
+  if (i234a + i234b + i234c + f234f === 0n && propSave === 0n && !bflaBlocked && warns.length === 0) {
     container.classList.add("hidden");
     return;
   }
   container.classList.remove("hidden");
   container.appendChild(el("h3", "", "Interest, Penalties & Alerts"));
+
+  if (bflaBlocked) {
+    container.appendChild(el("div", "alert alert-risk", "s.80 BFLA Guard: Brought-forward business/speculative/capital losses disallowed because prior loss return was filed belatedly. House Property loss remains allowed."));
+  }
 
   if (i234a + i234b + i234c + f234f > 0n) {
     const box = el("div", "alert alert-warn");

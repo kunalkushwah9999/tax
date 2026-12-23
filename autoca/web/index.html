@@ -388,7 +388,7 @@
         <h3>Import AIS / 26AS Statement (JSON or CSV)</h3>
         <p class="muted">Upload or paste SFT-016/017/018 &amp; TDS-192/194/194A/194S JSON/CSV (processed locally on 127.0.0.1).</p>
         <div class="field mt-sm"><label for="file-ais">Upload AIS/26AS File</label><input id="file-ais" type="file" accept=".json,.csv,.txt"></div>
-        <div class="field mt-sm"><label for="imp-ais-text">AIS / 26AS Raw JSON or CSV</label><textarea id="imp-ais-text" rows="3" class="mono-area" placeholder="code,amount&#10;TDS-192,145000.00&#10;SFT-016,48200.00"></textarea></div>
+        <div class="field mt-sm"><label for="imp-ais-text">AIS / 26AS Raw JSON or CSV</label><textarea id="imp-ais-text" rows="3" class="mono-area" placeholder="code,amount,tds&#10;TDS-192,1800000.00,145000.00&#10;SFT-016,48200.00,4820.00"></textarea></div>
         <div class="action-bar"><button id="btn-import-ais" type="button" class="btn btn-secondary btn-sm">Parse AIS &amp; Reconcile</button></div>
         <div id="imp-ais-result" class="mt-sm"></div>
       </div>

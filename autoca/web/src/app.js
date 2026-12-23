@@ -1,4 +1,4 @@
-/** AutoCA v3 main controller: Multi-Act, Smart Import, Planners, Auth, CA Firm Desk & DPDP. */
+/** AutoCA v5 main controller: Multi-Act, Job Switcher, BFLA, File Upload, Notice Draft, CA Firm Desk & DPDP. */
 
 import { cleanMoney } from "./format.js";
 import { toggleLang } from "./i18n.js";
@@ -74,6 +74,20 @@ function collectPayload() {
       employer_type: $("in-emp-type").value,
     });
   }
+  const gross2 = moneyField("in-sal2-gross");
+  if (gross2 !== "0.00" || moneyField("in-sal2-perq") !== "0.00") {
+    emps.push({
+      gross_salary: gross2,
+      perquisites: moneyField("in-sal2-perq"),
+      basic_plus_da: moneyField("in-sal2-basic"),
+      hra_received: moneyField("in-sal2-hra"),
+      rent_paid: moneyField("in-sal2-rent"),
+      metro_city: Boolean($("in-sal2-metro").checked),
+      professional_tax: moneyField("in-sal2-pt"),
+      employer_nps_80ccd2: moneyField("in-sal2-nps2"),
+      employer_type: $("in-sal2-emp-type").value,
+    });
+  }
   const hps = [];
   const hpType = $("in-hp-type").value;
   if (hpType !== "NONE") {
@@ -122,6 +136,14 @@ function collectPayload() {
       fno_turnover: moneyField("in-biz-fno-turn"),
       speculative_net_profit: moneyField("in-biz-spec"),
       regular_net_profit: moneyField("in-biz-reg"),
+    },
+    brought_forward_losses: {
+      hp_loss: moneyField("in-bf-hp"),
+      business_loss: moneyField("in-bf-biz"),
+      speculative_loss: moneyField("in-bf-spec"),
+      stcl: moneyField("in-bf-stcl"),
+      ltcl: moneyField("in-bf-ltcl"),
+      filed_within_due_date: Boolean($("in-bf-ontime").checked),
     },
     capital_gains: cg,
     other_sources: {
@@ -183,6 +205,23 @@ function applyPreset(preset) {
   $("in-sal-nps2").value = e.employer_nps_80ccd2 || "0.00";
   $("in-emp-type").value = e.employer_type || "PRIVATE";
   $("in-sal-metro").checked = Boolean(e.metro_city);
+  const e2 = (p.employers || [])[1] || {};
+  $("in-sal2-gross").value = e2.gross_salary || "0.00";
+  $("in-sal2-basic").value = e2.basic_plus_da || "0.00";
+  $("in-sal2-perq").value = e2.perquisites || "0.00";
+  $("in-sal2-hra").value = e2.hra_received || "0.00";
+  $("in-sal2-rent").value = e2.rent_paid || "0.00";
+  $("in-sal2-pt").value = e2.professional_tax || "0.00";
+  $("in-sal2-nps2").value = e2.employer_nps_80ccd2 || "0.00";
+  $("in-sal2-emp-type").value = e2.employer_type || "PRIVATE";
+  $("in-sal2-metro").checked = Boolean(e2.metro_city);
+  const bf = p.brought_forward_losses || {};
+  $("in-bf-hp").value = bf.hp_loss || "0.00";
+  $("in-bf-biz").value = bf.business_loss || "0.00";
+  $("in-bf-spec").value = bf.speculative_loss || "0.00";
+  $("in-bf-stcl").value = bf.stcl || "0.00";
+  $("in-bf-ltcl").value = bf.ltcl || "0.00";
+  $("in-bf-ontime").checked = bf.filed_within_due_date !== false;
   const hp = (p.house_properties || [])[0];
   $("in-hp-type").value = hp ? hp.type : "NONE";
   $("in-hp-rent").value = hp?.annual_rent || "0.00";
@@ -375,6 +414,23 @@ async function runForm16Import() {
     $("in-sal-hra").value = e.hra_received;
     $("in-sal-rent").value = e.rent_paid;
     $("in-sal-metro").checked = Boolean(e.metro_city);
+  const e2 = (p.employers || [])[1] || {};
+  $("in-sal2-gross").value = e2.gross_salary || "0.00";
+  $("in-sal2-basic").value = e2.basic_plus_da || "0.00";
+  $("in-sal2-perq").value = e2.perquisites || "0.00";
+  $("in-sal2-hra").value = e2.hra_received || "0.00";
+  $("in-sal2-rent").value = e2.rent_paid || "0.00";
+  $("in-sal2-pt").value = e2.professional_tax || "0.00";
+  $("in-sal2-nps2").value = e2.employer_nps_80ccd2 || "0.00";
+  $("in-sal2-emp-type").value = e2.employer_type || "PRIVATE";
+  $("in-sal2-metro").checked = Boolean(e2.metro_city);
+  const bf = p.brought_forward_losses || {};
+  $("in-bf-hp").value = bf.hp_loss || "0.00";
+  $("in-bf-biz").value = bf.business_loss || "0.00";
+  $("in-bf-spec").value = bf.speculative_loss || "0.00";
+  $("in-bf-stcl").value = bf.stcl || "0.00";
+  $("in-bf-ltcl").value = bf.ltcl || "0.00";
+  $("in-bf-ontime").checked = bf.filed_within_due_date !== false;
     $("in-sal-pt").value = e.professional_tax;
     $("in-sal-nps2").value = e.employer_nps_80ccd2;
     $("in-ded-80c").value = imp.deductions["80C"];
@@ -448,6 +504,64 @@ async function runNotice() {
   } catch (err) {
     renderError($("notice-result"), err.message);
   }
+}
+
+async function runNoticeDraftReply() {
+  try {
+    const res = await apiJson("POST", "/api/v2/notice/draft-reply", {
+      notice_type: $("not-type").value,
+      demand_amount: moneyField("not-demand"),
+      din: $("not-din").value.trim(),
+      taxpayer_label: $("in-label").value.trim() || "Taxpayer",
+      period: activePeriod(),
+    });
+    const d = res.draft;
+    $("notice-draft-wrap").classList.remove("hidden");
+    $("notice-draft-preview").value = d.content_text;
+    downloadBlob(d.content_text, d.filename, "text/plain;charset=utf-8");
+  } catch (err) {
+    renderError($("notice-result"), err.message);
+  }
+}
+
+async function runAisImport() {
+  try {
+    const res = await apiJson("POST", "/api/v2/import/ais", { raw_text: $("imp-ais-text").value });
+    const a = res.ais || {};
+    if (a.salary !== undefined) $("ais-salary").value = a.salary;
+    if (a.interest_savings !== undefined) $("ais-sav").value = a.interest_savings;
+    if (a.interest_deposits !== undefined) $("ais-fd").value = a.interest_deposits;
+    if (a.dividends !== undefined) $("ais-div").value = a.dividends;
+    if (a.stcg_111a !== undefined) $("ais-111a").value = a.stcg_111a;
+    if (a.ltcg_112a !== undefined) $("ais-112a").value = a.ltcg_112a;
+    if (a.vda_proceeds !== undefined) $("ais-vda").value = a.vda_proceeds;
+    if (a.tds !== undefined) $("ais-tds").value = a.tds;
+    $("imp-ais-result").textContent = "AIS / 26AS statement parsed locally and reconciled above!";
+    $("imp-ais-result").className = "alert alert-ok";
+    await runAis();
+  } catch (err) {
+    renderError($("imp-ais-result"), err.message);
+  }
+}
+
+function bindLocalFileInput(fileId, textId, onLoaded) {
+  const el = $(fileId);
+  if (!el) return;
+  el.addEventListener("change", () => {
+    const f = el.files && el.files[0];
+    if (!f) return;
+    if (f.size > 1_048_576) {
+      renderError($(textId).parentElement, "File exceeds 1 MB client-side safety limit.");
+      el.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      $(textId).value = String(reader.result || "");
+      if (onLoaded) onLoaded();
+    };
+    reader.readAsText(f, "utf-8");
+  });
 }
 
 async function refreshAuth() {
@@ -534,6 +648,12 @@ async function init() {
   $("btn-load-demo-ais").addEventListener("click", () => { loadDemoAis(); runAis(); });
   $("btn-run-ais").addEventListener("click", runAis);
   $("btn-run-notice").addEventListener("click", runNotice);
+  $("btn-draft-reply").addEventListener("click", runNoticeDraftReply);
+  $("btn-import-ais").addEventListener("click", runAisImport);
+  bindLocalFileInput("file-broker-csv", "imp-broker-text", runBrokerImport);
+  bindLocalFileInput("file-f16", "imp-f16-text", runForm16Import);
+  bindLocalFileInput("file-bank-csv", "imp-bank-text", runBankImport);
+  bindLocalFileInput("file-ais", "imp-ais-text", runAisImport);
   $("btn-refresh-vault").addEventListener("click", refreshVault);
 
   $("auth-reg-form").addEventListener("submit", async (e) => {

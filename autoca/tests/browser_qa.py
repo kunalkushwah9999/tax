@@ -140,6 +140,32 @@ def main() -> int:
         wait.until(lambda d: "MANDATORY_CA" in d.find_element(By.ID, "notice-result").text)
         _rec("notice_doctor_148", True)
 
+        # v5: Notice Doctor CA Handoff Brief / Draft Reply generation
+        driver.find_element(By.ID, "not-din").send_keys("ITBA/TEST/2026/99")
+        driver.find_element(By.ID, "btn-draft-reply").click()
+        wait.until(EC.visibility_of_element_located((By.ID, "notice-draft-preview")))
+        draft_val = driver.find_element(By.ID, "notice-draft-preview").get_attribute("value") or ""
+        _rec("v5_notice_ca_brief_draft", "CA_HANDOFF_BRIEF" in draft_val or "strictly refuses" in draft_val, draft_val[:120])
+
+        # v5: Job Switcher (2nd employer) + BFLA s.80 belated guard
+        driver.find_element(By.CSS_SELECTOR, "button[data-tab='studio']").click()
+        s2_acc = driver.find_element(By.ID, "in-sal2-gross").find_element(By.XPATH, "./ancestor::details")
+        driver.execute_script("arguments[0].open = true;", s2_acc)
+        bf_acc = driver.find_element(By.ID, "in-bf-stcl").find_element(By.XPATH, "./ancestor::details")
+        driver.execute_script("arguments[0].open = true;", bf_acc)
+        s2 = driver.find_element(By.ID, "in-sal2-gross")
+        s2.clear()
+        s2.send_keys("600000.00")
+        stcl = driver.find_element(By.ID, "in-bf-stcl")
+        stcl.clear()
+        stcl.send_keys("50000.00")
+        ontime = driver.find_element(By.ID, "in-bf-ontime")
+        if ontime.is_selected():
+            ontime.click()
+        driver.find_element(By.ID, "btn-compute").click()
+        wait.until(lambda d: "s.80 BFLA Guard" in d.find_element(By.ID, "compliance-card").text)
+        _rec("v5_job_switcher_and_bfla_s80_guard", True)
+
         driver.find_element(By.ID, "lang-btn").click()
         _rec("hindi_toggle", "स्मार्ट इम्पोर्ट" in driver.find_element(By.ID, "tab-lbl-import").text)
         driver.find_element(By.ID, "lang-btn").click()

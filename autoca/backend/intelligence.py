@@ -487,6 +487,100 @@ def triage_notice(notice: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def build_notice_reply_draft(notice: dict[str, Any], taxpayer_label: str = "Taxpayer", period: str = "FY2025-26") -> dict[str, Any]:
+    """Generate a factual DRAFT notice reply template or CA handoff brief (never legal advice)."""
+    rep = triage_notice(notice)
+    ntype = str(rep["notice_type"])
+    demand = str(rep["demand_amount"])
+    clean_label = str(taxpayer_label or "Taxpayer").replace("\r", " ").replace("\n", " ").strip()[:100]
+    clean_period = str(period or "FY2025-26").replace("\r", " ").replace("\n", " ").strip()[:32]
+    din_placeholder = str(notice.get("din") or "<DIN_PRINTED_ON_NOTICE>").replace("\r", "").replace("\n", "")[:64]
+
+    if rep["ca_required"]:
+        mode = "CA_HANDOFF_BRIEF"
+        lines = [
+            "AUTOCA v5 — CA LITIGATION / ESCALATION HANDOFF BRIEF (DRAFT_NOT_LEGAL_ADVICE)",
+            "==============================================================================",
+            f"Taxpayer / Case : {clean_label}",
+            f"Period          : {clean_period}",
+            f"Notice Section  : u/s {ntype} ({rep['title']})",
+            f"DIN / Ref       : {din_placeholder}",
+            f"Demand Alleged  : {fmt_inr(demand)}",
+            f"Severity        : {rep['severity']} (HUMAN_CA_REQUIRED)",
+            "",
+            "IMPORTANT: AutoCA strictly refuses to auto-draft self-submitted legal replies",
+            "for scrutiny, reassessment, search/seizure, unrecognized notices, or demands >= Rs 2,00,000.",
+            "",
+            "Checklist to Hand Over to Practicing CA / Tax Counsel:",
+            *[f"  [ ] {d}" for d in rep["docs"]],
+            "",
+            "Key Procedural Points for Counsel to Review:",
+            *[f"  - {s}" for s in rep["steps"]],
+            "",
+            "Deadline Warning:",
+            f"  {rep['deadline']}",
+            "  Portal: " + str(rep["portal_path"]),
+            "",
+            "Status: DRAFT_NOT_LEGAL_ADVICE | Independent practicing CA review required before filing.",
+        ]
+        slug = ntype.replace("(", "").replace(")", "").replace("/", "_")
+        return {
+            "draft_status": "DRAFT_NOT_LEGAL_ADVICE",
+            "mode": mode,
+            "notice_type": ntype,
+            "ca_required": True,
+            "filename": f"autoca-ca-brief-{slug}.txt",
+            "content_text": "\n".join(lines) + "\n",
+        }
+
+    mode = "SELF_RESOLVABLE_DRAFT_REPLY"
+    lines = [
+        "DRAFT RESPONSE TEMPLATE — REVIEW ALL FACTS BEFORE E-FILING (DRAFT_NOT_LEGAL_ADVICE)",
+        "===================================================================================",
+        "To,",
+        "The Assessing Officer / CPC, Bengaluru",
+        "Income Tax Department, Government of India",
+        "",
+        f"Subject : Response to Notice / Intimation u/s {ntype} — {clean_period}",
+        f"DIN     : {din_placeholder}",
+        f"PAN     : <INSERT_PAN_MANUALLY>",
+        f"Assessee: {clean_label}",
+        f"Demand  : {fmt_inr(demand)}",
+        "",
+        "Respected Sir / Madam,",
+        "",
+        f"With reference to the above-mentioned {rep['title']} (DIN: {din_placeholder}),",
+        f"I respectfully submit the following factual reconciliation for {clean_period}:",
+        "",
+        "1. Summary of Action / Reconciliation (edit before submitting):",
+        *[f"   {idx}. {st}" for idx, st in enumerate(rep["steps"], start=1)],
+        "",
+        "2. Supporting Annexures Enclosed:",
+        *[f"   [ ] {d}" for d in rep["docs"]],
+        "",
+        "3. Prayer:",
+        f"   It is respectfully requested to consider the enclosed records, rectify/reprocess",
+        f"   the computation as applicable, and drop any incorrect demand / adjust credits accurately.",
+        "",
+        "Yours faithfully,",
+        clean_label,
+        "Date: <DD-MM-YYYY>   Place: <CITY>",
+        "",
+        f"Portal Path: {rep['portal_path']}",
+        f"Deadline   : {rep['deadline']}",
+        "Disclaimer : DRAFT_NOT_LEGAL_ADVICE | Verify every figure, DIN, and due date against the official PDF.",
+    ]
+    slug = ntype.replace("(", "").replace(")", "").replace("/", "_")
+    return {
+        "draft_status": "DRAFT_NOT_LEGAL_ADVICE",
+        "mode": mode,
+        "notice_type": ntype,
+        "ca_required": False,
+        "filename": f"autoca-draft-reply-{slug}.txt",
+        "content_text": "\n".join(lines) + "\n",
+    }
+
+
 def route_ca_escalation(
     req: dict[str, Any],
     engine_res: dict[str, Any],

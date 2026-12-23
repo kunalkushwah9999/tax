@@ -30,6 +30,7 @@ from autoca.backend.importers import (  # noqa: E402
     parse_form16_payload,
 )
 from autoca.backend.intelligence import (  # noqa: E402
+    build_notice_reply_draft,
     optimize_return,
     parse_strict_json_bytes,
     reconcile_ais,
@@ -344,7 +345,7 @@ class _Handler(BaseHTTPRequestHandler):
             # --- Public Health, Metrics & Meta ---
             self.server.req_total += 1
             if path == "/health" and self.command == "GET":
-                self._json(200, {"status": "ok", "service": "autoca-v4"})
+                self._json(200, {"status": "ok", "service": "autoca-v5"})
                 return
             if path == "/ready" and self.command == "GET":
                 ok = self.server.registry.ping_all()
@@ -427,6 +428,15 @@ class _Handler(BaseHTTPRequestHandler):
                 body = parse_strict_json_bytes(raw)
                 rep = triage_notice(body)
                 self._json(200, {"ok": True, "notice_report": rep})
+                return
+            if path == "/api/v2/notice/draft-reply" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                draft = build_notice_reply_draft(
+                    body,
+                    taxpayer_label=str(body.get("taxpayer_label") or "Taxpayer"),
+                    period=str(body.get("period") or "FY2025-26"),
+                )
+                self._json(200, {"ok": True, "draft": draft})
                 return
             if path == "/api/v2/import/demos" and self.command == "GET":
                 self._json(200, {"broker_pnl_csv": DEMO_BROKER_CSV, "fifo_tradebook_csv": DEMO_FIFO_TRADEBOOK_CSV})
