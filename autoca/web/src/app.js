@@ -699,6 +699,95 @@ function bindLocalFileInput(fileId, textId, onLoaded) {
   });
 }
 
+async function runPdfExtract() {
+  try {
+    const kind = $("pdf-kind").value;
+    const paste = $("pdf-text-paste").value.trim();
+    const fEl = $("file-pdf");
+    let payload = { doc_kind: kind };
+    if (paste) {
+      payload.raw_text = paste;
+    } else if (fEl.files && fEl.files[0]) {
+      const f = fEl.files[0];
+      if (f.size > 5_242_880) throw new Error("PDF exceeds 5 MB safety limit.");
+      const dataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ""));
+        r.onerror = () => reject(new Error("Could not read PDF file"));
+        r.readAsDataURL(f);
+      });
+      payload.pdf_base64 = dataUrl;
+    } else {
+      throw new Error("Choose a local PDF file or paste extracted Form 16 / CAS text.");
+    }
+    const res = await apiJson("POST", "/api/v2/import/document-pdf", payload);
+    const imp = res.imported;
+    if (kind === "FORM16") {
+      if (imp.employer.gross_salary !== "0.00") $("in-sal-gross").value = imp.employer.gross_salary;
+      if (imp.employer.gross_salary !== "0.00") $("in-sal-basic").value = imp.employer.basic_plus_da;
+      if (imp.employer.hra_received !== "0.00") $("in-sal-hra").value = imp.employer.hra_received;
+      if (imp.deductions["80C"] !== "0.00") $("in-ded-80c").value = imp.deductions["80C"];
+      if (imp.deductions["80D"] !== "0.00") $("in-ded-80d").value = imp.deductions["80D"];
+      if (imp.credits.tds !== "0.00") $("in-cr-tds").value = imp.credits.tds;
+      $("pdf-result").textContent = `Extracted Form 16 (${res.extract_method}): Gross ₹${imp.employer.gross_salary}, TDS ₹${imp.credits.tds} — applied to Tax Studio!`;
+    } else {
+      if (imp.capital_gains.stcg_111a !== "0.00") $("in-cg-111a").value = imp.capital_gains.stcg_111a;
+      if (imp.capital_gains.ltcg_112a !== "0.00") $("in-cg-112a").value = imp.capital_gains.ltcg_112a;
+      if (imp.capital_gains.ltcg_112_no_index !== "0.00") $("in-cg-112").value = imp.capital_gains.ltcg_112_no_index;
+      if (imp.other_sources.dividends !== "0.00") $("in-os-div").value = imp.other_sources.dividends;
+      $("pdf-result").textContent = `Extracted CAS (${res.extract_method}): STCG ₹${imp.capital_gains.stcg_111a}, LTCG ₹${imp.capital_gains.ltcg_112a}, Div ₹${imp.other_sources.dividends} — applied!`;
+    }
+    $("pdf-result").className = "alert alert-ok";
+    await runCompute();
+  } catch (err) {
+    renderError($("pdf-result"), err.message);
+  }
+}
+
+async function runEriPreflight() {
+  try {
+    const res = await apiJson("POST", "/api/v2/eri/preflight", {
+      period: activePeriod(),
+      return_data: collectPayload(),
+      filing_meta: {
+        pan: $("pf-pan").value.trim().toUpperCase(),
+        bank_ifsc: $("pf-ifsc").value.trim().toUpperCase(),
+        bank_account: $("pf-acct").value.trim(),
+        aadhaar_linked: Boolean($("pf-aadhaar").checked),
+        form_10e_filed: Boolean($("pf-10e").checked),
+        form_67_filed: Boolean($("pf-67").checked),
+        form_3cd_filed: Boolean($("pf-3cd").checked),
+        form_10iea_filed: Boolean($("pf-10iea").checked),
+      },
+      sandbox_submit: true,
+    });
+    const pf = res.preflight;
+    const rc = res.sandbox_receipt;
+    if (pf.preflight_ok_for_sandbox) {
+      $("preflight-result").textContent = `PREFLIGHT_OK_FOR_SANDBOX (${pf.itr_form} · ${pf.regime_mapped}) · Receipt: ${rc.ack_ref} (SANDBOX_NOT_OFFICIAL_CBDT, official_filing=false)`;
+      $("preflight-result").className = "alert alert-ok mono";
+    } else {
+      const codes = (pf.blockers || []).map((b) => b.code).join(", ");
+      $("preflight-result").textContent = `PREFLIGHT_BLOCKED: ${codes}`;
+      $("preflight-result").className = "alert alert-risk";
+    }
+  } catch (err) {
+    renderError($("preflight-result"), err.message);
+  }
+}
+
+async function loadCaSignoffPacket() {
+  try {
+    const res = await apiJson("GET", `/api/v2/ca/signoff-packet?period=${encodeURIComponent(activePeriod())}`);
+    const pkt = res.packet;
+    const calcCnt = (pkt.cases || []).filter((c) => c.output_sha256).length;
+    $("signoff-result").textContent = `Status: ${pkt.status} · Total: ${pkt.total_cases} cases · Hashable: ${calcCnt} · CA Signed: ${pkt.ca_signed_off_count}/${pkt.total_cases} (ca_verified=${pkt.claims.ca_verified})`;
+    $("signoff-result").className = "alert alert-info mono";
+  } catch (err) {
+    renderError($("signoff-result"), err.message);
+  }
+}
+
 async function refreshAuth() {
   const data = await apiJson("GET", "/api/v2/auth/me");
   currentUser = data.authenticated ? data.user : null;
@@ -805,6 +894,9 @@ async function init() {
   $("btn-run-notice").addEventListener("click", runNotice);
   $("btn-draft-reply").addEventListener("click", runNoticeDraftReply);
   $("btn-import-ais").addEventListener("click", runAisImport);
+  $("btn-extract-pdf").addEventListener("click", runPdfExtract);
+  $("btn-run-preflight").addEventListener("click", runEriPreflight);
+  $("btn-load-signoff").addEventListener("click", loadCaSignoffPacket);
   bindLocalFileInput("file-broker-csv", "imp-broker-text", runBrokerImport);
   bindLocalFileInput("file-f16", "imp-f16-text", runForm16Import);
   bindLocalFileInput("file-bank-csv", "imp-bank-text", runBankImport);

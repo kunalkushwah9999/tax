@@ -14,6 +14,8 @@ import threading
 import time
 from typing import Any
 
+from .kms_envelope import KmsProvider, LocalEnvKekProvider
+
 ZERO_HEX64 = "0" * 64
 RE_EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,24}$")
 RE_PAN_SYNTH = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
@@ -197,9 +199,10 @@ CREATE TABLE IF NOT EXISTS tenant_keys (
 class AutoCAStoreV3:
     """Thread-safe multi-tenant persistence with lock-free PBKDF2 & hash-chained audit logs."""
 
-    def __init__(self, db_path: str = ":memory:", pbkdf2_iterations: int = 210_000) -> None:
+    def __init__(self, db_path: str = ":memory:", pbkdf2_iterations: int = 210_000, kms_provider: KmsProvider | None = None) -> None:
         self.db_path = db_path
         self.pbkdf2_iterations = max(1000, int(pbkdf2_iterations))
+        self.kms: KmsProvider | None = kms_provider if kms_provider is not None else LocalEnvKekProvider.from_env()
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(db_path, check_same_thread=False, isolation_level=None)
         self._conn.row_factory = sqlite3.Row
@@ -363,11 +366,17 @@ class AutoCAStoreV3:
         if row is not None:
             if str(row["state"]) != "ACTIVE":
                 raise CryptoShreddedError(f"Tenant DEK destroyed for {tenant_id}")
-            return base64.b64decode(str(row["dek_b64"]).encode("ascii"))
+            stored = str(row["dek_b64"])
+            if stored.startswith("KMS1:"):
+                if self.kms is None:
+                    raise CryptoShreddedError("KMS provider required to unwrap KMS1 DEK")
+                return self.kms.unwrap_dek(stored, tenant_id)
+            return base64.b64decode(stored.encode("ascii"))
         dek = secrets.token_bytes(32)
+        stored_val = self.kms.wrap_dek(dek, tenant_id) if self.kms is not None else base64.b64encode(dek).decode("ascii")
         self._conn.execute(
             "INSERT INTO tenant_keys (tenant_id, dek_b64, state, created_at) VALUES (?,?,?,?)",
-            (tenant_id, base64.b64encode(dek).decode("ascii"), "ACTIVE", _now_iso()),
+            (tenant_id, stored_val, "ACTIVE", _now_iso()),
         )
         return dek
 
@@ -384,9 +393,31 @@ class AutoCAStoreV3:
         row = self._conn.execute("SELECT dek_b64, state FROM tenant_keys WHERE tenant_id = ?", (tenant_id,)).fetchone()
         if row is None or str(row["state"]) != "ACTIVE":
             raise CryptoShreddedError(f"Tenant key shredded for {tenant_id}")
-        dek = base64.b64decode(str(row["dek_b64"]).encode("ascii"))
+        raw_dek = str(row["dek_b64"])
+        if raw_dek.startswith("KMS1:"):
+            if self.kms is None:
+                raise CryptoShreddedError("KMS provider required to unwrap KMS1 DEK")
+            dek = self.kms.unwrap_dek(raw_dek, tenant_id)
+        else:
+            dek = base64.b64decode(raw_dek.encode("ascii"))
         aad = f"{tenant_id}:{rid}".encode("utf-8")
         return json.loads(_etm_decrypt(dek, stored, aad).decode("utf-8"))
+
+    def rotate_tenant_deks(self) -> dict[str, Any]:
+        """Re-wrap every active tenant DEK under the active KMS KEK version (zero downtime, zero return re-encryption)."""
+        if self.kms is None:
+            raise RuntimeError("No KMS provider configured for KEK rotation")
+        rotated = 0
+        with self._lock:
+            rows = self._conn.execute("SELECT tenant_id, dek_b64 FROM tenant_keys WHERE state = 'ACTIVE'").fetchall()
+            for r in rows:
+                tid = str(r["tenant_id"])
+                stored = str(r["dek_b64"])
+                dek = self.kms.unwrap_dek(stored, tid) if stored.startswith("KMS1:") else base64.b64decode(stored.encode("ascii"))
+                new_wrapped = self.kms.wrap_dek(dek, tid)
+                self._conn.execute("UPDATE tenant_keys SET dek_b64 = ? WHERE tenant_id = ?", (new_wrapped, tid))
+                rotated += 1
+        return {"ok": True, "rotated_tenants": rotated, "active_kek_version": self.kms.active_version}
 
     # --- Saved Returns (Strictly Tenant-Scoped + DEK Encrypted at Rest) ---
     def save_return(self, tenant_id: str, actor_uid: str | None, label: str, record: dict[str, Any], client_id: str | None = None) -> dict[str, Any]:

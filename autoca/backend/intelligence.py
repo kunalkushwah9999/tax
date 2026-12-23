@@ -499,7 +499,7 @@ def build_notice_reply_draft(notice: dict[str, Any], taxpayer_label: str = "Taxp
     if rep["ca_required"]:
         mode = "CA_HANDOFF_BRIEF"
         lines = [
-            "AUTOCA v5 — CA LITIGATION / ESCALATION HANDOFF BRIEF (DRAFT_NOT_LEGAL_ADVICE)",
+            "AUTOCA v7 — CA LITIGATION / ESCALATION HANDOFF BRIEF (DRAFT_NOT_LEGAL_ADVICE)",
             "==============================================================================",
             f"Taxpayer / Case : {clean_label}",
             f"Period          : {clean_period}",

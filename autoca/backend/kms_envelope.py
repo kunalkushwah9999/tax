@@ -1,0 +1,173 @@
+"""AutoCA v7 Envelope Encryption KMS Provider & Key Rotation (stdlib HMAC-SHA256 ETM1)."""
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+import base64
+import hashlib
+import hmac
+import os
+import secrets
+from typing import Any
+
+
+class KmsError(RuntimeError):
+    """Raised when KEK envelope wrapping/unwrapping fails."""
+
+
+def _etm_wrap(kek: bytes, pt: bytes, aad: bytes) -> str:
+    nonce = secrets.token_bytes(16)
+    enc_key = hmac.new(kek, b"autoca-kek-enc-v1", hashlib.sha256).digest()
+    mac_key = hmac.new(kek, b"autoca-kek-mac-v1", hashlib.sha256).digest()
+    ct = bytearray(len(pt))
+    counter = 0
+    pos = 0
+    while pos < len(pt):
+        ks = hmac.new(enc_key, nonce + counter.to_bytes(8, "big"), hashlib.sha256).digest()
+        take = min(32, len(pt) - pos)
+        for i in range(take):
+            ct[pos + i] = pt[pos + i] ^ ks[i]
+        pos += take
+        counter += 1
+    ct_b = bytes(ct)
+    tag = hmac.new(mac_key, b"KMS1" + nonce + aad + ct_b, hashlib.sha256).digest()
+    return base64.b64encode(nonce + tag + ct_b).decode("ascii")
+
+
+def _etm_unwrap(kek: bytes, blob_b64: str, aad: bytes) -> bytes:
+    raw = base64.b64decode(blob_b64.encode("ascii"))
+    if len(raw) < 48:
+        raise KmsError("Truncated wrapped DEK")
+    nonce, tag, ct = raw[:16], raw[16:48], raw[48:]
+    mac_key = hmac.new(kek, b"autoca-kek-mac-v1", hashlib.sha256).digest()
+    exp = hmac.new(mac_key, b"KMS1" + nonce + aad + ct, hashlib.sha256).digest()
+    if not hmac.compare_digest(tag, exp):
+        raise KmsError("Wrapped DEK authentication tag mismatch")
+    enc_key = hmac.new(kek, b"autoca-kek-enc-v1", hashlib.sha256).digest()
+    pt = bytearray(len(ct))
+    counter = 0
+    pos = 0
+    while pos < len(ct):
+        ks = hmac.new(enc_key, nonce + counter.to_bytes(8, "big"), hashlib.sha256).digest()
+        take = min(32, len(ct) - pos)
+        for i in range(take):
+            pt[pos + i] = ct[pos + i] ^ ks[i]
+        pos += take
+        counter += 1
+    return bytes(pt)
+
+
+class KmsProvider(ABC):
+    """Abstract envelope-encryption KMS provider (AWS KMS / GCP KMS / Vault / local env KEK)."""
+
+    @property
+    @abstractmethod
+    def key_id(self) -> str: ...
+
+    @property
+    @abstractmethod
+    def active_version(self) -> int: ...
+
+    @abstractmethod
+    def wrap_dek(self, dek: bytes, tenant_id: str) -> str: ...
+
+    @abstractmethod
+    def unwrap_dek(self, wrapped: str, tenant_id: str) -> bytes: ...
+
+    @abstractmethod
+    def describe(self) -> dict[str, Any]: ...
+
+
+class LocalEnvKekProvider(KmsProvider):
+    """Versioned envelope wrapper using an external 256-bit Master KEK (no raw DEKs stored in DB)."""
+
+    def __init__(self, key_ring: dict[int, bytes], active_version: int = 1, key_id: str = "local-env-kek") -> None:
+        if active_version not in key_ring:
+            raise KmsError(f"Active KEK version {active_version} missing from key ring")
+        for ver, raw in key_ring.items():
+            if len(raw) != 32:
+                raise KmsError(f"KEK version {ver} must be exactly 32 bytes (256-bit)")
+        self._ring = dict(key_ring)
+        self._active = int(active_version)
+        self._key_id = str(key_id)
+
+    @classmethod
+    def from_env(cls) -> LocalEnvKekProvider | None:
+        raw_b64 = os.environ.get("AUTOCA_MASTER_KEK_B64", "").strip()
+        if not raw_b64:
+            return None
+        ver = int(os.environ.get("AUTOCA_MASTER_KEK_VERSION", "1"))
+        return cls({ver: base64.b64decode(raw_b64.encode("ascii"))}, active_version=ver)
+
+    @property
+    def key_id(self) -> str:
+        return self._key_id
+
+    @property
+    def active_version(self) -> int:
+        return self._active
+
+    def add_version(self, version: int, kek_bytes: bytes, *, activate: bool = True) -> None:
+        if len(kek_bytes) != 32:
+            raise KmsError("New KEK must be 32 bytes (256-bit)")
+        self._ring[int(version)] = kek_bytes
+        if activate:
+            self._active = int(version)
+
+    def wrap_dek(self, dek: bytes, tenant_id: str) -> str:
+        if len(dek) != 32:
+            raise KmsError("DEK must be 32 bytes")
+        aad = f"tenant:{tenant_id}:v{self._active}".encode("utf-8")
+        blob = _etm_wrap(self._ring[self._active], dek, aad)
+        return f"KMS1:{self._active}:{blob}"
+
+    def unwrap_dek(self, wrapped: str, tenant_id: str) -> bytes:
+        if not wrapped.startswith("KMS1:"):
+            raise KmsError("Unsupported wrapped DEK format")
+        parts = wrapped.split(":", 2)
+        if len(parts) != 3 or not parts[1].isdigit():
+            raise KmsError("Malformed KMS1 wrapped DEK")
+        ver = int(parts[1])
+        kek = self._ring.get(ver)
+        if kek is None:
+            raise KmsError(f"Unknown KEK version {ver}")
+        aad = f"tenant:{tenant_id}:v{ver}".encode("utf-8")
+        return _etm_unwrap(kek, parts[2], aad)
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "provider": "LOCAL_ENV_KEK_ENVELOPE",
+            "key_id": self._key_id,
+            "active_version": self._active,
+            "loaded_versions": sorted(self._ring.keys()),
+            "cloud_kms_configured": False,
+        }
+
+
+class AwsKmsAdapterStub(KmsProvider):
+    """Production AWS KMS adapter blueprint (NOT_CONFIGURED on localhost)."""
+
+    def __init__(self, key_arn: str = "") -> None:
+        self._arn = key_arn or os.environ.get("AUTOCA_KMS_KEY_ARN", "")
+
+    @property
+    def key_id(self) -> str:
+        return self._arn or "UNCONFIGURED_AWS_KMS"
+
+    @property
+    def active_version(self) -> int:
+        return 1
+
+    def wrap_dek(self, dek: bytes, tenant_id: str) -> str:
+        raise KmsError("AWS KMS adapter not configured — attach IAM role + boto3 kms client in production.")
+
+    def unwrap_dek(self, wrapped: str, tenant_id: str) -> bytes:
+        raise KmsError("AWS KMS adapter not configured — attach IAM role + boto3 kms client in production.")
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "provider": "AWS_KMS_STUB",
+            "key_id": self.key_id,
+            "active_version": 1,
+            "cloud_kms_configured": False,
+            "status": "NOT_CONFIGURED",
+        }

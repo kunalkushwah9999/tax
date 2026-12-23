@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -19,7 +20,10 @@ WEB_DIR = AUTOCA_DIR / "web"
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from autoca.backend.ca_signoff import build_ca_review_packet, verify_signoff_record  # noqa: E402
+from autoca.backend.doc_parser import extract_text_from_pdf_bytes, parse_cas_text, parse_form16_text  # noqa: E402
 from autoca.backend.engine_pool import CppEngineRegistry, EngineError  # noqa: E402
+from autoca.backend.eri_adapter import MockEriSandbox, validate_itr_preflight  # noqa: E402
 from autoca.backend.export_html import EXPORT_CSP, render_a4_report  # noqa: E402
 from autoca.backend.importers import (  # noqa: E402
     DEMO_BROKER_CSV,
@@ -48,7 +52,7 @@ from autoca.backend.presets import list_presets  # noqa: E402
 from autoca.backend.store_v3 import AuthError, AutoCAStoreV3  # noqa: E402
 
 MAX_HEADER_BYTES = 16384
-MAX_BODY_BYTES = 2_097_152  # 2 MB for broker CSV imports
+MAX_BODY_BYTES = 8_388_608  # 8 MB for base64 PDFs & broker CSV imports
 SESSION_COOKIE = "ac_sid"
 
 API_HEADERS = {
@@ -113,6 +117,7 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
         self.web_dir = web_dir
         self.req_total = 0
         self.err_total = 0
+        self.eri_sandbox = MockEriSandbox()
         super().__init__(addr, _Handler)
 
 
@@ -346,7 +351,8 @@ class _Handler(BaseHTTPRequestHandler):
             # --- Public Health, Metrics & Meta ---
             self.server.req_total += 1
             if path == "/health" and self.command == "GET":
-                self._json(200, {"status": "ok", "service": "autoca-v6"})
+                kms_info = self.server.store.kms.describe() if self.server.store.kms is not None else {"provider": "LOCAL_SQLITE_RAW_DEK", "cloud_kms_configured": False}
+                self._json(200, {"status": "ok", "service": "autoca-v7", "kms": kms_info})
                 return
             if path == "/ready" and self.command == "GET":
                 ok = self.server.registry.ping_all()
@@ -457,6 +463,53 @@ class _Handler(BaseHTTPRequestHandler):
             if path == "/api/v2/import/bank-interest" and self.command == "POST":
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
                 self._json(200, {"ok": True, "imported": parse_bank_interest_csv(str(body.get("csv_text") or ""))})
+                return
+            if path == "/api/v2/import/document-pdf" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                kind = str(body.get("doc_kind") or "FORM16").strip().upper()
+                raw_text = str(body.get("raw_text") or "").strip()
+                method = "direct_text"
+                if not raw_text:
+                    b64 = str(body.get("pdf_base64") or "").strip()
+                    if "," in b64 and b64.startswith("data:"):
+                        b64 = b64.split(",", 1)[1]
+                    pdf_bytes = base64.b64decode(b64.encode("ascii")) if b64 else b""
+                    ext = extract_text_from_pdf_bytes(pdf_bytes)
+                    if not ext["ok"]:
+                        self._json(422, {"ok": False, "error": ext["code"], "message": ext["message"]})
+                        return
+                    raw_text = ext["text"]
+                    method = str(ext["method"])
+                parsed_doc = parse_cas_text(raw_text) if kind == "CAS" else parse_form16_text(raw_text)
+                self._json(200, {"ok": True, "extract_method": method, "doc_kind": kind, "imported": parsed_doc})
+                return
+            if path == "/api/v2/eri/preflight" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                bundle = self._compute_bundle(body)
+                if not bundle.get("ok"):
+                    self._json(422, bundle)
+                    return
+                payload = body.get("return_data") if "return_data" in body else body
+                pf = validate_itr_preflight(
+                    payload,
+                    bundle,
+                    body.get("filing_meta") if isinstance(body.get("filing_meta"), dict) else {},
+                    allow_synthetic_pan=bool(body.get("sandbox_submit", False)),
+                )
+                sandbox_res = None
+                if body.get("sandbox_submit"):
+                    draft_json = build_draft_itr_schedule_json(payload, bundle)
+                    sandbox_res = self.server.eri_sandbox.submit_draft(draft_json, pf)
+                self._json(200, {"ok": True, "preflight": pf, "sandbox_receipt": sandbox_res})
+                return
+            if path == "/api/v2/ca/signoff-packet" and self.command == "GET":
+                per = (qs.get("period") or ["FY2025-26"])[0]
+                self._json(200, {"ok": True, "packet": build_ca_review_packet(self.server.registry, period=per)})
+                return
+            if path == "/api/v2/ca/signoff-validate" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                res = verify_signoff_record(body, str(body.get("expected_output_sha256") or ""))
+                self._json(200, {"ok": True, "validation": res})
                 return
             if path == "/api/v2/plan/advance-tax" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)

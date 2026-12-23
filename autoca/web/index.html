@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
-  <title>AutoCA v6 — Intelligent Indian Tax Workbench</title>
+  <title>AutoCA v7 — Intelligent Indian Tax Workbench</title>
   <link rel="stylesheet" href="/styles/app.css">
 </head>
 <body>
@@ -329,6 +329,24 @@
           <div id="imp-bank-result" class="mt-sm"></div>
         </div>
       </div>
+
+      <div class="card mt-md">
+        <h3>Local PDF Extractor (Form 16 / CAMS-KFintech CAS — Zero Cloud Upload)</h3>
+        <p class="muted">Runs locally on 127.0.0.1 via Poppler/stdlib FlateDecode (max 5 MB). Password-protected or scanned image PDFs are explicitly flagged — never uploaded externally.</p>
+        <div class="grid-3 mt-sm">
+          <div class="field"><label for="file-pdf">Choose PDF File</label><input id="file-pdf" type="file" accept=".pdf"></div>
+          <div class="field">
+            <label for="pdf-kind">Document Type</label>
+            <select id="pdf-kind">
+              <option value="FORM16" selected>Form 16 (Part A / B)</option>
+              <option value="CAS">CAMS / KFintech MF CAS</option>
+            </select>
+          </div>
+        </div>
+        <div class="field mt-sm"><label for="pdf-text-paste">Or paste extracted text (optional)</label><textarea id="pdf-text-paste" rows="3" class="mono-area" placeholder="Gross Salary 1800000.00 Total Tax Deducted 145000.00"></textarea></div>
+        <div class="action-bar"><button id="btn-extract-pdf" type="button" class="btn btn-primary btn-sm">Extract &amp; Apply Locally</button></div>
+        <div id="pdf-result" class="mt-sm"></div>
+      </div>
     </section>
 
     <!-- TAB 3: TAX SAVER -->
@@ -460,7 +478,32 @@
 
     <!-- TAB 7: CA FIRM DESK (B2B2C Multi-Tenant SaaS) -->
     <section data-panel="firm" class="hidden">
-      <div class="card">
+      <div class="grid-2">
+        <div class="card">
+          <h3>ERI Pre-Flight Validator (Offline Sandbox Gate)</h3>
+          <p class="muted">Checks PAN, Aadhaar link, IFSC, bank, s.288A/B rounding, 44AB/10-IEA/10E/67 &amp; CA escalation before transmission (never contacts incometax.gov.in).</p>
+          <div class="grid-2 mt-sm">
+            <div class="field"><label for="pf-pan">PAN (synthetic)</label><input id="pf-pan" type="text" value="ABCDE1234F"></div>
+            <div class="field"><label for="pf-ifsc">Bank IFSC</label><input id="pf-ifsc" type="text" value="SBIN0001234"></div>
+            <div class="field"><label for="pf-acct">Bank Account No.</label><input id="pf-acct" type="text" value="123456789012"></div>
+            <label class="check-row"><input id="pf-aadhaar" type="checkbox" checked><span>PAN-Aadhaar linked (Rule 114AAA)</span></label>
+            <label class="check-row"><input id="pf-10e" type="checkbox"><span>Form 10E filed (if claiming s.89(1) relief)</span></label>
+            <label class="check-row"><input id="pf-67" type="checkbox"><span>Form 67 filed (if claiming FTC s.90/91)</span></label>
+            <label class="check-row"><input id="pf-3cd" type="checkbox"><span>Form 3CA/3CB-3CD filed (if s.44AB audit required)</span></label>
+            <label class="check-row"><input id="pf-10iea" type="checkbox"><span>Form 10-IEA filed (if business opting OLD regime)</span></label>
+          </div>
+          <div class="action-bar"><button id="btn-run-preflight" type="button" class="btn btn-primary btn-sm">Run Pre-Flight &amp; Sandbox Receipt</button></div>
+          <div id="preflight-result" class="mt-sm"></div>
+        </div>
+        <div class="card">
+          <h3>Independent CA Sign-Off Packet (0/30 Signed)</h3>
+          <p class="muted">Generates live SHA-256 engine snapshots across 30 golden cases so a licensed practicing CA (COP + 18-char UDIN) can sign off. Never fakes approval.</p>
+          <div class="action-bar"><button id="btn-load-signoff" type="button" class="btn btn-secondary btn-sm">Load 30-Case Sign-Off Packet</button></div>
+          <div id="signoff-result" class="mt-sm"></div>
+        </div>
+      </div>
+
+      <div class="card mt-md">
         <h2>CA Firm Practice Desk (Multi-Tenant Workspace)</h2>
         <p class="muted">Automate 99%+ of client returns and focus practicing CA hours strictly on the 0.001% escalations &amp; statutory signatures.</p>
         <div id="firm-gate-msg" class="alert alert-info">Sign in under <strong>Saved &amp; Account</strong> (choose <em>CA Firm Workspace</em>) to manage tenant-isolated clients, live KPIs, and tamper-evident audit chains.</div>
@@ -560,7 +603,7 @@
   </main>
 
   <footer class="footer">
-    AutoCA v6 · Multi-Act C++20 Exact Engine (FY25-26 ITA 1961 + TY26-27 ITA 2025) · Localhost Prototype (NOT_REPRESENTATIVE) · Strict CSP
+    AutoCA v7 · Multi-Act C++20 Exact Engine (FY25-26 ITA 1961 + TY26-27 ITA 2025) · Localhost Prototype (NOT_REPRESENTATIVE) · Strict CSP
   </footer>
 
   <script type="module" src="/src/app.js"></script>

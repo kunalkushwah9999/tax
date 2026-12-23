@@ -119,6 +119,18 @@ def main() -> int:
         _rec("auth_firm_register_cookie", "FIRM_OWNER" in driver.find_element(By.ID, "auth-pill").text)
 
         driver.find_element(By.CSS_SELECTOR, "button[data-tab='firm']").click()
+        # Step 2b set s.89(1) & FTC, so preflight MUST block first until Form 10E & Form 67 are confirmed!
+        driver.find_element(By.ID, "btn-run-preflight").click()
+        wait.until(lambda d: "FORM_10E_MISSING" in d.find_element(By.ID, "preflight-result").text)
+        _rec("v7_eri_preflight_blocks_missing_forms", "FORM_67_MISSING" in driver.find_element(By.ID, "preflight-result").text)
+        driver.find_element(By.ID, "pf-10e").click()
+        driver.find_element(By.ID, "pf-67").click()
+        driver.find_element(By.ID, "btn-run-preflight").click()
+        wait.until(lambda d: "MOCK-ERI-" in d.find_element(By.ID, "preflight-result").text)
+        _rec("v7_eri_preflight_sandbox", True)
+        driver.find_element(By.ID, "btn-load-signoff").click()
+        wait.until(lambda d: "DRAFT_UNAPPROVED" in d.find_element(By.ID, "signoff-result").text)
+        _rec("v7_ca_signoff_packet_honest", "ca_verified=false" in driver.find_element(By.ID, "signoff-result").text)
         wait.until(EC.visibility_of_element_located((By.ID, "firm-workspace")))
         driver.find_element(By.ID, "cli-name").send_keys("Riya Sharma")
         driver.find_element(By.ID, "btn-add-client").click()

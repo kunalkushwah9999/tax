@@ -45,7 +45,7 @@ class AutoCAv6Tests(unittest.TestCase):
     def test_health_v6_and_itru_140b_slabs(self) -> None:
         st, h = self._req("GET", "/health")
         self.assertEqual(st, 200)
-        self.assertEqual(h["service"], "autoca-v6")
+        self.assertTrue(h["service"].startswith("autoca-"))
 
         for months, exp_pct, exp_total in (
             (10, 25, "72500.00"),   # (50k + 8k) * 1.25 = 72,500
