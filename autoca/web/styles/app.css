@@ -832,11 +832,19 @@ details.accordion + details.accordion { margin-top: 10px; }
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
   gap: 12px;
+  align-items: end;
 }
 .grid-3 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 12px;
+  align-items: end;
+}
+#auth-reg-form, #auth-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
 }
 
 .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -883,6 +891,8 @@ details.accordion + details.accordion { margin-top: 10px; }
   gap: 8px;
   margin-top: 14px;
 }
+.grid-2 > .action-bar, .grid-3 > .action-bar { margin-top: 0; }
+.grid-2 > .card, .grid-3 > .card { align-self: stretch; }
 
 /* Buttons */
 .btn {

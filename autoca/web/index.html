@@ -520,7 +520,7 @@
     <section data-panel="optimizer" class="hidden">
       <div class="card">
         <h2>Interactive Tax-Saving What-If Simulator</h2>
-        <p class="muted">Test extra deductions or employer NPS directly on the exact C++20 engine before investing a single rupee.</p>
+        <p class="muted">Test extra deductions or employer NPS directly on the LowTask engine before investing a single rupee.</p>
         <div class="grid-3 mt-sm">
           <div class="field"><label for="sim-80c">80C (Cap ₹1.5L, ₹)</label><input id="sim-80c" type="text" value="150000.00"></div>
           <div class="field"><label for="sim-80d">80D Self/Family (₹)</label><input id="sim-80d" type="text" value="25000.00"></div>
@@ -536,7 +536,7 @@
       </div>
       <div class="card mt-md">
         <h2>LowTask Tax-Saving Opportunities</h2>
-        <p class="muted">Real counterfactual simulations on the exact C++20 engine — showing legal rupee savings before you spend anything.</p>
+        <p class="muted">Real counterfactual simulations on the LowTask engine — showing legal rupee savings before you spend anything.</p>
         <div id="optimizer-host"></div>
       </div>
       <div class="card mt-md pro-only-card">
@@ -663,7 +663,7 @@
         <h2>GSTIN Validator (Mod-36 Checksum &amp; State/Entity Lookup)</h2>
         <p class="muted">Offline exact Mod-36 checksum verification — extracts state code, embedded PAN, and entity type.</p>
         <div class="grid-2 mt-sm">
-          <div class="field"><label for="gst-in-val">GSTIN (15 characters, synthetic)</label><input id="gst-in-val" type="text" value="29ABCDE1234F1ZW"></div>
+          <div class="field"><label for="gst-in-val">GSTIN (15 characters, demo)</label><input id="gst-in-val" type="text" value="29ABCDE1234F1ZW"></div>
           <div class="action-bar"><button id="btn-val-gstin" type="button" class="btn btn-primary btn-sm">Validate GSTIN</button><button id="btn-load-demo-gst" type="button" class="btn btn-secondary btn-sm">Load Demo GSTR-1 / 2B / 3B</button></div>
         </div>
         <div id="gstin-result" class="mt-sm"></div>
@@ -888,7 +888,7 @@
           <h3 class="mt-md">Team Access (Add Least-Privilege STAFF Member)</h3>
           <div class="grid-3 mt-sm">
             <div class="field"><label for="staff-name">Staff Name</label><input id="staff-name" type="text" placeholder="e.g. Neha Article"></div>
-            <div class="field"><label for="staff-email">Staff Email (synthetic)</label><input id="staff-email" type="email" placeholder="staff@example.invalid"></div>
+            <div class="field"><label for="staff-email">Staff Email</label><input id="staff-email" type="email" placeholder="staff@example.invalid"></div>
             <div class="field"><label for="staff-pass">Passphrase (10+ chars)</label><input id="staff-pass" type="password"></div>
           </div>
           <div class="action-bar"><button id="btn-add-staff" type="button" class="btn btn-secondary btn-sm">Invite STAFF</button></div>
@@ -909,7 +909,7 @@
           <h3>Create Account (Personal or CA Firm)</h3>
           <form id="auth-reg-form" novalidate>
             <div class="field"><label for="reg-name">Name / Firm Name</label><input id="reg-name" type="text" value="Demo CA Associates"></div>
-            <div class="field"><label for="reg-email">Email (synthetic @example.invalid)</label><input id="reg-email" type="email" value="founder@example.invalid"></div>
+            <div class="field"><label for="reg-email">Email (demo)</label><input id="reg-email" type="email" value="founder@example.invalid"></div>
             <div class="field"><label for="reg-pass">Passphrase (10+ chars)</label><input id="reg-pass" type="password"></div>
             <div class="field">
               <label for="reg-kind">Workspace Type</label>
@@ -941,7 +941,7 @@
         <div class="row-between">
           <div>
             <h2>Saved Returns Vault</h2>
-            <p class="muted">Tenant-scoped SQLite WAL storage with A4 HTML, raw JSON, and Schedule-mapped Draft ITR JSON exports.</p>
+            <p class="muted">Private encrypted local vault for your saved tax drafts, A4 reports, and draft ITR downloads.</p>
           </div>
           <button id="btn-refresh-vault" type="button" class="btn btn-secondary btn-sm">Refresh</button>
         </div>
@@ -952,7 +952,7 @@
         <div class="row-between">
           <div>
             <h2>Persistent Multi-Year Loss Ledger (s.71B / s.72 / s.73 / s.74 / s.80)</h2>
-            <p class="muted">Tenant-scoped SQLite WAL storage enforcing statutory carry-forward expiry (8 yr HP/Biz/STCL/LTCL, 4 yr Speculative, 0 yr VDA u/s 115BBH) and s.80 belated locks.</p>
+            <p class="muted">Private local tracking for statutory carry-forward expiry (8 yr HP/Biz/STCL/LTCL, 4 yr Speculative, 0 yr VDA u/s 115BBH) and s.80 belated locks.</p>
           </div>
           <button id="btn-refresh-losses" type="button" class="btn btn-secondary btn-sm">Refresh Losses</button>
         </div>
