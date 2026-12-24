@@ -237,6 +237,20 @@ CREATE INDEX IF NOT EXISTS idx_sessions_tenant_user ON sessions(tenant_id, user_
 CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_ms);
 CREATE INDEX IF NOT EXISTS idx_tasks_tenant_status ON ca_tasks(tenant_id, status, due_date);
 CREATE INDEX IF NOT EXISTS idx_tasks_tenant_client ON ca_tasks(tenant_id, client_id);
+
+CREATE TABLE IF NOT EXISTS loss_ledger_entries (
+    tenant_id TEXT NOT NULL,
+    lot_id TEXT NOT NULL,
+    origin_fy TEXT NOT NULL,
+    loss_type TEXT NOT NULL CHECK (loss_type IN ('HP','BUSINESS_NON_SPEC','SPECULATIVE','STCL','LTCL','VDA_NON_CARRYFORWARD')),
+    original_amount TEXT NOT NULL,
+    utilized_amount TEXT NOT NULL DEFAULT '0.00',
+    filed_within_due_date INTEGER NOT NULL DEFAULT 1,
+    expiry_fy_start INTEGER NOT NULL,
+    rule_section TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, lot_id)
+);
 """
 
 VALID_TASK_TYPES = ("FILING", "DOC_REQUEST", "RECON", "NOTICE", "GST", "TDS")
@@ -882,6 +896,7 @@ class AutoCAStoreV3:
             )
             self._conn.execute("DELETE FROM saved_returns WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM ca_tasks WHERE tenant_id = ?", (tenant_id,))
+            self._conn.execute("DELETE FROM loss_ledger_entries WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM idempotency_keys WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM jobs WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM clients WHERE tenant_id = ?", (tenant_id,))
@@ -903,6 +918,76 @@ class AutoCAStoreV3:
             r_cnt = int(self._conn.execute("SELECT COUNT(*) FROM saved_returns").fetchone()[0])
             k_cnt = int(self._conn.execute("SELECT COUNT(*) FROM tenant_keys WHERE state = 'ACTIVE'").fetchone()[0])
         return {"tenants": t_cnt, "clients": c_cnt, "saved_returns": r_cnt, "active_deks": k_cnt}
+
+    def add_loss_entry(
+        self,
+        tenant_id: str,
+        actor_uid: str | None,
+        *,
+        origin_fy: str,
+        loss_type: str,
+        amount: Any,
+        filed_within_due_date: bool = True,
+    ) -> dict[str, Any]:
+        """Persist a statutory loss carry-forward lot validated via LossLedger rules."""
+        from autoca.backend.loss_ledger import LossLedger, _parse_fy_start
+        ll = LossLedger()
+        lot_id = f"loss_{secrets.token_hex(6)}"
+        entry = ll.register_loss(
+            lot_id=lot_id,
+            origin_fy=origin_fy,
+            loss_type=loss_type,
+            amount=amount,
+            filed_within_due_date=filed_within_due_date,
+        )
+        start_yr = _parse_fy_start(entry["origin_fy"])
+        exp_yr = _parse_fy_start(entry["expiry_fy"])
+        ts = _now_iso()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO loss_ledger_entries (tenant_id, lot_id, origin_fy, loss_type, original_amount, utilized_amount, filed_within_due_date, expiry_fy_start, rule_section, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (
+                    tenant_id, lot_id, entry["origin_fy"], entry["loss_type"],
+                    entry["original_amount"], entry["utilized_amount"], 1 if entry["filed_within_due_date"] else 0,
+                    exp_yr, entry["rule_section"], ts,
+                ),
+            )
+            self._audit_locked(tenant_id, actor_uid, "LOSS_LOT_ADDED", lot_id, f"{entry['loss_type']}:{entry['origin_fy']}")
+        return {**entry, "expiry_fy_start": exp_yr, "origin_fy_start": start_yr, "created_at": ts}
+
+    def list_loss_entries(self, tenant_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT lot_id, origin_fy, loss_type, original_amount, utilized_amount, filed_within_due_date, expiry_fy_start, rule_section, created_at FROM loss_ledger_entries WHERE tenant_id = ? ORDER BY expiry_fy_start ASC, lot_id ASC",
+                (tenant_id,),
+            ).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            from decimal import Decimal
+            orig = Decimal(str(r[3]))
+            util = Decimal(str(r[4]))
+            rem = max(Decimal("0.00"), orig - util)
+            out.append({
+                "lot_id": r[0],
+                "origin_fy": r[1],
+                "loss_type": r[2],
+                "original": f"{orig:.2f}",
+                "utilized": f"{util:.2f}",
+                "remaining": f"{rem:.2f}",
+                "filed_within_due_date": bool(r[5]),
+                "expiry_fy_start": int(r[6]),
+                "rule_section": r[7],
+                "created_at": r[8],
+            })
+        return out
+
+    def delete_loss_entry(self, tenant_id: str, actor_uid: str | None, lot_id: str) -> bool:
+        with self._lock, self._conn:
+            cur = self._conn.execute("DELETE FROM loss_ledger_entries WHERE tenant_id = ? AND lot_id = ?", (tenant_id, lot_id))
+            if cur.rowcount == 0:
+                return False
+            self._audit_locked(tenant_id, actor_uid, "LOSS_LOT_DELETED", lot_id, "removed")
+        return True
 
     def close(self) -> None:
         self.jobs.stop()

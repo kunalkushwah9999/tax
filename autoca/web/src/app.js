@@ -989,6 +989,76 @@ async function runDagTrace() {
   }
 }
 
+async function runTcsCalc() {
+  try {
+    const res = await apiJson("POST", "/api/v2/tcs/compute", {
+      section: $("tcs-sec").value,
+      amount: $("tcs-amt").value.trim(),
+      period: activePeriod(),
+      pan_available: $("tcs-pan-ok").checked,
+    });
+    const t = res.tcs;
+    const host = $("tcs-result");
+    host.className = "alert alert-info mono";
+    host.textContent = `${t.section} (${t.period}) · Applicable: ${t.applicable} · Abolished: ${Boolean(t.abolished)} · Threshold: ₹${t.threshold} · Rate: ${t.effective_rate_pct}% · TCS Payable: ₹${t.tcs_payable} · ${t.rule_note} (traces_filed=false)`;
+  } catch (err) {
+    renderError($("tcs-result"), err.message);
+  }
+}
+
+async function refreshLosses() {
+  try {
+    const res = await apiJson("GET", "/api/v2/losses");
+    const host = $("loss-ledger-list");
+    const items = res.items || [];
+    host.textContent = "";
+    if (!items.length) {
+      host.className = "muted";
+      host.textContent = "No carried-forward loss lots recorded yet.";
+      return;
+    }
+    host.className = "";
+    for (const it of items) {
+      const row = document.createElement("div");
+      row.className = "alert alert-info mono mt-sm";
+      row.textContent = `${it.lot_id} · ${it.loss_type} (${it.origin_fy} -> exp FY${it.expiry_fy_start}-${String(it.expiry_fy_start + 1).slice(-2)}) · Orig ₹${it.original} · Rem ₹${it.remaining} · ${it.rule_section} · OnTime=${it.filed_within_due_date}`;
+      host.appendChild(row);
+    }
+  } catch (err) {
+    renderError($("loss-ledger-list"), err.message);
+  }
+}
+
+async function addLossLot() {
+  try {
+    await apiJson("POST", "/api/v2/losses", {
+      origin_fy: $("loss-fy").value.trim(),
+      loss_type: $("loss-type").value,
+      amount: $("loss-amt").value.trim(),
+      filed_within_due_date: $("loss-ontime").checked,
+    });
+    await refreshLosses();
+  } catch (err) {
+    renderError($("loss-ledger-list"), err.message);
+  }
+}
+
+async function runBulkClientStatus() {
+  try {
+    const ids = $("bulk-cli-ids").value.split(",").map((s) => s.trim()).filter(Boolean);
+    const res = await apiJson("POST", "/api/v2/clients/bulk-status", {
+      client_ids: ids,
+      status: $("bulk-cli-status").value,
+    });
+    const host = $("bulk-cli-msg");
+    host.className = "alert alert-ok mono";
+    host.textContent = `Updated ${res.updated ?? 0} client(s) to ${$("bulk-cli-status").value}.`;
+    await refreshFirm();
+  } catch (err) {
+    renderError($("bulk-cli-msg"), err.message);
+  }
+}
+
 async function loadRuleCatalog() {
   const btn = $("btn-load-rules");
   btn.disabled = true;
@@ -1045,7 +1115,11 @@ async function init() {
   $("btn-load-demo-gst").addEventListener("click", loadDemoGst);
   $("btn-run-gst").addEventListener("click", runGstSuite);
   $("btn-run-tds").addEventListener("click", runTdsCalc);
+  $("btn-run-tcs").addEventListener("click", runTcsCalc);
   $("btn-filter-clients").addEventListener("click", refreshFirm);
+  $("btn-bulk-status").addEventListener("click", runBulkClientStatus);
+  $("btn-add-loss").addEventListener("click", addLossLot);
+  $("btn-refresh-losses").addEventListener("click", refreshLosses);
   $("btn-add-task").addEventListener("click", async () => {
     try {
       await apiJson("POST", "/api/v2/tasks", {

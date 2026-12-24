@@ -54,6 +54,8 @@ DECLARED_API_PATHS: dict[str, str] = {
     "/api/v2/import/document-pdf": "public_stateless",
     "/api/v2/import/form16": "public_stateless",
     "/api/v2/jobs/": "auth_any",
+    "/api/v2/losses": "tenant_or_demo",
+    "/api/v2/losses/": "tenant_or_demo_owner_delete",
     "/api/v2/me/erase": "auth_owner_only",
     "/api/v2/me/export": "auth_owner_only",
     "/api/v2/notice/draft-reply": "public_stateless",
@@ -68,7 +70,9 @@ DECLARED_API_PATHS: dict[str, str] = {
     "/api/v2/stats": "public_stateless",
     "/api/v2/tasks": "auth_any",
     "/api/v2/tasks/": "auth_any",
+    "/api/v2/tcs/compute": "public_stateless",
     "/api/v2/tds/compute": "public_stateless",
+    "/api/v2/tds/quarterly-draft": "public_stateless",
     "/api/v2/verifier/metrics": "public_stateless",
 }
 

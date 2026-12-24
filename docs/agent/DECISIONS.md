@@ -696,3 +696,11 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
 - **A. Findings fixed:** `8790` (`integration/platform/router.py`) and `8795` (`autoca/backend/server.py`) lacked `X-Frame-Options: DENY` and `Permissions-Policy: camera=(), microphone=(), geolocation=()` (`BUG-P26-01`); `autoca/web/index.html` lacked an `<h1>` landmark and `aria-label` on 3 textareas (`BUG-P26-02`).
 - **B. Certification evidence:** Executed `certify_release_p26.py` covering SQLite WAL restart durability, `10/10` hand-worked `FY2025-26` `NEW` checks, RBAC/cross-firm/fake-CA checks, **Chromium `156`** (`9/9` tabs, `6/6` viewports `0 px`, a11y pass, reload session persistence `true`), and **Firefox `153.8.0esr`** (`PASS`, `0 px` at `390px`). Found zero Android/PWA/CI workflow files.
 - **C. Final verdict:** **`NOT_READY_FOR_PUBLIC_RELEASE`** (`LAUNCH_BLOCKED` pending 7 external dependencies: `0/30` golden & `0/12` ITR CA sign-offs, official CBDT `Schema.zip`/ERI, Oracle MySQL `8.4`, cloud KMS/prod infra, DPDP legal/Grievance Officer/Hindi review, local OCR, live PG/WhatsApp). Committed locally only (no push/merge).
+
+---
+
+## DR-030: Phase 27 — Remaining Local Backlog Closure (`KI-01`, `KI-02`, `KI-06`, `KI-08`)
+
+- **A. Changes:** Implemented `.github/workflows/ci.yml` (`contents: read`), persistent tenant-isolated `loss_ledger_entries` SQLite WAL table + `/api/v2/losses` API (DPDP erasure wired, `STAFF` `DELETE` `403`), verified FA 2025/2026 `compute_tcs_compliance()` (`206C(1G)`/`(1F)`/`(1)`/`(1H)` abolished) + `build_quarterly_tds_summary()`, PWA `manifest.webmanifest` + `icon.svg` (no private-data SW cache), Bulk Client Status UI, and compact `.tab-btn` styling.
+- **B. Bug caught & fixed during execution:** Initial `store_v3.py` draft called `self._append_audit` instead of `self._audit_locked`; caught immediately by `test_p27_remaining_work.py` (`500` -> `201`), fixed, and re-verified.
+- **C. Evidence:** `102/102` `autoca/tests` (all `51` routes in AuthZ matrix), `1,650/1,650`, `1,950/1,950`, `certify_release_p26.py` PASS, `browser_qa.py` `32/32`, live `#btn-run-tcs` & `#btn-add-loss` OK, `scan_repo.py` `CLEAN`, `AUTOCA_MANIFEST` `70` files. Only the 7 real external blockers remain before `PUBLIC_RELEASE`.

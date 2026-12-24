@@ -14,14 +14,14 @@
 
 | ID | Severity | Module | Summary | Status |
 | --- | --- | --- | --- | --- |
-| `KI-01` | Medium | `loss_ledger.py` | Persistent multi-year DB UI view for loss carry-forward schedule not yet built (`CMP-06`). | OPEN (Scope) |
-| `KI-02` | Medium | `gst_engine.py` / `tds_recon.py` | Standalone TCS rate engine & quarterly `24Q/26Q/27Q/27EQ` FVU text exports not implemented (`CMP-08`). | OPEN (Scope) |
+| `KI-01` | Medium | `loss_ledger.py` / `store_v3.py` | Persistent multi-year DB table (`loss_ledger_entries`), `/api/v2/losses` API, DPDP erasure & Vault UI added in Phase 27. | **CLOSED (Phase 27)** |
+| `KI-02` | Medium | `gst_engine.py` / `tds_recon.py` | FA 2025/2026 `compute_tcs_compliance()` & draft `build_quarterly_tds_summary()` added in Phase 27; official NSDL FVU text generation & live TRACES API remain external. | **PARTIAL (Draft Done)** |
 | `KI-03` | Medium | `tax_engine.cpp` / `importers.py` | FA 2026 promoter share-buyback additional tax (`22%/30% + 12%` surcharge) not modeled (safely escalated to `CA_REVIEW_REQUIRED` via `BUG-P24-11`); equity bonus/split/demerger & foreign ESOP `TTBR` not modeled. | OPEN (Scope) |
 | `KI-04` | Medium | `gst_engine.py` | GST e-Invoice (IRN), e-Way Bill, GSTR-9/9C, compensation cess, and live GSP sync not implemented. | OPEN (Scope) |
 | `KI-05` | Low | `taxdesk/` (sealed `5.5.0`) | 3 minor UX hints (username regex tooltip, `<select>` in-flight indicator, hidden duplicate `<main>` landmark) left untouched to preserve sealed baseline SHA-1 `d7a3622e...`. | DEFERRED (Seal) |
-| `KI-06` | Medium | CI / DevOps | No `.github/workflows/` CI pipeline configured yet. | OPEN (DevOps) |
+| `KI-06` | Medium | CI / DevOps | Added `.github/workflows/ci.yml` (`contents: read`) in Phase 27 (runs full unit, security, doctor, and `scan_repo.py` checks). | **CLOSED (Phase 27)** |
 | `KI-07` | Low | Cross-browser | WebKit/Safari not runnable on Linux environment (`NOT_RUN`). | ENV LIMIT |
-| `KI-08` | Medium | Mobile | No native Android / Flutter / Capacitor / PWA manifest or service worker exists (`PLAY_STORE_READINESS.md`). | NOT_IMPLEMENTED |
+| `KI-08` | Medium | Mobile | Added installable PWA `manifest.webmanifest` + `icon.svg` (no private-data SW cache) in Phase 27; native Android / Play Store packaging still NOT implemented (`PLAY_STORE_READINESS.md`). | **PWA DONE / Native N/A** |
 
 ## Open Public-Launch External Blockers (`LAUNCH_BLOCKED`)
 

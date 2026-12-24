@@ -34,6 +34,8 @@ from autoca.backend.eri_adapter import MockEriSandbox, validate_itr_preflight  #
 from autoca.backend.export_html import EXPORT_CSP, render_a4_report  # noqa: E402
 from autoca.backend.gst_engine import (  # noqa: E402
     DEMO_GST_PAYLOAD,
+    build_quarterly_tds_summary,
+    compute_tcs_compliance,
     compute_tds_compliance,
     prepare_gstr1,
     reconcile_gstr2b_and_3b,
@@ -176,7 +178,7 @@ API_HEADERS = {
 
 UI_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; "
-    "img-src 'self' data:; font-src 'self'; connect-src 'self'; "
+    "img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; "
     "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 )
 
@@ -185,6 +187,7 @@ MIME_MAP = {
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
 }
@@ -851,6 +854,59 @@ class _Handler(BaseHTTPRequestHandler):
                     is_specified_person=_parse_strict_bool(body.get("is_specified_person"), True),
                 )
                 self._json(200, {"ok": True, "tds": res})
+                return
+            if path == "/api/v2/tcs/compute" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                res = compute_tcs_compliance(
+                    str(body.get("section") or "206C_1G_LRS_OTHER"),
+                    _parse_money_strict(body.get("amount"), "amount"),
+                    period=str(body.get("period") or "FY2025-26"),
+                    pan_available=_parse_strict_bool(body.get("pan_available"), True),
+                )
+                self._json(200, {"ok": True, "tcs": res})
+                return
+            if path == "/api/v2/tds/quarterly-draft" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                res = build_quarterly_tds_summary(
+                    str(body.get("form_type") or "26Q"),
+                    str(body.get("quarter") or "Q1"),
+                    str(body.get("period") or "FY2025-26"),
+                    body.get("deductions") if body.get("deductions") is not None else [],
+                )
+                self._json(200, {"ok": True, "summary": res})
+                return
+            if path == "/api/v2/losses":
+                u, _tok, src = self._auth_user(require=False)
+                self._enforce_csrf(src)
+                tid = u["tenant_id"] if u else "ten_local_demo"
+                uid = u["id"] if u else None
+                if self.command == "GET":
+                    self._json(200, {"ok": True, "items": self.server.store.list_loss_entries(tid), "tenant_scope": "PRIVATE" if u else "DEMO_PUBLIC"})
+                    return
+                if self.command == "POST":
+                    body = parse_strict_json_bytes(raw)
+                    entry = self.server.store.add_loss_entry(
+                        tid,
+                        uid,
+                        origin_fy=str(body.get("origin_fy") or "FY2024-25"),
+                        loss_type=str(body.get("loss_type") or "LTCL"),
+                        amount=str(body.get("amount") if body.get("amount") is not None else ""),
+                        filed_within_due_date=_parse_strict_bool(body.get("filed_within_due_date"), True),
+                    )
+                    self._json(201, {"ok": True, "entry": entry})
+                    return
+            if path.startswith("/api/v2/losses/") and self.command == "DELETE":
+                u, _tok, src = self._auth_user(require=False)
+                self._enforce_csrf(src)
+                if u is not None and u["role"] == "STAFF":
+                    raise AuthError(403, "FORBIDDEN", "Only workspace owner can delete loss ledger entries")
+                tid = u["tenant_id"] if u else "ten_local_demo"
+                uid = u["id"] if u else None
+                lot_id = path.split("/", 4)[4]
+                if not self.server.store.delete_loss_entry(tid, uid, lot_id):
+                    self._err(404, "NOT_FOUND", "Loss ledger entry not found")
+                    return
+                self._send(204, b"", "application/json")
                 return
             if path == "/api/v2/compliance/calendar" and self.command == "GET":
                 per = (qs.get("period") or ["FY2025-26"])[0]

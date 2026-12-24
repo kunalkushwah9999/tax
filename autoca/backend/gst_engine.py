@@ -511,6 +511,234 @@ def compute_tds_compliance(
     }
 
 
+# Finance Act 2025 / 2026 TCS section rates & thresholds
+TCS_SECTIONS: dict[str, dict[str, Any]] = {
+    "206C_1G_LRS_EDU_LOAN": {
+        "label": "LRS Education (Loan u/s 80E)",
+        "threshold": Decimal("0.00"),
+        "rate_fy2526": Decimal("0"),
+        "rate_ty2627": Decimal("0"),
+        "note": "Finance Act 2025: Nil TCS on LRS education funded via s.80E loan (eff. 2025-04-01).",
+        "excess_only": True,
+        "abolished": False,
+    },
+    "206C_1G_LRS_EDU_SELF": {
+        "label": "LRS Education (Self-Funded)",
+        "threshold": Decimal("1000000.00"),
+        "rate_fy2526": Decimal("5"),
+        "rate_ty2627": Decimal("2"),
+        "note": "FA 2025: 5% above ₹10L (FY25-26); FA 2026: 2% above ₹10L (eff. 2026-04-01).",
+        "excess_only": True,
+        "abolished": False,
+    },
+    "206C_1G_LRS_MED": {
+        "label": "LRS Medical Treatment",
+        "threshold": Decimal("1000000.00"),
+        "rate_fy2526": Decimal("5"),
+        "rate_ty2627": Decimal("2"),
+        "note": "FA 2025: 5% above ₹10L (FY25-26); FA 2026: 2% above ₹10L (eff. 2026-04-01).",
+        "excess_only": True,
+        "abolished": False,
+    },
+    "206C_1G_LRS_OTHER": {
+        "label": "LRS Other Remittances",
+        "threshold": Decimal("1000000.00"),
+        "rate_fy2526": Decimal("20"),
+        "rate_ty2627": Decimal("20"),
+        "note": "FA 2025: 20% on amount exceeding ₹10L/yr (eff. 2025-04-01).",
+        "excess_only": True,
+        "abolished": False,
+    },
+    "206C_1G_TOUR": {
+        "label": "Overseas Tour Program Package",
+        "threshold": Decimal("1000000.00"),
+        "rate_fy2526_below": Decimal("5"),
+        "rate_fy2526": Decimal("20"),
+        "rate_ty2627": Decimal("2"),
+        "tiered_fy2526": True,
+        "note": "FY25-26: 5% up to ₹10L, 20% above ₹10L; TY26-27: flat 2% (eff. 2026-04-01).",
+        "excess_only": False,
+        "abolished": False,
+    },
+    "206C_1F_VEHICLE": {
+        "label": "Motor Vehicle Sale (>₹10L)",
+        "threshold": Decimal("1000000.00"),
+        "rate_fy2526": Decimal("1"),
+        "rate_ty2627": Decimal("1"),
+        "note": "1% on full sale consideration when single motor vehicle >₹10L.",
+        "excess_only": False,
+        "abolished": False,
+    },
+    "206C_1_SCRAP": {
+        "label": "Sale of Scrap",
+        "threshold": Decimal("0.00"),
+        "rate_fy2526": Decimal("1"),
+        "rate_ty2627": Decimal("1"),
+        "note": "1% TCS on sale of scrap (unless buyer furnishes manufacturing declaration).",
+        "excess_only": False,
+        "abolished": False,
+    },
+    "206C_1H_GOODS": {
+        "label": "Sale of Goods >₹50L (ABOLISHED)",
+        "threshold": Decimal("5000000.00"),
+        "rate_fy2526": Decimal("0"),
+        "rate_ty2627": Decimal("0"),
+        "note": "Abolished eff. 2025-04-01 by Finance Act 2025 to remove overlap with s.194Q.",
+        "excess_only": True,
+        "abolished": True,
+    },
+}
+
+
+def compute_tcs_compliance(
+    section: str,
+    amount: Decimal,
+    *,
+    period: str = "FY2025-26",
+    pan_available: bool = True,
+) -> dict[str, Any]:
+    """Deterministic draft TCS calculator covering FA 2025 & TY 2026-27 transitions."""
+    sec_key = str(section or "206C_1G_LRS_OTHER").strip().upper()
+    rule = TCS_SECTIONS.get(sec_key)
+    if rule is None:
+        raise ValueError(f"Unsupported TCS section: {sec_key}")
+    per = str(period or "FY2025-26").strip().upper()
+    if per not in ("FY2025-26", "TY2026-27"):
+        raise ValueError(f"Unsupported TCS period: {period!r} (expected FY2025-26 or TY2026-27)")
+    if amount < ZERO:
+        raise ValueError(f"TCS amount must be >= 0, got {amount}")
+
+    if rule["abolished"]:
+        return {
+            "status": "PREPARATION_DRAFT_NOT_TRACES_FILED",
+            "section": sec_key,
+            "period": per,
+            "label": rule["label"],
+            "rule_note": rule["note"],
+            "amount": _m(amount),
+            "threshold": _m(rule["threshold"]),
+            "applicable": False,
+            "abolished": True,
+            "effective_rate_pct": "0.00",
+            "tcs_payable": "0.00",
+            "claims": {"traces_filed": False, "approved": False},
+        }
+
+    thresh = rule["threshold"]
+    is_ty26 = (per == "TY2026-27")
+    if rule.get("tiered_fy2526") and not is_ty26:
+        low_part = min(amount, thresh)
+        high_part = max(ZERO, amount - thresh)
+        r_low = rule["rate_fy2526_below"]
+        r_high = rule["rate_fy2526"]
+        if not pan_available:
+            # s.206CC: higher of 2x rate or 5%, capped at 20%
+            r_low = min(Decimal("20"), max(r_low * Decimal("2"), Decimal("5")))
+            r_high = min(Decimal("20"), max(r_high * Decimal("2"), Decimal("5")))
+        tcs_amt = (
+            (low_part * r_low / Decimal("100")) + (high_part * r_high / Decimal("100"))
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        applicable = amount > ZERO
+        eff_rate = r_high if high_part > ZERO else r_low
+    else:
+        base_rate = rule["rate_ty2627"] if is_ty26 else rule["rate_fy2526"]
+        if base_rate == ZERO:
+            return {
+                "status": "PREPARATION_DRAFT_NOT_TRACES_FILED",
+                "section": sec_key,
+                "period": per,
+                "label": rule["label"],
+                "rule_note": rule["note"],
+                "amount": _m(amount),
+                "threshold": _m(thresh),
+                "applicable": False,
+                "abolished": False,
+                "effective_rate_pct": "0.00",
+                "tcs_payable": "0.00",
+                "claims": {"traces_filed": False, "approved": False},
+            }
+        applicable = amount > thresh
+        taxable_base = max(ZERO, amount - thresh) if rule["excess_only"] else (amount if applicable else ZERO)
+        eff_rate = base_rate if pan_available else min(Decimal("20"), max(base_rate * Decimal("2"), Decimal("5")))
+        tcs_amt = ZERO if not applicable else (taxable_base * eff_rate / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    return {
+        "status": "PREPARATION_DRAFT_NOT_TRACES_FILED",
+        "section": sec_key,
+        "period": per,
+        "label": rule["label"],
+        "rule_note": rule["note"],
+        "amount": _m(amount),
+        "threshold": _m(thresh),
+        "applicable": applicable,
+        "abolished": False,
+        "pan_206cc_triggered": not pan_available and applicable,
+        "effective_rate_pct": _m(eff_rate),
+        "tcs_payable": _m(tcs_amt),
+        "claims": {"traces_filed": False, "approved": False},
+    }
+
+
+VALID_TDS_FORMS = frozenset({"24Q", "26Q", "27Q", "27EQ"})
+
+
+def build_quarterly_tds_summary(
+    form_type: str,
+    quarter: str,
+    period: str,
+    deductions: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Draft quarterly TDS/TCS return summary (strictly NOT an NSDL FVU upload file)."""
+    ft = str(form_type or "26Q").strip().upper()
+    if ft not in VALID_TDS_FORMS:
+        raise ValueError(f"Unsupported form_type {ft!r} (expected 24Q, 26Q, 27Q, or 27EQ)")
+    q = str(quarter or "Q1").strip().upper()
+    if q not in ("Q1", "Q2", "Q3", "Q4"):
+        raise ValueError(f"Unsupported quarter {q!r} (expected Q1..Q4)")
+    per = str(period or "FY2025-26").strip().upper()
+    if per not in ("FY2025-26", "TY2026-27"):
+        raise ValueError(f"Unsupported period {per!r}")
+    if not isinstance(deductions, list):
+        raise ValueError("deductions must be a JSON array")
+
+    by_sec: dict[str, dict[str, Decimal]] = {}
+    tot_gross = tot_tax = ZERO
+    row_count = 0
+    for row in deductions[:10_000]:
+        if not isinstance(row, dict):
+            raise ValueError("Each deduction entry must be a JSON object")
+        sec = str(row.get("section") or ("192" if ft == "24Q" else "194J")).strip().upper()[:24]
+        gross = _d(row.get("gross_amount"))
+        tax = _d(row.get("tax_deducted"))
+        if gross < ZERO or tax < ZERO:
+            raise ValueError(f"Negative gross_amount/tax_deducted rejected on section {sec}")
+        if tax > gross:
+            raise ValueError(f"tax_deducted ({tax}) cannot exceed gross_amount ({gross}) on section {sec}")
+        slot = by_sec.setdefault(sec, {"count": ZERO, "gross": ZERO, "tax": ZERO})
+        slot["count"] += Decimal("1")
+        slot["gross"] += gross
+        slot["tax"] += tax
+        tot_gross += gross
+        tot_tax += tax
+        row_count += 1
+
+    return {
+        "status": "PREPARATION_DRAFT_NOT_TRACES_FILED",
+        "warning": "Draft quarterly reconciliation summary ONLY. Official NSDL/Protean FVU validation & TRACES filing are NOT implemented.",
+        "form_type": ft,
+        "quarter": q,
+        "period": per,
+        "entry_count": row_count,
+        "total_gross_amount": _m(tot_gross),
+        "total_tax_deducted_or_collected": _m(tot_tax),
+        "by_section": [
+            {"section": k, "entry_count": int(v["count"]), "gross_amount": _m(v["gross"]), "tax_amount": _m(v["tax"])}
+            for k, v in sorted(by_sec.items())
+        ],
+        "claims": {"traces_filed": False, "fvu_validated": False, "approved": False},
+    }
+
+
 def _make_valid_gstin(state: str, pan: str, entity_num: str = "1") -> str:
     prefix = f"{state}{pan}{entity_num}Z"
     return prefix + gstin_check_digit(prefix)

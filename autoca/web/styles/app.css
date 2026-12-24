@@ -120,8 +120,8 @@ html, body {
   border-bottom: 3px solid transparent;
   color: var(--muted);
   font-weight: 600;
-  font-size: 14px;
-  padding: 12px 14px;
+  font-size: 13.5px;
+  padding: 11px 11px;
   cursor: pointer;
   white-space: nowrap;
 }

@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="theme-color" content="#0b5d4c">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>AutoCA v9 — Enterprise Indian TaxTech Platform</title>
   <link rel="stylesheet" href="/styles/app.css">
 </head>
@@ -542,6 +545,30 @@
         <div class="action-bar"><button id="btn-run-tds" type="button" class="btn btn-primary btn-sm">Calculate TDS &amp; Challan</button></div>
         <div id="tds-result" class="mt-md"></div>
       </div>
+
+      <div class="card mt-md">
+        <h2>TCS Calculator (FA 2025 / FA 2026 Transitions · 27EQ Draft)</h2>
+        <p class="muted">LRS ₹10L threshold, s.80E education loan Nil TCS, overseas tour tiered/flat transition, vehicle &gt;₹10L (1%), scrap (1%), and s.206C(1H) abolition eff. 2025-04-01. Strictly draft — NOT TRACES filed.</p>
+        <div class="grid-3 mt-sm">
+          <div class="field">
+            <label for="tcs-sec">TCS Section</label>
+            <select id="tcs-sec">
+              <option value="206C_1G_LRS_OTHER" selected>206C(1G) — LRS Other (20% &gt;₹10L)</option>
+              <option value="206C_1G_LRS_EDU_SELF">206C(1G) — LRS Education Self-Funded</option>
+              <option value="206C_1G_LRS_EDU_LOAN">206C(1G) — LRS Education Loan (0%)</option>
+              <option value="206C_1G_LRS_MED">206C(1G) — LRS Medical</option>
+              <option value="206C_1G_TOUR">206C(1G) — Overseas Tour Package</option>
+              <option value="206C_1F_VEHICLE">206C(1F) — Motor Vehicle (&gt;₹10L, 1%)</option>
+              <option value="206C_1_SCRAP">206C(1) — Sale of Scrap (1%)</option>
+              <option value="206C_1H_GOODS">206C(1H) — Sale of Goods (Abolished)</option>
+            </select>
+          </div>
+          <div class="field"><label for="tcs-amt">Transaction Amount (₹)</label><input id="tcs-amt" type="text" value="1500000.00"></div>
+          <label class="check-row"><input id="tcs-pan-ok" type="checkbox" checked><span>Buyer PAN valid (uncheck for s.206CC)</span></label>
+        </div>
+        <div class="action-bar"><button id="btn-run-tcs" type="button" class="btn btn-primary btn-sm">Calculate TCS</button></div>
+        <div id="tcs-result" class="mt-md"></div>
+      </div>
     </section>
 
     <!-- TAB 7: CA FIRM DESK (B2B2C Multi-Tenant SaaS) -->
@@ -613,6 +640,20 @@
             </div>
             <div class="action-bar"><button id="btn-filter-clients" type="button" class="btn btn-secondary btn-sm">Apply Filter</button></div>
           </div>
+          <div class="grid-3 mt-sm">
+            <div class="field"><label for="bulk-cli-ids">Bulk Client IDs (comma-sep)</label><input id="bulk-cli-ids" type="text" placeholder="cli_a,cli_b"></div>
+            <div class="field">
+              <label for="bulk-cli-status">Target Status</label>
+              <select id="bulk-cli-status">
+                <option value="DOCS_PENDING">DOCS_PENDING</option>
+                <option value="NEEDS_CA_REVIEW">NEEDS_CA_REVIEW</option>
+                <option value="AUTO_SOLVED">AUTO_SOLVED</option>
+                <option value="READY_FOR_FILING">READY_FOR_FILING</option>
+              </select>
+            </div>
+            <div class="action-bar"><button id="btn-bulk-status" type="button" class="btn btn-secondary btn-sm">Update Bulk Status</button></div>
+          </div>
+          <div id="bulk-cli-msg" class="mt-sm"></div>
           <div id="firm-clients-list" class="mt-md"></div>
 
           <h3 class="mt-md">Tasks &amp; Document Requests</h3>
@@ -695,6 +736,36 @@
           <button id="btn-refresh-vault" type="button" class="btn btn-secondary btn-sm">Refresh</button>
         </div>
         <div id="vault-list" class="mt-md"></div>
+      </div>
+
+      <div class="card mt-md">
+        <div class="row-between">
+          <div>
+            <h2>Persistent Multi-Year Loss Ledger (s.71B / s.72 / s.73 / s.74 / s.80)</h2>
+            <p class="muted">Tenant-scoped SQLite WAL storage enforcing statutory carry-forward expiry (8 yr HP/Biz/STCL/LTCL, 4 yr Speculative, 0 yr VDA u/s 115BBH) and s.80 belated locks.</p>
+          </div>
+          <button id="btn-refresh-losses" type="button" class="btn btn-secondary btn-sm">Refresh Losses</button>
+        </div>
+        <div class="grid-3 mt-sm">
+          <div class="field"><label for="loss-fy">Origin FY</label><input id="loss-fy" type="text" value="FY2024-25"></div>
+          <div class="field">
+            <label for="loss-type">Loss Type</label>
+            <select id="loss-type">
+              <option value="LTCL" selected>LTCL (8 yr, s.74)</option>
+              <option value="STCL">STCL (8 yr, s.74)</option>
+              <option value="HP">HP (8 yr, s.71B)</option>
+              <option value="BUSINESS_NON_SPEC">Business Non-Spec (8 yr, s.72)</option>
+              <option value="SPECULATIVE">Speculative (4 yr, s.73)</option>
+              <option value="VDA_NON_CARRYFORWARD">VDA (0 yr, s.115BBH)</option>
+            </select>
+          </div>
+          <div class="field"><label for="loss-amt">Loss Amount (₹)</label><input id="loss-amt" type="text" value="50000.00"></div>
+        </div>
+        <div class="action-bar">
+          <label class="check-row"><input id="loss-ontime" type="checkbox" checked><span>Filed within s.139(1) due date</span></label>
+          <button id="btn-add-loss" type="button" class="btn btn-primary btn-sm">Add Loss Lot</button>
+        </div>
+        <div id="loss-ledger-list" class="mt-sm"></div>
       </div>
 
       <div class="card mt-md">

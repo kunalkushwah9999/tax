@@ -1,0 +1,65 @@
+name: TaxDesk Local CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Build AutoCA C++20 engine
+        run: make -C autoca/cpp_engine
+
+      - name: Verify sealed taxdesk baseline integrity
+        run: python3 -I -B taxdesk/manage.py doctor
+
+      - name: Run AutoCA tests
+        run: python3 -I -B -m unittest discover -s autoca/tests -p "test_*.py"
+
+      - name: Run integration platform tests
+        run: python3 -I -B -m unittest discover -s integration/platform -p "test_*.py"
+
+      - name: Run integration manifest tests
+        run: python3 -I -B -m unittest discover -s integration/tests -p "test_*.py"
+
+      - name: Run Slice 1 web unit tests
+        run: python3 -I -B -m unittest discover -s web/tests -p "test_*.py"
+
+      - name: Run ops tests
+        run: python3 -I -B -m unittest discover -s ops/tests -p "test_*.py"
+
+      - name: Run CA review verifier tests
+        run: python3 -I -B -m unittest discover -s docs/ca_review -p "test_*.py"
+
+      - name: Run defensive security test suite
+        run: python3 -I -B docs/security/tests/run_all.py
+
+      - name: Run static repo safety scan on active directories
+        run: |
+          python3 -I -B integration/scan_repo.py autoca/backend
+          python3 -I -B integration/scan_repo.py autoca/tests
+          python3 -I -B integration/scan_repo.py autoca/web
+          python3 -I -B integration/scan_repo.py integration/platform
+          python3 -I -B integration/scan_repo.py docs/agent
+          python3 -I -B integration/scan_repo.py docs/release
