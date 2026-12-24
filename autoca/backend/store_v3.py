@@ -242,7 +242,7 @@ CREATE TABLE IF NOT EXISTS loss_ledger_entries (
     tenant_id TEXT NOT NULL,
     lot_id TEXT NOT NULL,
     origin_fy TEXT NOT NULL,
-    loss_type TEXT NOT NULL CHECK (loss_type IN ('HP','BUSINESS_NON_SPEC','SPECULATIVE','STCL','LTCL','VDA_NON_CARRYFORWARD')),
+    loss_type TEXT NOT NULL CHECK (loss_type IN ('HP','BUSINESS_NON_SPEC','SPECULATIVE','STCL','LTCL','UNABSORBED_DEPRECIATION','VDA_NON_CARRYFORWARD')),
     original_amount TEXT NOT NULL,
     utilized_amount TEXT NOT NULL DEFAULT '0.00',
     filed_within_due_date INTEGER NOT NULL DEFAULT 1,
@@ -281,6 +281,32 @@ class AutoCAStoreV3:
         icols = {str(r[1]) for r in self._conn.execute("PRAGMA table_info(idempotency_keys)").fetchall()}
         if "request_sha256" not in icols:
             self._conn.execute("ALTER TABLE idempotency_keys ADD COLUMN request_sha256 TEXT NOT NULL DEFAULT ''")
+        ll_sql_row = self._conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='loss_ledger_entries'").fetchone()
+        if ll_sql_row is not None and "UNABSORBED_DEPRECIATION" not in str(ll_sql_row[0]):
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                self._conn.execute(
+                    """CREATE TABLE loss_ledger_entries_new (
+                        tenant_id TEXT NOT NULL,
+                        lot_id TEXT NOT NULL,
+                        origin_fy TEXT NOT NULL,
+                        loss_type TEXT NOT NULL CHECK (loss_type IN ('HP','BUSINESS_NON_SPEC','SPECULATIVE','STCL','LTCL','UNABSORBED_DEPRECIATION','VDA_NON_CARRYFORWARD')),
+                        original_amount TEXT NOT NULL,
+                        utilized_amount TEXT NOT NULL DEFAULT '0.00',
+                        filed_within_due_date INTEGER NOT NULL DEFAULT 1,
+                        expiry_fy_start INTEGER NOT NULL,
+                        rule_section TEXT NOT NULL,
+                        created_at TEXT NOT NULL,
+                        PRIMARY KEY (tenant_id, lot_id)
+                    )"""
+                )
+                self._conn.execute("INSERT INTO loss_ledger_entries_new SELECT * FROM loss_ledger_entries")
+                self._conn.execute("DROP TABLE loss_ledger_entries")
+                self._conn.execute("ALTER TABLE loss_ledger_entries_new RENAME TO loss_ledger_entries")
+                self._conn.execute("COMMIT")
+            except Exception:
+                self._conn.execute("ROLLBACK")
+                raise
         self.jobs = DurableJobQueue(self._conn, self._lock)
         # Ensure dedicated local anonymous demo workspace exists for frictionless free preview saves
         self._ensure_public_demo_tenant()
@@ -941,7 +967,7 @@ class AutoCAStoreV3:
             filed_within_due_date=filed_within_due_date,
         )
         start_yr = _parse_fy_start(entry["origin_fy"])
-        exp_yr = _parse_fy_start(entry["expiry_fy"])
+        exp_yr = 9999 if entry["expiry_fy"] == "INDEFINITE" else _parse_fy_start(entry["expiry_fy"])
         ts = _now_iso()
         with self._lock, self._conn:
             self._conn.execute(
@@ -976,6 +1002,7 @@ class AutoCAStoreV3:
                 "remaining": f"{rem:.2f}",
                 "filed_within_due_date": bool(r[5]),
                 "expiry_fy_start": int(r[6]),
+                "expiry_fy": "INDEFINITE" if int(r[6]) >= 9999 else f"FY{int(r[6])}-{str(int(r[6]) + 1)[-2:]}",
                 "rule_section": r[7],
                 "created_at": r[8],
             })

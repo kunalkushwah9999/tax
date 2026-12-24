@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import hashlib
 import json
 from typing import Any
@@ -15,6 +15,7 @@ LOSS_RULES: dict[str, dict[str, Any]] = {
     "SPECULATIVE": {"cf_years": 4, "belated_allowed": False, "section": "s.73/s.80", "same_head_only_bf": True},
     "STCL": {"cf_years": 8, "belated_allowed": False, "section": "s.74/s.80", "same_head_only_bf": True},
     "LTCL": {"cf_years": 8, "belated_allowed": False, "section": "s.74/s.80", "same_head_only_bf": True},
+    "UNABSORBED_DEPRECIATION": {"cf_years": None, "belated_allowed": True, "section": "s.32(2)", "same_head_only_bf": False},
     "VDA_NON_CARRYFORWARD": {"cf_years": 0, "belated_allowed": False, "section": "s.115BBH", "same_head_only_bf": True},
 }
 
@@ -23,12 +24,12 @@ def _to_paise_pos(val: Any, field: str) -> int:
     if isinstance(val, bool) or val in (None, ""):
         raise ValueError(f"{field} must be a non-negative finite decimal string")
     try:
-        d = Decimal(str(val).strip())
+        d = Decimal(str(val).replace(",", "").strip())
     except (InvalidOperation, ValueError) as exc:
         raise ValueError(f"{field} invalid decimal: {val!r}") from exc
     if not d.is_finite() or d < 0:
         raise ValueError(f"{field} must be finite and >= 0")
-    return int((d * Decimal(PAISE)).to_integral_exact()) if d.as_tuple().exponent >= -2 else int((d * Decimal(PAISE)).quantize(Decimal("1")))
+    return int((d * Decimal(PAISE)).to_integral_exact()) if d.as_tuple().exponent >= -2 else int((d * Decimal(PAISE)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 def _fmt(paise: int) -> str:
@@ -53,7 +54,7 @@ class LossLot:
     original_paise: int
     utilized_paise: int
     filed_within_due_date: bool
-    expiry_fy_start: int
+    expiry_fy_start: int | None
     rule_section: str
 
     @property
@@ -87,7 +88,7 @@ class LossLedger:
         paise = _to_paise_pos(amount, "loss amount")
         start_yr = _parse_fy_start(origin_fy)
         spec = LOSS_RULES[lt]
-        expiry_start = start_yr + int(spec["cf_years"])
+        expiry_start = None if spec["cf_years"] is None else (start_yr + int(spec["cf_years"]))
         lot = LossLot(
             lot_id=lot_id,
             origin_fy=f"FY{start_yr}-{str(start_yr + 1)[-2:]}",
@@ -124,17 +125,17 @@ class LossLedger:
         total_used = 0
 
         compatible: dict[str, frozenset[str]] = {
-            "SALARY": frozenset(),  # BF losses and non-spec business loss NEVER offset salary (s.71(2A)/s.72)
-            "HP": frozenset({"HP"}),
-            "BUSINESS_NON_SPEC": frozenset({"BUSINESS_NON_SPEC"}),
-            "SPECULATIVE": frozenset({"BUSINESS_NON_SPEC", "SPECULATIVE"}),
-            "STCG": frozenset({"STCL"}),
-            "LTCG": frozenset({"STCL", "LTCL"}),
+            "SALARY": frozenset(),  # BF losses and unabsorbed depreciation NEVER offset salary (s.71(2A)/s.72/s.32(2))
+            "HP": frozenset({"HP", "UNABSORBED_DEPRECIATION"}),
+            "BUSINESS_NON_SPEC": frozenset({"BUSINESS_NON_SPEC", "UNABSORBED_DEPRECIATION"}),
+            "SPECULATIVE": frozenset({"BUSINESS_NON_SPEC", "SPECULATIVE", "UNABSORBED_DEPRECIATION"}),
+            "STCG": frozenset({"STCL", "UNABSORBED_DEPRECIATION"}),
+            "LTCG": frozenset({"STCL", "LTCL", "UNABSORBED_DEPRECIATION"}),
         }
         allowed_types = compatible.get(head, frozenset())
 
-        # Deterministic FIFO ordering: earliest expiry first, then lot_id
-        for lot in sorted(self._lots.values(), key=lambda x: (x.expiry_fy_start, x.lot_id)):
+        # Deterministic FIFO ordering: earliest finite expiry first, indefinite last, then lot_id
+        for lot in sorted(self._lots.values(), key=lambda x: (99999 if x.expiry_fy_start is None else x.expiry_fy_start, x.lot_id)):
             if lot.remaining_paise == 0 or lot.loss_type not in allowed_types:
                 continue
             spec = LOSS_RULES[lot.loss_type]
@@ -147,7 +148,7 @@ class LossLedger:
             if not lot.filed_within_due_date and not spec["belated_allowed"]:
                 blocked.append({"lot_id": lot.lot_id, "code": "S80_BELATED_RETURN_BLOCK"})
                 continue
-            if tgt_yr > lot.expiry_fy_start:
+            if lot.expiry_fy_start is not None and tgt_yr > lot.expiry_fy_start:
                 blocked.append({"lot_id": lot.lot_id, "code": "LOSS_EXPIRED"})
                 continue
             if tgt_yr < _parse_fy_start(lot.origin_fy):
@@ -195,6 +196,6 @@ class LossLedger:
             "utilized_amount": _fmt(lot.utilized_paise),
             "remaining_amount": _fmt(lot.remaining_paise),
             "filed_within_due_date": lot.filed_within_due_date,
-            "expiry_fy": f"FY{lot.expiry_fy_start}-{str(lot.expiry_fy_start + 1)[-2:]}",
+            "expiry_fy": "INDEFINITE" if lot.expiry_fy_start is None else f"FY{lot.expiry_fy_start}-{str(lot.expiry_fy_start + 1)[-2:]}",
             "rule_section": lot.rule_section,
         }

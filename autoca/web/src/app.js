@@ -961,7 +961,12 @@ function clearTenantDom() {
     "staff-status", "preflight-result", "signoff-result",
   ]) {
     const el = $(id);
-    if (el) el.replaceChildren();
+    if (el) {
+      el.replaceChildren();
+      if (["audit-status", "bulk-job-status", "bulk-cli-msg", "staff-status", "preflight-result", "signoff-result"].includes(id)) {
+        el.className = "mt-sm";
+      }
+    }
   }
   for (const id of [
     "log-email", "log-pass", "reg-pass", "staff-pass",
@@ -1100,7 +1105,10 @@ async function refreshLosses() {
     for (const it of items) {
       const row = document.createElement("div");
       row.className = "alert alert-info mono mt-sm";
-      row.textContent = `${it.lot_id} · ${it.loss_type} (${it.origin_fy} -> exp FY${it.expiry_fy_start}-${String(it.expiry_fy_start + 1).slice(-2)}) · Orig ₹${it.original} · Rem ₹${it.remaining} · ${it.rule_section} · OnTime=${it.filed_within_due_date}`;
+      const expTxt = (it.expiry_fy === "INDEFINITE" || Number(it.expiry_fy_start) >= 9999)
+        ? "INDEFINITE"
+        : `FY${it.expiry_fy_start}-${String(it.expiry_fy_start + 1).slice(-2)}`;
+      row.textContent = `${it.lot_id} · ${it.loss_type} (${it.origin_fy} -> exp ${expTxt}) · Orig ₹${it.original} · Rem ₹${it.remaining} · ${it.rule_section} · OnTime=${it.filed_within_due_date}`;
       host.appendChild(row);
     }
   } catch (err) {

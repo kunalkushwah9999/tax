@@ -22,6 +22,7 @@ from .dag_orchestrator import TaxDagOrchestrator
 from .engine_pool import CppEngineRegistry
 from .importers import apply_corporate_actions_to_lots, compute_foreign_rsu_ttbr, parse_broker_pnl_csv
 from .intelligence import reconcile_ais
+from .tds_recon import reconcile_tax_credits
 
 ZERO = Decimal("0.00")
 MAX_54EC_LIMIT = Decimal("5000000.00")
@@ -34,7 +35,7 @@ def _d(raw: Any, field: str, *, allow_negative: bool = False) -> Decimal:
         return ZERO
     if isinstance(raw, bool):
         raise ValueError(f"{field} cannot be boolean")
-    s = str(raw).strip()
+    s = str(raw).replace(",", "").strip()
     if s == "":
         return ZERO
     try:
@@ -244,6 +245,8 @@ def optimize_cg_exemptions(cfg: dict[str, Any]) -> dict[str, Any]:
         ex_54ec = min(rem, inv_54ec, MAX_54EC_LIMIT)
         section = "s.54 + s.54EC"
         notes.append("s.54 cap Rs 10 Cr (FA 2023); s.54EC cap Rs 50L (NHAI/REC/PFC/IRFC bonds within 6 months).")
+        if ltcg <= Decimal("20000000.00"):
+            notes.append("Once-in-a-lifetime option u/s 54: LTCG <= Rs 2 Cr may be reinvested in up to TWO residential houses in India.")
     elif asset in ("LAND", "BUILDING_COMMERCIAL"):
         ex_54ec = min(ltcg, inv_54ec, MAX_54EC_LIMIT)
         rem = max(ZERO, ltcg - ex_54ec)
@@ -413,8 +416,27 @@ def solve_complex_tax_case(
             advisory_flags.append("AIS_HIGH_RISK_MISMATCH")
         stages_executed.append("ais_reconcile")
 
-    ca_reasons = (dag_res.get("escalation") or {}).get("reasons") or []
-    ca_required = bool(dag_res.get("case_state") in ("CA_REVIEW_REQUIRED", "VERIFICATION_FAILED", "BLOCKED"))
+    # 9. Multi-Source TDS/TCS Reconciliation (Form 16/16A vs 26AS/AIS, optional)
+    tds_recon_rep = None
+    tds_ca_escalate = False
+    if isinstance(payload.get("tds_recon_input"), dict):
+        ti = payload["tds_recon_input"]
+        tds_recon_rep = reconcile_tax_credits(
+            taxpayer_pan=str(ti.get("taxpayer_pan") or ""),
+            period=period,
+            claimed_records=ti.get("claimed_records") if isinstance(ti.get("claimed_records"), list) else [],
+            authoritative_records=ti.get("authoritative_records") if isinstance(ti.get("authoritative_records"), list) else [],
+        )
+        draft_adjustments["tds_reconciliation"] = tds_recon_rep
+        if tds_recon_rep.get("overall_status") != "RECONCILED_CLEAN":
+            advisory_flags.append("TDS_RECON_DISCREPANCY")
+            tds_ca_escalate = True
+        stages_executed.append("tds_reconciliation")
+
+    ca_reasons = list((dag_res.get("escalation") or {}).get("reasons") or [])
+    if tds_ca_escalate:
+        ca_reasons.append({"code": "TDS_RECON_DISCREPANCY", "detail": "Unmatched or mismatched TDS/TCS credits held pending 26AS/AIS check."})
+    ca_required = tds_ca_escalate or bool(dag_res.get("case_state") in ("CA_REVIEW_REQUIRED", "VERIFICATION_FAILED", "BLOCKED"))
     if ca_required:
         tier = "CA_REVIEW_REQUIRED_0_001_PCT"
     elif advisory_flags or (dag_res.get("escalation") or {}).get("tier") == "AUTO_SOLVED_WITH_FLAGS":
@@ -432,6 +454,7 @@ def solve_complex_tax_case(
         "advisory_flags": advisory_flags,
         "draft_adjustments": draft_adjustments,
         "ais_report": ais_rep,
+        "tds_reconciliation": tds_recon_rep,
         "dag_result": dag_res,
         "ca_handoff_reasons": ca_reasons,
         "disclaimer": "Deterministic backend draft — 0/30 golden & 0/12 ITR practicing CA sign-offs pending.",

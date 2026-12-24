@@ -29,8 +29,11 @@ def _d(raw: Any, field: str, *, allow_negative: bool = False) -> Decimal:
         return ZERO
     if isinstance(raw, bool):
         raise ValueError(f"{field} cannot be boolean")
+    s = str(raw).replace(",", "").strip()
+    if s == "":
+        return ZERO
     try:
-        dec = Decimal(str(raw).strip())
+        dec = Decimal(s)
     except (InvalidOperation, ValueError) as exc:
         raise ValueError(f"Invalid decimal for {field}: {raw!r}") from exc
     if not dec.is_finite():
@@ -121,10 +124,10 @@ def optimize_tax_loss_and_112a_harvesting(
     if not isinstance(lots, list):
         raise ValueError("unrealized_lots must be a JSON array")
     ref_dt = _parse_date(as_of_date) or date(2026, 3, 20)
-    r_stcg = _d(realized_stcg_111a, "realized_stcg_111a")
-    r_112a = _d(realized_ltcg_112a, "realized_ltcg_112a")
-    r_112 = _d(realized_ltcg_112, "realized_ltcg_112")
-    headroom_112a = max(ZERO, LTCG_112A_EXEMPT - r_112a)
+    r_stcg = _d(realized_stcg_111a, "realized_stcg_111a", allow_negative=True)
+    r_112a = _d(realized_ltcg_112a, "realized_ltcg_112a", allow_negative=True)
+    r_112 = _d(realized_ltcg_112, "realized_ltcg_112", allow_negative=True)
+    headroom_112a = LTCG_112A_EXEMPT if r_112a <= ZERO else max(ZERO, LTCG_112A_EXEMPT - r_112a)
 
     gain_112a_lots: list[dict[str, Any]] = []
     stcl_lots: list[dict[str, Any]] = []
@@ -145,13 +148,14 @@ def optimize_tax_loss_and_112a_harvesting(
         cmp_u = _d(row.get("current_price"), f"lot[{idx}].current_price")
         fmv_u = _d(row.get("fmv_2018_per_share", "0"), f"lot[{idx}].fmv_2018_per_share")
         is_eq = at in ("EQUITY", "EQUITY_MF", "LISTED_EQUITY", "STOCK")
+        stt_paid = bool(row.get("stt_paid", True))
         is_lt = _is_long_term_holding(b_dt, ref_dt, 12 if is_eq else 24)
         eff_cost = qty * cost_u
         sale_val = qty * cmp_u
-        if is_eq and is_lt and b_dt is not None and b_dt <= GRANDFATHER_DATE and fmv_u > ZERO:
+        if is_eq and stt_paid and is_lt and b_dt is not None and b_dt <= GRANDFATHER_DATE and fmv_u > ZERO:
             eff_cost = max(eff_cost, min(qty * fmv_u, sale_val))
         pnl = (sale_val - eff_cost).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if is_eq and is_lt and pnl > ZERO:
+        if is_eq and stt_paid and is_lt and pnl > ZERO:
             gain_112a_lots.append({"symbol": sym, "gain": pnl})
         elif not is_lt and pnl < ZERO:
             stcl_lots.append({"symbol": sym, "loss": -pnl})
@@ -250,19 +254,36 @@ def check_clubbing_64_traps(family: dict[str, Any], regime: str = "NEW") -> dict
     reg = str(regime or "NEW").strip().upper()
     flags: list[dict[str, str]] = []
     clubbed_add = ZERO
-    minor_count = int(family.get("minor_children_with_income") or 0)
-    if minor_count < 0 or isinstance(family.get("minor_children_with_income"), bool):
-        raise ValueError("minor_children_with_income must be a non-negative integer")
-    minor_inc = _d(family.get("minor_total_passive_income"), "minor_total_passive_income")
-    if minor_count > 0 and minor_inc > ZERO:
-        exemp = Decimal("1500.00") * Decimal(minor_count) if reg == "OLD" else ZERO
-        taxable_minor = max(ZERO, minor_inc - exemp)
-        clubbed_add += taxable_minor
-        flags.append({
-            "code": "S64_1A_MINOR_CLUBBING",
-            "section": "s.64(1A) / s.10(32)",
-            "detail": f"Club Rs {_m(taxable_minor)} in higher-earning parent's hands (Rs {_m(exemp)} exemption in {reg} regime).",
-        })
+    minor_list = family.get("minor_child_incomes")
+    if isinstance(minor_list, list) and minor_list:
+        taxable_minor = ZERO
+        exemp = ZERO
+        for idx, mv in enumerate(minor_list):
+            inc_i = _d(mv, f"minor_child_incomes[{idx}]")
+            ex_i = min(inc_i, Decimal("1500.00")) if reg == "OLD" else ZERO
+            exemp += ex_i
+            taxable_minor += max(ZERO, inc_i - ex_i)
+        if taxable_minor > ZERO or exemp > ZERO:
+            clubbed_add += taxable_minor
+            flags.append({
+                "code": "S64_1A_MINOR_CLUBBING",
+                "section": "s.64(1A) / s.10(32)",
+                "detail": f"Club Rs {_m(taxable_minor)} in higher-earning parent's hands (Rs {_m(exemp)} per-child s.10(32) exemption in {reg} regime).",
+            })
+    else:
+        minor_count = int(family.get("minor_children_with_income") or 0)
+        if minor_count < 0 or isinstance(family.get("minor_children_with_income"), bool):
+            raise ValueError("minor_children_with_income must be a non-negative integer")
+        minor_inc = _d(family.get("minor_total_passive_income"), "minor_total_passive_income")
+        if minor_count > 0 and minor_inc > ZERO:
+            exemp = Decimal("1500.00") * Decimal(minor_count) if reg == "OLD" else ZERO
+            taxable_minor = max(ZERO, minor_inc - exemp)
+            clubbed_add += taxable_minor
+            flags.append({
+                "code": "S64_1A_MINOR_CLUBBING",
+                "section": "s.64(1A) / s.10(32)",
+                "detail": f"Club Rs {_m(taxable_minor)} in higher-earning parent's hands (Rs {_m(exemp)} exemption in {reg} regime).",
+            })
     if family.get("spouse_asset_transfer_without_consideration") is True:
         flags.append({
             "code": "S64_1_IV_SPOUSE_CLUBBING",
@@ -333,10 +354,10 @@ def audit_prefiling_red_flags(
 
     if m.get("ais_under_reported") is True:
         _add("AIS_UNDER_REPORTING", "s.143(1)/s.148A", 28, "HIGH", "Declared income is below AIS/26AS.", "Reconcile AIS & submit feedback or declare full amount.")
-    max_rent = max((_d(e.get("rent_paid"), "rent") for e in emps if isinstance(e, dict)), default=ZERO)
-    if max_rent > Decimal("100000.00") and not m.get("landlord_pan_available"):
+    total_rent = sum((_d(e.get("rent_paid"), "rent") for e in emps if isinstance(e, dict)), ZERO)
+    if total_rent > Decimal("100000.00") and not m.get("landlord_pan_available"):
         _add("HRA_LANDLORD_PAN_REQUIRED", "Rule 2A", 14, "MEDIUM", "Annual rent > Rs 1L requires landlord PAN.", "Collect landlord PAN & rent agreement/bank proofs.")
-    if max_rent > Decimal("600000.00"):
+    if total_rent > Decimal("600000.00"):
         _add("HRA_194IB_TDS_RISK", "s.194-IB", 18, "HIGH", "Rent > Rs 50,000/mo triggers 2% TDS u/s 194-IB (Form 26QC).", "Deduct & deposit 2% via Form 26QC in March / vacating month.")
     if _d(m.get("cash_deposit_savings_fy"), "cash_dep") >= Decimal("1000000.00"):
         _add("CASH_DEPOSIT_SFT_10L", "SFT-004 / s.69A", 25, "HIGH", "Cash deposits >= Rs 10L in savings trigger automatic SFT reporting.", "Prepare documented cash-source trail (withdrawals/business sales).")
@@ -348,16 +369,30 @@ def audit_prefiling_red_flags(
         _add("FOREIGN_ASSET_BM_ACT_PENALTY", "Black Money Act s.43", 35, "CRITICAL", "Undisclosed foreign asset carries Rs 10L/yr penalty (excl. movable <= Rs 20L FA 2024).", "Complete Schedule FA (peak/closing exact-date SBI TTBR) & Form 67 if FTC claimed.")
     if _d(m.get("ais_26as_tds"), "ais_tds") > ZERO and tds > _d(m.get("ais_26as_tds"), "ais_tds") + Decimal("10.00"):
         _add("TDS_OVERCLAIM_VS_26AS", "s.143(1)", 22, "HIGH", "Claimed TDS exceeds Form 26AS credit.", "Match TDS strictly to 26AS or ask deductor to revise 24Q/26Q.")
-    if engine_res.get("filing_type") == "BELATED" and _d(cg_in.get("stcg_normal"), "s", allow_negative=True) < ZERO:
-        _add("S80_BELATED_LOSS_FORFEITURE", "s.80 / s.139(4)", 18, "HIGH", "Belated filing forfeits capital/business loss carry-forward.", "File on or before s.139(1) due date to protect loss lots.")
+    belated_losses = any(
+        _d(cg_in.get(k), k, allow_negative=True) < ZERO
+        for k in ("stcg_normal", "stcg_111a", "ltcg_112a", "ltcg_112_no_index")
+    ) or any(
+        _d(biz_in.get(k), k, allow_negative=True) < ZERO
+        for k in ("fno_net_profit", "speculative_net_profit", "regular_net_profit")
+    )
+    if engine_res.get("filing_type") == "BELATED" and belated_losses:
+        _add("S80_BELATED_LOSS_FORFEITURE", "s.80 / s.139(4)", 18, "HIGH", "Belated filing forfeits capital and business/F&O/speculative loss carry-forward (HP loss u/s 71B remains allowed).", "File on or before s.139(1) due date to protect loss lots.")
     if gti > Decimal("500000.00") and ch6a * Decimal("100") > gti * Decimal("35"):
         _add("HIGH_DEDUCTION_RATIO_35PCT", "CPC / s.143(1)", 16, "MEDIUM", "Chapter VI-A deductions exceed 35% of gross total income.", "Retain all receipts/bank proofs (80C/80D/80G/80E) against verification notice.")
     if _d(m.get("ais_194s_vda"), "vda") > ZERO and _d(cg_in.get("vda_proceeds"), "vda_p") == ZERO:
         _add("CRYPTO_194S_MISSING_VDA", "s.115BBH / 194S", 26, "HIGH", "AIS reflects s.194S TDS but Schedule VDA is blank.", "Report full VDA proceeds/cost in Schedule VDA (flat 30%, no loss offset).")
     if _d(os_in.get("agricultural_income"), "agri") > Decimal("500000.00"):
         _add("HIGH_AGRI_PROOF_REQUIRED", "s.10(1)", 12, "MEDIUM", "Agricultural income > Rs 5L commonly verified for land/mandi records.", "Keep land records, crop bills, and bank realization proofs.")
-    if _d(biz_in.get("ad_declared_profit"), "ad_p") > ZERO and _d(biz_in.get("ad_digital_turnover"), "ad_t") > Decimal("30000000.00"):
-        _add("S44AD_TURNOVER_CHECK", "s.44AD", 12, "MEDIUM", "Verify cash receipts <= 5% for enhanced Rs 3 Cr s.44AD limit.", "Audit digital vs cash bank splits before filing ITR-4.")
+    ad_dig = _d(biz_in.get("ad_digital_turnover"), "ad_dig")
+    ad_cash = _d(biz_in.get("ad_cash_turnover"), "ad_cash")
+    ad_tot = ad_dig + ad_cash
+    if ad_tot > Decimal("30000000.00"):
+        _add("S44AD_INELIGIBLE_OVER_3CR", "s.44AD / s.44AB", 30, "CRITICAL", "Total s.44AD turnover exceeds maximum Rs 3 Cr cap.", "Maintain books of account, file ITR-3, and obtain s.44AB audit if applicable.")
+    elif ad_tot > Decimal("20000000.00") and (ad_cash * Decimal("100") > ad_tot * Decimal("5")):
+        _add("S44AD_CASH_OVER_5PCT_BREACH", "s.44AD proviso", 22, "HIGH", "Turnover is Rs 2–3 Cr but cash receipts exceed 5%, disqualifying enhanced Rs 3 Cr limit.", "Switch to regular books / ITR-3 and verify s.44AB audit threshold.")
+    elif ad_tot > Decimal("20000000.00"):
+        _add("S44AD_TURNOVER_CHECK", "s.44AD", 12, "MEDIUM", "Turnover is Rs 2–3 Cr — verify cash receipts <= 5% for enhanced s.44AD limit.", "Audit digital vs cash bank splits before filing ITR-4.")
 
     score = min(100, score)
     band = "CRITICAL" if score >= 60 else ("HIGH" if score >= 35 else ("MEDIUM" if score >= 15 else "LOW"))
