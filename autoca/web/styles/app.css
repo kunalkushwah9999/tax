@@ -319,23 +319,28 @@ body.privacy-hidden input:focus {
   padding: 0 16px;
 }
 
-/* Quick profile chips */
+/* Quick profile chips — sleek single-row compact strip */
 .preset-strip {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 6px 8px;
-  margin-bottom: 14px;
+  gap: 8px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
 }
-.preset-label { font-size: 12px; font-weight: 700; color: var(--muted); flex-shrink: 0; }
-.preset-buttons { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.preset-strip::-webkit-scrollbar { display: none; }
+.preset-label { font-size: 11.5px; font-weight: 700; color: var(--muted); flex-shrink: 0; white-space: nowrap; }
+.preset-buttons { display: flex; flex-wrap: nowrap; gap: 6px; min-width: 0; }
 .preset-chip {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 5px 10px;
+  padding: 4px 9px;
   font: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-soft);
   cursor: pointer;
@@ -516,11 +521,22 @@ body.privacy-hidden input:focus {
   gap: 8px 12px;
   align-items: end;
 }
+.easy-fields.easy-fields-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.easy-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .easy-fields .field label {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink-soft);
   line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .easy-fields .field input {
   font-size: 16px;
@@ -631,18 +647,86 @@ body.privacy-hidden input:focus {
 .easy-trust {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-top: 14px;
-  padding-top: 12px;
+  gap: 8px 14px;
+  margin-top: 12px;
+  padding-top: 10px;
   border-top: 1px dashed #d5e0f2;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--mint-ink);
 }
 .easy-trust-item {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+.trust-check {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--save-soft);
+  border: 1px solid var(--save-border);
+  color: var(--save);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Take-home vs Tax stacked split bar inside chart card */
+.split-section {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.split-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-bottom: 6px;
+}
+.split-track {
+  display: flex;
+  height: 11px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2e8f0;
+  gap: 2px;
+}
+.split-keep { background: linear-gradient(90deg, #059669 0%, #10b981 100%); height: 100%; transition: width 0.35s ease; }
+.split-tax { background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%); height: 100%; transition: width 0.35s ease; }
+.split-spec { background: #f59e0b; height: 100%; transition: width 0.35s ease; }
+.split-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.dot-keep, .dot-tax, .dot-spec {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.dot-keep { background: #10b981; }
+.dot-tax { background: #2563eb; }
+.dot-spec { background: #f59e0b; }
+
+body.privacy-hidden .split-legend,
+body.privacy-hidden .split-head-val {
+  filter: blur(7px);
+  user-select: none;
 }
 
 .section-divider {
@@ -1030,9 +1114,14 @@ th { background: #f1f5fb; font-weight: 700; color: var(--brand-dark); font-size:
   .topbar { position: static; }
 }
 
+@media (max-width: 720px) {
+  .easy-fields.easy-fields-3 { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 640px) {
   .easy-role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .easy-fields { grid-template-columns: minmax(0, 1fr); }
+  .easy-fields.easy-fields-3 { grid-template-columns: minmax(0, 1fr); }
   .preset-strip { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
   .preset-strip::-webkit-scrollbar { display: none; }
   .preset-buttons { flex-wrap: nowrap; }

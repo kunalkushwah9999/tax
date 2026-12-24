@@ -163,6 +163,53 @@ export function renderChartCard(container, bundle) {
       el("div", "chart-savings-pill", `Monthly saving: ~${formatInr(moStr)}/mo with ${cmp.cheaper_regime} Regime`),
     );
   }
+
+  // BigInt stacked "Where Your Income Goes" split bar (Take-home vs Normal Tax vs Special-Rate Tax)
+  const active = cmp.cheaper_regime === "OLD" ? ro : rn;
+  const gtiPaise = toPaiseBigInt(active.gross_total_income);
+  const taxPaise = toPaiseBigInt(active.total_tax);
+  const specPaise = toPaiseBigInt(active.special_rate_tax);
+  if (gtiPaise > 0n) {
+    const normTaxPaise = taxPaise > specPaise ? taxPaise - specPaise : 0n;
+    const keepPaise = gtiPaise > taxPaise ? gtiPaise - taxPaise : 0n;
+    const keepPct10 = Number((keepPaise * 1000n) / gtiPaise); // not money: bar width geometry
+    const normPct10 = Number((normTaxPaise * 1000n) / gtiPaise); // not money: bar width geometry
+    const specPct10 = Math.max(0, 1000 - keepPct10 - normPct10);
+    const fmtPaise = (p) => `${(p / 100n).toString()}.${(p % 100n).toString().padStart(2, "0")}`;
+
+    const split = el("div", "split-section");
+    const sh = el("div", "split-head");
+    sh.appendChild(el("span", "", `Where your income goes (${cmp.cheaper_regime === "OLD" ? "OLD" : "NEW"})`));
+    sh.appendChild(el("span", "split-head-val", `${(keepPct10 / 10).toFixed(1)}% kept`));
+    split.appendChild(sh);
+
+    const splitSvg = svgEl("svg", {
+      viewBox: "0 0 380 12",
+      class: "svg-chart",
+      role: "img",
+      "aria-label": `Income split: ${(keepPct10 / 10).toFixed(1)} percent kept vs ${((normPct10 + specPct10) / 10).toFixed(1)} percent tax`,
+    });
+    splitSvg.appendChild(svgEl("rect", { x: 0, y: 0, width: 380, height: 12, rx: 6, fill: "#e2e8f0" }));
+    const kW = barWidthInt(keepPaise, gtiPaise, 380n);
+    const tW = normTaxPaise > 0n ? barWidthInt(normTaxPaise, gtiPaise, 380n) : 0;
+    const sW = specPaise > 0n ? Math.max(0, 380 - kW - tW) : 0;
+    splitSvg.appendChild(svgEl("rect", { x: 0, y: 0, width: kW, height: 12, rx: 6, fill: "#10b981" }));
+    if (tW > 0) splitSvg.appendChild(svgEl("rect", { x: kW, y: 0, width: Math.min(tW, 380 - kW), height: 12, rx: 3, fill: "#2563eb" }));
+    if (sW > 0) splitSvg.appendChild(svgEl("rect", { x: Math.min(380, kW + tW), y: 0, width: sW, height: 12, rx: 3, fill: "#f59e0b" }));
+    split.appendChild(splitSvg);
+
+    const leg2 = el("div", "split-legend");
+    const lKeep = el("span");
+    lKeep.appendChild(el("span", "dot-keep"));
+    lKeep.appendChild(document.createTextNode(`Keep: ${formatInr(fmtPaise(keepPaise))}`));
+    const lTax = el("span");
+    lTax.appendChild(el("span", "dot-tax"));
+    lTax.appendChild(document.createTextNode(`Tax: ${formatInr(fmtPaise(taxPaise))}`));
+    leg2.appendChild(lKeep);
+    leg2.appendChild(lTax);
+    split.appendChild(leg2);
+    container.appendChild(split);
+  }
 }
 
 export function renderEscalationCard(container, bundle) {

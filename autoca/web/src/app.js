@@ -1048,6 +1048,8 @@ function updateEasyRoleLabels(s) {
   }
   const cashWrap = $("easy-cash-wrap");
   if (cashWrap) cashWrap.classList.toggle("hidden", easyRole !== "shop");
+  const fg = $("easy-fields-grid");
+  if (fg) fg.classList.toggle("easy-fields-3", easyRole !== "shop");
   for (const btn of document.querySelectorAll("[data-easy-role]")) {
     btn.setAttribute("aria-pressed", btn.getAttribute("data-easy-role") === easyRole ? "true" : "false");
   }
@@ -1262,6 +1264,7 @@ function applyLang(s) {
   if ($("easy-title")) $("easy-title").textContent = s.easyTitle;
   if ($("easy-sub")) $("easy-sub").textContent = s.easySub;
   if ($("easy-badge")) $("easy-badge").textContent = s.easyBadge;
+  if ($("easy-local-badge")) $("easy-local-badge").textContent = s.easyLocalBadge;
   if ($("easy-role-sal-name")) $("easy-role-sal-name").textContent = s.easyRoleSalaried;
   if ($("easy-role-sal-desc")) $("easy-role-sal-desc").textContent = s.easyRoleSalariedDesc;
   if ($("easy-role-shop-name")) $("easy-role-shop-name").textContent = s.easyRoleShop;
