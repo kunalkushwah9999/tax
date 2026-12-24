@@ -12,6 +12,7 @@ from decimal import Decimal
 import json
 import os
 from pathlib import Path
+import secrets
 import shutil
 import signal
 import subprocess
@@ -49,15 +50,17 @@ def _can_run() -> bool:
     return (_tcp_cfg() is not None) or (os.path.isfile(MYSQLD) and bool(INSTALL_DB))
 
 
-def _connect(sock_path: Path | None, user: str = "root", db: str | None = None):
+def _connect(sock_path: Path | None, user: str = "root", db: str | None = None, password: str | None = None):
     assert pymysql is not None
     tcp = _tcp_cfg()
     if tcp is not None:
+        eff_user = str(tcp["user"]) if user == "root" else user
+        eff_pw = str(tcp["password"]) if password is None and user == "root" else (password or "")
         return pymysql.connect(
             host=str(tcp["host"]),
             port=int(tcp["port"]),
-            user=str(tcp["user"]),
-            password=str(tcp["password"]),
+            user=eff_user,
+            password=eff_pw,
             database=db,
             autocommit=False,
             charset="utf8mb4",
@@ -67,6 +70,7 @@ def _connect(sock_path: Path | None, user: str = "root", db: str | None = None):
     return pymysql.connect(
         unix_socket=str(sock_path),
         user=user,
+        password=(password or ""),
         database=db,
         autocommit=False,
         charset="utf8mb4",
@@ -81,14 +85,17 @@ class MariaDbInnoDbConcurrencyTests(unittest.TestCase):
         cls.tmp: Path | None = None
         cls.sock: Path | None = None
         cls.proc = None
+        cls._dml_pw = ""
         if _tcp_cfg() is not None:
+            cls._dml_pw = secrets.token_urlsafe(12)
             conn = _connect(None)
             try:
                 with conn.cursor() as cur:
                     cur.execute("SELECT VERSION(), @@transaction_isolation")
                     cls.server_version, cls.isolation_level = cur.fetchone()
                     cur.execute("CREATE DATABASE IF NOT EXISTS taxdesk_b3 CHARACTER SET utf8mb4 COLLATE utf8mb4_bin")
-                    cur.execute("CREATE USER IF NOT EXISTS 'tax_dml'@'%'")
+                    cur.execute("DROP USER IF EXISTS 'tax_dml'@'%'")
+                    cur.execute("CREATE USER 'tax_dml'@'%' IDENTIFIED BY %s", (cls._dml_pw,))
                     cur.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON taxdesk_b3.* TO 'tax_dml'@'%'")
                     cur.execute("FLUSH PRIVILEGES")
                 conn.commit()
@@ -376,7 +383,7 @@ class MariaDbInnoDbConcurrencyTests(unittest.TestCase):
         self.assertEqual(outcomes.count("DUPLICATE"), 11)
 
     def test_04_restricted_dml_account_and_tenant_isolation(self) -> None:
-        dml = _connect(self.sock, user="tax_dml", db="taxdesk_b3")
+        dml = _connect(self.sock, user="tax_dml", db="taxdesk_b3", password=(self._dml_pw or None))
         try:
             with self.assertRaises(pymysql.err.OperationalError) as ctx1:
                 with dml.cursor() as cur:
@@ -444,10 +451,11 @@ class MariaDbInnoDbConcurrencyTests(unittest.TestCase):
                 with self.assertRaises(pymysql.MySQLError):
                     cur.execute("INSERT INTO tax_returns VALUES ('T1', 'RET_BAD', 'APPROVED', 1, 0)")
                 conn.rollback()
+            is_oracle_mysql8 = ("mariadb" not in self.server_version.lower()) and self.server_version.startswith("8.")
             print(json.dumps({
                 "db_engine": self.server_version,
                 "isolation_level": self.isolation_level,
-                "is_oracle_mysql_8": False,
+                "is_oracle_mysql_8": is_oracle_mysql8,
                 "sealed_jar_mysql_evidence_current": False,
             }))
         finally:
