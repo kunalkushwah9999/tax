@@ -74,3 +74,56 @@ jobs:
           python3 -I -B integration/scan_repo.py integration/platform
           python3 -I -B integration/scan_repo.py docs/agent
           python3 -I -B integration/scan_repo.py docs/release
+
+  mysql-84-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci_ephemeral_only_not_prod
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci_ephemeral_only_not_prod"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyMySQL
+        run: pip install --no-cache-dir PyMySQL==1.1.1
+      - name: Run InnoDB REPEATABLE READ concurrency suite against real MySQL 8.4
+        env:
+          TAXDESK_TEST_MYSQL_HOST: 127.0.0.1
+          TAXDESK_TEST_MYSQL_PORT: "3306"
+          TAXDESK_TEST_MYSQL_USER: root
+          TAXDESK_TEST_MYSQL_PASSWORD: ci_ephemeral_only_not_prod
+        run: |
+          python3 -I -B -m unittest -v integration/platform/test_mariadb_innodb_concurrency.py
+
+  container-build-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build multi-stage AutoCA container image
+        run: docker build -f autoca/deploy/Dockerfile -t autoca:ci .
+      - name: Smoke-test non-root container health and readiness
+        run: |
+          docker run --rm --entrypoint id autoca:ci -u | grep -qv '^0$'
+          docker run -d --name autoca_ci --network host autoca:ci
+          trap 'docker rm -f autoca_ci >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8795/ready >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8795/health
+          curl -fsS http://127.0.0.1:8795/ready

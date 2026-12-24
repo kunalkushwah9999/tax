@@ -870,47 +870,64 @@ async function runGstSuite() {
   }
 }
 
-async function runJsonTool(url, inputId, outId, summarize) {
+async function withButtonLock(btnId, fn) {
+  const btn = btnId ? $(btnId) : null;
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
   try {
-    const body = JSON.parse($(inputId).value || "{}");
-    const res = await apiJson("POST", url, body);
-    $(outId).textContent = summarize(res);
-    $(outId).className = "alert alert-ok mono";
-  } catch (err) {
-    renderError($(outId), err.message);
+    await fn();
+  } finally {
+    if (btn) btn.disabled = false;
   }
+}
+
+async function runJsonTool(url, inputId, outId, summarize, btnId = "") {
+  await withButtonLock(btnId, async () => {
+    try {
+      const body = JSON.parse($(inputId).value || "{}");
+      const res = await apiJson("POST", url, body);
+      $(outId).textContent = summarize(res);
+      $(outId).className = "alert alert-ok mono";
+    } catch (err) {
+      renderError($(outId), err.message);
+    }
+  });
 }
 
 async function runAdvisorCheck() {
-  try {
-    const raw = $("advisor-json-input").value.trim();
-    if (!raw) throw new Error("Load Advisor Demo or paste advisor JSON.");
-    const r = await apiJson("POST", "/api/v2/advisor/critical-check", JSON.parse(raw));
-    const rf = r.red_flag_audit || {};
-    const hv = r.harvesting || {};
-    const pl = r.regime_3yr_plan || {};
-    const gf = r.gifts_56_2_x || {};
-    $("advisor-result").textContent = `Risk: ${rf.risk_score_0_100}/100 (${rf.risk_band}, ${rf.flag_count} flags) · 3yr Best: ${pl.recommended_path || "N/A"} (save ${formatInr(pl.estimated_3y_savings_vs_stay_new || "0.00")}) · 112A Free Harvest: ${formatInr(hv.tax_free_112a_gain_harvested || "0.00")} · Loss Harvest Save: ${formatInr(hv.estimated_tax_saved_loss_harvest || "0.00")} · Taxable Gifts: ${formatInr(gf.taxable_gift_income || "0.00")} · ai_llm_used=${r.claims.ai_llm_used} · approved=${r.claims.independent_ca_approved}`;
-    $("advisor-result").className = rf.risk_band === "CRITICAL" || rf.risk_band === "HIGH" ? "alert alert-warn mono" : "alert alert-ok mono";
-  } catch (err) {
-    renderError($("advisor-result"), err.message);
-  }
+  await withButtonLock("btn-run-advisor", async () => {
+    try {
+      const raw = $("advisor-json-input").value.trim();
+      if (!raw) throw new Error("Load Advisor Demo or paste advisor JSON.");
+      const r = await apiJson("POST", "/api/v2/advisor/critical-check", JSON.parse(raw));
+      const rf = r.red_flag_audit || {};
+      const hv = r.harvesting || {};
+      const pl = r.regime_3yr_plan || {};
+      const gf = r.gifts_56_2_x || {};
+      $("advisor-result").textContent = `Risk: ${rf.risk_score_0_100}/100 (${rf.risk_band}, ${rf.flag_count} flags) · 3yr Best: ${pl.recommended_path || "N/A"} (save ${formatInr(pl.estimated_3y_savings_vs_stay_new || "0.00")}) · 112A Free Harvest: ${formatInr(hv.tax_free_112a_gain_harvested || "0.00")} · Loss Harvest Save: ${formatInr(hv.estimated_tax_saved_loss_harvest || "0.00")} · Taxable Gifts: ${formatInr(gf.taxable_gift_income || "0.00")} · ai_llm_used=${r.claims.ai_llm_used} · approved=${r.claims.independent_ca_approved}`;
+      $("advisor-result").className = rf.risk_band === "CRITICAL" || rf.risk_band === "HIGH" ? "alert alert-warn mono" : "alert alert-ok mono";
+    } catch (err) {
+      renderError($("advisor-result"), err.message);
+    }
+  });
 }
 
 async function runComplexSolve() {
-  try {
-    const raw = $("complex-json-input").value.trim();
-    if (!raw) throw new Error("Load the demo payload or paste a complex case JSON.");
-    const res = await apiJson("POST", "/api/v2/complex/solve", JSON.parse(raw));
-    const rel = res.draft_adjustments && res.draft_adjustments.relief_89_1_rule21a ? res.draft_adjustments.relief_89_1_rule21a.relief_89_1 : "0.00";
-    const ex = res.draft_adjustments && res.draft_adjustments.cg_exemptions ? res.draft_adjustments.cg_exemptions.total_exemption : "0.00";
-    const ll = res.dag_result && res.dag_result.loss_ledger_plan ? res.dag_result.loss_ledger_plan.total_utilized_preview : "0.00";
-    const regNew = (((res.dag_result || {}).engine_result || {}).by_regime || {}).NEW || {};
-    $("complex-result").textContent = `${res.resolution_tier} · Stages (${res.stages_executed.length}): ${res.stages_executed.join(", ")} · NEW Tax: ${formatInr(regNew.total_tax || "0.00")} · s.89(1) Relief: ${formatInr(rel)} · s.54/54EC Exemp: ${formatInr(ex)} · Loss Used: ${formatInr(ll)} · ca_required=${res.ca_required} · approved=${res.claims.independent_ca_approved}`;
-    $("complex-result").className = res.ca_required ? "alert alert-warn mono" : "alert alert-ok mono";
-  } catch (err) {
-    renderError($("complex-result"), err.message);
-  }
+  await withButtonLock("btn-run-complex", async () => {
+    try {
+      const raw = $("complex-json-input").value.trim();
+      if (!raw) throw new Error("Load the demo payload or paste a complex case JSON.");
+      const res = await apiJson("POST", "/api/v2/complex/solve", JSON.parse(raw));
+      const rel = res.draft_adjustments && res.draft_adjustments.relief_89_1_rule21a ? res.draft_adjustments.relief_89_1_rule21a.relief_89_1 : "0.00";
+      const ex = res.draft_adjustments && res.draft_adjustments.cg_exemptions ? res.draft_adjustments.cg_exemptions.total_exemption : "0.00";
+      const ll = res.dag_result && res.dag_result.loss_ledger_plan ? res.dag_result.loss_ledger_plan.total_utilized_preview : "0.00";
+      const regNew = (((res.dag_result || {}).engine_result || {}).by_regime || {}).NEW || {};
+      $("complex-result").textContent = `${res.resolution_tier} · Stages (${res.stages_executed.length}): ${res.stages_executed.join(", ")} · NEW Tax: ${formatInr(regNew.total_tax || "0.00")} · s.89(1) Relief: ${formatInr(rel)} · s.54/54EC Exemp: ${formatInr(ex)} · Loss Used: ${formatInr(ll)} · ca_required=${res.ca_required} · approved=${res.claims.independent_ca_approved}`;
+      $("complex-result").className = res.ca_required ? "alert alert-warn mono" : "alert alert-ok mono";
+    } catch (err) {
+      renderError($("complex-result"), err.message);
+    }
+  });
 }
 
 async function runTdsCalc() {
@@ -1173,11 +1190,11 @@ async function init() {
     }
   });
   $("btn-run-complex").addEventListener("click", runComplexSolve);
-  $("btn-run-corp-act").addEventListener("click", () => runJsonTool("/api/v2/import/corporate-actions", "corp-act-input", "corp-act-result", (r) => `Lots: ${r.result.lot_count} · Adjusted Cost: ${formatInr(r.result.total_adjusted_cost)} · approved=${r.result.claims.approved}`));
-  $("btn-run-rsu-ttbr").addEventListener("click", () => runJsonTool("/api/v2/import/foreign-rsu-ttbr", "rsu-ttbr-input", "rsu-ttbr-result", (r) => `Perq: ${formatInr(r.result.totals_inr.salary_perquisite_inr)} · Div: ${formatInr(r.result.totals_inr.dividend_inr)} · Form 67: ${r.result.form_67_required_for_ftc} · live_fx=${r.result.claims.fx_rate_fetched_live}`));
-  $("btn-run-gstr9").addEventListener("click", () => runJsonTool("/api/v2/gst/gstr9-draft", "gstr9-input", "gstr9-result", (r) => `Table 4 Taxable: ${formatInr(r.summary.table4_outward_gstr1.taxable_value)} · Mismatch: ${r.summary.table9_tax_declared_diff_gstr1_minus_3b.reconciliation_mismatch} · gstn_filed=${r.summary.claims.gstn_filed}`));
-  $("btn-run-einvoice").addEventListener("click", () => runJsonTool("/api/v2/gst/einvoice-validate", "einvoice-input", "einvoice-result", (r) => `Valid: ${r.validation.valid} · Errors: ${r.validation.errors.length} · irp_signed=${r.validation.claims.irp_signed}`));
-  $("btn-run-fvu").addEventListener("click", () => runJsonTool("/api/v2/tds/fvu-precheck", "fvu-input", "fvu-result", (r) => `Valid: ${r.precheck.valid} · Challan: ${formatInr(r.precheck.total_challan_deposited)} · Deductee: ${formatInr(r.precheck.total_deductee_tax)} · Warnings: ${r.precheck.warnings.length} · fvu_validated=${r.precheck.claims.fvu_validated}`));
+  $("btn-run-corp-act").addEventListener("click", () => runJsonTool("/api/v2/import/corporate-actions", "corp-act-input", "corp-act-result", (r) => `Lots: ${r.result.lot_count} · Adjusted Cost: ${formatInr(r.result.total_adjusted_cost)} · approved=${r.result.claims.approved}`, "btn-run-corp-act"));
+  $("btn-run-rsu-ttbr").addEventListener("click", () => runJsonTool("/api/v2/import/foreign-rsu-ttbr", "rsu-ttbr-input", "rsu-ttbr-result", (r) => `Perq: ${formatInr(r.result.totals_inr.salary_perquisite_inr)} · Div: ${formatInr(r.result.totals_inr.dividend_inr)} · Form 67: ${r.result.form_67_required_for_ftc} · live_fx=${r.result.claims.fx_rate_fetched_live}`, "btn-run-rsu-ttbr"));
+  $("btn-run-gstr9").addEventListener("click", () => runJsonTool("/api/v2/gst/gstr9-draft", "gstr9-input", "gstr9-result", (r) => `Table 4 Taxable: ${formatInr(r.summary.table4_outward_gstr1.taxable_value)} · Mismatch: ${r.summary.table9_tax_declared_diff_gstr1_minus_3b.reconciliation_mismatch} · gstn_filed=${r.summary.claims.gstn_filed}`, "btn-run-gstr9"));
+  $("btn-run-einvoice").addEventListener("click", () => runJsonTool("/api/v2/gst/einvoice-validate", "einvoice-input", "einvoice-result", (r) => `Valid: ${r.validation.valid} · Errors: ${r.validation.errors.length} · irp_signed=${r.validation.claims.irp_signed}`, "btn-run-einvoice"));
+  $("btn-run-fvu").addEventListener("click", () => runJsonTool("/api/v2/tds/fvu-precheck", "fvu-input", "fvu-result", (r) => `Valid: ${r.precheck.valid} · Challan: ${formatInr(r.precheck.total_challan_deposited)} · Deductee: ${formatInr(r.precheck.total_deductee_tax)} · Warnings: ${r.precheck.warnings.length} · fvu_validated=${r.precheck.claims.fvu_validated}`, "btn-run-fvu"));
   $("btn-advisor-demo").addEventListener("click", async () => {
     try {
       const r = await apiJson("GET", "/api/v2/advisor/demo");

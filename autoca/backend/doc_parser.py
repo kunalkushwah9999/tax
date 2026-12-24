@@ -168,11 +168,12 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> dict[str, Any]:
         }
 
     text = ""
+    raw_pages: list[str] = []
     method = "stdlib_flate"
     pdftotext = shutil.which("pdftotext")
     if pdftotext:
         rc, out_b, err_b, bombed, timed_out = _run_pdftotext_capped(
-            [pdftotext, "-layout", "-nopgbrk", "-", "-"],
+            [pdftotext, "-layout", "-", "-"],
             pdf_bytes,
             max_out_bytes=MAX_TOTAL_OUT_BYTES,
             timeout_s=5.0,  # not money
@@ -182,7 +183,11 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> dict[str, Any]:
         if bombed:
             return {"ok": False, "code": "PDF_DECOMPRESSION_BOMB", "message": "PDF extracted output exceeds safe memory cap.", "text": ""}
         if rc == 0:
-            text = out_b.decode("utf-8", errors="ignore").strip()
+            full_s = out_b.decode("utf-8", errors="ignore")
+            raw_pages = full_s.split("\f")
+            if raw_pages and not raw_pages[-1].strip():
+                raw_pages.pop()
+            text = "\n".join(p.strip() for p in raw_pages if p.strip()).strip()
             method = "pdftotext_local"
         elif b"Incorrect password" in err_b or b"Encrypted" in err_b:
             return {"ok": False, "code": "PDF_ENCRYPTED_DECRYPT_REQUIRED", "message": "Encrypted PDF requires local decryption.", "text": ""}
@@ -192,15 +197,29 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> dict[str, Any]:
         if bombed:
             return {"ok": False, "code": "PDF_DECOMPRESSION_BOMB", "message": "PDF compressed stream exceeds safe memory cap.", "text": ""}
         method = "stdlib_flate"
+        raw_pages = [text] if text else []
 
     if len(text) < 10:
         return {
             "ok": False,
             "code": "OCR_REQUIRED_SCANNED_PDF",
+            "ocr_engine_available": bool(shutil.which("tesseract")),
             "message": "No selectable text found (likely scanned image PDF). Run local OCR (e.g. Tesseract) or upload structured CSV/JSON.",
             "text": "",
         }
-    return {"ok": True, "method": method, "chars": len(text), "text": text}
+    pages_prov = [
+        {"page": idx + 1, "chars": len(p.strip()), "empty": len(p.strip()) < 5}
+        for idx, p in enumerate(raw_pages[:100])
+    ]
+    return {
+        "ok": True,
+        "method": method,
+        "chars": len(text),
+        "page_count": len(raw_pages) or 1,
+        "empty_pages": sum(1 for pg in pages_prov if pg["empty"]),
+        "pages_provenance": pages_prov,
+        "text": text,
+    }
 
 
 def _find_labeled_amount_opt(text: str, patterns: list[str]) -> Decimal | None:

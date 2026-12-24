@@ -28,12 +28,42 @@ MYSQLD = shutil.which("mysqld") or "/usr/sbin/mysqld"
 INSTALL_DB = shutil.which("mariadb-install-db") or shutil.which("mysql_install_db")
 
 
+def _tcp_cfg() -> dict[str, str | int] | None:
+    host = os.environ.get("TAXDESK_TEST_MYSQL_HOST", "").strip()
+    if not host:
+        return None
+    port_s = os.environ.get("TAXDESK_TEST_MYSQL_PORT", "3306").strip()
+    if not (port_s.isascii() and port_s.isdigit()):
+        raise ValueError("TAXDESK_TEST_MYSQL_PORT must be ASCII digits")
+    return {
+        "host": host,
+        "port": int(port_s),
+        "user": os.environ.get("TAXDESK_TEST_MYSQL_USER", "root"),
+        "password": os.environ.get("TAXDESK_TEST_MYSQL_PASSWORD", ""),
+    }
+
+
 def _can_run() -> bool:
-    return pymysql is not None and os.path.isfile(MYSQLD) and bool(INSTALL_DB)
+    if pymysql is None:
+        return False
+    return (_tcp_cfg() is not None) or (os.path.isfile(MYSQLD) and bool(INSTALL_DB))
 
 
-def _connect(sock_path: Path, user: str = "root", db: str | None = None):
+def _connect(sock_path: Path | None, user: str = "root", db: str | None = None):
     assert pymysql is not None
+    tcp = _tcp_cfg()
+    if tcp is not None:
+        return pymysql.connect(
+            host=str(tcp["host"]),
+            port=int(tcp["port"]),
+            user=str(tcp["user"]),
+            password=str(tcp["password"]),
+            database=db,
+            autocommit=False,
+            charset="utf8mb4",
+            cursorclass=pymysql.cursors.Cursor,
+        )
+    assert sock_path is not None
     return pymysql.connect(
         unix_socket=str(sock_path),
         user=user,
@@ -44,17 +74,34 @@ def _connect(sock_path: Path, user: str = "root", db: str | None = None):
     )
 
 
-@unittest.skipUnless(_can_run(), "mysqld, mariadb-install-db, or pymysql not available")
+@unittest.skipUnless(_can_run(), "mysqld/mariadb-install-db/TCP MySQL or pymysql not available")
 class MariaDbInnoDbConcurrencyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        cls.tmp: Path | None = None
+        cls.sock: Path | None = None
+        cls.proc = None
+        if _tcp_cfg() is not None:
+            conn = _connect(None)
+            try:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT VERSION(), @@transaction_isolation")
+                    cls.server_version, cls.isolation_level = cur.fetchone()
+                    cur.execute("CREATE DATABASE IF NOT EXISTS taxdesk_b3 CHARACTER SET utf8mb4 COLLATE utf8mb4_bin")
+                    cur.execute("CREATE USER IF NOT EXISTS 'tax_dml'@'%'")
+                    cur.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON taxdesk_b3.* TO 'tax_dml'@'%'")
+                    cur.execute("FLUSH PRIVILEGES")
+                conn.commit()
+            finally:
+                conn.close()
+            cls._apply_schema()
+            return
         cls.tmp = Path(tempfile.mkdtemp(prefix="taxdesk-mariadb-b3-"))
         os.chmod(cls.tmp, 0o700)
         cls.datadir = cls.tmp / "data"
         cls.sock = cls.tmp / "mysqld.sock"
         cls.pid_file = cls.tmp / "mysqld.pid"
         cls.log_file = cls.tmp / "mysqld.log"
-        cls.proc = None
 
         init_cmd = [
             INSTALL_DB,
@@ -197,7 +244,8 @@ class MariaDbInnoDbConcurrencyTests(unittest.TestCase):
             except subprocess.TimeoutExpired:
                 cls.proc.kill()
                 cls.proc.wait(timeout=5)
-        shutil.rmtree(cls.tmp, ignore_errors=True)
+        if cls.tmp is not None:
+            shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def test_01_repeatable_read_lost_update_and_for_update_fix(self) -> None:
         conn = _connect(self.sock, db="taxdesk_b3")
