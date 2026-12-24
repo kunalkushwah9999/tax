@@ -3,7 +3,7 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-12-start` (PR #1 merged at `a63aee6`, PR #2 merged at `8ad0d10`; Phases 8–12 pushed on `feat/phase8-ops-polish`)
+- **Phase:** `phase-13-start` (PR #1 merged at `a63aee6`, PR #2 merged at `8ad0d10`; Phases 8–13 pushed on `feat/phase8-ops-polish`)
 - **Active Scope:** Complete repo-wide audit (`integration/`, `web/`, `rulepacks/`, `ops/`, `autoca/`, `docs/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
 
 ## Verified Baseline (Current Session)
@@ -122,5 +122,12 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Fixed `autoca/backend/ops_v4.py` (`verified_restore`): cleans up staged `.restore` temp files on verification/replace failure and compares SHA-256 digests with `hmac.compare_digest`.
 - [x] Verified `autoca/tests` (`64/64` OK in `6.759s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/browser_qa.py` (`31/31` OK in `12s`, `0` console/CSP/external errors), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
 
+## Phase 13 Completed Tasks (`phase-13-start`)
+- [x] Tagged `phase-13-start` at `327e88d` and wrote `DR-016` in `docs/agent/DECISIONS.md`.
+- [x] Fixed `autoca/backend/importers.py` (`_d`): rejects `bool`, `InvalidOperation`, and non-finite `Decimal` (`NaN`/`sNaN`/`Infinity`) with `ValueError` (`422`) instead of emitting `'stcg_111a': 'NaN'` on broker CSVs.
+- [x] Fixed `autoca/backend/eri_adapter.py` (`validate_itr_preflight`): uses `_d_strict` on `relief_89_1` and `ftc_form67`, emitting `INVALID_CREDIT_VALUE` blocker on comma-formatted/corrupted strings (`"10,000.00"`, `"NaN"`, `"abc"`) instead of silently bypassing `FORM_10E_MISSING` / `FORM_67_MISSING`.
+- [x] Fixed `autoca/backend/planners.py` (`estimate_itru_140b`): rejects non-finite `Decimal` (`ValueError`) and marks negative `additional_tax_payable`/`additional_interest` as `eligible: False` per s.139(8A).
+- [x] Verified `autoca/tests` (`65/65` OK in `6.819s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/browser_qa.py` (`31/31` OK in `12s`, `0` console/CSP/external errors), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
 ## Next Task
-Phases 8–12 (`feat/phase8-ops-polish`) are pushed and ready for user-approved PR creation/merge. All local software acceptance gates, **28/28** mutation suites, C++20 ASan/UBSan fuzzing, and both headless Chromium E2E suites (`web/` + `autoca/`) are green. Remaining items are strictly external human/infra gates: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).
+Phases 8–13 (`feat/phase8-ops-polish`) are pushed and ready for user-approved PR creation/merge. All local software acceptance gates, **28/28** mutation suites, C++20 ASan/UBSan fuzzing, and both headless Chromium E2E suites (`web/` + `autoca/`) are green. Remaining items are strictly external human/infra gates: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).

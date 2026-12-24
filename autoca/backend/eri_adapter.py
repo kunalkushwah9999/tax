@@ -84,10 +84,18 @@ def validate_itr_preflight(
     if r.get("form_10iea_required") and reg_key == "OLD" and not _strict_bool(meta.get("form_10iea_filed")):
         blockers.append({"code": "FORM_10IEA_MISSING", "message": "Business/profession opting OLD regime requires Form 10-IEA filed on or before s.139(1) due date."})
     cr = req.get("credits") or {}
-    if _d(cr.get("relief_89_1")) > 0 and not _strict_bool(meta.get("form_10e_filed")):
-        blockers.append({"code": "FORM_10E_MISSING", "message": "Arrears relief u/s 89(1) requires Form 10E filed online prior to ITR."})
-    if _d(cr.get("ftc_form67")) > 0 and not _strict_bool(meta.get("form_67_filed")):
-        blockers.append({"code": "FORM_67_MISSING", "message": "Foreign Tax Credit (s.90/91) requires Form 67 filed online."})
+    for cfield, fkey, code, msg in (
+        ("relief_89_1", "form_10e_filed", "FORM_10E_MISSING", "Arrears relief u/s 89(1) requires Form 10E filed online prior to ITR."),
+        ("ftc_form67", "form_67_filed", "FORM_67_MISSING", "Foreign Tax Credit (s.90/91) requires Form 67 filed online."),
+    ):
+        raw_cv = cr.get(cfield)
+        if raw_cv in (None, ""):
+            continue
+        parsed_cv = _d_strict(raw_cv)
+        if parsed_cv is None or isinstance(raw_cv, bool):
+            blockers.append({"code": "INVALID_CREDIT_VALUE", "message": f"Credit field {cfield} must be a valid finite decimal amount (no commas)."})
+        elif parsed_cv > 0 and not _strict_bool(meta.get(fkey)):
+            blockers.append({"code": code, "message": msg})
     if esc.get("ca_required"):
         blockers.append({"code": "HUMAN_CA_ESCALATION", "message": "Case triggered 0.001% CA escalation gate — obtain practicing CA sign-off before submitting."})
 

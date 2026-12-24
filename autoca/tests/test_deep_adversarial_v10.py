@@ -418,6 +418,41 @@ class DeepAdversarialV10Tests(unittest.TestCase):
             self.assertEqual(leftovers, [], msg=f"Leaked restore temp files: {leftovers}")
             self.assertFalse(tgt.exists())
 
+    def test_phase13_nan_csv_eri_form10e_bypass_and_itru_negative(self) -> None:
+        from autoca.backend.eri_adapter import validate_itr_preflight
+        from autoca.backend.planners import estimate_itru_140b
+
+        # 1. NaN / Infinity / garbage in broker CSV must raise ValueError (422), NEVER emit 'NaN'
+        for bad_csv in (
+            "symbol,buy_value,sell_value\nINFY,100,NaN\n",
+            "symbol,buy_value,sell_value\nINFY,100,Infinity\n",
+            "symbol,buy_value,sell_value\nINFY,100,sNaN\n",
+        ):
+            with self.assertRaises(ValueError, msg=bad_csv):
+                parse_broker_pnl_csv(bad_csv)
+            body = json.dumps({"csv_text": bad_csv}).encode("utf-8")
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.request("POST", "/api/v2/import/broker-csv", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+            self.assertEqual(conn.getresponse().status, 422)
+            conn.close()
+
+        # 2. ERI pre-flight must NEVER silently zero corrupted/comma credits & bypass Form 10E / Form 67
+        bundle = {"engine_result": {"comparison": {"cheaper_regime": "NEW"}, "by_regime": {"NEW": {"total_income_rounded": "1000000.00", "total_tax": "50000.00"}}}}
+        meta = {"pan": "AAAAA0000A", "aadhaar_linked": True, "bank_ifsc": "SBIN0001234", "bank_account": "123456789012"}
+        for bad_cr in ({"relief_89_1": "10,000.00"}, {"relief_89_1": "NaN"}, {"ftc_form67": "abc"}):
+            res = validate_itr_preflight({"credits": bad_cr}, bundle, meta, allow_synthetic_pan=True)
+            self.assertIn("INVALID_CREDIT_VALUE", [b["code"] for b in res["blockers"]], msg=f"{bad_cr}: {res['blockers']}")
+
+        ok_10e = validate_itr_preflight({"credits": {"relief_89_1": "10000.00"}}, bundle, {**meta, "form_10e_filed": True}, allow_synthetic_pan=True)
+        self.assertNotIn("INVALID_CREDIT_VALUE", [b["code"] for b in ok_10e["blockers"]])
+        self.assertNotIn("FORM_10E_MISSING", [b["code"] for b in ok_10e["blockers"]])
+
+        # 3. ITR-U rejects negative tax/interest (cannot reduce liability u/s 139(8A)) & non-finite Decimal
+        self.assertFalse(estimate_itru_140b(Decimal("-5000"), Decimal("0"), 6)["eligible"])
+        self.assertFalse(estimate_itru_140b(Decimal("0"), Decimal("-100"), 6)["eligible"])
+        with self.assertRaises(ValueError):
+            estimate_itru_140b(Decimal("NaN"), Decimal("0"), 6)
+
 
 if __name__ == "__main__":
     unittest.main()

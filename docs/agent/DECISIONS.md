@@ -452,3 +452,27 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. Non-string `pdf_base64: 123` crashes `500` -> Guard: check `isinstance(raw_b64, str)` (returns `422`).
   5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
 - **K. Failure analysis:** Strict fail-closed errors (`422` / `RuntimeError`) with zero corrupted state or leaked temp files.
+
+---
+
+## DR-016: Phase 13 — Block `NaN` in Broker CSV, Close ERI Form 10E/67 Bypass & Reject Negative ITR-U Tax
+
+- **A. Problem statement:** Direct auditing of `importers.py`, `eri_adapter.py`, and `planners.py` reproduced 3 real financial-correctness bugs:
+  1. `autoca/backend/importers.py:29-33` (`_d`) accepted `NaN`/`Infinity`, allowing `parse_broker_pnl_csv` to emit `'stcg_111a': 'NaN'` and `'gain': 'NaN'` with `200 OK`.
+  2. `autoca/backend/eri_adapter.py:86-90` (`validate_itr_preflight`) used forgiving `_d()` for `relief_89_1` and `ftc_form67`, so `"10,000.00"` or `"NaN"` silently became `0.00` and **bypassed mandatory `FORM_10E_MISSING` / `FORM_67_MISSING` blockers** (`blockers: []`).
+  3. `autoca/backend/planners.py:162` (`estimate_itru_140b`) silently clamped negative `additional_tax_payable` / `additional_interest` (e.g., `-5000`) to `0.00` and returned `eligible: True`, even though s.139(8A) forbids ITR-U from reducing tax liability or claiming refunds.
+- **B. Facts from source files:** Directly reproduced via `python3 -I -B` in current session (`NAN_CSV` returned `'stcg_111a': 'NaN'`; `ERI_COMMA_10E` returned `[]`; `ITRU_NEG_TAX` returned `'eligible': True`).
+- **C. Official source facts:** Income-tax Act, 1961 s.139(8A)/s.140B (Finance Act 2025 48-month window, no liability reduction/refund), Rule 21AA (Form 10E for s.89(1)), Rule 128 (Form 67 for FTC), and Master Prompt Section 9.
+- **D. Assumptions:** Empty/null/`"-"`/`"N/A"` cells inside broker/AIS CSV statements remain `0.00`; non-empty unparseable/non-finite numeric values fail closed with `ValueError` (`422`) or ERI pre-flight blockers.
+- **E. Verification plan:** RED->GREEN `test_phase13_nan_csv_eri_form10e_bypass_and_itru_negative` in `autoca/tests/test_deep_adversarial_v10.py`, followed by full `autoca/tests`, `check_mutations_autoca.py`, `browser_qa.py`, `scan_repo.py`, and `autoca/make_manifest.py --check`.
+- **F. Invariants:** Broker CSV never outputs `NaN`/`Infinity`; ERI pre-flight never silently skips `FORM_10E_MISSING`/`FORM_67_MISSING` on non-canonical or corrupted credit strings; ITR-U rejects negative tax/interest (`eligible: False`) and non-finite Decimals (`ValueError`).
+- **G. Alternatives considered:** Silently strip commas in `eri_adapter` only (still hides `"NaN"`/`"abc"`!) vs fail closed with explicit `INVALID_CREDIT_VALUE` blocker when unparseable/non-finite (selected; comma-formatted `"10,000.00"` also triggers `INVALID_CREDIT_VALUE` instead of silently bypassing Form 10E!).
+- **H. Trade-offs:** Zero silent compliance bypasses; clean `422`/blocker feedback.
+- **I. Selected design:** Finite `Decimal` guard in `importers.py:_d` (plus `bool` check + `InvalidOperation -> ValueError`), `_d_strict` + explicit `INVALID_CREDIT_VALUE` blocker in `eri_adapter.py`, finite + non-negative check in `planners.py:estimate_itru_140b`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid broker CSV with `"-"` or `"N/A"` breaks -> Guard: preserve `("", "-", "N/A", "null", "None")` -> `ZERO`.
+  2. Valid ERI payload with `credits: {}` or `relief_89_1: ""` wrongly blocked -> Guard: `_d_strict` treats `None`/`""` as `None` (no blocker).
+  3. Valid ERI payload with `relief_89_1: "10000.00"` and `form_10e_filed: true` blocked -> Guard: test valid case passes.
+  4. Valid ITR-U `additional_tax_payable: 0, additional_interest: 500` rejected -> Guard: only `< ZERO` triggers `eligible: False`.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict fail-closed validation prior to output/transmission; zero mutation.

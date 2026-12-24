@@ -16,7 +16,7 @@ import csv
 import re
 import calendar
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import io
 import json
 from typing import Any
@@ -27,10 +27,18 @@ MAX_ROWS = 20_000
 
 
 def _d(raw: Any) -> Decimal:
+    if isinstance(raw, bool):
+        raise ValueError(f"Boolean is not a valid monetary value: {raw!r}")
     s = str(raw if raw is not None else "").strip().replace(",", "").replace("₹", "").replace("Rs.", "").replace("Rs", "").strip()
     if s in ("", "-", "N/A", "null", "None"):
         return ZERO
-    return Decimal(s)
+    try:
+        dec = Decimal(s)
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid decimal amount: {raw!r}") from exc
+    if not dec.is_finite():
+        raise ValueError(f"Non-finite decimal amount rejected: {raw!r}")
+    return dec
 
 
 def _m(val: Decimal) -> str:
