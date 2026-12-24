@@ -36,6 +36,21 @@ PLACEHOLDER_IDENTITIES = frozenset(
         "000000",
     }
 )
+SELF_APPROVAL_TOKENS = frozenset(
+    {
+        "TAXDESK",
+        "AUTOCA",
+        "SELF",
+        "SYSTEM",
+        "BOT",
+        "LLM",
+        "AI",
+        "GPT",
+        "CLAUDE",
+        "GEMINI",
+        "ANTIGRAVITY",
+    }
+)
 CA_MEMBERSHIP_RE = re.compile(r"^(?=.*[0-9]{4,})[A-Za-z0-9/-]{4,24}$")
 
 
@@ -52,8 +67,18 @@ def _is_placeholder(val: str) -> bool:
     return val.strip().upper() in PLACEHOLDER_IDENTITIES
 
 
+def _is_invalid_ca_name(val: str) -> bool:
+    cleaned = val.strip()
+    if not cleaned or _is_placeholder(cleaned) or len(cleaned) < 3 or cleaned[0] in ("=", "+", "@", "-"):
+        return True
+    if not any(ch.isalpha() for ch in cleaned):
+        return True
+    tokens = {tok for tok in re.split(r"[^A-Za-z0-9]+", cleaned.upper()) if tok}
+    return bool(tokens & SELF_APPROVAL_TOKENS)
+
+
 def _has_real_digits(val: str) -> bool:
-    digits = [ch for ch in val if ch.isdigit()]
+    digits = [ch for ch in val if ch.isascii() and ch.isdigit()]
     return len(digits) >= 4 and (len(set(digits)) > 1 or digits[0] != "0")
 
 
@@ -138,7 +163,7 @@ def _verify_single_csv(
             )
             continue
 
-        if not ca_name or _is_placeholder(ca_name) or len(ca_name) < 3 or ca_name[0] in ("=", "+", "@", "-"):
+        if _is_invalid_ca_name(ca_name):
             findings.append(
                 {
                     "code": "MISSING_CA_NAME",

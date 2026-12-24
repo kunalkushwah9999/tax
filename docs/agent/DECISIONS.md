@@ -621,3 +621,19 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. Orchestrator import mutates `sys.path` or fails in isolated mode -> Guard: lazy-load `Orchestrator` with explicit repo root, record `PATH_B_UNAVAILABLE` if ever absent (never silently mark matched).
   5. Unbounded telemetry memory growth -> Guard: counters + capped fixed-key `reason_counts` dict (zero raw inputs/PII stored).
 - **K. Failure analysis:** Any Path A/B exception or discrepancy fails closed (`VERIFICATION_FAILED` / `CA_REVIEW_REQUIRED`), never releasing an unverified result as `VERIFIED_AUTOMATED`.
+
+---
+
+## DR-023: Phase 20 — Blocker-Closure Hardening (`B1..B7`), MariaDB 11.8 vs MySQL 8.4 Finding & STAFF Policy Documentation
+
+- **A. Problem statement:** Execute every safe local engineering, security, testing, and documentation action across Blockers 1–7 in strict order while keeping every real external blocker honestly `BLOCKED` and never weakening result gates or modifying sealed `taxdesk/`.
+- **B. Facts verified from code & live execution:**
+  - Blocker 1: `docs/ca_review/verify_review.py:52` accepted Unicode digits (`ch.isdigit()`) and self-approval names; `autoca/backend/ca_signoff.py` accepted `"000000"` membership and omitted `ca_name` checks.
+  - Blocker 2: `autoca/backend/eri_adapter.py` lacked a strict draft ITR schedule JSON schema validator; official `Schema.zip` checksums and TY 2026-27 final schemas are not archived locally.
+  - Blocker 3: Local sandbox provides **`mysqld 11.8.9-MariaDB-4`** (NOT Oracle MySQL `8.4`). Naive `REPEATABLE-READ` concurrent read-modify-write threw `OperationalError(1020)` (`innodb_snapshot_isolation=ON`), differing from MySQL `8.4` silent overwrite; singleton `control_lock FOR UPDATE` + optimistic `version` prevented all lost updates (`20/20`).
+  - Blocker 4: `LocalEnvKekProvider` verified (`v1->v2` + cross-tenant `KmsError`); `AwsKmsAdapterStub` stays `cloud_kms_configured: false`; `autoca/deploy/nginx.conf.example` tightened to match `ops/nginx_taxdesk.conf.template`.
+  - Blocker 5: No automated check blocked placeholder `grievance-placeholder@example.invalid` or `DRAFT_NOT_LAUNCHED` from passing launch checks -> added `integration/platform/launch_gate_check.py` (exits `1` / `LAUNCH_BLOCKED`).
+  - Blocker 6: `autoca/backend/doc_parser.py` silently zeroed missing Form 16/CAS fields and fabricated `basic_plus_da = 50%`; `autoca/web/src/app.js` auto-ran `runCompute()` after PDF parse. Both fixed; `tesseract` is missing locally.
+  - Blocker 7: Re-verified `test_slice1_pricing_ops.py` (`4/4` OK); live payment gateway, CA fulfilment, and WhatsApp Business API remain disabled.
+  - **`autoca/` `STAFF` policy decision (preserved, documented):** Permanent deletes (`DELETE /api/v2/clients/{cid}`, `DELETE /api/v2/returns/{rid}`) remain `403` for `STAFF`; own-firm client status updates (`PATCH /api/v2/clients/{cid}`, `bulk-status`) remain permitted so junior firm staff can advance intake/docs workflow; cross-firm access stays `404`. Policy is unchanged pending explicit founder sign-off.
+- **C. Invariants:** `taxdesk/` git tree SHA-1 unchanged (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`), `0/30` golden & `0/12` ITR blank, `mysql_evidence_current_for_this_jar: false`, `cloud_kms_configured: false`, `live_payments_released: false`, `production_ready: false`.

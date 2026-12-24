@@ -203,54 +203,97 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> dict[str, Any]:
     return {"ok": True, "method": method, "chars": len(text), "text": text}
 
 
-def _find_labeled_amount(text: str, patterns: list[str]) -> Decimal:
+def _find_labeled_amount_opt(text: str, patterns: list[str]) -> Decimal | None:
     for pat in patterns:
         m = re.search(pat + r"[^\d\n]{0,45}([0-9][0-9,]*(?:\.[0-9]{1,2})?)", text, re.IGNORECASE)
         if m:
-            return _d(m.group(1))
-    return ZERO
+            cleaned = m.group(1).replace(",", "").strip()
+            try:
+                val = Decimal(cleaned).quantize(Decimal("0.01"))
+                if val.is_finite():
+                    return val
+            except Exception:
+                continue
+    return None
+
+
+def _opt_m(val: Decimal | None) -> str | None:
+    return _m(val) if val is not None else None
 
 
 def parse_form16_text(text: str) -> dict[str, Any]:
-    """Extract Form 16 Part A/B monetary fields from extracted text using deterministic regexes."""
-    gross = _find_labeled_amount(text, [r"Salary as per provisions contained in sec\.?\s*17\s*\(\s*1\s*\)", r"Gross Salary"])
-    perq = _find_labeled_amount(text, [r"Value of perquisites u/?s\.?\s*17\s*\(\s*2\s*\)", r"Perquisites"])
-    hra = _find_labeled_amount(text, [r"House rent allowance(?:\s+under\s+section\s+10\s*\(\s*13A\s*\))?", r"HRA\s+Exempt"])
-    pt = _find_labeled_amount(text, [r"Tax on employment u/?s\.?\s*16\s*\(\s*iii\s*\)", r"Professional Tax"])
-    c80 = _find_labeled_amount(text, [r"section\s*80C(?:\s*/\s*80CCC)?", r"\b80C\b"])
-    d80 = _find_labeled_amount(text, [r"section\s*80D", r"\b80D\b"])
-    nps1b = _find_labeled_amount(text, [r"80CCD\s*\(\s*1B\s*\)"])
-    nps2 = _find_labeled_amount(text, [r"80CCD\s*\(\s*2\s*\)"])
-    tds = _find_labeled_amount(text, [r"Total\s+Tax\s+Deducted", r"TDS\s+Deducted", r"Tax\s+Deducted\s+at\s+Source"])
+    """Extract Form 16 Part A/B monetary fields deterministically; missing fields stay None (never zeroed)."""
+    gross = _find_labeled_amount_opt(text, [r"Salary as per provisions contained in sec\.?\s*17\s*\(\s*1\s*\)", r"Gross Salary"])
+    perq = _find_labeled_amount_opt(text, [r"Value of perquisites u/?s\.?\s*17\s*\(\s*2\s*\)", r"Perquisites"])
+    hra = _find_labeled_amount_opt(text, [r"House rent allowance(?:\s+under\s+section\s+10\s*\(\s*13A\s*\))?", r"HRA\s+Exempt"])
+    pt = _find_labeled_amount_opt(text, [r"Tax on employment u/?s\.?\s*16\s*\(\s*iii\s*\)", r"Professional Tax"])
+    c80 = _find_labeled_amount_opt(text, [r"section\s*80C(?:\s*/\s*80CCC)?", r"\b80C\b"])
+    d80 = _find_labeled_amount_opt(text, [r"section\s*80D", r"\b80D\b"])
+    nps1b = _find_labeled_amount_opt(text, [r"80CCD\s*\(\s*1B\s*\)"])
+    nps2 = _find_labeled_amount_opt(text, [r"80CCD\s*\(\s*2\s*\)"])
+    tds = _find_labeled_amount_opt(text, [r"Total\s+Tax\s+Deducted", r"TDS\s+Deducted", r"Tax\s+Deducted\s+at\s+Source"])
+
+    field_map: dict[str, Decimal | None] = {
+        "employer.gross_salary": gross,
+        "employer.perquisites": perq,
+        "employer.basic_plus_da": None,
+        "employer.hra_received": hra,
+        "employer.rent_paid": None,
+        "employer.professional_tax": pt,
+        "employer.employer_nps_80ccd2": nps2,
+        "deductions.80C": c80,
+        "deductions.80D": d80,
+        "deductions.80CCD_1B": nps1b,
+        "credits.tds": tds,
+    }
+    missing_fields = sorted(k for k, v in field_map.items() if v is None)
+    field_status = {k: ("EXTRACTED" if v is not None else "MISSING_NOT_ZEROED") for k, v in sorted(field_map.items())}
+    extracted_key_count = sum(1 for k in ("employer.gross_salary", "credits.tds") if field_map[k] is not None)
+    total_extracted = sum(1 for v in field_map.values() if v is not None)
+    confidence = "NONE" if total_extracted == 0 else ("MEDIUM" if extracted_key_count == 2 else "LOW")
 
     return {
         "mode": "FORM16_TEXT_EXTRACT",
+        "untrusted_ocr_data": True,
+        "human_confirmation_required": True,
+        "auto_applied_to_tax_engine": False,
+        "extraction_confidence": confidence,
+        "missing_fields": missing_fields,
+        "field_status": field_status,
         "employer": {
-            "gross_salary": _m(gross),
-            "perquisites": _m(perq),
-            "basic_plus_da": _m((gross * Decimal("0.50")).quantize(Decimal("0.01"))) if gross > ZERO else "0.00",
-            "hra_received": _m(hra),
-            "rent_paid": "0.00",
+            "gross_salary": _opt_m(gross),
+            "perquisites": _opt_m(perq),
+            "basic_plus_da": None,
+            "hra_received": _opt_m(hra),
+            "rent_paid": None,
             "metro_city": False,
-            "professional_tax": _m(pt),
-            "employer_nps_80ccd2": _m(nps2),
+            "professional_tax": _opt_m(pt),
+            "employer_nps_80ccd2": _opt_m(nps2),
         },
-        "deductions": {"80C": _m(c80), "80D": _m(d80), "80CCD_1B": _m(nps1b)},
-        "credits": {"tds": _m(tds)},
+        "deductions": {"80C": _opt_m(c80), "80D": _opt_m(d80), "80CCD_1B": _opt_m(nps1b)},
+        "credits": {"tds": _opt_m(tds)},
         "warnings": [
-            "DRAFT extraction from Form 16 text — verify every figure against official signed Form 16 Part A & B before filing.",
-            "Basic+DA defaulted to 50% of Gross Salary if not itemized; enter exact Basic+DA & Rent Paid if claiming HRA.",
+            "UNTRUSTED DRAFT extraction from Form 16 text — human confirmation required for every field against official signed Form 16 Part A & B.",
+            "Missing fields remain null (MISSING_NOT_ZEROED) and are never silently converted to 0.00.",
+            "Basic+DA & Rent Paid are not inferred from Gross Salary; enter exact figures manually if claiming HRA.",
         ],
     }
 
 
 def parse_cas_text(text: str) -> dict[str, Any]:
-    """Extract CAMS / KFintech Mutual Fund CAS summary gains, dividends, and TDS."""
+    """Extract CAMS / KFintech Mutual Fund CAS summary gains, dividends, and TDS (missing stays None)."""
     stcg_111a = ZERO
     ltcg_112a = ZERO
     ltcg_debt = ZERO
     dividends = ZERO
     tds = ZERO
+    seen: dict[str, bool] = {
+        "capital_gains.stcg_111a": False,
+        "capital_gains.ltcg_112a": False,
+        "capital_gains.ltcg_112_no_index": False,
+        "other_sources.dividends": False,
+        "credits.tds": False,
+    }
     lines_matched = 0
 
     for raw_ln in text.splitlines():
@@ -261,34 +304,56 @@ def parse_cas_text(text: str) -> dict[str, Any]:
         nums = RE_MONEY.findall(ln)
         if not nums:
             continue
-        amt = _d(nums[-1])
+        cleaned = nums[-1].replace(",", "").strip()
+        try:
+            amt = Decimal(cleaned).quantize(Decimal("0.01"))
+            if not amt.is_finite():
+                continue
+        except Exception:
+            continue
         if "stcg" in low and ("equity" in low or "111a" in low):
             stcg_111a += amt
+            seen["capital_gains.stcg_111a"] = True
             lines_matched += 1
         elif "ltcg" in low and ("equity" in low or "112a" in low):
             ltcg_112a += amt
+            seen["capital_gains.ltcg_112a"] = True
             lines_matched += 1
         elif "ltcg" in low and ("debt" in low or "112" in low):
             ltcg_debt += amt
+            seen["capital_gains.ltcg_112_no_index"] = True
             lines_matched += 1
         elif "dividend" in low or "idcw" in low:
             dividends += amt
+            seen["other_sources.dividends"] = True
             lines_matched += 1
         elif "tds" in low:
             tds += amt
+            seen["credits.tds"] = True
             lines_matched += 1
+
+    missing_fields = sorted(k for k, ok in seen.items() if not ok)
+    field_status = {k: ("EXTRACTED" if ok else "MISSING_NOT_ZEROED") for k, ok in sorted(seen.items())}
+    confidence = "NONE" if lines_matched == 0 else ("MEDIUM" if sum(seen.values()) >= 2 else "LOW")
 
     return {
         "mode": "CAMS_KFINTECH_CAS_TEXT",
+        "untrusted_ocr_data": True,
+        "human_confirmation_required": True,
+        "auto_applied_to_tax_engine": False,
+        "extraction_confidence": confidence,
+        "missing_fields": missing_fields,
+        "field_status": field_status,
         "lines_matched": lines_matched,
         "capital_gains": {
-            "stcg_111a": _m(stcg_111a),
-            "ltcg_112a": _m(ltcg_112a),
-            "ltcg_112_no_index": _m(ltcg_debt),
+            "stcg_111a": _m(stcg_111a) if seen["capital_gains.stcg_111a"] else None,
+            "ltcg_112a": _m(ltcg_112a) if seen["capital_gains.ltcg_112a"] else None,
+            "ltcg_112_no_index": _m(ltcg_debt) if seen["capital_gains.ltcg_112_no_index"] else None,
         },
-        "other_sources": {"dividends": _m(dividends)},
-        "credits": {"tds": _m(tds)},
+        "other_sources": {"dividends": _m(dividends) if seen["other_sources.dividends"] else None},
+        "credits": {"tds": _m(tds) if seen["credits.tds"] else None},
         "warnings": [
-            "Summary-level CAS text parse — verify ISIN-level buy dates for 31-Jan-2018 grandfathering and FIFO lot matching.",
+            "UNTRUSTED summary-level CAS parse — human confirmation required; verify ISIN-level buy dates for 31-Jan-2018 grandfathering and FIFO lot matching.",
+            "Missing fields remain null (MISSING_NOT_ZEROED) and are never silently converted to 0.00.",
         ],
     }

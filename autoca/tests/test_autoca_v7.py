@@ -218,6 +218,33 @@ class AutoCAv7Tests(unittest.TestCase):
         })
         self.assertFalse(bad["validation"]["format_and_hash_valid"])
 
+        # Blocker 1 hardening: all-zero membership, self-approval ca_name, and non-scalar payloads rejected
+        st, zero_mem = self._req("POST", "/api/v2/ca/signoff-validate", {
+            "ca_membership_no": "000000",
+            "udin": "26000000ABCDEF1234",
+            "verdict": "PASS",
+            "reviewed_output_sha256": first["output_sha256"],
+            "expected_output_sha256": first["output_sha256"],
+        })
+        self.assertEqual(st, 200)
+        self.assertFalse(zero_mem["validation"]["format_and_hash_valid"])
+        self.assertEqual(zero_mem["validation"]["claims"], {"approved": False, "ca_verified": False, "filing_ready": False, "icai_portal_udin_verified": False})
+
+        for bad_name in ("TaxDesk", "AutoCA", "LLM", "AI", "SELF", "SYSTEM", "123456"):
+            st, self_res = self._req("POST", "/api/v2/ca/signoff-validate", {
+                "ca_name": bad_name,
+                "ca_membership_no": "123456",
+                "udin": "26123456ABCDEF1234",
+                "verdict": "PASS",
+                "reviewed_output_sha256": first["output_sha256"],
+                "expected_output_sha256": first["output_sha256"],
+            })
+            self.assertEqual(st, 200)
+            self.assertFalse(self_res["validation"]["format_and_hash_valid"], f"Failed to reject ca_name={bad_name!r}")
+
+        st_ns, _ = self._req("POST", "/api/v2/ca/signoff-validate", {"case_id": ["G01"]})
+        self.assertEqual(st_ns, 422)
+
 
 if __name__ == "__main__":
     unittest.main()

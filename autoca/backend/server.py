@@ -684,12 +684,21 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/v2/ca/signoff-validate" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
-                cid = str(body.get("case_id") or "").strip()
-                per = str(body.get("period") or "FY2025-26").strip()
+                raw_cid = body.get("case_id")
+                raw_per = body.get("period")
+                raw_exp = body.get("expected_output_sha256")
+                if raw_cid is not None and not isinstance(raw_cid, str):
+                    raise ValueError("case_id must be a string")
+                if raw_per is not None and not isinstance(raw_per, str):
+                    raise ValueError("period must be a string")
+                if raw_exp is not None and not isinstance(raw_exp, str):
+                    raise ValueError("expected_output_sha256 must be a string")
+                cid = (raw_cid or "").strip()
+                per = (raw_per or "FY2025-26").strip()
                 expected_sha = (
                     compute_expected_case_sha256(self.server.registry, cid, per)
                     if cid
-                    else str(body.get("expected_output_sha256") or "")
+                    else (raw_exp or "")
                 )
                 res = verify_signoff_record(body, expected_sha)
                 self._json(200, {"ok": True, "validation": res})

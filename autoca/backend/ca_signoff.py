@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 from pathlib import Path
 import re
@@ -15,6 +16,28 @@ GOLDEN_PATH = REPO_ROOT / "taxdesk" / "golden_cases_v0.json"
 # ICAI UDIN format: 2-digit year + 6-digit membership no + 10 alphanumeric chars (18 chars total)
 RE_UDIN = re.compile(r"^[0-9]{2}[0-9]{6}[A-Z0-9]{10}$")
 RE_MEM_NO = re.compile(r"^[0-9]{6}$")
+RE_SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
+SELF_OR_PLACEHOLDER_CA_TOKENS = frozenset(
+    {
+        "NA",
+        "NONE",
+        "NULL",
+        "TBD",
+        "TEST",
+        "ADMIN",
+        "TAXDESK",
+        "AUTOCA",
+        "SELF",
+        "SYSTEM",
+        "BOT",
+        "LLM",
+        "AI",
+        "GPT",
+        "CLAUDE",
+        "GEMINI",
+        "ANTIGRAVITY",
+    }
+)
 
 
 def _snapshot_sha256(case_id: str, period: str, eng_res: dict[str, Any]) -> str:
@@ -94,23 +117,49 @@ def build_ca_review_packet(reg: CppEngineRegistry, *, period: str = "FY2025-26",
 def verify_signoff_record(record: dict[str, Any], expected_sha256: str) -> dict[str, Any]:
     """Validate format and hash binding of a practicing CA sign-off submission (never fabricates approval)."""
     issues: list[str] = []
-    mem = str(record.get("ca_membership_no") or "").strip()
-    udin = str(record.get("udin") or "").strip().upper()
-    verdict = str(record.get("verdict") or "").strip().upper()
-    rev_sha = str(record.get("reviewed_output_sha256") or "").strip().lower()
+    raw_mem = record.get("ca_membership_no")
+    raw_udin = record.get("udin")
+    raw_verdict = record.get("verdict")
+    raw_rev_sha = record.get("reviewed_output_sha256")
+    raw_ca_name = record.get("ca_name")
 
-    if not RE_MEM_NO.fullmatch(mem):
-        issues.append("ca_membership_no must be exactly 6 digits")
+    mem = raw_mem.strip() if isinstance(raw_mem, str) else ""
+    udin = raw_udin.strip().upper() if isinstance(raw_udin, str) else ""
+    verdict = raw_verdict.strip().upper() if isinstance(raw_verdict, str) else ""
+    rev_sha = raw_rev_sha.strip().lower() if isinstance(raw_rev_sha, str) else ""
+    exp_sha = expected_sha256.strip().lower() if isinstance(expected_sha256, str) else ""
+
+    if not RE_MEM_NO.fullmatch(mem) or mem == "000000":
+        issues.append("ca_membership_no must be 6 non-zero ASCII digits")
     if not RE_UDIN.fullmatch(udin) or (RE_MEM_NO.fullmatch(mem) and udin[2:8] != mem):
         issues.append("UDIN must match 18-char ICAI format (YY + 6-digit membership no + 10 alphanumeric chars)")
     if verdict not in ("PASS", "FAIL", "NEEDS_STATUTORY_NOTE"):
         issues.append("verdict must be PASS, FAIL, or NEEDS_STATUTORY_NOTE")
-    if not expected_sha256 or rev_sha != expected_sha256.lower():
+    if raw_ca_name is not None:
+        if not isinstance(raw_ca_name, str):
+            issues.append("ca_name must be a string")
+        else:
+            cname = raw_ca_name.strip()
+            tokens = {t for t in re.split(r"[^A-Za-z0-9]+", cname.upper()) if t}
+            if (
+                len(cname) < 3
+                or cname[0] in ("=", "+", "@", "-")
+                or not any(ch.isalpha() for ch in cname)
+                or bool(tokens & SELF_OR_PLACEHOLDER_CA_TOKENS)
+            ):
+                issues.append("ca_name must be a real non-placeholder human reviewer name (no self-approval or AI identity)")
+    if not RE_SHA256_HEX.fullmatch(exp_sha) or not RE_SHA256_HEX.fullmatch(rev_sha) or not hmac.compare_digest(rev_sha, exp_sha):
         issues.append("reviewed_output_sha256 does not match live engine output hash")
 
     return {
         "format_and_hash_valid": len(issues) == 0,
         "icai_portal_udin_verified": False,
+        "claims": {
+            "approved": False,
+            "ca_verified": False,
+            "filing_ready": False,
+            "icai_portal_udin_verified": False,
+        },
         "verdict": verdict,
         "issues": issues,
         "note": "Format & hash check ONLY — external ICAI UDIN portal verification required for legally binding sign-off.",

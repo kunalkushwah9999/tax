@@ -724,26 +724,31 @@ async function runPdfExtract() {
     const res = await apiJson("POST", "/api/v2/import/document-pdf", payload);
     const imp = res.imported;
     if (kind === "FORM16") {
-      if (imp.employer.gross_salary !== "0.00") $("in-sal-gross").value = imp.employer.gross_salary;
-      if (imp.employer.gross_salary !== "0.00") $("in-sal-basic").value = imp.employer.basic_plus_da;
-      if (imp.employer.perquisites && imp.employer.perquisites !== "0.00") $("in-sal-perq").value = imp.employer.perquisites;
-      if (imp.employer.hra_received !== "0.00") $("in-sal-hra").value = imp.employer.hra_received;
-      if (imp.employer.professional_tax && imp.employer.professional_tax !== "0.00") $("in-sal-pt").value = imp.employer.professional_tax;
-      if (imp.employer.employer_nps_80ccd2 && imp.employer.employer_nps_80ccd2 !== "0.00") $("in-sal-nps2").value = imp.employer.employer_nps_80ccd2;
-      if (imp.deductions["80C"] !== "0.00") $("in-ded-80c").value = imp.deductions["80C"];
-      if (imp.deductions["80D"] !== "0.00") $("in-ded-80d").value = imp.deductions["80D"];
-      if (imp.deductions["80CCD_1B"] && imp.deductions["80CCD_1B"] !== "0.00") $("in-ded-80ccd1b").value = imp.deductions["80CCD_1B"];
-      if (imp.credits.tds !== "0.00") $("in-cr-tds").value = imp.credits.tds;
-      $("pdf-result").textContent = `Extracted Form 16 (${res.extract_method}): Gross ₹${imp.employer.gross_salary}, TDS ₹${imp.credits.tds} — applied to Tax Studio!`;
+      if (imp.employer.gross_salary != null && imp.employer.gross_salary !== "0.00") $("in-sal-gross").value = imp.employer.gross_salary;
+      if (imp.employer.basic_plus_da != null && imp.employer.basic_plus_da !== "0.00") $("in-sal-basic").value = imp.employer.basic_plus_da;
+      if (imp.employer.perquisites != null && imp.employer.perquisites !== "0.00") $("in-sal-perq").value = imp.employer.perquisites;
+      if (imp.employer.hra_received != null && imp.employer.hra_received !== "0.00") $("in-sal-hra").value = imp.employer.hra_received;
+      if (imp.employer.professional_tax != null && imp.employer.professional_tax !== "0.00") $("in-sal-pt").value = imp.employer.professional_tax;
+      if (imp.employer.employer_nps_80ccd2 != null && imp.employer.employer_nps_80ccd2 !== "0.00") $("in-sal-nps2").value = imp.employer.employer_nps_80ccd2;
+      if (imp.deductions["80C"] != null && imp.deductions["80C"] !== "0.00") $("in-ded-80c").value = imp.deductions["80C"];
+      if (imp.deductions["80D"] != null && imp.deductions["80D"] !== "0.00") $("in-ded-80d").value = imp.deductions["80D"];
+      if (imp.deductions["80CCD_1B"] != null && imp.deductions["80CCD_1B"] !== "0.00") $("in-ded-80ccd1b").value = imp.deductions["80CCD_1B"];
+      if (imp.credits.tds != null && imp.credits.tds !== "0.00") $("in-cr-tds").value = imp.credits.tds;
+      const gDisp = imp.employer.gross_salary != null ? `₹${imp.employer.gross_salary}` : "MISSING (confirm manually)";
+      const tDisp = imp.credits.tds != null ? `₹${imp.credits.tds}` : "MISSING (confirm manually)";
+      const mCnt = Array.isArray(imp.missing_fields) ? imp.missing_fields.length : 0;
+      $("pdf-result").textContent = `DRAFT Form 16 (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}, missing=${mCnt}): Gross ${gDisp}, TDS ${tDisp} — human confirmation required.`;
     } else {
-      if (imp.capital_gains.stcg_111a !== "0.00") $("in-cg-111a").value = imp.capital_gains.stcg_111a;
-      if (imp.capital_gains.ltcg_112a !== "0.00") $("in-cg-112a").value = imp.capital_gains.ltcg_112a;
-      if (imp.capital_gains.ltcg_112_no_index !== "0.00") $("in-cg-112").value = imp.capital_gains.ltcg_112_no_index;
-      if (imp.other_sources.dividends !== "0.00") $("in-os-div").value = imp.other_sources.dividends;
-      $("pdf-result").textContent = `Extracted CAS (${res.extract_method}): STCG ₹${imp.capital_gains.stcg_111a}, LTCG ₹${imp.capital_gains.ltcg_112a}, Div ₹${imp.other_sources.dividends} — applied!`;
+      if (imp.capital_gains.stcg_111a != null && imp.capital_gains.stcg_111a !== "0.00") $("in-cg-111a").value = imp.capital_gains.stcg_111a;
+      if (imp.capital_gains.ltcg_112a != null && imp.capital_gains.ltcg_112a !== "0.00") $("in-cg-112a").value = imp.capital_gains.ltcg_112a;
+      if (imp.capital_gains.ltcg_112_no_index != null && imp.capital_gains.ltcg_112_no_index !== "0.00") $("in-cg-112").value = imp.capital_gains.ltcg_112_no_index;
+      if (imp.other_sources.dividends != null && imp.other_sources.dividends !== "0.00") $("in-os-div").value = imp.other_sources.dividends;
+      const sDisp = imp.capital_gains.stcg_111a != null ? `₹${imp.capital_gains.stcg_111a}` : "MISSING";
+      const lDisp = imp.capital_gains.ltcg_112a != null ? `₹${imp.capital_gains.ltcg_112a}` : "MISSING";
+      const dDisp = imp.other_sources.dividends != null ? `₹${imp.other_sources.dividends}` : "MISSING";
+      $("pdf-result").textContent = `DRAFT CAS (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}): STCG ${sDisp}, LTCG ${lDisp}, Div ${dDisp} — human confirmation required.`;
     }
-    $("pdf-result").className = "alert alert-ok";
-    await runCompute();
+    $("pdf-result").className = "alert alert-warn";
   } catch (err) {
     renderError($("pdf-result"), err.message);
   }

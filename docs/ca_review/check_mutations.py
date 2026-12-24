@@ -26,9 +26,11 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ("M13_drop_lineterminator", "generate_packet.py", 'writer = csv.writer(handle, lineterminator="\\n")', 'writer = csv.writer(handle, lineterminator="\\r\\n")'),
     ("M14_allow_cr_ascii", "generate_packet.py", 'collapsed = raw.replace("\\r", " ").replace("\\n", " ")', 'collapsed = raw'),
     ("M15_skip_feb30_date", "generate_packet.py", "date.fromisoformat(date_text)", "pass"),
-    ("M16_drop_missing_name_check", "verify_review.py", 'if not ca_name or _is_placeholder(ca_name) or len(ca_name) < 3 or ca_name[0] in ("=", "+", "@", "-"):', "if False:"),
+    ("M16_drop_missing_name_check", "verify_review.py", "if _is_invalid_ca_name(ca_name):", "if False:"),
     ("M17_drop_membership_check", "verify_review.py", "if not ca_mem or _is_placeholder(ca_mem) or not CA_MEMBERSHIP_RE.fullmatch(ca_mem) or not _has_real_digits(ca_mem):", "if False:"),
     ("M18_allow_all_zero_membership", "verify_review.py", 'return len(digits) >= 4 and (len(set(digits)) > 1 or digits[0] != "0")', "return len(digits) >= 4"),
+    ("M29_allow_unicode_digits", "verify_review.py", "digits = [ch for ch in val if ch.isascii() and ch.isdigit()]", "digits = [ch for ch in val if ch.isdigit()]"),
+    ("M30_allow_self_approval_tokens", "verify_review.py", "return bool(tokens & SELF_APPROVAL_TOKENS)", "return False"),
     ("M19_allow_invalid_verdict", "verify_review.py", "if verdict not in ALLOWED_VERDICTS:", "if False:"),
     ("M20_flip_verifier_claim_flag", "verify_review.py", '"ca_flags_mutated": False,', '"ca_flags_mutated": True,'),
     ("M21_drop_duplicate_id_check", "verify_review.py", "if cid in seen_ids:", "if False:"),
@@ -38,7 +40,7 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ("M25_drop_bom_support", "verify_review.py", 'text = raw_bytes.decode("utf-8-sig")', 'text = raw_bytes.decode("ascii")'),
     ("M26_drop_ca_date_check", "verify_review.py", "date.fromisoformat(ca_dt)", "pass"),
     ("M27_corrupt_statement_text", "verify_review.py", "approvals are the CA's, not ours", "approvals are TaxDesk verified"),
-    ("M28_drop_name_formula_guard", "verify_review.py", 'if not ca_name or _is_placeholder(ca_name) or len(ca_name) < 3 or ca_name[0] in ("=", "+", "@", "-"):', 'if not ca_name or _is_placeholder(ca_name) or len(ca_name) < 3:'),
+    ("M28_drop_name_formula_guard", "verify_review.py", 'if not cleaned or _is_placeholder(cleaned) or len(cleaned) < 3 or cleaned[0] in ("=", "+", "@", "-"):', 'if not cleaned or _is_placeholder(cleaned) or len(cleaned) < 3:'),
 ]
 
 
