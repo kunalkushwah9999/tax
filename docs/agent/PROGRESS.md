@@ -3,8 +3,8 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-6-start` (PR #1 merged into `main` at commit `a63aee6`; Phases 5–6 pushed on branch `feat/platform-hardening-p5`)
-- **Active Scope:** **Slice 1 + Repo-Wide Hardening & Mutation Audit** (`integration/`, `web/`, `autoca/`, `docs/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
+- **Phase:** `phase-7-start` (PR #1 merged into `main` at commit `a63aee6`; Phases 5–7 pushed on branch `feat/platform-hardening-p5`)
+- **Active Scope:** Complete repo-wide audit (`integration/`, `web/`, `rulepacks/`, `ops/`, `autoca/`, `docs/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
 
 ## Verified Baseline (Current Session)
 | Command | Exit Code | Result |
@@ -78,5 +78,10 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Verified **all 19 mutation suites executed exit `0` with zero survivors**: `docs/ca_review` (`28/28`), `docs/security` (`RESULT: ALL CAUGHT`), `HPOS_FY2526` (`47/47`), `SALEXEMP_FY2526` (`40/40`), `SETOFF_FY2526` (`54/54`), `LIABILITY_FY2526` (`rc=0`), `ASSEMBLER_FY2526` (`38/38`), `autoca` (`rc=0`), `integration/engine` (`26/26`), `coverage_matrix` (`22/22`), `pack_intake` (`24/24`), `integration/tests` (`32/32`), `prepush` (`22/22`), `platform` (`32/32`), `sqlite_ops` (`22/22`), `result_export` (`22/22`), `t7` (`20/20`), `e2e` (`22/22`), `web` (`22/22`).
 - [x] Verified `docs/security/tests/run_all.py` (**`350/350`** PASS), `docs/ca_review/test_ca_review.py` (**`27/27`** PASS), `autoca/tests` (**`9/9` files** PASS), `integration/run_all_tests.py` (**`16/16`** suites PASSED; `304` tests, `2` skipped), manifests (`integration`: `62`, `web`: `17`, `autoca`: `52`), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact.
 
+## Phase 7 Completed Tasks (`phase-7-start`)
+- [x] Tagged `phase-7-start` at `336971c` and wrote `DR-010` in `docs/agent/DECISIONS.md`.
+- [x] Executed final **8** unrun contract & rulepack mutation suites (`TOTAL_FAILED=0`): `COMPUTE_RESULT_V1` (**`32/32`**), `ENGINE_PROTOCOL_V1` (**`26/26`**), `ICI_0_1_1` (**`28/28`**), `ICI_0_1` (`rc=0`, `M28 KILLED`), `PACK_MANIFEST_V1` (**`26/26`**), `RETURN_INPUT_V1` (**`29/29`**), `DEDVIA_FY2526` (**`115/115`**), `SALPERQ_FY2526` (**`25/25`**). **Combined across Phases 5–7: `27/27` mutation suites exit `0` with zero survivors!**
+- [x] Tightened `ops/loadtest/load_runner.py:111,165` to `.isascii() and .isdigit()` (zero unguarded `.isdigit()` sites left in `integration/`, `autoca/`, or `ops/`). Verified `ops/make_manifest.py --check` (`22` files), `ops/tests` (`3/3`), `DEDVIA_FY2526` (`235/235`), `SALPERQ_FY2526` (`9/9`), and `scan_repo.py` (`CLEAN`).
+
 ## Next Task
-All repo-wide offline automated tests, security doc checks, and 19 mutation suites are green on `feat/platform-hardening-p5`. Remaining launch blockers are strictly external: practicing CA approvals (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer appointment), and scanned PDF OCR (`FUTURE-09`). Open/merge a PR for `feat/platform-hardening-p5` when ready.
+All **27/27** writable-repo mutation suites, offline test suites, security doc checks, and Slice 1 browser E2E suites are green. Remaining items are strictly external human/infra gates: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer appointment), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`). Open/merge a PR for `feat/platform-hardening-p5` when ready.

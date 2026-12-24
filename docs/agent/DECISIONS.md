@@ -308,3 +308,24 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. `autoca/MANIFEST.sha256` goes stale -> Guard: run `autoca/make_manifest.py` & `--check`.
   5. `integration/MANIFEST.sha256` goes stale -> Guard: run `integration/make_manifest.py integration` & `--check`.
 - **K. Failure analysis:** Fail-closed errors returned cleanly on malformed input; zero data mutation.
+
+---
+
+## DR-010: Phase 7 — Final 8 Contract/Rulepack Mutation Suites (`27/27` Repo-Wide) & `ops/loadtest` ASCII Digits
+
+- **A. Problem statement:** Phase 6 left 8 mutation suites unrun (`rulepacks/_contracts/*`, `DEDVIA_FY2526`, `SALPERQ_FY2526`) and 2 `.isdigit()` calls in `ops/loadtest/load_runner.py:111,165`.
+- **B. Facts from source files:** Verified directly via `grep` and executing all 8 scripts (`TOTAL_FAILED=0`) plus `ops/tests` (`3/3`), `DEDVIA_FY2526` (`235/235`), `SALPERQ_FY2526` (`9/9`).
+- **C. Official source facts:** N/A (verification & input-hygiene completion).
+- **D. Assumptions:** Keeping `ICI_0_1` frozen & byte-identical while running its mutation suite in temp copies preserves contract immutability.
+- **E. Verification plan:** Verify `ops/make_manifest.py --check`, `scan_repo.py`, `git rev-parse HEAD:taxdesk == d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, commit & push `feat/platform-hardening-p5`.
+- **F. Invariants:** `27/27` mutation suites exit `0`; zero non-ASCII `.isdigit()` sites remain across `integration/`, `autoca/`, `ops/`.
+- **G. Alternatives considered:** Skip remaining 8 suites (leaves incomplete audit) vs run all 8 cleanly (selected).
+- **H. Trade-offs:** Zero runtime risk, complete repo-wide mutation verification.
+- **I. Selected design:** Run all 8 mutation suites + tighten `load_runner.py`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. `ops/MANIFEST.sha256` goes stale -> Guard: `ops/make_manifest.py --check`.
+  2. Mutation script dirties working tree -> Guard: check `git status` before staging.
+  3. Frozen `ICI_0_1` modified -> Guard: mutation runner mutates temp copies only; check `git status`.
+  4. `load_runner.py` breaks `/proc` parsing -> Guard: `ops/tests` (`3/3` OK).
+  5. Overclaiming exact kill count when script printed only last line -> Guard: report `rc=0` / exact printed string only.
+- **K. Failure analysis:** Pure test-verification + ASCII-digit tightening; rollback is `git revert` on `ops/loadtest/load_runner.py` and `ops/MANIFEST.sha256`.
