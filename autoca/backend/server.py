@@ -441,11 +441,35 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(200, target.read_bytes(), MIME_MAP.get(target.suffix.lower(), "application/octet-stream"), is_api=False)
         return True
 
+    @staticmethod
+    def _validate_non_negative_salary(payload: dict[str, Any]) -> None:
+        emps = payload.get("employers")
+        if emps is None:
+            return
+        if not isinstance(emps, list):
+            raise ValueError("employers must be a JSON array")
+        for emp in emps:
+            if not isinstance(emp, dict):
+                raise ValueError("Each employer entry must be a JSON object")
+            for k in ("gross_salary", "perquisites", "basic_plus_da", "hra_received", "rent_paid", "professional_tax", "employer_nps_80ccd2"):
+                v = emp.get(k)
+                if v in (None, ""):
+                    continue
+                if isinstance(v, bool) or isinstance(v, float):
+                    raise ValueError(f"Employer {k} must be a non-negative decimal string")
+                try:
+                    d = Decimal(str(v).strip())
+                except (InvalidOperation, ValueError) as exc:
+                    raise ValueError(f"Invalid employer {k}: {v!r}") from exc
+                if not d.is_finite() or d < 0:
+                    raise ValueError(f"Employer {k} must be finite and >= 0")
+
     def _compute_bundle(self, body: dict[str, Any]) -> dict[str, Any]:
         period = str(body.get("period") or "FY2025-26")
         payload = body.get("return_data") if "return_data" in body else body
         if not isinstance(payload, dict):
             raise ValueError("return_data must be a JSON object")
+        self._validate_non_negative_salary(payload)
         if "period" not in body and isinstance(payload.get("period"), str):
             period = payload["period"]
         pool = self.server.registry.get(period)
@@ -580,6 +604,7 @@ class _Handler(BaseHTTPRequestHandler):
                 req_obj = body.get("return_data") if "return_data" in body else (ri_v1 if ri_v1 is not None else body)
                 if not isinstance(req_obj, dict):
                     raise ValueError("return_data must be a JSON object")
+                self._validate_non_negative_salary(req_obj)
                 per = body.get("period")
                 if per is not None and not isinstance(per, str):
                     raise ValueError("period must be a string")
@@ -610,6 +635,7 @@ class _Handler(BaseHTTPRequestHandler):
                 req_obj = body.get("return_data") if "return_data" in body else (ri_v1 if ri_v1 is not None else body)
                 if not isinstance(req_obj, dict):
                     raise ValueError("return_data must be a JSON object")
+                self._validate_non_negative_salary(req_obj)
                 per = body.get("period")
                 inc_dt = body.get("income_date")
                 if per is not None and not isinstance(per, str):

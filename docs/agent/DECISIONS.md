@@ -662,3 +662,13 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   - `autoca/backend/tds_recon.py`: `O(N)` exact deduplication, PAN/TAN/period validation, `unmatched_credits_auto_confirmed: false`; unresolved anomalies downgrade DAG `VERIFIED_AUTOMATED` -> `CA_REVIEW_REQUIRED`.
   - Wired `GET /api/v2/rules/catalog` and `POST /api/v2/dag/execute` (server-derived `tenant_scope` from authenticated user or `"demo_public"`, never caller-spoofable!) into `autoca/backend/server.py` and locked all **47** routes in `test_authz_matrix_autoca.py`.
 - **C. Invariants:** Zero LLM involvement, zero float money, zero cross-tenant cache hits, `production_eligible_rules == 0`, `claims.independent_ca_approved == false`, sealed `taxdesk/` untouched (same tree SHA-1 as baseline `d7a3622e...`).
+
+---
+
+## DR-026: Phase 23 — 1,950-Case Autonomous HTTP Simulation Bug Fixes (`BUG-P23-01/02/03`)
+
+- **A. Problem statement:** Large-scale real-HTTP simulation (`simulate_1950_cases.py`, seed `20261224`) caught two silent-coercion bugs missed by static review: `POST /api/v2/compute/verified` silently fell back `FY2099-00` to `FY2025-26` (`200`), and `/compute`, `/compute/verified`, `/dag/execute` silently clamped negative `gross_salary: "-100.00"` to `0.00` (`200 VERIFIED_AUTOMATED`).
+- **B. Root-cause fix:**
+  - `verifier.py:classify_tax_case` and `cross_verify_return`: strict period allowlist (`ValueError` -> `422`), unpacking `RETURN_INPUT_V1` dict `period` (`income_fy`/`tax_year`/`act`) cleanly (`BUG-P23-01` & `BUG-P23-03`).
+  - `server.py:_validate_non_negative_salary` + `py_verifier_v2.py`: reject negative salary components (`gross_salary`, `perquisites`, `basic_plus_da`, `hra_received`, `rent_paid`, `professional_tax`, `employer_nps_80ccd2`) with `422`, while keeping business/CG losses signed.
+- **C. Evidence:** `88/88` `autoca/tests` OK (`8.449s`), **`1,950/1,950` simulation PASS (`0` failed, `19.162s`)**, 7 reports written under `docs/testing/`.

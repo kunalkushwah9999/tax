@@ -187,8 +187,16 @@ class EscalationLedger:
 
 def classify_tax_case(req: dict[str, Any], period: str = "FY2025-26") -> dict[str, Any]:
     """Deterministically classify taxpayer income heads, complexity flags, and legal framework."""
-    norm_p = str(period or req.get("period") or "FY2025-26").strip().upper()
-    act = "ITA_2025" if norm_p in ("TY2026-27", "2026-27", "ITA_2025") else "ITA_1961"
+    raw_p = period if period is not None else req.get("period")
+    if isinstance(raw_p, dict):
+        raw_p = raw_p.get("income_fy") or raw_p.get("tax_year") or raw_p.get("act")
+    norm_p = str(raw_p if raw_p is not None else "FY2025-26").strip().upper()
+    if norm_p in ("FY2025-26", "FY 2025-26", "2025-26", "FY2526", "AY2026-27", "ITA_1961"):
+        act = "ITA_1961"
+    elif norm_p in ("TY2026-27", "TY 2026-27", "2026-27", "TY2627", "ITA_2025"):
+        act = "ITA_2025"
+    else:
+        raise ValueError(f"Unsupported tax period: {raw_p!r}")
     emps = req.get("employers") or []
     hps = req.get("house_properties") or []
     cg = req.get("capital_gains") or {}
@@ -310,7 +318,10 @@ def cross_verify_return(
 ) -> dict[str, Any]:
     """Execute full deterministic pipeline: Classify -> Path A (C++20) -> Path B (Python) -> Cross-Check -> State Machine."""
     calc_id = f"calc_{secrets.token_hex(8)}"
-    eff_period = str(period or req.get("period") or "FY2025-26").strip()
+    raw_eff = period if period is not None else req.get("period")
+    if isinstance(raw_eff, dict):
+        raw_eff = raw_eff.get("income_fy") or raw_eff.get("tax_year") or raw_eff.get("act")
+    eff_period = str(raw_eff if raw_eff is not None else "FY2025-26").strip()
     input_sha = _canonical_sha256({"period": eff_period, "req": req, "ri_v1": return_input_v1})
     state_history: list[str] = []
     transition_case_state(state_history, "INTAKE_PENDING")

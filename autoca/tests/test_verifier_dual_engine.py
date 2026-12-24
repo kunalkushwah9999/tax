@@ -248,6 +248,24 @@ class DualEngineVerifierTests(unittest.TestCase):
         self.assertFalse(bad["claims"]["dual_engine_matched"])
         self.assertEqual(bad["verification"]["discrepancies"][0]["field"], "NEW.surcharge")
 
+    def test_08_phase23_regressions_unsupported_period_and_negative_salary(self) -> None:
+        # BUG-P23-01: Unsupported period MUST raise ValueError (HTTP 422), NEVER silently fall back to FY2025-26!
+        with self.assertRaises(ValueError):
+            cross_verify_return({}, self.reg, period="FY2099-00")
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        for ep, payload in (
+            ("/api/v2/compute/verified", {"period": "FY2099-00", "return_data": {}}),
+            ("/api/v2/compute", {"period": "FY2025-26", "return_data": {"employers": [{"gross_salary": "-100.00"}]}}),
+            ("/api/v2/compute/verified", {"period": "FY2025-26", "return_data": {"employers": [{"gross_salary": "-100.00"}]}}),
+            ("/api/v2/dag/execute", {"period": "FY2025-26", "return_data": {"employers": [{"gross_salary": "-100.00"}]}}),
+        ):
+            raw = json.dumps(payload).encode("utf-8")
+            c.request("POST", ep, body=raw, headers={"Content-Type": "application/json", "Content-Length": str(len(raw))})
+            r = c.getresponse()
+            r.read()
+            self.assertEqual(r.status, 422, msg=f"{ep} {payload} returned {r.status}")
+        c.close()
+
 
 if __name__ == "__main__":
     unittest.main()

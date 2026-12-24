@@ -203,13 +203,24 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
     for emp in (req.get("employers") or []):
         if not isinstance(emp, dict):
             continue
-        g = max(0, _p(emp.get("gross_salary")))
-        pq = max(0, _p(emp.get("perquisites")))
-        bas = max(0, _p(emp.get("basic_plus_da")))
-        hra = max(0, _p(emp.get("hra_received")))
-        rent = max(0, _p(emp.get("rent_paid")))
-        pt = max(0, _p(emp.get("professional_tax")))
-        nps2 = max(0, _p(emp.get("employer_nps_80ccd2")))
+        g = _p(emp.get("gross_salary"))
+        pq = _p(emp.get("perquisites"))
+        bas = _p(emp.get("basic_plus_da"))
+        hra = _p(emp.get("hra_received"))
+        rent = _p(emp.get("rent_paid"))
+        pt = _p(emp.get("professional_tax"))
+        nps2 = _p(emp.get("employer_nps_80ccd2"))
+        for fname, fval in (
+            ("gross_salary", g),
+            ("perquisites", pq),
+            ("basic_plus_da", bas),
+            ("hra_received", hra),
+            ("rent_paid", rent),
+            ("professional_tax", pt),
+            ("employer_nps_80ccd2", nps2),
+        ):
+            if fval < 0:
+                raise ValueError(f"Employer {fname} must be >= 0 (got {_fmt(fval)})")
         total_gross += g
         total_perq += pq
         total_basic += bas
