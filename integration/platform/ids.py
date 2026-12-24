@@ -142,7 +142,7 @@ def totp_code_at(secret_b32: str, counter: int) -> str:
 
 def verify_totp_code(secret_b32: str, code: str, now_s: int | None = None, window: int = 1) -> bool:
     """Verify 6-digit TOTP within +-window (30s steps) cleanly."""
-    if not isinstance(code, str) or len(code) != 6 or not code.isdigit():
+    if not isinstance(code, str) or len(code) != 6 or not code.isascii() or not code.isdigit():
         return False
     t = int(time.time()) if now_s is None else int(now_s)
     counter = t // 30

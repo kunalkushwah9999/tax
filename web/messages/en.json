@@ -37,7 +37,16 @@
     "preset_belated": "Preset: Belated Filer (R16)",
     "preset_scope": "Preset: Above 50L Scope Block",
     "submit": "Calculate Draft Tax",
-    "result_heading": "SC02: Draft Tax Comparison"
+    "result_heading": "SC02: Draft Tax Comparison",
+    "opt_ror": "Resident & Ordinarily Resident (ROR)",
+    "opt_rnor": "RNOR (Scope Blocked in M1)",
+    "opt_nr": "Non-Resident (Scope Blocked in M1)",
+    "opt_both": "Compare BOTH (NEW vs OLD)",
+    "opt_new": "NEW Regime Only (default u/s 115BAC)",
+    "opt_old": "OLD Regime Only",
+    "opt_original": "On-time Original Return",
+    "opt_belated": "Belated Return u/s 139(4) (R16)",
+    "opt_revised": "Revised Return u/s 139(5)"
   },
   "wizard": {
     "heading": "SC05: Full Guided Preparation Wizard",
@@ -84,7 +93,10 @@
     "tri_hint_ded_pata": "Pata nahi: deduction_inventory_complete=false & fact_status.deductions=UNKNOWN (never silently zeroed).",
     "tri_hint_oth_haan": "Haan: flagged true — engine will apply scope block if outside starter ITR-1 draft.",
     "tri_hint_oth_nahi": "Nahi: not reported for starter draft.",
-    "tri_hint_oth_pata": "Pata nahi: income_completeness marked UNKNOWN — please verify AIS / 26AS before finalizing."
+    "tri_hint_oth_pata": "Pata nahi: income_completeness marked UNKNOWN — please verify AIS / 26AS before finalizing.",
+    "doc_opt_received": "RECEIVED",
+    "doc_opt_requested": "REQUESTED",
+    "doc_opt_na": "NOT_APPLICABLE"
   },
   "scope": {
     "heading": "SC09: Outside Starter Calculation Scope",

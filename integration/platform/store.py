@@ -424,16 +424,57 @@ class TaxDeskStore:
             if is_5xx:
                 self._ops_metrics["errors_5xx_total"] += 1
 
+    MAX_TRACKED_KEYS = 4096
+
+    @staticmethod
+    def _bound_bucket_map(mapping: dict[str, list[int]], cutoff: int, cap: int) -> None:
+        if len(mapping) < cap:
+            return
+        stale_keys = [k for k, vals in mapping.items() if not vals or vals[-1] <= cutoff]
+        for k in stale_keys:
+            mapping.pop(k, None)
+        while len(mapping) >= cap:
+            oldest_k = min(mapping, key=lambda k: mapping[k][-1] if mapping[k] else 0)
+            mapping.pop(oldest_k, None)
+
+    def _record_ip_failure(self, ip_k: str, ts_ms: int, window_ms: int) -> None:
+        cutoff = ts_ms - window_ms
+        with self._lock:
+            hits = [t for t in self._ip_failures.get(ip_k, []) if t > cutoff]
+            if not hits:
+                self._bound_bucket_map(self._ip_failures, cutoff, self.MAX_TRACKED_KEYS)
+            hits.append(ts_ms)
+            self._ip_failures[ip_k] = hits
+
     def check_rate_limit(self, key: str, limit: int, window_ms: int) -> None:
-        """Sliding window rate limit raising 429 RATE_LIMITED with retry_after_s=window."""
+        """Sliding window rate limit raising 429 RATE_LIMITED with bounded memory."""
         now = self.now_ms()
         cutoff = now - window_ms
         with self._lock:
             hits = [t for t in self._rate_buckets.get(key, []) if t > cutoff]
             if len(hits) >= limit:
                 raise RequestEdgeError(429, "RATE_LIMITED", "Rate limit exceeded; retry later")
+            if not hits and key not in self._rate_buckets:
+                self._bound_bucket_map(self._rate_buckets, cutoff, self.MAX_TRACKED_KEYS)
             hits.append(now)
             self._rate_buckets[key] = hits
+
+    def prune_expired_records(self) -> dict[str, int]:
+        """Remove expired idempotency keys and expired/revoked sessions without touching active state."""
+        now = self.now_ms()
+        with self._lock:
+            self._begin()
+            try:
+                cur_i = self._conn.execute("DELETE FROM idempotency_keys WHERE expires_ms <= ?", (now,))
+                cur_s = self._conn.execute("DELETE FROM sessions WHERE revoked_ms IS NOT NULL OR absolute_expires_ms <= ?", (now,))
+                self._commit()
+                return {
+                    "idempotency_deleted": max(0, int(cur_i.rowcount or 0)),
+                    "sessions_deleted": max(0, int(cur_s.rowcount or 0)),
+                }
+            except Exception:
+                self._rollback()
+                raise
 
     def _begin(self) -> None:
         self._conn.execute("BEGIN IMMEDIATE")
@@ -722,7 +763,7 @@ class TaxDeskStore:
             verify_password(password, self._dummy_hash)
             with self._lock:
                 if pre_fail_reason == "NO_USER":
-                    self._ip_failures.setdefault(ip_k, []).append(self.now_ms())
+                    self._record_ip_failure(ip_k, self.now_ms(), window_ms)
                 raise RequestEdgeError(401, "UNAUTHENTICATED", "Authentication failed")
 
         # Run slow PBKDF2 verification outside self._lock so concurrent API reads/logins do not serialize
@@ -736,7 +777,7 @@ class TaxDeskStore:
 
             user = self._conn.execute("SELECT * FROM users WHERE id = ?", (user_id_cand,)).fetchone()
             if user is None:
-                self._ip_failures[ip_k].append(now2)
+                self._record_ip_failure(ip_k, now2, window_ms)
                 raise RequestEdgeError(401, "UNAUTHENTICATED", "Authentication failed")
             locked_until2 = user["locked_until_ms"]
             if locked_until2 is not None and int(locked_until2) > now2:
@@ -762,7 +803,7 @@ class TaxDeskStore:
                     self._commit()
                 except Exception:
                     self._rollback()
-                self._ip_failures[ip_k].append(now2)
+                self._record_ip_failure(ip_k, now2, window_ms)
                 raise RequestEdgeError(401, "UNAUTHENTICATED", "Authentication failed")
 
             if int(user["totp_enabled"]) == 1:

@@ -252,3 +252,35 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. Deleting return orphans readable child run export -> Guard: `test_delete_return_hides_all_child_resources` asserts `404` on every child path.
   5. Merging PR #1 before pushing Phase 4 leaves Phase 4 stranded on branch -> Guard: push first, confirm `headRefOid` matches remote commit, then run `gh pr merge 1`.
 - **K. Failure analysis:** Failed `DELETE` (e.g., `412`) preserves return UI and displays inline error; never removes row optimistically before `204`.
+
+---
+
+## DR-008: Phase 5 — ASCII-Only Digit Guards, Bounded Rate-Limit/Lockout Memory, Session/Idempotency Pruning, `VACUUM` Mutant Kill & Full TOTP MFA E2E
+
+- **A. Problem statement:** Phase 5 deep audit uncovered 4 real hardening gaps:
+  1. Python `str.isdigit()` accepts Unicode digits (e.g. Devanagari `"१०"`), affecting `ids.py:145` (`verify_totp_code`), `server.py:93,98,188,192` (`Host` port & `Content-Length`), and `router.py:375` (`limit`).
+  2. `store.py` `_rate_buckets` and `_ip_failures` dicts are unbounded in memory (OOM DoS under sprayed keys/IPs).
+  3. `store.py` has no `prune_expired_records()` cleanup method for expired/revoked `sessions` and expired `idempotency_keys`.
+  4. `integration/platform/check_sqlite_ops_mutations.py` had 1 surviving mutant (`21_skip_vacuum_after_shred`: `21/22` killed) — the other 4 mutation suites killed `96/96` (`32+20+22+22`).
+- **B. Facts from source files:** Verified directly via `grep`, `python3` check (`'\u0967\u0966'.isdigit() == True`), and running all 5 `integration/platform/check_*mutations*.py` scripts.
+- **C. Official source facts:** OWASP ASVS / API Security Top 10 (Resource Consumption / Unbounded Memory, Strict Input Canonicalization, Post-Erasure Residual Data Scrubbing).
+- **D. Assumptions:** `MAX_TRACKED_KEYS = 4096` bounds in-memory abuse trackers safely for single-node loopback/VM workloads; expired records are pruned deterministically using `clock_fn`.
+- **E. Verification plan:**
+  - RED→GREEN tests in `integration/platform/test_phase5_hardening.py` covering Devanagari `"१०"` rejection on `Content-Length`/`Host` port/`limit`/TOTP, 5,000-key rate-limit cap (`len(_rate_buckets) <= 4096` and `len(_ip_failures) <= 4096`), and `prune_expired_records()` deleting expired rows while keeping live ones.
+  - Strengthen `test_sqlite_ops.py` to assert `VACUUM` executes and old DEK bytes are purged from raw DB file on disk -> kill `21_skip_vacuum_after_shred` (`22/22`!).
+  - Extend `web/tests/browser_e2e_slice1.py` to verify full RFC 6238 TOTP enroll -> verify -> logout -> login blocked (`TOTP_REQUIRED`) -> login with valid 6-digit code succeeds, plus Hindi `<select>` option localization.
+- **F. Invariants:**
+  - Non-ASCII digits rejected identically to malformed numeric input (`400`/`401`/`421`).
+  - `_rate_buckets` and `_ip_failures` never exceed `4096` keys.
+  - `prune_expired_records()` never deletes active unexpired sessions or unexpired idempotency keys.
+  - All 5 platform mutation suites reach `100%` kill (`22/22`, `32/32`, `22/22`, `20/20`, `22/22`) plus `web/` `22/22`!
+- **G. Alternatives considered:** External Redis rate limiter (violates zero-cost / no-extra-dependency policy) vs bounded stdlib dict eviction (selected).
+- **H. Trade-offs:** Under extreme distributed DDoS spraying >4,096 distinct IPs/min, oldest inactive bucket evicts (still mitigated at reverse-proxy layer in production).
+- **I. Selected design:** Strict `.isascii() and .isdigit()`, bounded `4096`-key TTL eviction, `prune_expired_records()`, and `VACUUM` test guard.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Eviction drops an active attacker's bucket -> Guard: prune **expired** keys first, then evict oldest-last-hit key only if still `>= 4096`.
+  2. `prune_expired_records()` deletes an in-flight `IN_PROGRESS` idempotency key -> Guard: filter strictly `WHERE expires_ms <= ?`.
+  3. Valid ASCII `Content-Length: 0` rejected by helper -> Guard: test `0`, `10`, and Devanagari `१०` explicitly.
+  4. `VACUUM` check in `test_sqlite_ops.py` flaky on cached pages -> Guard: close connection cleanly after `shred_tenant_keys`, assert `PRAGMA freelist_count == 0` and spy/raw-bytes check.
+  5. TOTP login E2E hits 30s clock boundary -> Guard: compute `totp_code_at` using server's live `int(time.time()) // 30` right before submitting.
+- **K. Failure analysis:** `prune_expired_records()` runs inside `BEGIN IMMEDIATE` transaction and rolls back on SQLite error.

@@ -3,9 +3,8 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-4-start` (git tag created at `b86f98b` on branch `feat/autoca-v2`)
-- **Active Scope:** **Slice 1 — Salaried Individual** end-to-end workbench (`integration/platform/` + `web/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
-- **Note on Prior Branch Work:** Commits `082a5e2..8bc4f31` added standalone `autoca/`; `0673b21` Phase 1; `1ebd642` Phase 2; `b86f98b` Phase 3. User explicitly approved merging **PR #1** (`feat/autoca-v2` -> `main`) after Phase 4 verification.
+- **Phase:** `phase-5-start` (PR #1 merged into `main` at commit `a63aee6`; Phase 5 hardening pushed on fresh branch `feat/platform-hardening-p5`)
+- **Active Scope:** **Slice 1 — Salaried Individual & Platform Hardening** (`integration/platform/` + `web/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
 
 ## Verified Baseline (Current Session)
 | Command | Exit Code | Result |
@@ -65,5 +64,13 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Wired 2-step **Archive Return** (`DELETE /api/v1/returns/{id}` with independent `activeReturnVersion` `If-Match`), **Compute Run History viewer** (per-run `HTML`/`JSON` Blob exports), and **dynamic EN/HI `tri_hint_*`** strings across `web/`.
 - [x] Verified `web/tests/browser_e2e_slice1.py` (`1/1` OK in `14.392s`), `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED; `integration/platform` **`32/32`**, total `302` tests ran, `2` skipped), manifests (`61` / `17`), `taxdesk/` seal intact, and `manage.py doctor` exit `0`.
 
+## Phase 5 Completed Tasks (`phase-5-start`)
+- [x] Tagged `phase-5-start` at `b6f4882` and wrote `DR-008` in `docs/agent/DECISIONS.md`.
+- [x] Fixed **Unicode-digit smuggling & `TypeError` 500 crash**: enforced `.isascii() and .isdigit()` in `ids.py:145` (`verify_totp_code`), `server.py` (`Host` port & `Content-Length`), and `router.py:375` (`limit`).
+- [x] Fixed **unbounded DoS memory growth** in `store.py` (`_rate_buckets` and `_ip_failures` capped at `MAX_TRACKED_KEYS = 4096` with expired-first TTL eviction) and added `prune_expired_records()` for expired `idempotency_keys` and expired/revoked `sessions`.
+- [x] Killed surviving mutant **`21_skip_vacuum_after_shred`** in `check_sqlite_ops_mutations.py` (`21/22` -> **`22/22`**) by adding `_vac_probe`/`_vac_anchor` freelist reclamation assertions (`PRAGMA freelist_count == 0`).
+- [x] Localized `SC01` and `docs-status` `<select>` options in `en.json` / `hi.json` (`DRAFT_TRANSLATION`, exact key parity) and extended `web/tests/browser_e2e_slice1.py` with full RFC 6238 **TOTP Verify + MFA Login (`TOTP_REQUIRED` -> 6-digit login success)**.
+- [x] Verified **all 6 mutation suites `140/140` killed** (`sqlite_ops` `22/22`, `platform` `32/32`, `result_export` `22/22`, `t7` `20/20`, `e2e` `22/22`, `web` `22/22`), `browser_e2e_slice1.py` (`1/1` OK in `15.828s`), `scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED; `integration/platform` **`34/34`**, total `304` tests ran, `2` skipped), manifests (`62` / `17`), and `taxdesk/` seal intact.
+
 ## Next Task
-After merging PR #1 into `main`, public launch remains gated on external human/legal/MySQL tasks: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review of `DRAFT_NOT_LAUNCHED` Terms & Grievance Officer contact, and scanned PDF OCR (`FUTURE-09`).
+All local hardening and Slice 1 checks are clean; branch `feat/platform-hardening-p5` is pushed to GitHub. Remaining public-launch gates are external: practicing CA approvals (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer appointment), and scanned PDF OCR (`FUTURE-09`).

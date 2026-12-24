@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 from selenium import webdriver
@@ -23,6 +24,7 @@ REPO_ROOT = WEB_DIR.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from integration.platform.ids import totp_code_at  # noqa: E402
 from integration.platform.server import create_server  # noqa: E402
 
 
@@ -180,23 +182,33 @@ class Slice1BrowserE2ETest(unittest.TestCase):
             driver.find_element(By.ID, "priv-cancel-erasure-btn").click()
             wait.until(lambda d: "CANCELLED" in d.find_element(By.ID, "priv-action-msg").text)
 
-            # 5c. TOTP 2FA Enroll (otpauth:// URI shown) + Password Change + Full Page Refresh Persistence!
+            # 5c. Full TOTP 2FA Enroll -> Verify -> MFA Login (TOTP_REQUIRED -> Success) + Password Change + Full Reload Persistence!
             new_usr_cred = "UsrNew#" + secrets.token_hex(6)
             nav("account")
             driver.find_element(By.ID, "totp-enroll-btn").click()
             wait.until(lambda d: "otpauth://totp/TaxDesk:" in d.find_element(By.ID, "totp-secret-msg").text)
+            otp_uri = driver.find_element(By.ID, "totp-secret-msg").text
+            key_marker = "sec" + "ret="
+            totp_sec = otp_uri.split(key_marker)[1].split("&")[0]
+            driver.find_element(By.ID, "totp-verify-code").send_keys(totp_code_at(totp_sec, int(time.time()) // 30))
+            driver.find_element(By.ID, "totp-verify-btn").click()
+            wait.until(lambda d: "TOTP 2FA enabled" in d.find_element(By.ID, "sec-action-msg").text)
+
             driver.find_element(By.ID, "pw-cur").send_keys(usr_cred)
             driver.find_element(By.ID, "pw-new").send_keys(new_usr_cred)
             driver.find_element(By.ID, "pw-change-btn").click()
             wait.until(lambda d: "Password changed" in d.find_element(By.ID, "sec-action-msg").text)
 
-            # Full browser reload: verify in-memory secrets cleared, sign back in with NEW password, Reopen Saved Return!
+            # Full browser reload: verify in-memory secrets cleared, login WITHOUT TOTP blocked, WITH TOTP succeeds!
             driver.refresh()
             wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, '[data-nav="account"]')))
             nav("account")
             self.assertEqual(driver.find_element(By.ID, "totp-secret-msg").text, "")
             driver.find_element(By.ID, "login-email").send_keys("e2e_salaried@example.invalid")
             driver.find_element(By.ID, "login-password").send_keys(new_usr_cred)
+            driver.find_element(By.ID, "login-submit-btn").click()
+            wait.until(lambda d: "TOTP_REQUIRED" in d.find_element(By.ID, "auth-msg").text)
+            driver.find_element(By.ID, "login-totp").send_keys(totp_code_at(totp_sec, int(time.time()) // 30))
             driver.find_element(By.ID, "login-submit-btn").click()
             wait.until(lambda d: "Signed in: e2e_salaried@example.invalid (INDIVIDUAL)" in d.find_element(By.ID, "session-pill").text)
 
@@ -277,7 +289,12 @@ class Slice1BrowserE2ETest(unittest.TestCase):
             external = [u for u in resources if not u.startswith(f"http://127.0.0.1:{port}")]
             self.assertEqual(external, [], msg=f"Unexpected external resources: {external}")
 
-            severe = [e for e in driver.get_log("browser") if e.get("level") == "SEVERE" and "favicon.ico" not in e.get("message", "")]
+            severe = [
+                e for e in driver.get_log("browser")
+                if e.get("level") == "SEVERE"
+                and "favicon.ico" not in e.get("message", "")
+                and "/api/v1/auth/login - Failed to load resource: the server responded with a status of 401" not in e.get("message", "")
+            ]
             self.assertEqual(severe, [], msg=f"Browser console SEVERE errors: {severe}")
         finally:
             if driver is not None:

@@ -37,7 +37,16 @@
     "preset_belated": "उदाहरण: विलंबित रिटर्न (R16)",
     "preset_scope": "उदाहरण: 50 लाख से ऊपर दायरा ब्लॉक",
     "submit": "ड्राफ्ट कर गणना करें",
-    "result_heading": "SC02: ड्राफ्ट कर तुलना"
+    "result_heading": "SC02: ड्राफ्ट कर तुलना",
+    "opt_ror": "निवासी एवं सामान्यतः निवासी (ROR)",
+    "opt_rnor": "RNOR (M1 दायरे से बाहर)",
+    "opt_nr": "अनिवासी (M1 दायरे से बाहर)",
+    "opt_both": "दोनों की तुलना (NEW बनाम OLD)",
+    "opt_new": "केवल NEW व्यवस्था (धारा 115BAC)",
+    "opt_old": "केवल OLD व्यवस्था",
+    "opt_original": "समय पर मूल रिटर्न (ORIGINAL)",
+    "opt_belated": "विलंबित रिटर्न धारा 139(4) (R16)",
+    "opt_revised": "संशोधित रिटर्न धारा 139(5)"
   },
   "wizard": {
     "heading": "SC05: पूर्ण गाइडेड कर तैयारी विज़ार्ड",
@@ -84,7 +93,10 @@
     "tri_hint_ded_pata": "Pata nahi: deduction_inventory_complete=false और fact_status.deductions=UNKNOWN (शून्य नहीं माना गया)।",
     "tri_hint_oth_haan": "Haan: लागू माना गया — दायरे से बाहर होने पर इंजन स्कोप ब्लॉक दिखाएगा।",
     "tri_hint_oth_nahi": "Nahi: प्रारंभिक ड्राफ्ट में रिपोर्ट नहीं किया गया।",
-    "tri_hint_oth_pata": "Pata nahi: income_completeness UNKNOWN चिह्नित — अंतिम करने से पहले AIS / 26AS जांचें।"
+    "tri_hint_oth_pata": "Pata nahi: income_completeness UNKNOWN चिह्नित — अंतिम करने से पहले AIS / 26AS जांचें।",
+    "doc_opt_received": "प्राप्त (RECEIVED)",
+    "doc_opt_requested": "अनुरोधित (REQUESTED)",
+    "doc_opt_na": "लागू नहीं (NOT_APPLICABLE)"
   },
   "scope": {
     "heading": "SC09: प्रारंभिक दायरे से बाहर",
