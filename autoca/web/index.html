@@ -374,6 +374,40 @@
         <div class="action-bar"><button id="btn-extract-pdf" type="button" class="btn btn-primary btn-sm">Extract &amp; Apply Locally</button></div>
         <div id="pdf-result" class="mt-sm"></div>
       </div>
+
+      <div class="card mt-md">
+        <div class="row-between">
+          <div>
+            <h3>Unified Very-High-Complexity Auto-Solver (Multi-Stage Backend Pipeline)</h3>
+            <p class="muted">Chains corporate actions, FIFO broker tradebooks, foreign RSU Rule 115 TTBR, s.89(1) Rule 21A arrears relief, s.54/54EC/54F caps, LossLedger FIFO hydration, and 15-node dual-engine DAG in one call. Escalates only 0.001% statutory/legal cases (0/30 golden &amp; 0/12 ITR CA sign-offs PENDING).</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-complex-demo" type="button" class="btn btn-secondary btn-sm">Load Complex Demo</button>
+            <button id="btn-run-complex" type="button" class="btn btn-primary btn-sm">Solve Complex Case</button>
+          </div>
+        </div>
+        <div class="field mt-sm"><label for="complex-json-input">Complex Multi-Source JSON Payload</label><textarea id="complex-json-input" rows="5" class="mono-area" placeholder="Click 'Load Complex Demo' to populate a multi-stage synthetic bundle..."></textarea></div>
+        <div id="complex-result" class="mt-sm"></div>
+      </div>
+
+      <div class="grid-2 mt-md">
+        <details class="card accordion">
+          <summary class="card-head"><span class="head-title">Corporate Actions (Bonus / Split / Rights / Demerger)</span><span class="head-meta">s.49(2C)/(2D) · s.55(2)(aa)</span></summary>
+          <div class="card-body">
+            <textarea id="corp-act-input" aria-label="Corporate actions JSON input" rows="4" class="mono-area">{"lots":[{"symbol":"DEMO","buy_date":"2017-03-01","quantity":"100","total_cost":"100000.00","fmv_2018_total":"130000.00"}],"actions":[{"symbol":"DEMO","action_type":"SPLIT","event_date":"2023-06-01","ratio_new":"2","ratio_old":"1"},{"symbol":"DEMO","action_type":"DEMERGER","event_date":"2024-09-01","resulting_symbol":"DEMOFIN","cost_ratio_pct":"25","ratio_new":"1","ratio_old":"1"}]}</textarea>
+            <div class="action-bar mt-sm"><button id="btn-run-corp-act" type="button" class="btn btn-secondary btn-sm">Adjust Equity Lots</button></div>
+            <div id="corp-act-result" class="mt-sm"></div>
+          </div>
+        </details>
+        <details class="card accordion">
+          <summary class="card-head"><span class="head-title">Foreign RSU / ESOP Rule 115 TTBR Converter</span><span class="head-meta">Prev Month-End · Form 67</span></summary>
+          <div class="card-body">
+            <textarea id="rsu-ttbr-input" aria-label="Foreign RSU TTBR JSON input" rows="4" class="mono-area">{"events":[{"event_type":"SALARY_VEST","event_date":"2025-07-15","currency":"USD","gross_amount_fx":"2500.00","sbi_ttbr_rate":"85.20"},{"event_type":"DIVIDEND","event_date":"2024-03-10","currency":"USD","gross_amount_fx":"200.00","foreign_tax_withheld_fx":"50.00","sbi_ttbr_rate":"82.00"}]}</textarea>
+            <div class="action-bar mt-sm"><button id="btn-run-rsu-ttbr" type="button" class="btn btn-secondary btn-sm">Convert INR (Rule 115)</button></div>
+            <div id="rsu-ttbr-result" class="mt-sm"></div>
+          </div>
+        </details>
+      </div>
     </section>
 
     <!-- TAB 3: TAX SAVER -->
@@ -573,6 +607,33 @@
         </div>
         <div class="action-bar"><button id="btn-run-tcs" type="button" class="btn btn-primary btn-sm">Calculate TCS</button></div>
         <div id="tcs-result" class="mt-md"></div>
+      </div>
+
+      <div class="grid-3 mt-md">
+        <details class="card accordion">
+          <summary class="card-head"><span class="head-title">GSTR-9 Annual Draft Summary</span><span class="head-meta">Table 4 / 6 / 9 Diff</span></summary>
+          <div class="card-body">
+            <textarea id="gstr9-input" aria-label="GSTR-9 monthly JSON input" rows="4" class="mono-area">{"fy":"FY2025-26","monthly_gstr1":[{"taxable_value":"200000.00","output_igst":"18000.00","output_cgst":"9000.00","output_sgst":"9000.00"}],"monthly_gstr3b":[{"output_igst":"16000.00","output_cgst":"9000.00","output_sgst":"9000.00","itc_igst":"5000.00","cash_paid":"29000.00"}]}</textarea>
+            <div class="action-bar mt-sm"><button id="btn-run-gstr9" type="button" class="btn btn-secondary btn-sm">Build GSTR-9 Draft</button></div>
+            <div id="gstr9-result" class="mt-sm"></div>
+          </div>
+        </details>
+        <details class="card accordion">
+          <summary class="card-head"><span class="head-title">e-Invoice INV-01 v1.1 Validator</span><span class="head-meta">Draft · NOT IRP-Signed</span></summary>
+          <div class="card-body">
+            <textarea id="einvoice-input" aria-label="e-Invoice INV-01 JSON input" rows="4" class="mono-area">{"Version":"1.1","TranDtls":{"SupTyp":"B2B"},"DocDtls":{"Typ":"INV","No":"INV-001","Dt":"15/07/2025"},"SellerDtls":{"Gstin":"29ABCDE1234F1ZW","LglNm":"Demo Co","Addr1":"MG Road","Loc":"Bengaluru","Pin":"560001","Stcd":"29"},"BuyerDtls":{"Gstin":"29AAAAA0000A1ZY","LglNm":"Buyer Co","Addr1":"Main St","Loc":"Bengaluru","Pin":"560038","Stcd":"29","Pos":"29"},"ItemList":[{"HsnCd":"998314","AssAmt":"10000.00","GstRt":"18","IgstAmt":"0.00","CgstAmt":"900.00","SgstAmt":"900.00","CesAmt":"0.00","TotItemVal":"11800.00"}],"ValDtls":{"AssVal":"10000.00","CgstVal":"900.00","SgstVal":"900.00","TotInvVal":"11800.00"}}</textarea>
+            <div class="action-bar mt-sm"><button id="btn-run-einvoice" type="button" class="btn btn-secondary btn-sm">Validate INV-01 Draft</button></div>
+            <div id="einvoice-result" class="mt-sm"></div>
+          </div>
+        </details>
+        <details class="card accordion">
+          <summary class="card-head"><span class="head-title">TDS Pre-FVU Structural Check</span><span class="head-meta">Draft · NOT FVU-Validated</span></summary>
+          <div class="card-body">
+            <textarea id="fvu-input" aria-label="TDS pre-FVU JSON input" rows="4" class="mono-area">{"deductor_tan":"BLRA12345B","form_type":"26Q","challans":[{"bsr_code":"0510001","serial_no":"00123","deposit_date":"07/08/2025","amount_deposited":"15000.00"}],"deductee_lines":[{"pan":"AAAAA0000A","gross_amount":"50000.00","tax_deducted":"5000.00","challan_ref":"0510001:00123:07/08/2025"},{"pan":"PANNOTAVBL","gross_amount":"50000.00","tax_deducted":"10000.00","challan_ref":"0510001:00123:07/08/2025"}]}</textarea>
+            <div class="action-bar mt-sm"><button id="btn-run-fvu" type="button" class="btn btn-secondary btn-sm">Run Pre-FVU Check</button></div>
+            <div id="fvu-result" class="mt-sm"></div>
+          </div>
+        </details>
       </div>
     </section>
 

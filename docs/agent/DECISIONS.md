@@ -724,3 +724,11 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. `BUG-P29-04` (`F10`): Fixed dead `ITR-4` branch for presumptive `44AD`/`44ADA` + `LTCG 112A <= Rs 1.25L` and added missing `ROR`/agri/`115BB`/`115BBJ`/`hp_cf_out` guards.
 - **B. Complex backend upgrades:** Persistent `LossLedger` auto-hydration inside authenticated `POST /api/v2/dag/execute` (read-only FIFO preview, tenant-isolated cache), corporate actions (`BONUS`/`SPLIT`/`RIGHTS`/`DEMERGER s.49(2C)/(2D)`), Rule 115 `TTBR` FX helper (zero fabricated FX rates), GST cess + `GSTR-9` annual summary + `INV-01 v1.1` draft validator (`irp_signed=false`), and TDS pre-FVU check (`fvu_validated=false`).
 - **C. Evidence & honesty:** `30/30` golden (`24/24` 3-way match, `G29`/`G30` escalated), `12/12 + 6` ITR, `600/600` extreme multi-head (`1,493.9 RPS`), `108/108` unit (56/56 AuthZ routes), `ASan CLEAN`, `1,650/1,650`, `1,950/1,950`. `0/30` golden & `0/12` ITR remain `PENDING` / blank for external practicing CA sign-off pre-deploy.
+
+---
+
+## DR-033: Phase 30 — Unified Complex Auto-Solver & CSP-Safe UI Wiring for Phase 29/30 Tools
+
+- **A. Scope:** User requested backend code solving very-high-complexity tax problems automatically while skipping true `0.001%` CA cases (without fabricating ICAI COP/UDIN sign-offs).
+- **B. Implementation:** Added `autoca/backend/complex_solver.py` (`compute_relief_89_1_rule21a` FY 2020-21..2025-26 slabs + explicit override, `optimize_cg_exemptions` `s.54`/`54EC` Rs 50L/`54F` Rs 10Cr, `estimate_fa2026_promoter_buyback` `22%/30%` effective rate while keeping `CA_REVIEW_REQUIRED` locked, and `solve_complex_tax_case` chaining corporate actions + broker FIFO + Rule 115 `TTBR` + `s.89(1)` + CG exemptions + persistent `LossLedger` hydration + 15-node dual-engine DAG + AIS). Wired `POST /api/v2/complex/solve` + `GET /api/v2/complex/demo` (**58/58** AuthZ routes) and CSP-safe UI controls for all 6 Phase 29/30 tools inside `import` & `gst` tabs (preserving single-row 9-tab layout).
+- **C. Live browser fix:** Live Chromium click caught wrong Mod-36 check digit (`29ABCDE1234F1Z5`) in default `#einvoice-input` JSON textarea; replaced with exact `29ABCDE1234F1ZW` / `29AAAAA0000A1ZY`. `0/30` golden & `0/12` ITR remain `PENDING`.

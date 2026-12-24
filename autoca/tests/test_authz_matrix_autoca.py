@@ -35,6 +35,8 @@ DECLARED_API_PATHS: dict[str, str] = {
     "/api/v2/clients/": "auth_owner_delete",
     "/api/v2/clients/bulk-status": "auth_any",
     "/api/v2/compliance/calendar": "public_stateless",
+    "/api/v2/complex/demo": "public_stateless",
+    "/api/v2/complex/solve": "public_stateless",
     "/api/v2/compute": "public_stateless",
     "/api/v2/compute/verified": "public_stateless",
     "/api/v2/dag/execute": "public_stateless",

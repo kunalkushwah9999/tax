@@ -26,6 +26,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from autoca.backend.ca_signoff import build_ca_review_packet, compute_expected_case_sha256, verify_signoff_record  # noqa: E402
+from autoca.backend.complex_solver import DEMO_COMPLEX_PAYLOAD, solve_complex_tax_case  # noqa: E402
 from autoca.backend.dag_orchestrator import TaxDagOrchestrator  # noqa: E402
 from autoca.backend.rule_registry import RuleRegistry  # noqa: E402
 from autoca.backend.doc_parser import extract_text_from_pdf_bytes, parse_cas_text, parse_form16_text  # noqa: E402
@@ -677,6 +678,33 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/v2/rules/catalog" and self.command == "GET":
                 self._json(200, self.server.rule_registry.catalog_summary())
+                return
+            if path == "/api/v2/complex/solve" and self.command == "POST":
+                u, _, _ = self._auth_user(require=False)
+                tenant_scope = str(u["tenant_id"]) if u is not None else "demo_public"
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                if isinstance(body.get("return_data"), dict):
+                    self._validate_non_negative_salary(body["return_data"])
+                explicit_lots = body.get("loss_ledger_lots")
+                if explicit_lots is not None:
+                    if not isinstance(explicit_lots, list):
+                        raise ValueError("loss_ledger_lots must be a JSON array")
+                    lots_arg = explicit_lots
+                elif u is not None:
+                    lots_arg = self.server.store.list_loss_entries(tenant_scope)
+                else:
+                    lots_arg = None
+                res = solve_complex_tax_case(
+                    body,
+                    self.server.registry,
+                    self.server.dag_orchestrator,
+                    tenant_scope=tenant_scope,
+                    loss_ledger_lots=lots_arg,
+                )
+                self._json(200 if res.get("ok") else 422, res)
+                return
+            if path == "/api/v2/complex/demo" and self.command == "GET":
+                self._json(200, {"ok": True, "demo": DEMO_COMPLEX_PAYLOAD})
                 return
             if path == "/api/v2/dag/execute" and self.command == "POST":
                 u, _, _ = self._auth_user(require=False)
