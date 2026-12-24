@@ -224,7 +224,9 @@ body.privacy-hidden #in-biz-ada-gr,
 body.privacy-hidden #ais-salary,
 body.privacy-hidden #auth-msg,
 body.privacy-hidden #gstin-result,
-body.privacy-hidden #preflight-result {
+body.privacy-hidden #preflight-result,
+body.privacy-hidden .unit-hint,
+body.privacy-hidden .chart-savings-pill {
   filter: blur(7px);
   user-select: none;
   transition: filter 0.16s ease;
@@ -408,7 +410,7 @@ body.privacy-hidden input:focus {
   border: 1.5px solid #cbd9f7;
   border-radius: var(--radius-lg);
   box-shadow: 0 14px 34px -14px rgba(37, 99, 235, 0.18), 0 1px 3px rgba(15, 23, 42, 0.04);
-  padding: 20px;
+  padding: 16px 20px;
 }
 .easy-head {
   display: flex;
@@ -416,7 +418,7 @@ body.privacy-hidden input:focus {
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .easy-title {
   margin: 0;
@@ -434,8 +436,8 @@ body.privacy-hidden input:focus {
 .easy-role-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 9px;
+  margin-bottom: 12px;
 }
 .easy-role-btn {
   display: flex;
@@ -511,7 +513,7 @@ body.privacy-hidden input:focus {
 .easy-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px 12px;
   align-items: end;
 }
 .easy-fields .field label {
@@ -524,17 +526,87 @@ body.privacy-hidden input:focus {
   font-size: 16px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  padding: 10px 13px;
+  padding: 10px 13px 10px 30px;
   min-height: 46px;
   border-radius: 12px;
   border: 1.5px solid #cbd5e1;
+}
+.rupee-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.rupee-prefix {
+  position: absolute;
+  left: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--brand);
+  pointer-events: none;
+  user-select: none;
+}
+.unit-hint {
+  min-height: 16px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  padding-left: 2px;
+}
+
+.hero-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+.hero-copy-btn {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.hero-copy-btn:hover { background: rgba(255, 255, 255, 0.24); border-color: rgba(255, 255, 255, 0.5); }
+
+.chart-savings-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--save-soft);
+  border: 1px solid var(--save-border);
+  color: var(--mint-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes heroPulse {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5), var(--shadow-hero); }
+  100% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0), var(--shadow-hero); }
+}
+.hero-card.hero-updated {
+  animation: heroPulse 0.65s ease-out;
 }
 .easy-cta-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 12px;
 }
 .btn-cta {
   background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 52%, #4f46e5 100%);

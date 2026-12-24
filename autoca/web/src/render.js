@@ -79,8 +79,37 @@ export function renderHeroCard(container, bundle) {
   addTile("Effective Rate", formatBpsPercent(active.effective_rate_bps || 0));
   container.appendChild(metrics);
 
+  const actions = el("div", "hero-actions");
   const meta = el("div", "hero-meta", `engine=C++20 int128 | core=${eng.engine_compute_us ?? 0}µs | ipc=${eng.ipc_roundtrip_us ?? 0}µs | routing=${esc.tier}`);
-  container.appendChild(meta);
+  actions.appendChild(meta);
+  const copyBtn = el("button", "hero-copy-btn", "Copy Draft Summary");
+  copyBtn.type = "button";
+  copyBtn.id = "btn-copy-summary";
+  copyBtn.setAttribute("aria-label", "Copy safe draft tax summary without PAN or bank details");
+  copyBtn.addEventListener("click", async () => {
+    const lines = [
+      `TaxDesk Draft Summary (${eng.period || "FY2025-26"} · ${eng.itr_form || "ITR"})`,
+      `NEW Regime Tax: ${formatInr(rn.total_tax || "0.00")}`,
+      `OLD Regime Tax: ${formatInr(ro.total_tax || "0.00")}`,
+      cmp.recommendation_suppressed
+        ? "Regime Comparison: CA Check Required"
+        : (cmp.cheaper_regime === "EQUAL"
+          ? "Regime Comparison: Both Equal"
+          : `Best Option: ${cmp.cheaper_regime} saves ${formatInr(cmp.difference_rupees)}`),
+      `${payOrRefK}: ${payOrRefV} | Effective Rate: ${formatBpsPercent(active.effective_rate_bps || 0)}`,
+      "Status: DRAFT — CALCULATED_UNAPPROVED (not CA-reviewed, not for filing).",
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      copyBtn.textContent = "Copied ✓";
+      setTimeout(() => { copyBtn.textContent = "Copy Draft Summary"; }, 1800);
+    } catch {
+      copyBtn.textContent = "Copy unavailable";
+      setTimeout(() => { copyBtn.textContent = "Copy Draft Summary"; }, 1800);
+    }
+  });
+  actions.appendChild(copyBtn);
+  container.appendChild(actions);
 }
 
 export function renderChartCard(container, bundle) {
@@ -97,26 +126,26 @@ export function renderChartCard(container, bundle) {
   const oSpec = toPaiseBigInt(ro.special_rate_tax);
   const maxVal = nTotal > oTotal ? nTotal : oTotal;
 
-  const svg = svgEl("svg", { viewBox: "0 0 380 118", class: "svg-chart", role: "img", "aria-label": "New vs Old regime tax bar chart" });
+  const svg = svgEl("svg", { viewBox: "0 0 380 124", class: "svg-chart", role: "img", "aria-label": "New vs Old regime tax bar chart" });
 
   // NEW bar
   svg.appendChild(svgEl("text", { x: 0, y: 18, fill: "#334155", "font-size": 12, "font-weight": 700 })).textContent = `NEW (${formatInr(rn.total_tax || "0.00")})`;
-  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: 320, height: 22, rx: 6, fill: "#e2e8f0" }));
+  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: 320, height: 24, rx: 7, fill: "#e2e8f0" }));
   const nW = barWidthInt(nTotal, maxVal, 320n);
   const nSpecW = nTotal > 0n ? barWidthInt(nSpec, nTotal, BigInt(nW)) : 0;
-  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: nW, height: 22, rx: 6, fill: "#2563eb" }));
+  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: nW, height: 24, rx: 7, fill: "#2563eb" }));
   if (nSpec > 0n && nSpecW > 3) {
-    svg.appendChild(svgEl("rect", { x: Math.max(0, nW - nSpecW), y: 26, width: nSpecW, height: 22, rx: 4, fill: "#f59e0b" }));
+    svg.appendChild(svgEl("rect", { x: Math.max(0, nW - nSpecW), y: 26, width: nSpecW, height: 24, rx: 5, fill: "#f59e0b" }));
   }
 
   // OLD bar
-  svg.appendChild(svgEl("text", { x: 0, y: 74, fill: "#334155", "font-size": 12, "font-weight": 700 })).textContent = `OLD (${formatInr(ro.total_tax || "0.00")})`;
-  svg.appendChild(svgEl("rect", { x: 0, y: 82, width: 320, height: 22, rx: 6, fill: "#e2e8f0" }));
+  svg.appendChild(svgEl("text", { x: 0, y: 78, fill: "#334155", "font-size": 12, "font-weight": 700 })).textContent = `OLD (${formatInr(ro.total_tax || "0.00")})`;
+  svg.appendChild(svgEl("rect", { x: 0, y: 86, width: 320, height: 24, rx: 7, fill: "#e2e8f0" }));
   const oW = barWidthInt(oTotal, maxVal, 320n);
   const oSpecW = oTotal > 0n ? barWidthInt(oSpec, oTotal, BigInt(oW)) : 0;
-  svg.appendChild(svgEl("rect", { x: 0, y: 82, width: oW, height: 22, rx: 6, fill: "#64748b" }));
+  svg.appendChild(svgEl("rect", { x: 0, y: 86, width: oW, height: 24, rx: 7, fill: "#64748b" }));
   if (oSpec > 0n && oSpecW > 3) {
-    svg.appendChild(svgEl("rect", { x: Math.max(0, oW - oSpecW), y: 82, width: oSpecW, height: 22, rx: 4, fill: "#f59e0b" }));
+    svg.appendChild(svgEl("rect", { x: Math.max(0, oW - oSpecW), y: 86, width: oSpecW, height: 24, rx: 5, fill: "#f59e0b" }));
   }
 
   container.appendChild(svg);
@@ -124,6 +153,16 @@ export function renderChartCard(container, bundle) {
   leg.appendChild(el("span", "", "■ Blue/Slate: Normal Slab + Surcharge + Cess"));
   leg.appendChild(el("span", "", "■ Amber: Special-Rate Tax (CG/VDA/Win)"));
   container.appendChild(leg);
+
+  const cmp = eng.comparison || {};
+  const diffPaise = toPaiseBigInt(cmp.difference_rupees);
+  if (!cmp.recommendation_suppressed && (cmp.cheaper_regime === "NEW" || cmp.cheaper_regime === "OLD") && diffPaise > 0n) {
+    const moPaise = (diffPaise + 6n) / 12n;
+    const moStr = `${(moPaise / 100n).toString()}.${(moPaise % 100n).toString().padStart(2, "0")}`;
+    container.appendChild(
+      el("div", "chart-savings-pill", `Monthly saving: ~${formatInr(moStr)}/mo with ${cmp.cheaper_regime} Regime`),
+    );
+  }
 }
 
 export function renderEscalationCard(container, bundle) {

@@ -355,6 +355,12 @@ async function runCompute() {
     if (seq !== computeSeq) return; // Discard stale slower response
     lastBundle = bundle;
     renderHeroCard($("hero-card"), bundle);
+    const hc = $("hero-card");
+    if (hc) {
+      hc.classList.remove("hero-updated");
+      void hc.offsetWidth;
+      hc.classList.add("hero-updated");
+    }
     renderChartCard($("chart-card"), bundle);
     renderEscalationCard($("escalation-card"), bundle);
     renderComplianceCard($("compliance-card"), bundle);
@@ -1064,6 +1070,62 @@ function clearActivePresetChips() {
   }
 }
 
+function stripLeadingZerosMoney(raw) {
+  const s = String(raw ?? "").trim().replaceAll(",", "");
+  if (s === "") return "";
+  const neg = s.startsWith("-");
+  const body = neg ? s.slice(1) : s;
+  const parts = body.split(".");
+  if (parts.length > 2) return s;
+  const whole = (parts[0] || "0").replace(/^0+(?=[0-9])/, "");
+  return `${neg ? "-" : ""}${whole}${parts.length === 2 ? "." + parts[1] : ""}`;
+}
+
+function formatIndianUnitHint(raw) {
+  const clean = cleanMoney(stripLeadingZerosMoney(raw));
+  if (clean === null) return "Invalid amount";
+  const p = toPaiseBigInt(clean);
+  if (p <= 0n) return "";
+  const s = getLangStrings();
+  const rupees = p / 100n;
+  if (rupees >= 10000000n) {
+    const crHund = (p + 5000000n) / 10000000n; // rounded to 2 dec Crore (BigInt only)
+    const crTxt = `${(crHund / 100n).toString()}.${(crHund % 100n).toString().padStart(2, "0")}`;
+    return `${formatInr(clean)} · ${crTxt} ${s.unitCrore}`;
+  }
+  if (rupees >= 100000n) {
+    const lHund = (p + 50000n) / 100000n; // rounded to 2 dec Lakh (BigInt only)
+    const lTxt = `${(lHund / 100n).toString()}.${(lHund % 100n).toString().padStart(2, "0")}`;
+    return `${formatInr(clean)} · ${lTxt} ${s.unitLakh}`;
+  }
+  return formatInr(clean);
+}
+
+function updateAllEasyHints() {
+  for (const [inpId, hintId] of [
+    ["easy-income", "easy-income-hint"],
+    ["easy-cash-income", "easy-cash-hint"],
+    ["easy-invest", "easy-invest-hint"],
+    ["easy-tds", "easy-tds-hint"],
+  ]) {
+    const inp = $(inpId);
+    const hint = $(hintId);
+    if (inp && hint) hint.textContent = formatIndianUnitHint(inp.value);
+  }
+}
+
+function formatEasyInputOnBlur(inp) {
+  if (inp.value.trim() === "") {
+    updateAllEasyHints();
+    return;
+  }
+  const clean = cleanMoney(stripLeadingZerosMoney(inp.value));
+  if (clean === null) return;
+  const formatted = formatInr(clean).replace(/^₹/, "").replace(/\.00$/, "");
+  inp.value = formatted;
+  updateAllEasyHints();
+}
+
 function syncEasyFromForm() {
   const adDig = toPaiseBigInt($("in-biz-ad-dig").value);
   const adCash = toPaiseBigInt($("in-biz-ad-cash").value);
@@ -1089,6 +1151,11 @@ function syncEasyFromForm() {
   }
   $("easy-invest").value = $("in-ded-80c").value || "0.00";
   $("easy-tds").value = $("in-cr-tds").value || "0.00";
+  for (const id of ["easy-income", "easy-cash-income", "easy-invest", "easy-tds"]) {
+    const inp = $(id);
+    if (inp) formatEasyInputOnBlur(inp);
+  }
+  updateAllEasyHints();
 }
 
 function setPrivacyMode(hidden) {
@@ -1117,10 +1184,15 @@ async function applyEasyAndCompute() {
   fb.className = "muted";
   fb.textContent = "Calculating in background…";
   try {
-    const inc = moneyField("easy-income");
-    const cash = easyRole === "shop" ? moneyField("easy-cash-income") : "0.00";
-    const inv = moneyField("easy-invest");
-    const tds = moneyField("easy-tds");
+    const normEasy = (id) => {
+      const v = cleanMoney(stripLeadingZerosMoney($(id).value));
+      if (v === null) throw new Error(`Invalid rupee amount in ${id}.`);
+      return v;
+    };
+    const inc = normEasy("easy-income");
+    const cash = easyRole === "shop" ? normEasy("easy-cash-income") : "0.00";
+    const inv = normEasy("easy-invest");
+    const tds = normEasy("easy-tds");
     // Reset conflicting heads cleanly so switching from Salaried -> Dukaandaar never double-counts
     clearActivePresetChips();
     for (const id of [
@@ -1212,6 +1284,7 @@ function applyLang(s) {
     fb.className = "muted";
   }
   updateEasyRoleLabels(s);
+  updateAllEasyHints();
   if ($("verifier-title") && s.verifierTitle) $("verifier-title").textContent = s.verifierTitle;
   if ($("btn-dual-verify") && s.verifierBtn) $("btn-dual-verify").textContent = s.verifierBtn;
   if ($("btn-refresh-verifier") && s.verifierRefresh) $("btn-refresh-verifier").textContent = s.verifierRefresh;
@@ -1375,6 +1448,19 @@ async function init() {
     });
   }
   $("easy-calc-btn").addEventListener("click", applyEasyAndCompute);
+  for (const id of ["easy-income", "easy-cash-income", "easy-invest", "easy-tds"]) {
+    const el = $(id);
+    if (!el) continue;
+    el.addEventListener("input", updateAllEasyHints);
+    el.addEventListener("blur", () => formatEasyInputOnBlur(el));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyEasyAndCompute();
+      }
+    });
+  }
+  updateAllEasyHints();
   $("lang-btn").addEventListener("click", () => applyLang(toggleLang()));
   $("period-select").addEventListener("change", () => { runCompute(); runCtc(); });
   $("tax-form").addEventListener("submit", (e) => { e.preventDefault(); runCompute(); });

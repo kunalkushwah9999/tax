@@ -123,19 +123,35 @@
           <div class="easy-fields">
             <div class="field">
               <label for="easy-income" id="easy-income-label">Annual Salary (₹)</label>
-              <input id="easy-income" type="text" inputmode="decimal" placeholder="18,00,000" value="1800000.00">
+              <div class="rupee-wrap">
+                <span class="rupee-prefix" aria-hidden="true">₹</span>
+                <input id="easy-income" type="text" inputmode="decimal" placeholder="18,00,000" value="1800000.00" autocomplete="off">
+              </div>
+              <div id="easy-income-hint" class="unit-hint"></div>
             </div>
             <div class="field hidden" id="easy-cash-wrap">
               <label for="easy-cash-income" id="easy-cash-label">Cash Sales (₹, optional)</label>
-              <input id="easy-cash-income" type="text" inputmode="decimal" placeholder="0" value="0.00">
+              <div class="rupee-wrap">
+                <span class="rupee-prefix" aria-hidden="true">₹</span>
+                <input id="easy-cash-income" type="text" inputmode="decimal" placeholder="0" value="0.00" autocomplete="off">
+              </div>
+              <div id="easy-cash-hint" class="unit-hint"></div>
             </div>
             <div class="field">
               <label for="easy-invest" id="easy-invest-label">Investments (80C / PPF, ₹)</label>
-              <input id="easy-invest" type="text" inputmode="decimal" placeholder="1,10,000" value="110000.00">
+              <div class="rupee-wrap">
+                <span class="rupee-prefix" aria-hidden="true">₹</span>
+                <input id="easy-invest" type="text" inputmode="decimal" placeholder="1,10,000" value="110000.00" autocomplete="off">
+              </div>
+              <div id="easy-invest-hint" class="unit-hint"></div>
             </div>
             <div class="field">
               <label for="easy-tds" id="easy-tds-label">TDS Already Paid (₹)</label>
-              <input id="easy-tds" type="text" inputmode="decimal" placeholder="1,45,000" value="145000.00">
+              <div class="rupee-wrap">
+                <span class="rupee-prefix" aria-hidden="true">₹</span>
+                <input id="easy-tds" type="text" inputmode="decimal" placeholder="1,45,000" value="145000.00" autocomplete="off">
+              </div>
+              <div id="easy-tds-hint" class="unit-hint"></div>
             </div>
           </div>
 
