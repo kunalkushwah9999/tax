@@ -29,10 +29,14 @@
         <div class="logo-mark" aria-hidden="true">T</div>
         <div>
           <h1 class="brand-name" id="brand-title">TaxDesk</h1>
-          <div class="brand-sub" id="brand-sub">Simple Indian Tax Helper · Smart checks run in background</div>
+          <div class="brand-sub" id="brand-sub">Simple Indian Tax Helper</div>
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="privacy-btn" type="button" class="btn btn-ghost btn-sm privacy-btn" aria-pressed="false" aria-label="Hide sensitive rupee figures and personal data">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span id="privacy-btn-lbl">Hide ₹</span>
+        </button>
         <div class="mode-switch" role="group" aria-label="View complexity mode">
           <button id="mode-simple-btn" type="button" class="mode-btn" aria-pressed="true">Simple</button>
           <button id="mode-pro-btn" type="button" class="mode-btn" aria-pressed="false">CA Pro</button>
@@ -157,7 +161,13 @@
             </summary>
             <div class="card-body grid-2">
               <div class="field"><label for="in-label">Return Label</label><input id="in-label" type="text" value="Bengaluru Tech Salaried (₹18L)"></div>
-              <div class="field"><label for="in-dob">Date of Birth (YYYY-MM-DD)</label><input id="in-dob" type="text" value="1994-08-12"></div>
+              <div class="field">
+                <label for="in-dob">Date of Birth (masked)</label>
+                <div class="secret-wrap">
+                  <input id="in-dob" type="password" value="1994-08-12" autocomplete="off" spellcheck="false">
+                  <button type="button" class="secret-toggle" data-reveal-for="in-dob" aria-pressed="false" aria-label="Show or hide Date of Birth">Show</button>
+                </div>
+              </div>
               <div class="field">
                 <label for="in-residency">Residency Status</label>
                 <select id="in-residency">
@@ -735,9 +745,27 @@
           <h3>ERI Pre-Flight Validator (Offline Sandbox Gate)</h3>
           <p class="muted">Checks PAN, Aadhaar link, IFSC, bank, s.288A/B rounding, 44AB/10-IEA/10E/67 &amp; CA escalation before transmission (never contacts incometax.gov.in).</p>
           <div class="grid-2 mt-sm">
-            <div class="field"><label for="pf-pan">PAN (synthetic)</label><input id="pf-pan" type="text" value="ABCDE1234F"></div>
-            <div class="field"><label for="pf-ifsc">Bank IFSC</label><input id="pf-ifsc" type="text" value="SBIN0001234"></div>
-            <div class="field"><label for="pf-acct">Bank Account No.</label><input id="pf-acct" type="text" value="123456789012"></div>
+            <div class="field">
+              <label for="pf-pan">PAN (masked on screen)</label>
+              <div class="secret-wrap">
+                <input id="pf-pan" type="password" value="ABCDE1234F" autocomplete="off" spellcheck="false">
+                <button type="button" class="secret-toggle" data-reveal-for="pf-pan" aria-pressed="false" aria-label="Show or hide PAN">Show</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pf-ifsc">Bank IFSC (masked)</label>
+              <div class="secret-wrap">
+                <input id="pf-ifsc" type="password" value="SBIN0001234" autocomplete="off" spellcheck="false">
+                <button type="button" class="secret-toggle" data-reveal-for="pf-ifsc" aria-pressed="false" aria-label="Show or hide Bank IFSC">Show</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pf-acct">Bank Account No. (masked)</label>
+              <div class="secret-wrap">
+                <input id="pf-acct" type="password" value="123456789012" autocomplete="off" spellcheck="false">
+                <button type="button" class="secret-toggle" data-reveal-for="pf-acct" aria-pressed="false" aria-label="Show or hide Bank Account Number">Show</button>
+              </div>
+            </div>
             <label class="check-row"><input id="pf-aadhaar" type="checkbox" checked><span>PAN-Aadhaar linked (Rule 114AAA)</span></label>
             <label class="check-row"><input id="pf-10e" type="checkbox"><span>Form 10E filed (if claiming s.89(1) relief)</span></label>
             <label class="check-row"><input id="pf-67" type="checkbox"><span>Form 67 filed (if claiming FTC s.90/91)</span></label>
@@ -763,7 +791,13 @@
           <div id="firm-kpis" class="kpi-grid mt-sm"></div>
           <div class="grid-3 mt-md">
             <div class="field"><label for="cli-name">Client Name (synthetic)</label><input id="cli-name" type="text" placeholder="e.g. Aarav Verma"></div>
-            <div class="field"><label for="cli-pan">PAN (masked on store)</label><input id="cli-pan" type="text" value="ABCDE1234F"></div>
+            <div class="field">
+              <label for="cli-pan">PAN (masked on screen &amp; store)</label>
+              <div class="secret-wrap">
+                <input id="cli-pan" type="password" value="ABCDE1234F" autocomplete="off" spellcheck="false">
+                <button type="button" class="secret-toggle" data-reveal-for="cli-pan" aria-pressed="false" aria-label="Show or hide Client PAN">Show</button>
+              </div>
+            </div>
             <div class="field">
               <label for="cli-cat">Client Category</label>
               <select id="cli-cat">

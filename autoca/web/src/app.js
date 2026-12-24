@@ -42,6 +42,16 @@ let lastBundle = null;
 let computeSeq = 0;
 let easyRole = "salaried";
 let isEasyMode = true;
+let isPrivacyHidden = false;
+
+function maskEmailDisplay(email) {
+  const s = String(email || "").trim();
+  const at = s.indexOf("@");
+  if (at <= 0) return "***";
+  const local = s.slice(0, at);
+  const dom = s.slice(at);
+  return `${local.slice(0, 1)}***${dom}`;
+}
 
 async function apiJson(method, url, body = null) {
   const opts = {
@@ -812,7 +822,7 @@ async function refreshAuth() {
   if (currentUser) {
     $("auth-pill").textContent = `${currentUser.workspace_name} (${currentUser.role})`;
     $("auth-pill").className = "pill pill-mint";
-    $("auth-msg").textContent = `Signed in as ${currentUser.email} — Private tenant vault active (${currentUser.tenant_id}).`;
+    $("auth-msg").textContent = `Signed in as ${maskEmailDisplay(currentUser.email)} — Private tenant vault active.`;
   } else {
     $("auth-pill").textContent = "Demo Mode";
     $("auth-pill").className = "pill pill-info";
@@ -974,6 +984,12 @@ function clearTenantDom() {
       }
     }
   }
+  for (const tbtn of document.querySelectorAll("[data-reveal-for]")) {
+    const target = $(tbtn.getAttribute("data-reveal-for"));
+    if (target) target.type = "password";
+    tbtn.setAttribute("aria-pressed", "false");
+    tbtn.textContent = getLangStrings().secretShow;
+  }
   for (const id of [
     "log-email", "log-pass", "reg-pass", "staff-pass",
     "cli-name", "cli-search", "bulk-cli-ids", "tsk-title", "staff-name", "staff-email",
@@ -1075,6 +1091,16 @@ function syncEasyFromForm() {
   $("easy-tds").value = $("in-cr-tds").value || "0.00";
 }
 
+function setPrivacyMode(hidden) {
+  isPrivacyHidden = Boolean(hidden);
+  document.body.classList.toggle("privacy-hidden", isPrivacyHidden);
+  const btn = $("privacy-btn");
+  const lbl = $("privacy-btn-lbl");
+  const s = getLangStrings();
+  if (btn) btn.setAttribute("aria-pressed", isPrivacyHidden ? "true" : "false");
+  if (lbl) lbl.textContent = isPrivacyHidden ? s.privacyShow : s.privacyHide;
+}
+
 function setComplexityMode(easy) {
   isEasyMode = Boolean(easy);
   document.body.classList.toggle("easy-mode", isEasyMode);
@@ -1154,6 +1180,11 @@ function applyLang(s) {
   $("tab-lbl-firm").textContent = s.tabFirm;
   $("tab-lbl-vault").textContent = s.tabVault;
   $("preset-strip-label").textContent = s.presetLabel;
+  if ($("privacy-btn-lbl")) $("privacy-btn-lbl").textContent = isPrivacyHidden ? s.privacyShow : s.privacyHide;
+  for (const tbtn of document.querySelectorAll("[data-reveal-for]")) {
+    const shown = tbtn.getAttribute("aria-pressed") === "true";
+    tbtn.textContent = shown ? s.secretHide : s.secretShow;
+  }
   if ($("mode-simple-btn")) $("mode-simple-btn").textContent = s.modeSimple;
   if ($("mode-pro-btn")) $("mode-pro-btn").textContent = s.modePro;
   if ($("easy-title")) $("easy-title").textContent = s.easyTitle;
@@ -1323,6 +1354,20 @@ async function init() {
   }
   $("mode-simple-btn").addEventListener("click", () => setComplexityMode(true));
   $("mode-pro-btn").addEventListener("click", () => setComplexityMode(false));
+  if ($("privacy-btn")) {
+    $("privacy-btn").addEventListener("click", () => setPrivacyMode(!isPrivacyHidden));
+  }
+  for (const tbtn of document.querySelectorAll("[data-reveal-for]")) {
+    tbtn.addEventListener("click", () => {
+      const target = $(tbtn.getAttribute("data-reveal-for"));
+      if (!target) return;
+      const reveal = target.type === "password";
+      target.type = reveal ? "text" : "password";
+      tbtn.setAttribute("aria-pressed", reveal ? "true" : "false");
+      const s = getLangStrings();
+      tbtn.textContent = reveal ? s.secretHide : s.secretShow;
+    });
+  }
   for (const btn of document.querySelectorAll("[data-easy-role]")) {
     btn.addEventListener("click", () => {
       clearActivePresetChips();

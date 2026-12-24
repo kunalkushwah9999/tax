@@ -13,6 +13,12 @@ function clear(node) {
   while (node.firstChild) node.removeChild(node.firstChild);
 }
 
+function maskPanDisplay(pan) {
+  const s = String(pan || "").trim();
+  if (s.length < 5) return "****";
+  return `${s.slice(0, 2)}*****${s.slice(-2)}`;
+}
+
 export function renderGstinResult(container, info) {
   clear(container);
   if (!info.valid) {
@@ -23,7 +29,7 @@ export function renderGstinResult(container, info) {
     el(
       "div",
       "alert alert-ok mono",
-      `VALID GSTIN · State: ${info.state_code} (${info.state_name}) · Embedded PAN: ${info.pan_embedded} (${info.entity_type}) · Mod-36 Check: ${info.check_digit}`,
+      `VALID GSTIN · State: ${info.state_code} (${info.state_name}) · Embedded PAN: ${maskPanDisplay(info.pan_embedded)} (${info.entity_type}) · Mod-36 Check: ${info.check_digit}`,
     ),
   );
 }

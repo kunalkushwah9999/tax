@@ -152,7 +152,92 @@ html, body {
   line-height: 1.15;
 }
 .brand-sub { font-size: 12px; color: var(--muted); line-height: 1.25; }
-.topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.topbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Privacy eye toggle & masked identity inputs */
+.btn.privacy-btn {
+  border-radius: 999px;
+  padding: 5px 10px;
+  min-height: 32px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: #f1f5fb;
+  color: var(--brand-dark);
+  border-color: #cbd5e1;
+}
+.btn.privacy-btn:hover { background: #e2eaf8; border-color: var(--brand-mid); }
+.btn.privacy-btn[aria-pressed="true"],
+.btn.privacy-btn[aria-pressed="true"]:hover {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.secret-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.secret-wrap input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.secret-toggle {
+  flex: 0 0 auto;
+  border: 1.5px solid #cbd5e1;
+  background: var(--surface-muted);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  padding: 0 11px;
+  cursor: pointer;
+  min-height: 41px;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.secret-toggle:hover { border-color: var(--brand-mid); color: var(--brand); background: var(--brand-soft); }
+.secret-toggle[aria-pressed="true"] { border-color: var(--brand); color: #fff; background: var(--brand); }
+
+/* Global Privacy Mode: blurs rupee figures & personal IDs cleanly (hover/focus to peek) */
+body.privacy-hidden .hero-big,
+body.privacy-hidden .metric-v,
+body.privacy-hidden .money,
+body.privacy-hidden .kpi-val,
+body.privacy-hidden .opp-save,
+body.privacy-hidden .plan-price,
+body.privacy-hidden .svg-chart text,
+body.privacy-hidden #easy-income,
+body.privacy-hidden #easy-cash-income,
+body.privacy-hidden #easy-invest,
+body.privacy-hidden #easy-tds,
+body.privacy-hidden #in-label,
+body.privacy-hidden #in-sal-gross,
+body.privacy-hidden #in-sal-basic,
+body.privacy-hidden #in-sal-hra,
+body.privacy-hidden #in-sal-rent,
+body.privacy-hidden #in-sal2-gross,
+body.privacy-hidden #in-biz-ad-dig,
+body.privacy-hidden #in-biz-ad-cash,
+body.privacy-hidden #in-biz-ada-gr,
+body.privacy-hidden #ais-salary,
+body.privacy-hidden #auth-msg,
+body.privacy-hidden #gstin-result,
+body.privacy-hidden #preflight-result {
+  filter: blur(7px);
+  user-select: none;
+  transition: filter 0.16s ease;
+}
+body.privacy-hidden .hero-big:hover,
+body.privacy-hidden .metric-v:hover,
+body.privacy-hidden .money:hover,
+body.privacy-hidden .kpi-val:hover,
+body.privacy-hidden .opp-save:hover,
+body.privacy-hidden input:focus {
+  filter: none;
+  user-select: auto;
+}
 
 /* Segmented Simple / CA Pro switch */
 .mode-switch {
@@ -852,6 +937,16 @@ th { background: #f1f5fb; font-weight: 700; color: var(--brand-dark); font-size:
   font-size: 12px;
   border-top: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 1140px) {
+  .topbar { padding: 10px 12px; }
+  .brand-sub { font-size: 11px; }
+  .topbar-actions { gap: 4px; }
+  .period-select { padding: 5px 8px; font-size: 12px; }
+  .pill { padding: 3px 8px; font-size: 11px; }
+  .btn.btn-sm { padding: 5px 9px; font-size: 12px; min-height: 32px; }
+  .mode-btn { padding: 4px 9px; font-size: 11.5px; }
 }
 
 @media (max-width: 960px) {
