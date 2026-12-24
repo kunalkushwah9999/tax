@@ -3,7 +3,7 @@
 const STRINGS = {
   en: {
     langBtn: "हिंदी (Draft)",
-    brandSub: "Simple Indian Tax Helper",
+    brandSub: "Reduce extra tax. Pay only valid tax.",
     brandSubPro: "C++20 Exact · ITA 1961 & ITA 2025",
     draftBanner: "DRAFT preview · Not CA-reviewed or filed yet. Review with a CA before filing.",
     tabStudio: "Tax Studio",
@@ -59,7 +59,7 @@ const STRINGS = {
   },
   hi: {
     langBtn: "English",
-    brandSub: "आसान भारतीय टैक्स सहायक",
+    brandSub: "गैर-ज़रूरी टैक्स घटाएं, सिर्फ़ सही टैक्स भरें।",
     brandSubPro: "C++20 सटीक · ITA 1961 व ITA 2025",
     draftBanner: "ड्राफ्ट (DRAFT) · CA द्वारा जांचा या फाइल नहीं किया गया। फाइल करने से पहले CA से जांच करवाएं।",
     tabStudio: "टैक्स स्टूडियो",
