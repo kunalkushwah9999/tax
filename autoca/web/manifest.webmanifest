@@ -1,12 +1,12 @@
 {
-  "name": "AutoCA — TaxDesk Draft Preparation Workspace",
-  "short_name": "AutoCA",
+  "name": "TaxDesk — Indian Tax & Business Workspace (Draft)",
+  "short_name": "TaxDesk",
   "description": "Draft Indian income-tax, GST & TDS preparation workspace (synthetic/local pilot; NOT official CBDT/GSTN filing).",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f6f8f7",
-  "theme_color": "#0b5d4c",
+  "background_color": "#f4f7f9",
+  "theme_color": "#056354",
   "icons": [
     {
       "src": "/icon.svg",

@@ -1,4 +1,4 @@
-/** Bilingual EN / HI (DRAFT_TRANSLATION) UI labels for AutoCA v9. */
+/** Bilingual EN / HI (DRAFT_TRANSLATION) UI labels for TaxDesk. */
 
 const STRINGS = {
   en: {
