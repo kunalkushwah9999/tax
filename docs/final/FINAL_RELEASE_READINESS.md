@@ -47,7 +47,7 @@ See [EXTERNAL_BLOCKERS.md](../final/EXTERNAL_BLOCKERS.md) (`EXT-01..EXT-10`): pr
 6. `docs/deployment/CONTAINER_BUILD_REPORT.md`
 7. `docs/deployment/OCI_PRODUCTION_READINESS.md`
 8. `docs/testing/EXTREME_TAX_CASE_RESULTS.md`
-9. `docs/security/FINAL_SECURITY_REPORT.md`
+9. `docs/final/FINAL_SECURITY_REPORT.md`
 10. `docs/performance/FINAL_PERFORMANCE_REPORT.md`
 11. `docs/testing/FINAL_BROWSER_REGRESSION.md`
 12. `docs/final/FINAL_RELEASE_READINESS.md`

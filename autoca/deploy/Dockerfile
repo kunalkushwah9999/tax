@@ -3,12 +3,14 @@
 FROM gcc:14-bookworm AS builder
 WORKDIR /build
 COPY autoca/cpp_engine/Makefile autoca/cpp_engine/tax_engine.cpp ./
-RUN make CXXFLAGS="-std=c++20 -O3 -Wall -Wextra -Werror -pedantic -fno-exceptions"
+RUN make CXXFLAGS="-std=c++20 -O3 -Wall -Wextra -Werror -pedantic -fno-exceptions -static-libstdc++ -static-libgcc"
 
 FROM python:3.12-slim-bookworm AS runtime
 RUN useradd --system --create-home --shell /usr/sbin/nologin autoca
 WORKDIR /opt/autoca
 COPY autoca/ ./autoca/
+COPY integration/ ./integration/
+COPY rulepacks/ ./rulepacks/
 COPY --from=builder /build/tax_engine ./autoca/cpp_engine/tax_engine
 RUN mkdir -p /data && chown -R autoca:autoca /data /opt/autoca
 USER autoca

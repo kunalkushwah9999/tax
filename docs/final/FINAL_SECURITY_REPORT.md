@@ -1,4 +1,4 @@
-# Final Security Report (`docs/security/FINAL_SECURITY_REPORT.md`)
+# Final Security Report (`docs/final/FINAL_SECURITY_REPORT.md`)
 
 **Status:** `VERIFIED_COMPLETE` (local application security checks; cloud WAF/KMS/pen-test remain `BLOCKED_EXTERNAL`).
 

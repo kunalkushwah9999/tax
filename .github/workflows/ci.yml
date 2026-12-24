@@ -106,7 +106,7 @@ jobs:
           TAXDESK_TEST_MYSQL_USER: root
           TAXDESK_TEST_MYSQL_PASSWORD: ci_ephemeral_only_not_prod
         run: |
-          python3 -I -B -m unittest -v integration/platform/test_mariadb_innodb_concurrency.py
+          python3 -I -B -m unittest discover -s integration/platform -p "test_mariadb_innodb_concurrency.py" -v
 
   container-build-smoke:
     runs-on: ubuntu-latest
@@ -120,7 +120,7 @@ jobs:
         run: |
           docker run --rm --entrypoint id autoca:ci -u | grep -qv '^0$'
           docker run -d --name autoca_ci --network host autoca:ci
-          trap 'docker rm -f autoca_ci >/dev/null 2>&1 || true' EXIT
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then docker logs autoca_ci 2>&1 || true; fi; docker rm -f autoca_ci >/dev/null 2>&1 || true' EXIT
           for i in $(seq 1 20); do
             if curl -fsS http://127.0.0.1:8795/ready >/dev/null; then break; fi
             sleep 1
