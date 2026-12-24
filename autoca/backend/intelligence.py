@@ -165,9 +165,9 @@ def optimize_return(req: dict[str, Any], base_res: dict[str, Any], pool: CppEngi
                 "regime": "BOTH",
                 "section": "s.112A",
                 "title": "Unused ₹1.25L Tax-Free LTCG Allowance",
-                "estimated_saving": _m((unused_112a * Decimal("0.125")).quantize(Decimal("0.01"))),
+                "estimated_saving": _m((unused_112a * Decimal("0.13")).quantize(Decimal("0.01"))),
                 "action_amount": _m(unused_112a),
-                "detail": f"You can book up to {fmt_inr(_m(unused_112a))} more long-term listed equity/MF gains this FY at 0% tax (tax-gain harvesting resets every 1 April).",
+                "detail": f"You can book up to {fmt_inr(_m(unused_112a))} more long-term listed equity/MF gains this FY at 0% tax (saves 12.5% + 4% cess = 13.0% per rupee; resets every 1 April).",
             }
         )
     if stcg_111a > Decimal("25000.00"):
@@ -250,8 +250,14 @@ def optimize_return(req: dict[str, Any], base_res: dict[str, Any], pool: CppEngi
     _ = orig_regime
 
     opportunities.sort(key=lambda x: _d(x["estimated_saving"]), reverse=True)
+    by_reg_pot = {"NEW": ZERO, "OLD": ZERO, "BOTH": ZERO}
+    for o in opportunities:
+        if o["id"] != "OPT_PROP_INDEXATION":
+            rk = o["regime"] if o["regime"] in by_reg_pot else "BOTH"
+            by_reg_pot[rk] += _d(o["estimated_saving"])
     return {
         "total_identified_potential": _m(sum((_d(o["estimated_saving"]) for o in opportunities if o["id"] != "OPT_PROP_INDEXATION"), ZERO)),
+        "potential_by_regime": {k: _m(v) for k, v in by_reg_pot.items()},
         "breakeven_extra_old_deduction": breakeven_extra,
         "belated_warning": is_belated,
         "opportunities": opportunities,

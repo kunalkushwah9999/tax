@@ -281,5 +281,10 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Added `autoca/tests/test_p39_backend_upgrades.py`: **`128/128 OK`** (`10.109s`), `audit_golden_itr_complex_p29.py` **`30/30` + `12/12+6` + `600/600` (`0.354s`, `1,695.8 RPS`)**, `autoca/MANIFEST.sha256` (`86` files OK), `scan_repo.py` **`CLEAN (0 findings)`**.
 - [x] Live visible browser walkthrough (`http://127.0.0.1:8795/`, `BROWSER_HOST_FACTS` verified, `blocked_origins: none`): **all `11/11` steps PASS** (Normal ₹18L, Dual-Engine/15-node DAG/Rule Catalog, `TY2026-27` `ITA_2025`, Crypto/44ADA/HNI/`0.001%` CA Escalation, FIFO/Complex 7-stage/Corp Actions/Rule 115 `TTBR`, Tax Saver/Phase 31 Advisor, CTC/ITR-U, AIS Auto-Fix/Notice `148`, GST/Rule 88A/TDS/TCS/`GSTR-9`/`INV-01`/`Pre-FVU`, CA Firm Desk + **`UNABSORBED_DEPRECIATION -> exp INDEFINITE`** + `Erase Account` DOM wipe, Hindi toggle, `0` console errors, `0` failed requests out of `50`).
 
+## Phase 40 — Optimizer 4% Cess Fix, Planner Multi-Employer Rent/26QC & Live 3-App Walkthrough
+- [x] `autoca/backend/intelligence.py`: fixed missing 4% Health & Education Cess on `OPT_LTCG_112A_HARVEST` (`0.125` -> `0.13`, ₹1L headroom saves `₹13,000.00` not `₹12,500.00`) and added `potential_by_regime` (`NEW`/`OLD`/`BOTH`).
+- [x] `autoca/backend/planners.py`: comma-stripping `_d()`, multi-employer summed `rent_paid` for `Rule 2A` Landlord PAN + mandatory `Form 26QC` (`s.194-IB`, `> ₹6L/yr`), and `s.234C` capital-gains timing note on presumptive `44AD`/`44ADA`.
+- [x] Added `autoca/tests/test_p40_optimizer_planners.py`: **`131/131` AutoCA tests OK** (`10.118s`), `autoca/MANIFEST.sha256` (`87` files OK), `scan_repo.py` **`CLEAN (0 findings)`**.
+
 ## Next Task
 Branch `feat/blocker-closure-b1-b7` (`P25..P32`) is committed locally and awaits explicit user authorization & git HTTPS/SSH credentials to push and open a PR against `main` (do NOT push or merge without authorization). Public launch stays honestly `NOT_READY_FOR_PUBLIC_RELEASE` (`LAUNCH_BLOCKED`) pending `EXT-01..EXT-10`.
