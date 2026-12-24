@@ -95,7 +95,7 @@ class MariaDbInnoDbConcurrencyTests(unittest.TestCase):
                     cls.server_version, cls.isolation_level = cur.fetchone()
                     cur.execute("CREATE DATABASE IF NOT EXISTS taxdesk_b3 CHARACTER SET utf8mb4 COLLATE utf8mb4_bin")
                     cur.execute("DROP USER IF EXISTS 'tax_dml'@'%'")
-                    cur.execute("CREATE USER 'tax_dml'@'%' IDENTIFIED BY %s", (cls._dml_pw,))
+                    cur.execute("CREATE USER 'tax_dml'@'%%' IDENTIFIED BY %s", (cls._dml_pw,))
                     cur.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON taxdesk_b3.* TO 'tax_dml'@'%'")
                     cur.execute("FLUSH PRIVILEGES")
                 conn.commit()
