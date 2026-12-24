@@ -393,6 +393,38 @@ def cross_verify_return(
                 "resolution": "Obtain practicing CA review (ICAI COP + UDIN) before filing.",
             })
 
+    # BUG-P24-11: Finance Act 2026 promoter share-buyback additional tax (22%/30% + 12% surcharge)
+    # is NOT yet modeled; route TY2026-27 promoter buybacks deterministically to CA review.
+    cg_obj = path_a_req.get("capital_gains") if isinstance(path_a_req.get("capital_gains"), dict) else {}
+    bb_raw = cg_obj.get("buyback_proceeds")
+    bb_pos = False
+    if bb_raw not in (None, "", "0", "0.00"):
+        try:
+            bb_pos = Decimal(str(bb_raw)) > Decimal("0")
+        except Exception:
+            bb_pos = False
+    if (
+        classification["applicable_act"] == "ITA_2025"
+        and cg_obj.get("buyback_is_promoter") is True
+        and bb_pos
+    ):
+        esc_reasons.append({
+            "code": "PROMOTER_BUYBACK_FA2026",
+            "rule_id": "FA2026_BUYBACK_PROMOTER",
+            "reason": "Promoter share buyback u/s 68 from 2026-04-01 attracts additional tax (22% domestic co / 30% other + 12% surcharge) not yet modeled.",
+            "evidence": [f"period={classification['period']}", f"buyback_proceeds={bb_raw}"],
+            "financial_impact": "ADDITIONAL_PROMOTER_TAX_UNMODELED",
+            "resolution": "Escalate to practicing CA to compute promoter additional tax u/s 68 / FA 2026.",
+        })
+
+    # BUG-P24-09: Warn clearly when filing_date > due_date while return_type stays ORIGINAL.
+    fl_obj = path_a_req.get("filing") if isinstance(path_a_req.get("filing"), dict) else {}
+    fd_str = str(fl_obj.get("filing_date") or "").strip()
+    dd_str = str(fl_obj.get("due_date") or "").strip()
+    rt_str = str(fl_obj.get("return_type") or "ORIGINAL").strip().upper()
+    if len(fd_str) == 10 and len(dd_str) == 10 and fd_str > dd_str and rt_str == "ORIGINAL":
+        classification = {**classification, "filing_type_mismatch": f"filing_date ({fd_str}) > due_date ({dd_str}) while return_type='ORIGINAL'; pass return_type='BELATED' for s.139(4) labeling."}
+
     # Path B: Independent Python cross-check
     #   - Primary (Path B v1): integration/engine/orchestrator.py (ASSEMBLER_FY2526 rulepacks) when RETURN_INPUT_V1 supplied for ITA 1961
     #   - Fallback / Complex (Path B v2): py_verifier_v2.py (pure-Python exact-paise covering surcharge, CG, VDA, 44AD/44ADA, TY2026-27)

@@ -167,6 +167,7 @@ export function renderTasksList(container, items, onStatus) {
     tr.appendChild(el("td", "", t.priority));
     const std = el("td");
     const sel = document.createElement("select");
+    sel.setAttribute("aria-label", `Status for ${t.title}`);
     for (const st of ["OPEN", "IN_PROGRESS", "BLOCKED", "DONE"]) {
       const opt = document.createElement("option");
       opt.value = st;

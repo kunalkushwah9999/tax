@@ -464,6 +464,7 @@ def compute_tds_compliance(
     months_late_deposit: int = 0,
     days_late_return_234e: int = 0,
     single_bill_amount: Decimal | None = None,
+    is_specified_person: bool = True,
 ) -> dict[str, Any]:
     sec_key = str(section or "194J_PROF").strip().upper()
     rule = TDS_SECTIONS.get(sec_key)
@@ -476,7 +477,10 @@ def compute_tds_compliance(
     if single_bill_amount is not None and single_bill_amount < ZERO:
         raise ValueError(f"single_bill_amount must be >= 0, got {single_bill_amount}")
     amt = amount
-    below_thresh = amt <= rule["threshold"]
+    eff_threshold = rule["threshold"]
+    if sec_key == "194S" and not is_specified_person:
+        eff_threshold = Decimal("10000.00")
+    below_thresh = amt <= eff_threshold
     if sec_key in ("194C_IND", "194C_OTH") and single_bill_amount is not None and single_bill_amount > Decimal("30000.00"):
         below_thresh = False
     base_rate = rule["rate"]
@@ -493,7 +497,8 @@ def compute_tds_compliance(
         "label": rule["label"],
         "rule_note": rule["note"],
         "payment_amount": _m(amt),
-        "threshold": _m(rule["threshold"]),
+        "threshold": _m(eff_threshold),
+        "is_specified_person": is_specified_person if sec_key == "194S" else None,
         "applicable": not below_thresh,
         "pan_206aa_triggered": not pan_available,
         "effective_rate_pct": _m(eff_rate),

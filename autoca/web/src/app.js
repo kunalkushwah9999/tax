@@ -972,6 +972,40 @@ async function runDualEngineCheck() {
   }
 }
 
+async function runDagTrace() {
+  const btn = $("btn-run-dag");
+  btn.disabled = true;
+  try {
+    const res = await apiJson("POST", "/api/v2/dag/execute", { period: activePeriod(), return_data: collectPayload() });
+    const host = $("dag-rules-host");
+    const st = res.dag_stats || {};
+    const names = (res.node_trace || []).map((n) => `${n.node_id}:${n.status}`).join(", ");
+    host.className = "alert alert-info mono mt-sm";
+    host.textContent = `DAG ${res.case_state} · ${st.nodes_total ?? (res.node_trace || []).length} nodes · Hits: ${st.cache_hits ?? 0} · Misses: ${st.cache_misses ?? 0} · Skipped: ${st.skipped_optional ?? 0} · ${res.elapsed_us ?? 0}µs · Ruleset: ${String(res.ruleset?.ruleset_sha256 || "").slice(0, 12)}… · [${names}]`;
+  } catch (err) {
+    renderError($("dag-rules-host"), err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function loadRuleCatalog() {
+  const btn = $("btn-load-rules");
+  btn.disabled = true;
+  try {
+    const per = activePeriod();
+    const res = await apiJson("GET", `/api/v2/rules/catalog?period=${encodeURIComponent(per)}`);
+    const host = $("dag-rules-host");
+    const rs = (res.rulesets || {})[per] || {};
+    host.className = "alert alert-info mono mt-sm";
+    host.textContent = `RuleCatalog ${per} (${rs.act || "N/A"}) · Period rules: ${rs.rule_count ?? 0} · Total rules: ${res.total_rules ?? 0} · Production-eligible: ${res.production_eligible_rules ?? 0} · SHA-256: ${String(rs.ruleset_sha256 || "").slice(0, 16)}… (0/30 CA sign-offs pending)`;
+  } catch (err) {
+    renderError($("dag-rules-host"), err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function init() {
   for (const btn of document.querySelectorAll("[data-tab]")) {
     btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
@@ -980,6 +1014,8 @@ async function init() {
   $("period-select").addEventListener("change", () => { runCompute(); runCtc(); });
   $("tax-form").addEventListener("submit", (e) => { e.preventDefault(); runCompute(); });
   $("btn-dual-verify").addEventListener("click", runDualEngineCheck);
+  $("btn-run-dag").addEventListener("click", runDagTrace);
+  $("btn-load-rules").addEventListener("click", loadRuleCatalog);
   $("btn-refresh-verifier").addEventListener("click", refreshVerifierMetrics);
   $("btn-save").addEventListener("click", runSave);
   $("btn-export-preview").addEventListener("click", downloadA4Preview);

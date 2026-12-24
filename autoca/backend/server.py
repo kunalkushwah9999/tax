@@ -844,6 +844,7 @@ class _Handler(BaseHTTPRequestHandler):
                     months_late_deposit=_parse_strict_int(body.get("months_late_deposit"), "months_late_deposit", 0),
                     days_late_return_234e=_parse_strict_int(body.get("days_late_return_234e"), "days_late_return_234e", 0),
                     single_bill_amount=sb,
+                    is_specified_person=_parse_strict_bool(body.get("is_specified_person"), True),
                 )
                 self._json(200, {"ok": True, "tds": res})
                 return
