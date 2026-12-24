@@ -547,3 +547,77 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. `_CppWorker` leaves zombie process on `json.JSONDecodeError` -> Guard: `self.close(force=True)` calls `kill()` + `wait(timeout=1.0)`.
   5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
 - **K. Failure analysis:** Strict fail-closed errors (`422`, `PDF_DECOMPRESSION_BOMB`, `EngineError`); zero silent CA escalation bypass or leaked worker state.
+
+---
+
+## DR-020: Phase 17 — Close `reconcile_ais` ₹7L Comma-Formatted Under-Reporting & `NaN` Crash Bug
+
+- **A. Problem statement:** Direct audit of `autoca/backend/intelligence.py:261-340` (`reconcile_ais`) reproduced two severe financial-reconciliation defects:
+  1. `ais = {"salary": "12,00,000.00"}` against declared `500000.00` silently zeroed AIS salary to `0.00` and reported **`overall_status: "CLEAN"`** (`HIGHER_THAN_AIS`), hiding a **₹7,00,000 under-reporting notice risk**!
+  2. `ais = {"salary": "NaN"}` crashed with **`decimal.InvalidOperation` (`500 INTERNAL`)**.
+- **B. Facts from source files:** Directly reproduced via `python3 -I -B` in current session (`comma_salary -> CLEAN 0.00 HIGHER_THAN_AIS`; `nan_salary EXC: InvalidOperation`).
+- **C. Official source facts:** Master Prompt Section 9 & Section 10 (never silently coerce corrupted/grouped financial amounts to `0.00`; fail closed with `422`).
+- **D. Assumptions:** Empty/missing AIS fields (`None`, `""`) remain `0.00`; valid Indian-grouped numeric strings (`"12,00,000.00"`) parse accurately; `NaN`/`Infinity`/`"abc"`/negative/`bool` raise `ValueError` (`422`).
+- **E. Verification plan:** RED->GREEN `test_phase17_reconcile_ais_comma_and_nan` in `autoca/tests/test_deep_adversarial_v10.py`, followed by `autoca/tests` (`68/68`), `check_mutations_autoca.py` (`20/20`), `browser_qa.py` (`31/31`), `autoca/make_manifest.py --check`, `scan_repo.py`, live `8795` restart & smoke check.
+- **F. Invariants:** Under-reporting ₹5L vs ₹12L AIS flags `MISMATCH_HIGH_RISK` (`UNDER_REPORTED`, `-700000.00`); invalid/non-finite/negative/bool AIS or declared amounts return `422`.
+- **G. Alternatives considered:** Silently strip commas in `reconcile_ais` only (still crashes on `"NaN"`!) vs reuse `_d_nonneg_strict` helper across `reconcile_ais` and `triage_notice` (selected).
+- **H. Trade-offs:** Zero extra deps, zero breaking change for valid inputs; reuses exact Phase 16 helper cleanly.
+- **I. Selected design:** Extract `_d_nonneg_strict(val, field)` in `intelligence.py` and use it in both `triage_notice` and `reconcile_ais` (for all `ais` and `declared` lines).
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid `ais: {}` with omitted fields fails -> Guard: `None`/`""` returns `ZERO`.
+  2. Valid negative capital gain in `declared` rejected -> Wait! `stcg_111a`/`ltcg_112a` can be negative (capital loss) in declared returns, so use `allow_negative=True` for `declared` CG fields only or `allow_negative=False` for `ais`/salary/TDS/demand! Great catch!
+  3. `"12,00,000.00"` still zeroed -> Guard: test asserts `overall_status == "MISMATCH_HIGH_RISK"` and `difference == "-700000.00"`.
+  4. `triage_notice` regresses -> Guard: `test_phase16` runs right alongside `test_phase17`.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict `422 VALIDATION_FAILED` prior to returning misleading `CLEAN` reconciliation.
+
+---
+
+## DR-021: Phase 18 — Fix Form 16 `metro_city: "false"` HRA Inflation, AIS Non-List `entries` `500` & `export_html` `None` Crash
+
+- **A. Problem statement:** Direct audit of `importers.py` and `export_html.py` reproduced 3 real bugs:
+  1. `autoca/backend/importers.py:331` (`parse_form16_payload`) used `bool(doc.get("metro_city", False))`, so `"metro_city": "false"` evaluated to **`True`** (wrongly applying 50% metro HRA cap instead of 40% non-metro!).
+  2. `autoca/backend/importers.py:409` (`parse_ais_statement`) iterated `doc.get("entries") or []` without checking `isinstance(..., list)`, crashing with `TypeError` (`500`) on `{"entries": 123}`.
+  3. `autoca/backend/export_html.py:86` (`render_a4_report`) called `Decimal(str(rn.get(k, "0.00")))`, crashing with `InvalidOperation` if a key is explicitly present with value `None`.
+- **B. Facts from source files:** Directly reproduced in current session (`METRO_STR_FALSE: True`; `AIS_ENTRIES_123: TypeError`; `EXPORT_NONE: InvalidOperation`).
+- **C. Official source facts:** Income-tax Rules, 1962 Rule 2A (HRA exemption 50% metro vs 40% non-metro) and fail-closed input validation.
+- **D. Assumptions:** `metro_city` in Form 16 JSON accepts JSON booleans (`true`/`false`), or canonical strings (`"true"`/`"false"`/`"yes"`/`"no"`/`"1"`/`"0"`), rejecting ambiguous values with `ValueError` (`422`).
+- **E. Verification plan:** RED->GREEN `test_phase18_form16_metro_ais_entries_and_export_none` in `autoca/tests/test_deep_adversarial_v10.py`, followed by `autoca/tests` (`69/69`), `check_mutations_autoca.py` (`20/20`), `browser_qa.py` (`31/31`), `autoca/make_manifest.py --check`, `scan_repo.py`, live `8795` smoke check.
+- **F. Invariants:** `"metro_city": "false"` -> `False`; `"metro_city": "maybe"` -> `422`; `{"entries": 123}` -> `422`; `render_a4_report` handles `None` field cleanly as `0.00` without crashing.
+- **G. Alternatives considered:** Reject string `"false"` completely (could break exported CSV-to-JSON forms) vs strict canonical boolean parser `_parse_bool_strict` (selected).
+- **H. Trade-offs:** Zero extra deps, zero breaking change for valid inputs.
+- **I. Selected design:** `_parse_bool_strict` in `importers.py`, `isinstance(entries, list)` check in `parse_ais_statement`, and `_is_nonzero_money` safe helper in `export_html.py`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid `metro_city: true` / `false` / omitted breaks -> Guard: explicitly test all 3 + `"false"`.
+  2. Valid `entries` omitted breaks -> Guard: `None` defaults to `[]`.
+  3. Valid `"entries": ["garbage"]` crashes -> Guard: existing `if not isinstance(entry, dict): continue` preserved.
+  4. `render_a4_report` hides real `NaN`? -> Guard: `_is_nonzero_money` shows any non-zero or unparseable row rather than silently hiding corrupted output!
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict `422` on malformed Form 16/AIS inputs; safe non-crashing rendering on draft HTML packets.
+
+---
+
+## DR-022: Phase 19 — Dual-Engine Differential Verifier (C++20 vs Python Rulepacks), Formal Case-State Machine & Escalation Telemetry
+
+- **A. Problem statement:** AutoCA's C++20 `__int128` engine and TaxDesk's Python `Decimal` modular rulepack pipeline (`integration/engine/orchestrator.py`) previously had no runtime cross-verification layer, no formal case-decision state machine, no structured discrepancy/escalation ledger, and no `docs/tax-engine/` specification set. Meanwhile, human practicing CA approvals remain `0/30` golden & `0/12` ITR — we must strengthen automated mathematical verification **without** fabricating CA approvals or bypassing result gates.
+- **B. Facts from source files:**
+  - Live cross-check executed in current session across all 30 golden cases (`taxdesk/golden_cases_v0.json`, read-only): **25/25** eligible cases (`G01`..`G24` 8 fields each, `G30` DUAL 16 fields = `208/208` exact assertions) matched **to the single paisa** between C++20 and Python rulepacks; 5 cases (`G25`..`G29`) were honestly `SCOPE_BLOCKED` by M1 Python rulepacks.
+  - Seeded 150-case dual-regime differential fuzz (cloned G30 schema across age cliffs `1966-03-31`/`04-01`, `1946-03-31`/`04-01`, 87A cliff, `80TTA`/`80TTB`, `80C`/`80D`/`80CCD(1B)`): **147 matched, 0 mismatches, 3 `SURCHARGE_RANGE_NOT_IN_M1` blocked, 0 errors**.
+- **C. Official source facts:** Preserves existing act separation (`FY2025-26` ITA 1961 vs `TY2026-27` ITA 2025) and existing `SECONDARY_SOURCE` / `NEEDS_VERIFICATION` tags without inventing legal citations.
+- **D. Assumptions:** When a request maps cleanly to `RETURN_INPUT_V1` (`FY2025-26` salary/HP/interest/deductions), Path B runs as an independent cross-check; `TY2026-27` or out-of-M1-scope requests record `SCOPE_OUTSIDE_PATH_B` honestly rather than claiming dual-engine agreement.
+- **E. Verification plan:** RED->GREEN `autoca/tests/test_verifier_dual_engine.py` covering state-machine illegal transitions, 30 golden cases, 50-case dual-engine differential fuzz, fault-injected ₹1.00 discrepancy -> `VERIFICATION_FAILED`, metamorphic properties (monotonic salary, reorder invariance, determinism), unknown completeness -> never zeroed, and live HTTP `/api/v2/compute/verified` + `/api/v2/verifier/metrics`.
+- **F. Invariants:**
+  - `claims.independent_ca_approved`, `claims.approved`, `claims.filing_ready`, `claims.production_ready` are **ALWAYS `false`**.
+  - Discrepancy >= ₹0.01 between Path A and Path B forces `VERIFICATION_FAILED` + `ca_review_required=True`.
+  - `VERIFICATION_FAILED` cannot transition to `VERIFIED_AUTOMATED` or `READY_FOR_NEXT_AUTHORIZED_STEP`.
+  - `ca_escalation_rate_pct` is computed strictly from live measured counts (`numerator / denominator * 100`, `None` when denominator == 0).
+- **G. Alternatives considered:** Re-running C++20 engine twice (NOT independent!) vs cross-checking C++20 `__int128` against Python `Decimal` modular rulepacks (selected — genuinely independent languages, data structures, and implementations).
+- **H. Trade-offs:** Calling Path B adds a few ms on `/api/v2/compute/verified` while leaving ultra-fast `/api/v2/compute` untouched.
+- **I. Selected design:** New pure-stdlib `autoca/backend/verifier.py`, wired at `POST /api/v2/compute/verified` & `GET /api/v2/verifier/metrics` in `autoca/backend/server.py`, registered in `test_authz_matrix_autoca.py` (45 routes), plus `docs/tax-engine/{ARCHITECTURE,RULE_CATALOG,COMPLEXITY_MATRIX,ESCALATION_POLICY,VERIFICATION_MODEL}.md`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Missing field in Path A or Path B silently skipped -> Guard: assert all 8 required fields exist before recording `DUAL_ENGINE_MATCH`.
+  2. Dual-engine verification mislabelled as CA approval -> Guard: lock all statutory approval flags to `False` and assert in tests.
+  3. Unknown completeness coerced to `0.00` -> Guard: route `UNKNOWN` directly to `DATA_INCOMPLETE` + `CA_REVIEW_REQUIRED`.
+  4. Orchestrator import mutates `sys.path` or fails in isolated mode -> Guard: lazy-load `Orchestrator` with explicit repo root, record `PATH_B_UNAVAILABLE` if ever absent (never silently mark matched).
+  5. Unbounded telemetry memory growth -> Guard: counters + capped fixed-key `reason_counts` dict (zero raw inputs/PII stored).
+- **K. Failure analysis:** Any Path A/B exception or discrepancy fails closed (`VERIFICATION_FAILED` / `CA_REVIEW_REQUIRED`), never releasing an unverified result as `VERIFIED_AUTOMATED`.

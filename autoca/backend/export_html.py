@@ -1,7 +1,7 @@
 """Self-contained XSS-escaped A4 printable computation sheet & CA Handoff Packet exporter."""
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import html
 import re
 from typing import Any
@@ -38,6 +38,15 @@ def fmt_inr(raw: Any) -> str:
     else:
         grouped = whole
     return f"{'-₹' if neg else '₹'}{grouped}.{frac}"
+
+
+def _is_nonzero_money(val: Any) -> bool:
+    if val is None or val == "":
+        return False
+    try:
+        return Decimal(str(val)) != 0
+    except InvalidOperation:
+        return True
 
 
 def render_a4_report(record: dict[str, Any]) -> str:
@@ -81,7 +90,7 @@ def render_a4_report(record: dict[str, Any]) -> str:
         f"<tr><td>{_e(lbl)}</td><td class='num'>{_e(fmt_inr(rn.get(k, '0.00')))}</td>"
         f"<td class='num'>{_e(fmt_inr(ro.get(k, '0.00')))}</td></tr>"
         for lbl, k in rows_spec
-        if Decimal(str(rn.get(k, "0.00"))) != 0 or Decimal(str(ro.get(k, "0.00"))) != 0 or k in ("gross_total_income", "total_income_rounded", "total_tax", "net_tax_payable", "refund_due")
+        if _is_nonzero_money(rn.get(k)) or _is_nonzero_money(ro.get(k)) or k in ("gross_total_income", "total_income_rounded", "total_tax", "net_tax_payable", "refund_due")
     )
 
     opps_html = "".join(

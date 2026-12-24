@@ -318,6 +318,20 @@ def parse_broker_pnl_csv(csv_text: str) -> dict[str, Any]:
     }
 
 
+def _parse_bool_strict(raw: Any, default: bool = False) -> bool:
+    if raw is None or raw == "":
+        return default
+    if isinstance(raw, bool):
+        return raw
+    if isinstance(raw, str):
+        s = raw.strip().lower()
+        if s in ("true", "1", "yes"):
+            return True
+        if s in ("false", "0", "no"):
+            return False
+    raise ValueError(f"Invalid boolean flag: {raw!r}")
+
+
 def parse_form16_payload(raw_text: str, fmt: str = "auto") -> dict[str, Any]:
     """Parse synthetic Form 16 Part-B JSON or key-value CSV into AutoCA employer & deduction fields."""
     if raw_text.startswith("\ufeff"):
@@ -332,7 +346,7 @@ def parse_form16_payload(raw_text: str, fmt: str = "auto") -> dict[str, Any]:
                 "basic_plus_da": _m(_d(doc.get("basic_plus_da"))),
                 "hra_received": _m(_d(doc.get("hra_received") or doc.get("hra_exempt_10_13a"))),
                 "rent_paid": _m(_d(doc.get("rent_paid"))),
-                "metro_city": bool(doc.get("metro_city", False)),
+                "metro_city": _parse_bool_strict(doc.get("metro_city"), False),
                 "professional_tax": _m(_d(doc.get("professional_tax") or doc.get("tax_on_employment_16_iii"))),
                 "employer_nps_80ccd2": _m(_d(doc.get("employer_nps_80ccd2") or doc.get("sec_80ccd2"))),
                 "employer_type": str(doc.get("employer_type", "PRIVATE")),
@@ -401,8 +415,13 @@ def parse_ais_statement(raw_text: str) -> dict[str, str]:
 
     if text.startswith("{"):
         doc = _parse_strict_json_obj(text, "AIS")
+        raw_entries = doc.get("entries")
+        if raw_entries is None:
+            raw_entries = []
+        if not isinstance(raw_entries, list):
+            raise ValueError("AIS JSON 'entries' must be an array")
         entry_seen: set[str] = set()
-        for entry in doc.get("entries") or []:
+        for entry in raw_entries:
             if not isinstance(entry, dict):
                 continue
             code = str(entry.get("code") or entry.get("category") or "").strip().upper()
