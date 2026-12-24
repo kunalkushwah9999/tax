@@ -20,6 +20,7 @@ import {
   renderImportPreview,
   renderPrivacyStatus,
   renderQuotesList,
+  renderRunHistoryList,
   renderSavedReturnsList,
   renderWhatIfResult,
 } from "./render.js";
@@ -28,6 +29,7 @@ const api = new ApiClient();
 let msgBundle = null;
 let currentView = "calc";
 let activeReturnId = null;
+let activeReturnVersion = 1;
 let activeRunId = null;
 let activeInputsVersion = 1;
 let pendingImportPreview = null;
@@ -76,6 +78,9 @@ async function switchLang(lang) {
   const toggleBtn = $("lang-toggle-btn");
   if (toggleBtn) {
     toggleBtn.textContent = lang === "hi" ? "Switch to English" : "हिंदी (Draft)";
+  }
+  for (const k of Object.keys(triState)) {
+    updateTriHintText(k, triState[k]);
   }
 }
 
@@ -367,6 +372,7 @@ async function saveAndRunWizard() {
         if (!activeReturnId) {
           const ret = await api.request("POST", "/api/v1/returns", { idempotent: true, body: { period: "AY2026-27", regime_pref: "COMPARE", label: "Wizard Return" } });
           activeReturnId = ret.data.id;
+          activeReturnVersion = ret.data.version || 1;
           activeInputsVersion = 1;
         }
         const putR = await api.request("PUT", `/api/v1/returns/${activeReturnId}/income-inputs`, { ifMatch: activeInputsVersion, body: { ici: ri } });
@@ -375,9 +381,10 @@ async function saveAndRunWizard() {
         activeRunId = runR.data.id;
         $("wiz-return-status").textContent = `Saved Return ${activeReturnId} (v${activeInputsVersion}) | Run ${activeRunId} | Status: ${runR.data.status}`;
         $("wiz-export-row").classList.remove("hidden");
+        $("wiz-archive-btn").classList.remove("hidden");
         const ex = extractAssemblerSummary(runR.data.result);
         renderComputeResult(outEl, ex.apiResult, ex.assembler, msgBundle, { showDetailed: true });
-        await refreshDocuments();
+        await Promise.all([refreshDocuments(), refreshRunHistory()]);
       } else {
         activeRunId = null;
         $("wiz-export-row").classList.add("hidden");
@@ -395,6 +402,7 @@ async function saveAndRunWizard() {
 
 function clearUserScopedUi() {
   activeReturnId = null;
+  activeReturnVersion = 1;
   activeRunId = null;
   activeInputsVersion = 1;
   pendingImportPreview = null;
@@ -412,6 +420,12 @@ function clearUserScopedUi() {
   }
   const savedHost = $("wiz-saved-returns-host");
   if (savedHost) savedHost.replaceChildren();
+  const runsHost = $("wiz-runs-host");
+  if (runsHost) runsHost.replaceChildren();
+  const archBtn = $("wiz-archive-btn");
+  if (archBtn) archBtn.classList.add("hidden");
+  const archConfBtn = $("wiz-archive-confirm-btn");
+  if (archConfBtn) archConfBtn.classList.add("hidden");
   const expRow = $("wiz-export-row");
   if (expRow) expRow.classList.add("hidden");
   const docsHost = $("docs-list-host");
@@ -490,25 +504,32 @@ async function refreshAccountAndPrivacy() {
   return refreshInFlight;
 }
 
+function updateTriHintText(targetKey, val) {
+  const hintEl = $(`tri-hint-${targetKey}`);
+  if (!hintEl) return;
+  hintEl.classList.toggle("tri-hint-warn", val === "PATA_NAHI" || (targetKey === "ded_complete" && val === "NAHI"));
+  const w = msgBundle?.wizard || {};
+  if (targetKey === "ded_complete") {
+    hintEl.textContent = val === "HAAN"
+      ? (w.tri_hint_ded_haan || "Haan: entered amounts used as confirmed (never silently changed).")
+      : val === "NAHI"
+        ? (w.tri_hint_ded_nahi || "Nahi: deduction_inventory_complete=false & fact_status.deductions=UNKNOWN (never silently zeroed).")
+        : (w.tri_hint_ded_pata || "Pata nahi: deduction_inventory_complete=false & fact_status.deductions=UNKNOWN (never silently zeroed).");
+  } else {
+    hintEl.textContent = val === "HAAN"
+      ? (w.tri_hint_oth_haan || "Haan: flagged true — engine will apply scope block if outside starter ITR-1 draft.")
+      : val === "NAHI"
+        ? (w.tri_hint_oth_nahi || "Nahi: not reported for starter draft.")
+        : (w.tri_hint_oth_pata || "Pata nahi: income_completeness marked UNKNOWN — please verify AIS / 26AS before finalizing.");
+  }
+}
+
 function setTriChoice(targetKey, val) {
   triState[targetKey] = val;
   for (const btn of document.querySelectorAll(`.tri-btn[data-tri-target="${targetKey}"]`)) {
     btn.setAttribute("aria-pressed", btn.getAttribute("data-val") === val ? "true" : "false");
   }
-  const hintEl = $(`tri-hint-${targetKey}`);
-  if (!hintEl) return;
-  hintEl.classList.toggle("tri-hint-warn", val === "PATA_NAHI" || (targetKey === "ded_complete" && val === "NAHI"));
-  if (targetKey === "ded_complete") {
-    hintEl.textContent = val === "HAAN"
-      ? "Haan: entered amounts used as confirmed (never silently changed)."
-      : `${val === "NAHI" ? "Nahi" : "Pata nahi"}: deduction_inventory_complete=false & fact_status.deductions=UNKNOWN (never silently zeroed).`;
-  } else {
-    hintEl.textContent = val === "HAAN"
-      ? "Haan: flagged true — engine will apply scope block if outside starter ITR-1 draft."
-      : val === "NAHI"
-        ? "Nahi: not reported for starter draft."
-        : "Pata nahi: income_completeness marked UNKNOWN — please verify AIS / 26AS before finalizing.";
-  }
+  updateTriHintText(targetKey, val);
 }
 
 async function runWhatIf() {
@@ -612,14 +633,52 @@ async function loadSavedReturns() {
   }
 }
 
+async function refreshRunHistory() {
+  const host = $("wiz-runs-host");
+  if (!host || !api.token || !activeReturnId) return;
+  try {
+    const runsR = await api.request("GET", `/api/v1/returns/${activeReturnId}/results?limit=10`);
+    renderRunHistoryList(host, runsR.data.items || [], downloadResultExport, msgBundle?.wizard?.runs_heading || "Compute Run History");
+  } catch (err) {
+    renderErrorBox(host, err.message);
+  }
+}
+
+async function archiveActiveReturn() {
+  if (!api.token || !activeReturnId) return;
+  const statusEl = $("wiz-return-status");
+  await withBusy($("wiz-archive-confirm-btn"), "Archiving...", async () => {
+    try {
+      await api.request("DELETE", `/api/v1/returns/${activeReturnId}`, { ifMatch: activeReturnVersion });
+      const oldId = activeReturnId;
+      activeReturnId = null;
+      activeReturnVersion = 1;
+      activeRunId = null;
+      activeInputsVersion = 1;
+      docRowsByType = new Map();
+      $("wiz-export-row").classList.add("hidden");
+      $("wiz-archive-btn").classList.add("hidden");
+      $("wiz-archive-confirm-btn").classList.add("hidden");
+      $("wiz-runs-host").replaceChildren();
+      $("docs-list-host").replaceChildren();
+      statusEl.textContent = `Archived return ${oldId}.`;
+      await loadSavedReturns();
+    } catch (err) {
+      renderErrorBox($("wiz-saved-returns-host"), err.message);
+    }
+  });
+}
+
 async function reopenSavedReturn(retId) {
   const statusEl = $("wiz-return-status");
   try {
-    const [inpR, runsR] = await Promise.all([
+    const [retR, inpR, runsR] = await Promise.all([
+      api.request("GET", `/api/v1/returns/${retId}`),
       api.request("GET", `/api/v1/returns/${retId}/income-inputs`),
-      api.request("GET", `/api/v1/returns/${retId}/results?limit=5`),
+      api.request("GET", `/api/v1/returns/${retId}/results?limit=10`),
     ]);
     activeReturnId = retId;
+    activeReturnVersion = retR.data.version;
     activeInputsVersion = inpR.data.version;
     const ici = inpR.data.ici || {};
     const emp0 = (ici.salary_by_employer || [])[0] || {};
@@ -655,7 +714,10 @@ async function reopenSavedReturn(retId) {
       activeRunId = null;
       $("wiz-export-row").classList.add("hidden");
     }
-    statusEl.textContent = `Reopened Return ${activeReturnId} (inputs v${activeInputsVersion}${activeRunId ? ` | latest run ${activeRunId}` : ""})`;
+    $("wiz-archive-btn").classList.remove("hidden");
+    $("wiz-archive-confirm-btn").classList.add("hidden");
+    renderRunHistoryList($("wiz-runs-host"), runs, downloadResultExport, msgBundle?.wizard?.runs_heading || "Compute Run History");
+    statusEl.textContent = `Reopened Return ${activeReturnId} (return v${activeReturnVersion} | inputs v${activeInputsVersion}${activeRunId ? ` | latest run ${activeRunId}` : ""})`;
     await refreshDocuments();
   } catch (err) {
     renderErrorBox($("wiz-saved-returns-host"), err.message);
@@ -688,7 +750,9 @@ async function saveDocumentChecklistItem() {
       if (!activeReturnId) {
         const ret = await api.request("POST", "/api/v1/returns", { idempotent: true, body: { period: "AY2026-27", regime_pref: "COMPARE", label: "Wizard Return" } });
         activeReturnId = ret.data.id;
+        activeReturnVersion = ret.data.version || 1;
         activeInputsVersion = 1;
+        $("wiz-archive-btn").classList.remove("hidden");
       }
       const docType = $("docs-type").value;
       const status = $("docs-status").value;
@@ -712,26 +776,27 @@ async function saveDocumentChecklistItem() {
   });
 }
 
-async function downloadResultExport(fmt) {
+async function downloadResultExport(fmt, overrideRunId = null) {
   const msgEl = $("wiz-export-msg");
-  if (!api.token || !activeReturnId || !activeRunId) {
+  const targetRunId = overrideRunId || activeRunId;
+  if (!api.token || !activeReturnId || !targetRunId) {
     msgEl.textContent = "Sign in and run the Guided Wizard first to export a saved compute run.";
     return;
   }
-  const btn = fmt === "html" ? $("wiz-export-html-btn") : $("wiz-export-json-btn");
+  const btn = overrideRunId ? null : (fmt === "html" ? $("wiz-export-html-btn") : $("wiz-export-json-btn"));
   await withBusy(btn, "Exporting...", async () => {
     try {
-      const path = `/api/v1/returns/${activeReturnId}/results/${activeRunId}/export?format=${fmt}`;
+      const path = `/api/v1/returns/${activeReturnId}/results/${targetRunId}/export?format=${fmt}`;
       const dl = await api.downloadBlob(path);
       const url = URL.createObjectURL(dl.blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `taxdesk_result_${activeRunId}.${fmt}`;
+      a.download = `taxdesk_result_${targetRunId}.${fmt}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      msgEl.textContent = `Exported ${fmt.toUpperCase()} worksheet (${activeRunId}, DRAFT_UNAPPROVED).`;
+      msgEl.textContent = `Exported ${fmt.toUpperCase()} worksheet (${targetRunId}, DRAFT_UNAPPROVED).`;
     } catch (err) {
       msgEl.textContent = err.message;
     }
@@ -923,6 +988,10 @@ async function init() {
   });
   $("wiz-run-btn").addEventListener("click", saveAndRunWizard);
   $("wiz-load-returns-btn").addEventListener("click", loadSavedReturns);
+  $("wiz-archive-btn").addEventListener("click", () => {
+    $("wiz-archive-confirm-btn").classList.remove("hidden");
+  });
+  $("wiz-archive-confirm-btn").addEventListener("click", archiveActiveReturn);
   $("totp-enroll-btn").addEventListener("click", async () => {
     const secMsg = $("sec-action-msg");
     const uriEl = $("totp-secret-msg");

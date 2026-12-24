@@ -218,3 +218,37 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. Deleting a return without confirmation loses draft -> Guard: two-step explicit UI confirmation / `If-Match` version check on `DELETE /api/v1/returns/{id}`.
   5. Reopening return misses `activeInputsVersion` -> Guard: fetch `/income-inputs` and sync `activeInputsVersion = inp.data.version`.
 - **K. Failure analysis:** Network error on reopening or cancelling erasure displays inline `error-panel`; `If-Match` stale version returns `412 PRECONDITION_FAILED` cleanly without overwriting concurrent edits.
+
+---
+
+## DR-007: Phase 4 — Return Archive/Delete (`If-Match` + 2-Step Confirm), Compute Run History Viewer, Dynamic HI `tri-hint` & PR #1 Merge
+
+- **A. Problem statement:** Slice 1 still lacked three UX/operational polish items:
+  1. Saved draft returns could be reopened, but not archived/deleted from `SC05` (`DELETE /api/v1/returns/{id}` with `If-Match`).
+  2. Users could only export the latest run (`activeRunId`), not browse/export older compute runs (`GET /api/v1/returns/{id}/results`).
+  3. Dynamic `tri-hint-*` helper texts stayed English when switching to `हिंदी (Draft)`.
+  4. User explicitly approved merging **`PR #1`** (`feat/autoca-v2` → `main`) after Phase 4 verification passes.
+- **B. Facts from source files:**
+  - `integration/platform/store.py:1730-1748` (`delete_return`) soft-deletes `tax_returns` using `expected_version` (`If-Match`), incrementing `version`; `store_compute_run` (`1806`) does NOT alter `tax_returns.version`.
+  - All child reads/writes (`_get_return_row_scoped`) enforce `deleted_at IS NULL`.
+- **C. Official source facts:** N/A (workflow/UX/safety decision).
+- **D. Assumptions:** `activeReturnVersion` is tracked strictly separately from `activeInputsVersion`. Deleting a return requires an explicit 2-step confirmation click (`Archive Return` → `Confirm Archive`) without browser `window.confirm()` popups (cleaner UX & deterministic automation!).
+- **E. Verification plan:**
+  - Test `test_delete_return_hides_all_child_resources` in `test_slice1_edge_attacks.py`.
+  - Extend `web/tests/browser_e2e_slice1.py` to test Compute Run History list (`>= 1` run, export from history button), `hi.json` dynamic `tri-hint`, and 2-step Archive/Delete of the return (confirming it disappears from `Load Saved Returns`!).
+  - Re-run all `16/16` suites, `22/22` mutants, `scan_repo`, manifests, `taxdesk/` seal, push Phase 4, then merge PR #1 cleanly with `gh pr merge 1`.
+- **F. Invariants:**
+  - Soft-deleted return and ALL its child endpoints (`income-inputs`, `results`, `export`, `documents`, `compute`) return `404`.
+  - `activeReturnVersion` never confuses `tax_returns.version` with `income_inputs.version`.
+  - `hi.json` keeps `DRAFT_TRANSLATION` and exact key parity with `en.json`.
+  - PR #1 merged only after green verification; `taxdesk/` seal remains `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`.
+- **G. Alternatives considered:** Single-click delete (risks accidental draft loss) vs 2-step inline Confirm button (selected).
+- **H. Trade-offs:** Zero modal popups, clear undo-prevention before deleting.
+- **I. Selected design:** Inline 2-step `Archive Return` + `Confirm Archive` + Compute Run History list + `tri_hints` keys in `en.json`/`hi.json`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Using `activeInputsVersion` for `DELETE /returns/{id}` causes `412` -> Guard: track `activeReturnVersion` independently.
+  2. Deleting return leaves stale `activeRunId` / export buttons visible -> Guard: reset `activeReturnId/activeRunId/export row/docs` on successful archive.
+  3. Switching language loses current `triState` warning wording -> Guard: re-render all 4 `tri-hint-*` texts inside `switchLang()`.
+  4. Deleting return orphans readable child run export -> Guard: `test_delete_return_hides_all_child_resources` asserts `404` on every child path.
+  5. Merging PR #1 before pushing Phase 4 leaves Phase 4 stranded on branch -> Guard: push first, confirm `headRefOid` matches remote commit, then run `gh pr merge 1`.
+- **K. Failure analysis:** Failed `DELETE` (e.g., `412`) preserves return UI and displays inline error; never removes row optimistically before `204`.

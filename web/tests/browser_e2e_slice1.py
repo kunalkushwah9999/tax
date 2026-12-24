@@ -208,6 +208,23 @@ class Slice1BrowserE2ETest(unittest.TestCase):
             self.assertEqual(driver.find_element(By.CSS_SELECTOR, ".emp-gross").get_attribute("value"), "1450000.00")
             self.assertIn("UNKNOWN", driver.find_element(By.ID, "tri-hint-ded_complete").text)
             wait.until(lambda d: "FORM_16 | status=NOT_APPLICABLE | v2" in d.find_element(By.ID, "docs-list-host").text)
+            wait.until(lambda d: "Compute Run History" in d.find_element(By.ID, "wiz-runs-host").text)
+            driver.find_element(By.CSS_SELECTOR, '[data-export-fmt="json"]').click()
+            wait.until(lambda d: "Exported JSON worksheet" in d.find_element(By.ID, "wiz-export-msg").text)
+
+            # Dynamic HI tri-hint check while PATA_NAHI is active
+            driver.find_element(By.ID, "lang-toggle-btn").click()
+            wait.until(lambda d: d.execute_script("return document.documentElement.lang;") == "hi")
+            self.assertIn("शून्य नहीं माना गया", driver.find_element(By.ID, "tri-hint-ded_complete").text)
+            driver.find_element(By.ID, "lang-toggle-btn").click()
+            wait.until(lambda d: d.execute_script("return document.documentElement.lang;") == "en")
+
+            # 2-step Archive/Delete active return -> removed cleanly from Saved Returns
+            driver.find_element(By.ID, "wiz-archive-btn").click()
+            wait.until(EC.visibility_of_element_located((By.ID, "wiz-archive-confirm-btn")))
+            driver.find_element(By.ID, "wiz-archive-confirm-btn").click()
+            wait.until(lambda d: "Archived return" in d.find_element(By.ID, "wiz-return-status").text)
+            wait.until(lambda d: "No saved returns found" in d.find_element(By.ID, "wiz-saved-returns-host").text)
 
             # 6. Switch to PLATFORM_OPS: check Defect 1 (header badge) & Defect 2 (stale quote cleared!)
             nav("account")

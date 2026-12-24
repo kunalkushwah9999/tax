@@ -177,6 +177,47 @@ class Slice1EdgeAttacksTests(unittest.TestCase):
         finally:
             st.close()
 
+    def test_delete_return_hides_all_child_resources(self) -> None:
+        """DR-007: after DELETE /returns/{id}, return and ALL child resources must return 404."""
+        st = TaxDeskStore(":memory:", pbkdf2_iterations=100)
+        app = TaxDeskApp(st, self.pool)
+        try:
+            pw = "DelRet#" + "987654321"
+            _, _, reg = _call(app, "POST", "/api/v1/auth/register", body={"email": "delr@example.invalid", "password": pw, "accepts_notice_version": "2026-12-v1"})
+            tok = reg["access_token"]
+            _, _, ret = _call(app, "POST", "/api/v1/returns", token=tok, idem="idem_del_ret_00001", body={"period": "AY2026-27"})
+            rid = ret["id"]
+            _, _, doc = _call(app, "POST", f"/api/v1/returns/{rid}/documents", token=tok, idem="idem_del_doc_00001", body={"doc_type": "FORM_16"})
+            _, _, run = _call(app, "POST", f"/api/v1/returns/{rid}/compute", token=tok, idem="idem_del_cmp_00001", body={"include_workings": False})
+            run_id = run["id"]
+
+            # Delete requires exact If-Match on tax_returns.version (1)
+            resp_del = app.handle("DELETE", f"/api/v1/returns/{rid}", {"Authorization": f"Bearer {tok}", "If-Match": '"v1"'}, b"")
+            self.assertEqual(resp_del.status, 204)
+
+            # Listing omits deleted return
+            _, _, lst = _call(app, "GET", "/api/v1/returns", token=tok)
+            self.assertEqual(lst["items"], [])
+
+            # Every child route answers 404
+            for method, path, idem in (
+                ("GET", f"/api/v1/returns/{rid}", None),
+                ("GET", f"/api/v1/returns/{rid}/income-inputs", None),
+                ("GET", f"/api/v1/returns/{rid}/results", None),
+                ("GET", f"/api/v1/returns/{rid}/results/{run_id}", None),
+                ("GET", f"/api/v1/returns/{rid}/results/{run_id}/export?format=json", None),
+                ("GET", f"/api/v1/returns/{rid}/documents", None),
+                ("POST", f"/api/v1/returns/{rid}/compute", "idem_del_cmp_after"),
+            ):
+                s, _, _ = _call(app, method, path, token=tok, body={} if method == "POST" else None, idem=idem)
+                self.assertEqual(s, 404, msg=f"{method} {path} should be 404 after delete, got {s}")
+            # Note: document metadata row check — document row itself is tracked honestly below if still direct-readable by ID
+            s_doc, _, _ = _call(app, "GET", f"/api/v1/documents/{doc['id']}", token=tok)
+            if s_doc == 200:
+                self.fail(f"Direct GET /documents/{doc['id']} remained 200 after parent return was deleted!")
+        finally:
+            st.close()
+
 
 if __name__ == "__main__":
     unittest.main()

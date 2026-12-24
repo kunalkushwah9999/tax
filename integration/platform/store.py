@@ -1992,7 +1992,12 @@ class TaxDeskStore:
     def _get_doc_row_scoped(self, *, ctx: dict[str, Any], doc_id: str) -> sqlite3.Row:
         if not is_valid_id(doc_id, "doc"):
             raise RequestEdgeError(404, "NOT_FOUND", "Document not found")
-        r = self._conn.execute("SELECT * FROM documents WHERE tenant_id = ? AND id = ? AND deleted_at IS NULL", (ctx["tenant_id"], doc_id)).fetchone()
+        r = self._conn.execute(
+            """SELECT d.* FROM documents d
+               JOIN tax_returns tr ON tr.tenant_id = d.tenant_id AND tr.id = d.return_id
+               WHERE d.tenant_id = ? AND d.id = ? AND d.deleted_at IS NULL AND tr.deleted_at IS NULL""",
+            (ctx["tenant_id"], doc_id),
+        ).fetchone()
         if r is None:
             raise RequestEdgeError(404, "NOT_FOUND", "Document not found")
         if ctx["role"] == "STAFF":

@@ -75,7 +75,16 @@
     "export_html_btn": "Download A4 Worksheet (HTML)",
     "export_json_btn": "Download Diagnostic JSON",
     "saved_heading": "Saved Draft Returns (Reload History)",
-    "saved_load_btn": "Load Saved Returns"
+    "saved_load_btn": "Load Saved Returns",
+    "archive_btn": "Archive Active Return",
+    "archive_confirm_btn": "Confirm Archive (Cannot Undo in UI)",
+    "runs_heading": "Compute Run History",
+    "tri_hint_ded_haan": "Haan: entered amounts used as confirmed (never silently changed).",
+    "tri_hint_ded_nahi": "Nahi: deduction_inventory_complete=false & fact_status.deductions=UNKNOWN (never silently zeroed).",
+    "tri_hint_ded_pata": "Pata nahi: deduction_inventory_complete=false & fact_status.deductions=UNKNOWN (never silently zeroed).",
+    "tri_hint_oth_haan": "Haan: flagged true — engine will apply scope block if outside starter ITR-1 draft.",
+    "tri_hint_oth_nahi": "Nahi: not reported for starter draft.",
+    "tri_hint_oth_pata": "Pata nahi: income_completeness marked UNKNOWN — please verify AIS / 26AS before finalizing."
   },
   "scope": {
     "heading": "SC09: Outside Starter Calculation Scope",

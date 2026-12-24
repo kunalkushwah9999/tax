@@ -75,7 +75,16 @@
     "export_html_btn": "A4 कार्यपत्रक डाउनलोड करें (HTML)",
     "export_json_btn": "डायग्नोस्टिक JSON डाउनलोड करें",
     "saved_heading": "सहेजे गए ड्राफ्ट रिटर्न (इतिहास)",
-    "saved_load_btn": "सहेजे गए रिटर्न लोड करें"
+    "saved_load_btn": "सहेजे गए रिटर्न लोड करें",
+    "archive_btn": "सक्रिय रिटर्न संग्रह (Archive) करें",
+    "archive_confirm_btn": "पक्का करें — रिटर्न संग्रह करें",
+    "runs_heading": "गणना इतिहास (Compute Runs)",
+    "tri_hint_ded_haan": "Haan: दर्ज की गई राशियां पक्की मानी गई हैं (कभी अपने-आप बदली नहीं जातीं)।",
+    "tri_hint_ded_nahi": "Nahi: deduction_inventory_complete=false और fact_status.deductions=UNKNOWN (शून्य नहीं माना गया)।",
+    "tri_hint_ded_pata": "Pata nahi: deduction_inventory_complete=false और fact_status.deductions=UNKNOWN (शून्य नहीं माना गया)।",
+    "tri_hint_oth_haan": "Haan: लागू माना गया — दायरे से बाहर होने पर इंजन स्कोप ब्लॉक दिखाएगा।",
+    "tri_hint_oth_nahi": "Nahi: प्रारंभिक ड्राफ्ट में रिपोर्ट नहीं किया गया।",
+    "tri_hint_oth_pata": "Pata nahi: income_completeness UNKNOWN चिह्नित — अंतिम करने से पहले AIS / 26AS जांचें।"
   },
   "scope": {
     "heading": "SC09: प्रारंभिक दायरे से बाहर",

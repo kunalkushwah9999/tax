@@ -388,7 +388,27 @@ export function renderDocumentsList(container, items) {
   container.appendChild(ul);
 }
 
-/** Render saved draft returns list with Reopen & latest-run buttons (zero innerHTML). */
+/** Render compute run history list with per-run HTML/JSON export buttons (zero innerHTML). */
+export function renderRunHistoryList(container, runs, onExport, headingText = "Compute Run History") {
+  clearNode(container);
+  if (!runs || runs.length === 0) return;
+  container.appendChild(el("h4", "", headingText));
+  const ul = el("ul");
+  for (const run of runs) {
+    const li = el("li", "mono");
+    li.appendChild(el("span", "", `${run.id} | ${run.status} | ${run.created_at} `));
+    for (const fmt of ["html", "json"]) {
+      const b = el("button", "btn btn-secondary", fmt.toUpperCase());
+      b.type = "button";
+      b.setAttribute("data-export-run", run.id);
+      b.setAttribute("data-export-fmt", fmt);
+      b.addEventListener("click", () => onExport(fmt, run.id));
+      li.appendChild(b);
+    }
+    ul.appendChild(li);
+  }
+  container.appendChild(ul);
+}
 export function renderSavedReturnsList(container, items, onReopen) {
   clearNode(container);
   if (!items || items.length === 0) {

@@ -3,9 +3,9 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-3-start` (git tag created at `1ebd642` on branch `feat/autoca-v2`)
+- **Phase:** `phase-4-start` (git tag created at `b86f98b` on branch `feat/autoca-v2`)
 - **Active Scope:** **Slice 1 — Salaried Individual** end-to-end workbench (`integration/platform/` + `web/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
-- **Note on Prior Branch Work:** Commits `082a5e2..8bc4f31` added standalone `autoca/`; `0673b21` completed Phase 1 Slice 1; `1ebd642` completed Phase 2 Slice 1 (PR #1 open on GitHub; NOT merged without explicit user confirmation).
+- **Note on Prior Branch Work:** Commits `082a5e2..8bc4f31` added standalone `autoca/`; `0673b21` Phase 1; `1ebd642` Phase 2; `b86f98b` Phase 3. User explicitly approved merging **PR #1** (`feat/autoca-v2` -> `main`) after Phase 4 verification.
 
 ## Verified Baseline (Current Session)
 | Command | Exit Code | Result |
@@ -59,5 +59,11 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Caught & fixed real shared-device bug in Chromium E2E: `clearUserScopedUi()` now wipes `#login-email`, `#login-password`, `#login-totp`, `#reg-password`, `#pw-cur`, `#pw-new`, `#totp-verify-code`, `#priv-cancel-id`, and saved-returns DOM on logout/login/register.
 - [x] Verified `web/tests/browser_e2e_slice1.py` (`1/1` OK in `11.877s` with full `driver.refresh()` reload + new password login + reopen saved return + `FORM_16 v2` + `UNKNOWN` preserved + `0` console/external/mobile errors), `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED; `integration/platform` **`31/31`**, total `301` tests ran, `2` skipped), manifests (`61` / `17`), and `taxdesk/` seal intact.
 
+## Phase 4 Completed Tasks (`phase-4-start`)
+- [x] Tagged `phase-4-start` at `b86f98b` and wrote `DR-007` in `docs/agent/DECISIONS.md`.
+- [x] Caught & fixed **orphan document read bug** in `integration/platform/store.py:_get_doc_row_scoped` (JOIN `tax_returns` enforcing `tr.deleted_at IS NULL` so direct `GET /api/v1/documents/{doc_id}` returns `404` after parent return is soft-deleted), verified RED -> GREEN via `test_delete_return_hides_all_child_resources` (`5/5` OK in `test_slice1_edge_attacks.py`).
+- [x] Wired 2-step **Archive Return** (`DELETE /api/v1/returns/{id}` with independent `activeReturnVersion` `If-Match`), **Compute Run History viewer** (per-run `HTML`/`JSON` Blob exports), and **dynamic EN/HI `tri_hint_*`** strings across `web/`.
+- [x] Verified `web/tests/browser_e2e_slice1.py` (`1/1` OK in `14.392s`), `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED; `integration/platform` **`32/32`**, total `302` tests ran, `2` skipped), manifests (`61` / `17`), `taxdesk/` seal intact, and `manage.py doctor` exit `0`.
+
 ## Next Task
-All achievable **local Slice 1 software gates (A–H)** in `integration/platform/` + `web/` are now implemented and verified (except external human/legal/MySQL blockers). Next optional local enhancements: wire `DELETE /api/v1/returns/{id}` archive confirmation in `SC05`, add `hi.json` dynamic `tri-hint` text, and keep `taxdesk/` sealed until human CA sign-off (`0/30`, `0/12`), MySQL 8 tests, and legal review finish.
+After merging PR #1 into `main`, public launch remains gated on external human/legal/MySQL tasks: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review of `DRAFT_NOT_LAUNCHED` Terms & Grievance Officer contact, and scanned PDF OCR (`FUTURE-09`).
