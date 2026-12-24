@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
-  <meta name="theme-color" content="#0b5d4c">
+  <meta name="theme-color" content="#056354">
   <meta name="description" content="TaxDesk AutoCA — Draft Indian Income Tax (FY 2025-26 / TY 2026-27), GST, TDS and TCS preparation workspace. Synthetic/local pilot; not for official CBDT/GSTN filing.">
   <meta name="robots" content="noindex, nofollow">
   <meta property="og:title" content="TaxDesk AutoCA — Indian Tax Preparation Workspace (Draft)">
@@ -15,7 +15,7 @@
   <title>AutoCA v9 — Enterprise Indian TaxTech Platform</title>
   <link rel="stylesheet" href="/styles/app.css">
 </head>
-<body>
+<body class="easy-mode">
   <a class="skip-link" href="#main-app">Skip to main content</a>
 
   <div class="status-strip" role="status">
@@ -29,10 +29,14 @@
         <div class="logo-mark" aria-hidden="true">A</div>
         <div>
           <h1 class="brand-name" id="brand-title">AutoCA</h1>
-          <div class="brand-sub" id="brand-sub">Multi-Act Exact C++20 Engine · ITA 1961 (FY25-26) &amp; ITA 2025 (TY26-27)</div>
+          <div class="brand-sub" id="brand-sub">Simple Indian Tax Helper · Smart checks run in background</div>
         </div>
       </div>
       <div class="topbar-actions">
+        <div class="mode-switch" role="group" aria-label="View complexity mode">
+          <button id="mode-simple-btn" type="button" class="mode-btn" aria-pressed="true">Simple</button>
+          <button id="mode-pro-btn" type="button" class="mode-btn" aria-pressed="false">CA Pro</button>
+        </div>
         <select id="period-select" class="period-select" aria-label="Tax Period">
           <option value="FY2025-26" selected>FY 2025-26 (ITA 1961)</option>
           <option value="TY2026-27">TY 2026-27 (ITA 2025)</option>
@@ -72,6 +76,79 @@
     <!-- TAB 1: TAX STUDIO -->
     <section data-panel="studio" class="studio-layout">
       <div class="studio-inputs">
+        <div id="easy-card" class="easy-card">
+          <div class="easy-head">
+            <div>
+              <h2 class="easy-title" id="easy-title">Quick Tax Check — 30 Seconds</h2>
+              <p class="easy-sub" id="easy-sub">Pick who you are, enter 3 numbers, and see your best tax option instantly.</p>
+            </div>
+            <span class="pill pill-mint" id="easy-badge">Auto Background Engine</span>
+          </div>
+
+          <div class="easy-role-grid" role="group" aria-label="Choose your taxpayer profile">
+            <button type="button" class="easy-role-btn" data-easy-role="salaried" aria-pressed="true">
+              <span class="role-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+              </span>
+              <span class="role-name" id="easy-role-sal-name">Salaried / Job</span>
+              <span class="role-desc" id="easy-role-sal-desc">Salary &amp; Form 16</span>
+            </button>
+            <button type="button" class="easy-role-btn" data-easy-role="shop" aria-pressed="false">
+              <span class="role-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M9 20v-6h6v6"/></svg>
+              </span>
+              <span class="role-name" id="easy-role-shop-name">Dukaandaar / Shop</span>
+              <span class="role-desc" id="easy-role-shop-desc">44AD · 6% / 8% profit</span>
+            </button>
+            <button type="button" class="easy-role-btn" data-easy-role="freelancer" aria-pressed="false">
+              <span class="role-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>
+              </span>
+              <span class="role-name" id="easy-role-free-name">Freelancer</span>
+              <span class="role-desc" id="easy-role-free-desc">44ADA · 50% taxable</span>
+            </button>
+            <button type="button" class="easy-role-btn" data-easy-role="investor" aria-pressed="false">
+              <span class="role-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+              </span>
+              <span class="role-name" id="easy-role-inv-name">Investor</span>
+              <span class="role-desc" id="easy-role-inv-desc">Salary + stocks / MF</span>
+            </button>
+          </div>
+
+          <div class="easy-fields">
+            <div class="field">
+              <label for="easy-income" id="easy-income-label">Annual Salary (₹)</label>
+              <input id="easy-income" type="text" inputmode="decimal" placeholder="18,00,000" value="1800000.00">
+            </div>
+            <div class="field hidden" id="easy-cash-wrap">
+              <label for="easy-cash-income" id="easy-cash-label">Cash Sales (₹, optional)</label>
+              <input id="easy-cash-income" type="text" inputmode="decimal" placeholder="0" value="0.00">
+            </div>
+            <div class="field">
+              <label for="easy-invest" id="easy-invest-label">Investments (80C / PPF, ₹)</label>
+              <input id="easy-invest" type="text" inputmode="decimal" placeholder="1,10,000" value="110000.00">
+            </div>
+            <div class="field">
+              <label for="easy-tds" id="easy-tds-label">TDS Already Paid (₹)</label>
+              <input id="easy-tds" type="text" inputmode="decimal" placeholder="1,45,000" value="145000.00">
+            </div>
+          </div>
+
+          <div class="easy-cta-row">
+            <button id="easy-calc-btn" type="button" class="btn-cta">Check My Tax →</button>
+            <div id="easy-feedback" class="muted" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="easy-trust">
+            <span class="easy-trust-item" id="easy-trust-1">✓ Old vs New auto-compare</span>
+            <span class="easy-trust-item" id="easy-trust-2">✓ Heavy checks run in background</span>
+            <span class="easy-trust-item" id="easy-trust-3">✓ Private local workspace</span>
+          </div>
+        </div>
+
+        <div class="section-divider" id="easy-divider">Optional: fine-tune full details (auto-synced)</div>
+
         <form id="tax-form" novalidate>
           <details class="card accordion" open>
             <summary class="card-head">

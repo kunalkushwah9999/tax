@@ -1,7 +1,7 @@
 /** AutoCA v6 main controller: Multi-Act, Job Switcher, BFLA, What-If Sim, AIS Auto-Fix, ITR-U, Notice Draft Sync & Vault Reload. */
 
 import { cleanMoney, formatInr, toPaiseBigInt } from "./format.js";
-import { toggleLang } from "./i18n.js";
+import { getLangStrings, toggleLang } from "./i18n.js";
 import {
   renderAisReport,
   renderChartCard,
@@ -40,6 +40,8 @@ let currentUser = null;
 let demoCsvs = { broker_pnl_csv: "", fifo_tradebook_csv: "" };
 let lastBundle = null;
 let computeSeq = 0;
+let easyRole = "salaried";
+let isEasyMode = true;
 
 async function apiJson(method, url, body = null) {
   const opts = {
@@ -204,6 +206,7 @@ function applyPreset(preset) {
     btn.classList.toggle("active", btn.getAttribute("data-preset") === preset.id);
   }
   applyPayloadToForm(preset.payload, preset.title);
+  syncEasyFromForm();
   if (preset.demo_ais) loadDemoAis();
 }
 
@@ -644,8 +647,6 @@ async function runNoticeDraftReply() {
   try {
     // Keep Action Plan header strictly synced with current dropdown & demand!
     await runNotice();
-  await runTdsCalc();
-  await refreshCalendar();
     const res = await apiJson("POST", "/api/v2/notice/draft-reply", {
       notice_type: $("not-type").value,
       demand_amount: moneyField("not-demand"),
@@ -1013,9 +1014,125 @@ async function refreshFirm() {
   });
 }
 
+function updateEasyRoleLabels(s) {
+  const incLbl = $("easy-income-label");
+  if (incLbl) {
+    incLbl.textContent = easyRole === "shop" ? s.easyIncomeShop : (easyRole === "freelancer" ? s.easyIncomeFree : s.easyIncomeSal);
+  }
+  const cashWrap = $("easy-cash-wrap");
+  if (cashWrap) cashWrap.classList.toggle("hidden", easyRole !== "shop");
+  for (const btn of document.querySelectorAll("[data-easy-role]")) {
+    btn.setAttribute("aria-pressed", btn.getAttribute("data-easy-role") === easyRole ? "true" : "false");
+  }
+}
+
+function setEasyRole(role) {
+  easyRole = ["salaried", "shop", "freelancer", "investor"].includes(role) ? role : "salaried";
+  updateEasyRoleLabels(getLangStrings());
+}
+
+function clearActivePresetChips() {
+  activePreset = null;
+  for (const chip of document.querySelectorAll(".preset-chip")) {
+    chip.classList.remove("active");
+  }
+}
+
+function syncEasyFromForm() {
+  const adDig = toPaiseBigInt($("in-biz-ad-dig").value);
+  const adCash = toPaiseBigInt($("in-biz-ad-cash").value);
+  const adaGr = toPaiseBigInt($("in-biz-ada-gr").value);
+  const salGr = toPaiseBigInt($("in-sal-gross").value);
+  const cgAny = toPaiseBigInt($("in-cg-111a").value) + toPaiseBigInt($("in-cg-112a").value) + toPaiseBigInt($("in-cg-vda-proc").value);
+  if (adDig + adCash > 0n && salGr === 0n) {
+    setEasyRole("shop");
+    $("easy-income").value = $("in-biz-ad-dig").value || "0.00";
+    $("easy-cash-income").value = $("in-biz-ad-cash").value || "0.00";
+  } else if (adaGr > 0n && salGr === 0n) {
+    setEasyRole("freelancer");
+    $("easy-income").value = $("in-biz-ada-gr").value || "0.00";
+    $("easy-cash-income").value = "0.00";
+  } else if (cgAny > 0n) {
+    setEasyRole("investor");
+    $("easy-income").value = $("in-sal-gross").value || "0.00";
+    $("easy-cash-income").value = "0.00";
+  } else {
+    setEasyRole("salaried");
+    $("easy-income").value = $("in-sal-gross").value || "0.00";
+    $("easy-cash-income").value = "0.00";
+  }
+  $("easy-invest").value = $("in-ded-80c").value || "0.00";
+  $("easy-tds").value = $("in-cr-tds").value || "0.00";
+}
+
+function setComplexityMode(easy) {
+  isEasyMode = Boolean(easy);
+  document.body.classList.toggle("easy-mode", isEasyMode);
+  $("mode-simple-btn").setAttribute("aria-pressed", isEasyMode ? "true" : "false");
+  $("mode-pro-btn").setAttribute("aria-pressed", isEasyMode ? "false" : "true");
+  const s = getLangStrings();
+  $("brand-sub").textContent = isEasyMode ? s.brandSub : s.brandSubPro;
+}
+
+async function applyEasyAndCompute() {
+  const btn = $("easy-calc-btn");
+  const fb = $("easy-feedback");
+  btn.disabled = true;
+  fb.className = "muted";
+  fb.textContent = "Calculating in background…";
+  try {
+    const inc = moneyField("easy-income");
+    const cash = easyRole === "shop" ? moneyField("easy-cash-income") : "0.00";
+    const inv = moneyField("easy-invest");
+    const tds = moneyField("easy-tds");
+    // Reset conflicting heads cleanly so switching from Salaried -> Dukaandaar never double-counts
+    clearActivePresetChips();
+    for (const id of [
+      "in-sal-gross", "in-sal-basic", "in-sal-perq", "in-sal-hra", "in-sal-rent", "in-sal-pt", "in-sal-nps2",
+      "in-sal2-gross", "in-sal2-basic", "in-sal2-perq", "in-sal2-hra", "in-sal2-rent", "in-sal2-pt", "in-sal2-nps2",
+      "in-biz-ad-dig", "in-biz-ad-cash", "in-biz-ada-gr", "in-biz-ada-cash",
+    ]) {
+      $(id).value = "0.00";
+    }
+    if (easyRole === "shop") {
+      $("in-biz-ad-dig").value = inc;
+      $("in-biz-ad-cash").value = cash;
+      $("in-label").value = "Shopkeeper / Dukaandaar (44AD)";
+    } else if (easyRole === "freelancer") {
+      $("in-biz-ada-gr").value = inc;
+      $("in-label").value = "Freelancer / Consultant (44ADA)";
+    } else {
+      $("in-sal-gross").value = inc;
+      const halfPaise = toPaiseBigInt(inc) / 2n;
+      $("in-sal-basic").value = `${(halfPaise / 100n).toString()}.${(halfPaise % 100n).toString().padStart(2, "0")}`;
+      $("in-label").value = easyRole === "investor" ? "Salaried Investor" : "Quick Tax Check (Salaried)";
+    }
+    $("in-ded-80c").value = inv;
+    $("in-cr-tds").value = tds;
+    await runCompute();
+    const cmp = lastBundle?.engine_result?.comparison || {};
+    const best = cmp.cheaper_regime || "NEW";
+    const s = getLangStrings();
+    fb.className = "muted";
+    fb.textContent = easyRole === "shop"
+      ? `${s.easyDoneShop} ${best}.`
+      : (easyRole === "freelancer"
+        ? `${s.easyDoneFree} ${best}.`
+        : `${s.easyDoneSal} ${best}.`);
+    if (window.matchMedia && window.matchMedia("(max-width: 960px)").matches) {
+      $("hero-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  } catch (err) {
+    fb.className = "alert alert-risk";
+    fb.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 function applyLang(s) {
   $("lang-btn").textContent = s.langBtn;
-  $("brand-sub").textContent = s.brandSub;
+  $("brand-sub").textContent = isEasyMode ? s.brandSub : s.brandSubPro;
   $("draft-banner-text").textContent = s.draftBanner;
   $("tab-lbl-studio").textContent = s.tabStudio;
   $("tab-lbl-import").textContent = s.tabImport;
@@ -1027,6 +1144,28 @@ function applyLang(s) {
   $("tab-lbl-firm").textContent = s.tabFirm;
   $("tab-lbl-vault").textContent = s.tabVault;
   $("preset-strip-label").textContent = s.presetLabel;
+  if ($("mode-simple-btn")) $("mode-simple-btn").textContent = s.modeSimple;
+  if ($("mode-pro-btn")) $("mode-pro-btn").textContent = s.modePro;
+  if ($("easy-title")) $("easy-title").textContent = s.easyTitle;
+  if ($("easy-sub")) $("easy-sub").textContent = s.easySub;
+  if ($("easy-badge")) $("easy-badge").textContent = s.easyBadge;
+  if ($("easy-role-sal-name")) $("easy-role-sal-name").textContent = s.easyRoleSalaried;
+  if ($("easy-role-sal-desc")) $("easy-role-sal-desc").textContent = s.easyRoleSalariedDesc;
+  if ($("easy-role-shop-name")) $("easy-role-shop-name").textContent = s.easyRoleShop;
+  if ($("easy-role-shop-desc")) $("easy-role-shop-desc").textContent = s.easyRoleShopDesc;
+  if ($("easy-role-free-name")) $("easy-role-free-name").textContent = s.easyRoleFreelancer;
+  if ($("easy-role-free-desc")) $("easy-role-free-desc").textContent = s.easyRoleFreelancerDesc;
+  if ($("easy-role-inv-name")) $("easy-role-inv-name").textContent = s.easyRoleInvestor;
+  if ($("easy-role-inv-desc")) $("easy-role-inv-desc").textContent = s.easyRoleInvestorDesc;
+  if ($("easy-cash-label")) $("easy-cash-label").textContent = s.easyCashLabel;
+  if ($("easy-invest-label")) $("easy-invest-label").textContent = s.easyInvestLabel;
+  if ($("easy-tds-label")) $("easy-tds-label").textContent = s.easyTdsLabel;
+  if ($("easy-calc-btn")) $("easy-calc-btn").textContent = s.easyCalcBtn;
+  if ($("easy-trust-1")) $("easy-trust-1").textContent = s.easyTrust1;
+  if ($("easy-trust-2")) $("easy-trust-2").textContent = s.easyTrust2;
+  if ($("easy-trust-3")) $("easy-trust-3").textContent = s.easyTrust3;
+  if ($("easy-divider")) $("easy-divider").textContent = s.easyDivider;
+  updateEasyRoleLabels(s);
   if ($("verifier-title") && s.verifierTitle) $("verifier-title").textContent = s.verifierTitle;
   if ($("btn-dual-verify") && s.verifierBtn) $("btn-dual-verify").textContent = s.verifierBtn;
   if ($("btn-refresh-verifier") && s.verifierRefresh) $("btn-refresh-verifier").textContent = s.verifierRefresh;
@@ -1167,6 +1306,15 @@ async function init() {
   for (const btn of document.querySelectorAll("[data-tab]")) {
     btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
   }
+  $("mode-simple-btn").addEventListener("click", () => setComplexityMode(true));
+  $("mode-pro-btn").addEventListener("click", () => setComplexityMode(false));
+  for (const btn of document.querySelectorAll("[data-easy-role]")) {
+    btn.addEventListener("click", () => {
+      clearActivePresetChips();
+      setEasyRole(btn.getAttribute("data-easy-role"));
+    });
+  }
+  $("easy-calc-btn").addEventListener("click", applyEasyAndCompute);
   $("lang-btn").addEventListener("click", () => applyLang(toggleLang()));
   $("period-select").addEventListener("change", () => { runCompute(); runCtc(); });
   $("tax-form").addEventListener("submit", (e) => { e.preventDefault(); runCompute(); });

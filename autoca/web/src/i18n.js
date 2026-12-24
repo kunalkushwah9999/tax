@@ -1,9 +1,10 @@
-/** Bilingual EN / HI (DRAFT_TRANSLATION) UI labels for AutoCA v3. */
+/** Bilingual EN / HI (DRAFT_TRANSLATION) UI labels for AutoCA v9. */
 
 const STRINGS = {
   en: {
     langBtn: "हिंदी (Draft)",
-    brandSub: "Multi-Act Exact C++20 Engine · ITA 1961 (FY25-26) & ITA 2025 (TY26-27)",
+    brandSub: "Simple Indian Tax Helper · Smart checks run in background",
+    brandSubPro: "Multi-Act Exact C++20 Engine · ITA 1961 (FY25-26) & ITA 2025 (TY26-27)",
     draftBanner: "DRAFT — CALCULATED_UNAPPROVED — Not reviewed by a CA — Not for electronic filing (0/30 golden & 0/12 ITR CA sign-offs)",
     tabStudio: "Tax Studio",
     tabImport: "Smart Import",
@@ -15,13 +16,41 @@ const STRINGS = {
     tabFirm: "CA Firm Desk",
     tabVault: "Saved & Account",
     presetLabel: "Try a realistic profile:",
+    modeSimple: "Simple",
+    modePro: "CA Pro",
+    easyTitle: "Quick Tax Check — 30 Seconds",
+    easySub: "Pick who you are, enter 3 numbers, and see your best tax option instantly.",
+    easyBadge: "Auto Background Engine",
+    easyRoleSalaried: "Salaried / Job",
+    easyRoleSalariedDesc: "Salary & Form 16",
+    easyRoleShop: "Dukaandaar / Shop",
+    easyRoleShopDesc: "44AD · 6% / 8% profit",
+    easyRoleFreelancer: "Freelancer",
+    easyRoleFreelancerDesc: "44ADA · 50% taxable",
+    easyRoleInvestor: "Investor",
+    easyRoleInvestorDesc: "Salary + stocks / MF",
+    easyIncomeSal: "Annual Salary (₹)",
+    easyIncomeShop: "UPI / Bank Sales (₹)",
+    easyIncomeFree: "Annual Gross Receipts (₹)",
+    easyCashLabel: "Cash Sales (₹, optional)",
+    easyInvestLabel: "Investments (80C / PPF, ₹)",
+    easyTdsLabel: "TDS Already Paid (₹)",
+    easyCalcBtn: "Check My Tax →",
+    easyDoneShop: "Done! 44AD (6% digital + 8% cash) checked — best option:",
+    easyDoneFree: "Done! 44ADA (50% taxable) checked — best option:",
+    easyDoneSal: "Done! Best option (50% basic assumed — tweak HRA/stocks below):",
+    easyTrust1: "✓ Old vs New auto-compare",
+    easyTrust2: "✓ Heavy checks run in background",
+    easyTrust3: "✓ Private local workspace",
+    easyDivider: "Optional: fine-tune full details (auto-synced)",
     verifierTitle: "Dual-Engine Cross-Check & Escalation Metrics",
     verifierBtn: "Run Dual-Engine Cross-Check",
     verifierRefresh: "Refresh Metrics",
   },
   hi: {
     langBtn: "English",
-    brandSub: "मल्टी-एक्ट सटीक C++20 इंजन · ITA 1961 (FY25-26) व ITA 2025 (TY26-27)",
+    brandSub: "आसान भारतीय टैक्स सहायक · कठिन जांच बैकग्राउंड में अपने-आप चलती है",
+    brandSubPro: "मल्टी-एक्ट सटीक C++20 इंजन · ITA 1961 (FY25-26) व ITA 2025 (TY26-27)",
     draftBanner: "प्रारूप (DRAFT) — CA द्वारा समीक्षित नहीं — इलेक्ट्रॉनिक फाइलिंग के लिए नहीं (0/30 गोल्डन व 0/12 ITR अनुमोदित)",
     tabStudio: "टैक्स स्टूडियो",
     tabImport: "स्मार्ट इम्पोर्ट",
@@ -33,6 +62,33 @@ const STRINGS = {
     tabFirm: "CA फर्म डेस्क",
     tabVault: "सहेजे गए व खाता",
     presetLabel: "तैयार प्रोफ़ाइल चुनें:",
+    modeSimple: "आसान",
+    modePro: "CA प्रो",
+    easyTitle: "आसान टैक्स जांच — सिर्फ 30 सेकंड",
+    easySub: "अपनी श्रेणी चुनें, 3 संख्याएं भरें और सबसे अच्छा टैक्स विकल्प तुरंत देखें।",
+    easyBadge: "ऑटो बैकग्राउंड इंजन",
+    easyRoleSalaried: "नौकरी / सैलरी",
+    easyRoleSalariedDesc: "सैलरी व Form 16",
+    easyRoleShop: "दुकानदार / शॉप",
+    easyRoleShopDesc: "44AD · 6% / 8% लाभ",
+    easyRoleFreelancer: "फ्रीलांसर",
+    easyRoleFreelancerDesc: "44ADA · 50% कर-योग्य",
+    easyRoleInvestor: "निवेशक",
+    easyRoleInvestorDesc: "सैलरी + शेयर / MF",
+    easyIncomeSal: "सालाना सैलरी (₹)",
+    easyIncomeShop: "UPI / बैंक बिक्री (₹)",
+    easyIncomeFree: "सालाना कुल कमाई (₹)",
+    easyCashLabel: "नकद बिक्री (₹, वैकल्पिक)",
+    easyInvestLabel: "टैक्स बचत निवेश (80C / PPF, ₹)",
+    easyTdsLabel: "पहले कटा हुआ TDS (₹)",
+    easyCalcBtn: "अपना टैक्स देखें →",
+    easyDoneShop: "हो गया! 44AD (6% डिजिटल + 8% नकद) जांचा गया — सबसे अच्छा विकल्प:",
+    easyDoneFree: "हो गया! 44ADA (50% कर-योग्य) जांचा गया — सबसे अच्छा विकल्प:",
+    easyDoneSal: "हो गया! सबसे अच्छा विकल्प (50% बेसिक अनुमान — नीचे HRA/शेयर बदलें):",
+    easyTrust1: "✓ Old vs New ऑटो तुलना",
+    easyTrust2: "✓ कठिन जांच बैकग्राउंड में",
+    easyTrust3: "✓ सुरक्षित लोकल डेटा",
+    easyDivider: "वैकल्पिक: पूरा विवरण नीचे बदलें (ऑटो-सिंक)",
     verifierTitle: "डुअल-इंजन क्रॉस-चेक व एस्केलेशन मेट्रिक्स",
     verifierBtn: "डुअल-इंजन जांच चलाएं",
     verifierRefresh: "मेट्रिक्स ताज़ा करें",
@@ -40,6 +96,10 @@ const STRINGS = {
 };
 
 let currentLang = "en";
+
+export function getLangStrings() {
+  return STRINGS[currentLang];
+}
 
 export function toggleLang() {
   currentLang = currentLang === "en" ? "hi" : "en";

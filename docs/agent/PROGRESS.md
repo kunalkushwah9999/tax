@@ -288,3 +288,9 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 
 ## Next Task
 Branch `feat/blocker-closure-b1-b7` (`P25..P32`) is committed locally and awaits explicit user authorization & git HTTPS/SSH credentials to push and open a PR against `main` (do NOT push or merge without authorization). Public launch stays honestly `NOT_READY_FOR_PUBLIC_RELEASE` (`LAUNCH_BLOCKED`) pending `EXT-01..EXT-10`.
+
+## Phase 41 — Friendly Simple / CA Pro Frontend Redesign (`autoca/web/`)
+- Upgraded `autoca/web/styles/app.css` to a calm Indian FinTech palette (porcelain `#f4f7f9`, deep emerald-teal `#064e3b` → `#0d9488`, `#ffffff` elevated cards, frosted sticky topbar, single-row pill tabbar, horizontal swipeable preset strip on mobile, `prefers-reduced-motion: reduce`, zero external fonts/CDNs).
+- Added `#mode-simple-btn` / `#mode-pro-btn` segmented toggle defaulting to `body.easy-mode` (`Simple`) and flagship `#easy-card` ("Quick Tax Check — 30 Seconds") with 4 inline-SVG persona tap cards (`Salaried / Job`, `Dukaandaar / Shop` 44AD with optional cash sales, `Freelancer` 44ADA, `Investor`), 2×2 aligned rupee inputs, one primary CTA (`Check My Tax →`), live EN/HI parity in `autoca/web/src/i18n.js`, and stale-chip reset + `runNoticeDraftReply()` side-effect cleanup in `autoca/web/src/app.js`.
+- Verified live on `http://127.0.0.1:8795/` (`loadEnd: 183ms`, `70,064` bytes, `0` console/CSP errors, `0` external URLs, `0 px` overflow across `1920×1080`..`320×568`, Dukaandaar `₹2.2 Cr` digital + `₹5L` cash -> `ITR-4`, `NEW saves ₹94,850.00`), `browser_qa.py` `32/32`, `test_p41_easy_mode.py`, `scan_repo.py` `CLEAN`, and full `autoca/tests` passing.
+- All draft banners (`DRAFT — CALCULATED_UNAPPROVED`), `0/30` golden & `0/12` ITR CA sign-off gates, and sealed `taxdesk/` remain untouched.
