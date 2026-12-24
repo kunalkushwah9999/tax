@@ -3,7 +3,7 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-17-start` (PR #1 merged at `a63aee6`, PR #2 merged at `8ad0d10`, PR #3 merged at `44aa7d9`; Phase 17 on `feat/phase17-ais-strict`)
+- **Phase:** `phase-18-start` (PR #1 merged at `a63aee6`, PR #2 merged at `8ad0d10`, PR #3 merged at `44aa7d9`; Phases 17–18 on `feat/phase17-ais-strict`)
 - **Active Scope:** Complete repo-wide audit (`integration/`, `web/`, `rulepacks/`, `ops/`, `autoca/`, `docs/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
 
 ## Verified Baseline (Current Session)
@@ -156,5 +156,12 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Extracted shared `_d_strict(val, field, allow_negative=False)` in `autoca/backend/intelligence.py` and wired it into both `reconcile_ais` (closing ₹7L comma-formatted salary under-reporting miss & `NaN` `InvalidOperation` crash while preserving declared capital losses) and `triage_notice`.
 - [x] Verified `autoca/tests` (`68/68` OK in `6.747s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/browser_qa.py` (`31/31` OK in `12s`, `0` console/CSP/external errors), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
 
+## Phase 18 Completed Tasks (`phase-18-start`)
+- [x] Tagged `phase-18-start` at `1cd2848` and wrote `DR-021` in `docs/agent/DECISIONS.md`.
+- [x] Fixed `autoca/backend/importers.py:parse_form16_payload` (`_parse_bool_strict`): `"metro_city": "false"` previously became `True` (inflating HRA exemption cap 40% -> 50%); now returns `False` and rejects ambiguous strings with `ValueError` (`422`).
+- [x] Fixed `autoca/backend/importers.py:parse_ais_statement`: enforces `isinstance(raw_entries, list)` so `{"entries": 123}` returns `422` instead of `TypeError` (`500`).
+- [x] Fixed `autoca/backend/export_html.py:render_a4_report`: uses safe `_is_nonzero_money()` so explicit `None` field values do not crash with `InvalidOperation`.
+- [x] Verified `autoca/tests` (`69/69` OK in `7.060s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/browser_qa.py` (`31/31` OK in `12s`, `0` console/CSP/external errors), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
 ## Next Task
-Phase 17 (`feat/phase17-ais-strict`) is pushed and ready for user-approved PR #4 creation/merge. External launch blockers remain: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).
+Phases 17–18 (`feat/phase17-ais-strict`) are pushed and ready for user-approved PR #4 creation/merge. External launch blockers remain: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).

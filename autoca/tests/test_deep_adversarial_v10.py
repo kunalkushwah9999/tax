@@ -554,6 +554,31 @@ class DeepAdversarialV10Tests(unittest.TestCase):
         rep_loss = reconcile_ais({"capital_gains": {"stcg_111a": "-25000.00"}}, {"stcg_111a": "0.00"})
         self.assertIn(rep_loss["overall_status"], ("CLEAN", "MISMATCH_HIGH_RISK"))
 
+    def test_phase18_form16_metro_ais_entries_and_export_none(self) -> None:
+        from autoca.backend.export_html import render_a4_report
+        from autoca.backend.importers import parse_ais_statement, parse_form16_payload
+
+        # 1. Form 16 JSON metro_city="false" MUST evaluate to False (never True inflating HRA 40% -> 50%!)
+        self.assertFalse(parse_form16_payload('{"metro_city": "false"}')["employer"]["metro_city"])
+        self.assertFalse(parse_form16_payload('{"metro_city": false}')["employer"]["metro_city"])
+        self.assertTrue(parse_form16_payload('{"metro_city": true}')["employer"]["metro_city"])
+        self.assertTrue(parse_form16_payload('{"metro_city": "yes"}')["employer"]["metro_city"])
+        with self.assertRaises(ValueError):
+            parse_form16_payload('{"metro_city": "maybe"}')
+
+        # 2. AIS JSON non-list entries raises ValueError (422 HTTP, never 500 TypeError)
+        with self.assertRaises(ValueError):
+            parse_ais_statement('{"entries": 123}')
+        body = json.dumps({"raw_text": '{"entries": 123}'}).encode("utf-8")
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("POST", "/api/v2/import/ais", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+        self.assertEqual(conn.getresponse().status, 422)
+        conn.close()
+
+        # 3. render_a4_report handles explicit None values cleanly without InvalidOperation
+        html = render_a4_report({"engine_result": {"by_regime": {"NEW": {"gross_total_income": None}, "OLD": {}}}})
+        self.assertIn("DRAFT", html)
+
 
 if __name__ == "__main__":
     unittest.main()

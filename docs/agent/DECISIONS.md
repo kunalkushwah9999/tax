@@ -570,3 +570,27 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. `triage_notice` regresses -> Guard: `test_phase16` runs right alongside `test_phase17`.
   5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
 - **K. Failure analysis:** Strict `422 VALIDATION_FAILED` prior to returning misleading `CLEAN` reconciliation.
+
+---
+
+## DR-021: Phase 18 — Fix Form 16 `metro_city: "false"` HRA Inflation, AIS Non-List `entries` `500` & `export_html` `None` Crash
+
+- **A. Problem statement:** Direct audit of `importers.py` and `export_html.py` reproduced 3 real bugs:
+  1. `autoca/backend/importers.py:331` (`parse_form16_payload`) used `bool(doc.get("metro_city", False))`, so `"metro_city": "false"` evaluated to **`True`** (wrongly applying 50% metro HRA cap instead of 40% non-metro!).
+  2. `autoca/backend/importers.py:409` (`parse_ais_statement`) iterated `doc.get("entries") or []` without checking `isinstance(..., list)`, crashing with `TypeError` (`500`) on `{"entries": 123}`.
+  3. `autoca/backend/export_html.py:86` (`render_a4_report`) called `Decimal(str(rn.get(k, "0.00")))`, crashing with `InvalidOperation` if a key is explicitly present with value `None`.
+- **B. Facts from source files:** Directly reproduced in current session (`METRO_STR_FALSE: True`; `AIS_ENTRIES_123: TypeError`; `EXPORT_NONE: InvalidOperation`).
+- **C. Official source facts:** Income-tax Rules, 1962 Rule 2A (HRA exemption 50% metro vs 40% non-metro) and fail-closed input validation.
+- **D. Assumptions:** `metro_city` in Form 16 JSON accepts JSON booleans (`true`/`false`), or canonical strings (`"true"`/`"false"`/`"yes"`/`"no"`/`"1"`/`"0"`), rejecting ambiguous values with `ValueError` (`422`).
+- **E. Verification plan:** RED->GREEN `test_phase18_form16_metro_ais_entries_and_export_none` in `autoca/tests/test_deep_adversarial_v10.py`, followed by `autoca/tests` (`69/69`), `check_mutations_autoca.py` (`20/20`), `browser_qa.py` (`31/31`), `autoca/make_manifest.py --check`, `scan_repo.py`, live `8795` smoke check.
+- **F. Invariants:** `"metro_city": "false"` -> `False`; `"metro_city": "maybe"` -> `422`; `{"entries": 123}` -> `422`; `render_a4_report` handles `None` field cleanly as `0.00` without crashing.
+- **G. Alternatives considered:** Reject string `"false"` completely (could break exported CSV-to-JSON forms) vs strict canonical boolean parser `_parse_bool_strict` (selected).
+- **H. Trade-offs:** Zero extra deps, zero breaking change for valid inputs.
+- **I. Selected design:** `_parse_bool_strict` in `importers.py`, `isinstance(entries, list)` check in `parse_ais_statement`, and `_is_nonzero_money` safe helper in `export_html.py`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid `metro_city: true` / `false` / omitted breaks -> Guard: explicitly test all 3 + `"false"`.
+  2. Valid `entries` omitted breaks -> Guard: `None` defaults to `[]`.
+  3. Valid `"entries": ["garbage"]` crashes -> Guard: existing `if not isinstance(entry, dict): continue` preserved.
+  4. `render_a4_report` hides real `NaN`? -> Guard: `_is_nonzero_money` shows any non-zero or unparseable row rather than silently hiding corrupted output!
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict `422` on malformed Form 16/AIS inputs; safe non-crashing rendering on draft HTML packets.
