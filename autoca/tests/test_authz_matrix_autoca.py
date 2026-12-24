@@ -23,6 +23,8 @@ SERVER_PY = REPO_ROOT / "autoca" / "backend" / "server.py"
 
 # Every /api/v2/ path literal in autoca/backend/server.py classified by auth requirement.
 DECLARED_API_PATHS: dict[str, str] = {
+    "/api/v2/advisor/critical-check": "public_stateless",
+    "/api/v2/advisor/demo": "public_stateless",
     "/api/v2/ais/reconcile": "public_stateless",
     "/api/v2/audit/verify": "auth_any",
     "/api/v2/auth/login": "public_auth",

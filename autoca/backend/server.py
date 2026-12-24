@@ -26,6 +26,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from autoca.backend.ca_signoff import build_ca_review_packet, compute_expected_case_sha256, verify_signoff_record  # noqa: E402
+from autoca.backend.advanced_tax_ai import DEMO_ADVISOR_PAYLOAD, run_critical_advisor  # noqa: E402
 from autoca.backend.complex_solver import DEMO_COMPLEX_PAYLOAD, solve_complex_tax_case  # noqa: E402
 from autoca.backend.dag_orchestrator import TaxDagOrchestrator  # noqa: E402
 from autoca.backend.rule_registry import RuleRegistry  # noqa: E402
@@ -702,6 +703,15 @@ class _Handler(BaseHTTPRequestHandler):
                     loss_ledger_lots=lots_arg,
                 )
                 self._json(200 if res.get("ok") else 422, res)
+                return
+            if path == "/api/v2/advisor/demo" and self.command == "GET":
+                self._json(200, {"ok": True, "demo": DEMO_ADVISOR_PAYLOAD})
+                return
+            if path == "/api/v2/advisor/critical-check" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                if isinstance(body.get("return_data"), dict):
+                    self._validate_non_negative_salary(body["return_data"])
+                self._json(200, run_critical_advisor(body, self.server.registry))
                 return
             if path == "/api/v2/complex/demo" and self.command == "GET":
                 self._json(200, {"ok": True, "demo": DEMO_COMPLEX_PAYLOAD})

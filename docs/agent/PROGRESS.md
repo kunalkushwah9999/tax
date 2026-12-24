@@ -251,5 +251,10 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Wired CSP-safe UI cards for all 6 Phase 29/30 tools inside `autoca/web/{index.html,src/app.js}` (`import` & `gst` tabs, zero new tabs); fixed Mod-36 check digit in default `#einvoice-input` JSON (`29ABCDE1234F1ZW` / `29AAAAA0000A1ZY`).
 - [x] Updated `test_authz_matrix_autoca.py` (**58/58** routes) and added `autoca/tests/test_p30_complex_solver.py`. `0/30` golden & `0/12` ITR remain `PENDING`.
 
+## Phase 31 — Deterministic Critical-Thinking Advisor (`phase-31-critical-advisor-start`)
+- [x] Built `autoca/backend/advanced_tax_ai.py` (zero LLM): 3-yr `s.115BAC(6)` Form 10-IEA lock-in optimizer, `s.112A` ₹1.25L tax-free gain + `s.70/74` loss harvesting (`VDA` blocked u/s `115BBH`), `s.56(2)(x)` ₹50k cliff gift classifier, `s.64(1A)/(1)(iv)/(2)` clubbing detector, `Form 15G/15H/s.197` checker, and 12-rule `s.143(1)/148A/270A` pre-filing scrutiny risk score.
+- [x] Wired `POST /api/v2/advisor/critical-check` & `GET /api/v2/advisor/demo` (**60/60** AuthZ routes) + CSP-safe UI card in Tax Saver tab, added `autoca/tests/test_p31_critical_advisor.py`. Verified `tesseract`/`docker`/`podman` absent locally.
+- [x] Prepared `feat/blocker-closure-b1-b7` (`P25..P31`) for GitHub push (no push/merge to `main` without explicit confirmation).
+
 ## Next Task
 Branch `feat/blocker-closure-b1-b7` is ready to push for user review (do NOT merge into `main` without explicit authorization). Public launch stays honestly gated (`LAUNCH_BLOCKED`) pending external dependencies listed in Blockers 1-7 (`0/30` golden & `0/12` ITR CA sign-off, official CBDT `Schema.zip` + ERI license, Oracle MySQL `8.4` + Connector/J against sealed `5.5.0` JAR, AWS/GCP KMS + prod TLS/backups/benchmarks, Indian legal counsel + named Grievance Officer + Hindi legal review, local Tesseract OCR install, and live payment/CA-fulfilment/WhatsApp credentials).

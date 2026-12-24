@@ -732,3 +732,11 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
 - **A. Scope:** User requested backend code solving very-high-complexity tax problems automatically while skipping true `0.001%` CA cases (without fabricating ICAI COP/UDIN sign-offs).
 - **B. Implementation:** Added `autoca/backend/complex_solver.py` (`compute_relief_89_1_rule21a` FY 2020-21..2025-26 slabs + explicit override, `optimize_cg_exemptions` `s.54`/`54EC` Rs 50L/`54F` Rs 10Cr, `estimate_fa2026_promoter_buyback` `22%/30%` effective rate while keeping `CA_REVIEW_REQUIRED` locked, and `solve_complex_tax_case` chaining corporate actions + broker FIFO + Rule 115 `TTBR` + `s.89(1)` + CG exemptions + persistent `LossLedger` hydration + 15-node dual-engine DAG + AIS). Wired `POST /api/v2/complex/solve` + `GET /api/v2/complex/demo` (**58/58** AuthZ routes) and CSP-safe UI controls for all 6 Phase 29/30 tools inside `import` & `gst` tabs (preserving single-row 9-tab layout).
 - **C. Live browser fix:** Live Chromium click caught wrong Mod-36 check digit (`29ABCDE1234F1Z5`) in default `#einvoice-input` JSON textarea; replaced with exact `29ABCDE1234F1ZW` / `29AAAAA0000A1ZY`. `0/30` golden & `0/12` ITR remain `PENDING`.
+
+---
+
+## DR-034: Phase 31 — Deterministic Critical-Thinking Advisor & Push of `feat/blocker-closure-b1-b7`
+
+- **A. Scope:** Implement remaining deterministic CA-grade critical-thinking planning/risk engines locally (`zero LLM`) and push `feat/blocker-closure-b1-b7` (`P25..P31`) to GitHub per user authorization (no push/merge to `main`).
+- **B. Implementation:** Added `autoca/backend/advanced_tax_ai.py` (`plan_3yr_regime_lockin_10iea`, `optimize_tax_loss_and_112a_harvesting`, `classify_gifts_56_2_x`, `check_clubbing_64_traps`, `check_15g_15h_and_197`, `audit_prefiling_red_flags` 12-rule `s.143(1)/148A/270A` risk score). Wired `POST /api/v2/advisor/critical-check` & `GET /api/v2/advisor/demo` (**60/60** AuthZ routes) + CSP-safe UI card in Tax Saver tab.
+- **C. External blockers preserved honestly:** `0/30` golden & `0/12` ITR CA sign-offs, official CBDT `Schema.zip`/ERI, Oracle MySQL `8.4`, Cloud KMS/TLS/prod benchmarks, legal counsel/Grievance Officer/`hi.json`, local Tesseract OCR (`tesseract`/`docker`/`podman` confirmed absent), live PG/WhatsApp/GSTN/TRACES, and Play Store native app remain external/blocked.

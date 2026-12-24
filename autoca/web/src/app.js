@@ -881,6 +881,22 @@ async function runJsonTool(url, inputId, outId, summarize) {
   }
 }
 
+async function runAdvisorCheck() {
+  try {
+    const raw = $("advisor-json-input").value.trim();
+    if (!raw) throw new Error("Load Advisor Demo or paste advisor JSON.");
+    const r = await apiJson("POST", "/api/v2/advisor/critical-check", JSON.parse(raw));
+    const rf = r.red_flag_audit || {};
+    const hv = r.harvesting || {};
+    const pl = r.regime_3yr_plan || {};
+    const gf = r.gifts_56_2_x || {};
+    $("advisor-result").textContent = `Risk: ${rf.risk_score_0_100}/100 (${rf.risk_band}, ${rf.flag_count} flags) · 3yr Best: ${pl.recommended_path || "N/A"} (save ${formatInr(pl.estimated_3y_savings_vs_stay_new || "0.00")}) · 112A Free Harvest: ${formatInr(hv.tax_free_112a_gain_harvested || "0.00")} · Loss Harvest Save: ${formatInr(hv.estimated_tax_saved_loss_harvest || "0.00")} · Taxable Gifts: ${formatInr(gf.taxable_gift_income || "0.00")} · ai_llm_used=${r.claims.ai_llm_used} · approved=${r.claims.independent_ca_approved}`;
+    $("advisor-result").className = rf.risk_band === "CRITICAL" || rf.risk_band === "HIGH" ? "alert alert-warn mono" : "alert alert-ok mono";
+  } catch (err) {
+    renderError($("advisor-result"), err.message);
+  }
+}
+
 async function runComplexSolve() {
   try {
     const raw = $("complex-json-input").value.trim();
@@ -1162,6 +1178,16 @@ async function init() {
   $("btn-run-gstr9").addEventListener("click", () => runJsonTool("/api/v2/gst/gstr9-draft", "gstr9-input", "gstr9-result", (r) => `Table 4 Taxable: ${formatInr(r.summary.table4_outward_gstr1.taxable_value)} · Mismatch: ${r.summary.table9_tax_declared_diff_gstr1_minus_3b.reconciliation_mismatch} · gstn_filed=${r.summary.claims.gstn_filed}`));
   $("btn-run-einvoice").addEventListener("click", () => runJsonTool("/api/v2/gst/einvoice-validate", "einvoice-input", "einvoice-result", (r) => `Valid: ${r.validation.valid} · Errors: ${r.validation.errors.length} · irp_signed=${r.validation.claims.irp_signed}`));
   $("btn-run-fvu").addEventListener("click", () => runJsonTool("/api/v2/tds/fvu-precheck", "fvu-input", "fvu-result", (r) => `Valid: ${r.precheck.valid} · Challan: ${formatInr(r.precheck.total_challan_deposited)} · Deductee: ${formatInr(r.precheck.total_deductee_tax)} · Warnings: ${r.precheck.warnings.length} · fvu_validated=${r.precheck.claims.fvu_validated}`));
+  $("btn-advisor-demo").addEventListener("click", async () => {
+    try {
+      const r = await apiJson("GET", "/api/v2/advisor/demo");
+      $("advisor-json-input").value = JSON.stringify(r.demo, null, 2);
+      await runAdvisorCheck();
+    } catch (err) {
+      renderError($("advisor-result"), err.message);
+    }
+  });
+  $("btn-run-advisor").addEventListener("click", runAdvisorCheck);
   $("btn-add-task").addEventListener("click", async () => {
     try {
       await apiJson("POST", "/api/v2/tasks", {
