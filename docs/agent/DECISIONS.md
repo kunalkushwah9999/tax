@@ -547,3 +547,26 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. `_CppWorker` leaves zombie process on `json.JSONDecodeError` -> Guard: `self.close(force=True)` calls `kill()` + `wait(timeout=1.0)`.
   5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
 - **K. Failure analysis:** Strict fail-closed errors (`422`, `PDF_DECOMPRESSION_BOMB`, `EngineError`); zero silent CA escalation bypass or leaked worker state.
+
+---
+
+## DR-020: Phase 17 — Close `reconcile_ais` ₹7L Comma-Formatted Under-Reporting & `NaN` Crash Bug
+
+- **A. Problem statement:** Direct audit of `autoca/backend/intelligence.py:261-340` (`reconcile_ais`) reproduced two severe financial-reconciliation defects:
+  1. `ais = {"salary": "12,00,000.00"}` against declared `500000.00` silently zeroed AIS salary to `0.00` and reported **`overall_status: "CLEAN"`** (`HIGHER_THAN_AIS`), hiding a **₹7,00,000 under-reporting notice risk**!
+  2. `ais = {"salary": "NaN"}` crashed with **`decimal.InvalidOperation` (`500 INTERNAL`)**.
+- **B. Facts from source files:** Directly reproduced via `python3 -I -B` in current session (`comma_salary -> CLEAN 0.00 HIGHER_THAN_AIS`; `nan_salary EXC: InvalidOperation`).
+- **C. Official source facts:** Master Prompt Section 9 & Section 10 (never silently coerce corrupted/grouped financial amounts to `0.00`; fail closed with `422`).
+- **D. Assumptions:** Empty/missing AIS fields (`None`, `""`) remain `0.00`; valid Indian-grouped numeric strings (`"12,00,000.00"`) parse accurately; `NaN`/`Infinity`/`"abc"`/negative/`bool` raise `ValueError` (`422`).
+- **E. Verification plan:** RED->GREEN `test_phase17_reconcile_ais_comma_and_nan` in `autoca/tests/test_deep_adversarial_v10.py`, followed by `autoca/tests` (`68/68`), `check_mutations_autoca.py` (`20/20`), `browser_qa.py` (`31/31`), `autoca/make_manifest.py --check`, `scan_repo.py`, live `8795` restart & smoke check.
+- **F. Invariants:** Under-reporting ₹5L vs ₹12L AIS flags `MISMATCH_HIGH_RISK` (`UNDER_REPORTED`, `-700000.00`); invalid/non-finite/negative/bool AIS or declared amounts return `422`.
+- **G. Alternatives considered:** Silently strip commas in `reconcile_ais` only (still crashes on `"NaN"`!) vs reuse `_d_nonneg_strict` helper across `reconcile_ais` and `triage_notice` (selected).
+- **H. Trade-offs:** Zero extra deps, zero breaking change for valid inputs; reuses exact Phase 16 helper cleanly.
+- **I. Selected design:** Extract `_d_nonneg_strict(val, field)` in `intelligence.py` and use it in both `triage_notice` and `reconcile_ais` (for all `ais` and `declared` lines).
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid `ais: {}` with omitted fields fails -> Guard: `None`/`""` returns `ZERO`.
+  2. Valid negative capital gain in `declared` rejected -> Wait! `stcg_111a`/`ltcg_112a` can be negative (capital loss) in declared returns, so use `allow_negative=True` for `declared` CG fields only or `allow_negative=False` for `ais`/salary/TDS/demand! Great catch!
+  3. `"12,00,000.00"` still zeroed -> Guard: test asserts `overall_status == "MISMATCH_HIGH_RISK"` and `difference == "-700000.00"`.
+  4. `triage_notice` regresses -> Guard: `test_phase16` runs right alongside `test_phase17`.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict `422 VALIDATION_FAILED` prior to returning misleading `CLEAN` reconciliation.
