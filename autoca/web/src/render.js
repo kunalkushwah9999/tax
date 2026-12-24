@@ -104,9 +104,9 @@ export function renderChartCard(container, bundle) {
   svg.appendChild(svgEl("rect", { x: 0, y: 26, width: 320, height: 22, rx: 6, fill: "#e2e8f0" }));
   const nW = barWidthInt(nTotal, maxVal, 320n);
   const nSpecW = nTotal > 0n ? barWidthInt(nSpec, nTotal, BigInt(nW)) : 0;
-  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: nW, height: 22, rx: 6, fill: "#0b4f4a" }));
+  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: nW, height: 22, rx: 6, fill: "#2563eb" }));
   if (nSpec > 0n && nSpecW > 3) {
-    svg.appendChild(svgEl("rect", { x: Math.max(0, nW - nSpecW), y: 26, width: nSpecW, height: 22, rx: 4, fill: "#d97706" }));
+    svg.appendChild(svgEl("rect", { x: Math.max(0, nW - nSpecW), y: 26, width: nSpecW, height: 22, rx: 4, fill: "#f59e0b" }));
   }
 
   // OLD bar
@@ -114,14 +114,14 @@ export function renderChartCard(container, bundle) {
   svg.appendChild(svgEl("rect", { x: 0, y: 82, width: 320, height: 22, rx: 6, fill: "#e2e8f0" }));
   const oW = barWidthInt(oTotal, maxVal, 320n);
   const oSpecW = oTotal > 0n ? barWidthInt(oSpec, oTotal, BigInt(oW)) : 0;
-  svg.appendChild(svgEl("rect", { x: 0, y: 82, width: oW, height: 22, rx: 6, fill: "#475569" }));
+  svg.appendChild(svgEl("rect", { x: 0, y: 82, width: oW, height: 22, rx: 6, fill: "#64748b" }));
   if (oSpec > 0n && oSpecW > 3) {
-    svg.appendChild(svgEl("rect", { x: Math.max(0, oW - oSpecW), y: 82, width: oSpecW, height: 22, rx: 4, fill: "#d97706" }));
+    svg.appendChild(svgEl("rect", { x: Math.max(0, oW - oSpecW), y: 82, width: oSpecW, height: 22, rx: 4, fill: "#f59e0b" }));
   }
 
   container.appendChild(svg);
   const leg = el("div", "chart-legend");
-  leg.appendChild(el("span", "", "■ Teal/Slate: Normal Slab + Surcharge + Cess"));
+  leg.appendChild(el("span", "", "■ Blue/Slate: Normal Slab + Surcharge + Cess"));
   leg.appendChild(el("span", "", "■ Amber: Special-Rate Tax (CG/VDA/Win)"));
   container.appendChild(leg);
 }
