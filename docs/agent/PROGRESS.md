@@ -3,7 +3,7 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-9-start` (PR #1 merged at `a63aee6`, PR #2 merged at `8ad0d10`; Phases 8 & 9 pushed on `feat/phase8-ops-polish`)
+- **Phase:** `phase-10-start` (PR #1 merged at `a63aee6`, PR #2 merged at `8ad0d10`; Phases 8–10 pushed on `feat/phase8-ops-polish`)
 - **Active Scope:** Complete repo-wide audit (`integration/`, `web/`, `rulepacks/`, `ops/`, `autoca/`, `docs/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
 
 ## Verified Baseline (Current Session)
@@ -102,5 +102,12 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Regenerated stale `ops/MANIFEST.sha256` (`22 file(s)`) plus `autoca` (`52`), `integration` (`63`); all 5 active manifests (`ops`, `ops/loadtest`, `autoca`, `integration`, `web`) pass `--check`.
 - [x] Verified `autoca/tests` (`60/60` OK in `5.946s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/browser_qa.py` (`31/31` checks OK in `12s`, `0` console/CSP/external errors, `390px` mobile clean), `integration/run_all_tests.py` (`16/16` suites PASSED, `failed=[]`, `integration/platform` `36/36`, `ops/tests` `3/3`, total `306` tests, `2` skipped), `scan_repo.py` (`CLEAN`), `manage.py doctor` (`739` files verified, `integrity_ok: true`, `production_ready: false`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
 
+## Phase 10 Completed Tasks (`phase-10-start`)
+- [x] Tagged `phase-10-start` at `764c851` and wrote `DR-013` in `docs/agent/DECISIONS.md`.
+- [x] Fixed critical **BFLA** vulnerability in `autoca/backend/server.py`: `STAFF` previously received `204` on `DELETE /api/v2/clients/{cid}` and could delete saved returns; now returns `403 FORBIDDEN` (preserving `ANON` local demo `DELETE /returns/{rid}`).
+- [x] Added strict `_parse_strict_int`, `_parse_qs_ascii_int`, and `_parse_opt_str_id` guards in `autoca/backend/server.py` (JSON `bool` rejected on `expected_version`/`months_*`/`days_*`, non-string `client_id` rejected `422` instead of `500`, Devanagari query `limit`/`offset` rejected `422`).
+- [x] Added `autoca/tests/test_authz_matrix_autoca.py` enforcing exact set equality across all **43** `/api/v2/` route literals in `server.py` plus `ANON`/`STAFF`/cross-tenant/CSRF/type-confusion probes (`RED -> GREEN`).
+- [x] Verified `autoca/tests` (`62/62` OK in `6.974s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/fuzz_asan.py` (`asan_ubsan: CLEAN`, `325` inputs × `2` periods), `autoca/tests/browser_qa.py` (`31/31` OK in `12s`, `0` console/CSP/external errors), `web/tests/browser_e2e_slice1.py` (`1/1` OK in `16.626s` post-Phase 9), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
 ## Next Task
-Phases 8 & 9 (`feat/phase8-ops-polish`) are pushed and ready for user-approved PR creation/merge. All local software acceptance gates, **28/28** mutation suites, and headless Chromium E2E suites (Slice 1 `web/` + `autoca/`) are green. Remaining items are strictly external human/infra gates: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).
+Phases 8–10 (`feat/phase8-ops-polish`) are pushed and ready for user-approved PR creation/merge. All local software acceptance gates, **28/28** mutation suites, C++20 ASan/UBSan fuzzing, and both headless Chromium E2E suites (`web/` + `autoca/`) are green. Remaining items are strictly external human/infra gates: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).

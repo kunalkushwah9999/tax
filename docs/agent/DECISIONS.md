@@ -379,3 +379,27 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. Valid client notes starting with `"- "` rejected by `store_v3` -> Guard: audit existing `autoca/tests/` first; reject formula chars `=+-@\t\r` on `display_name` (and `notes` if no test violates).
   5. `ops/MANIFEST.sha256` / `autoca/MANIFEST.sha256` / `integration/MANIFEST.sha256` stale -> Guard: regenerate & `--check` all three.
 - **K. Failure analysis:** Fail-closed HTTP `400`/`421`/`422`; zero data mutation on rejected requests.
+
+---
+
+## DR-013: Phase 10 — AutoCA `STAFF` BFLA Hardening, Strict JSON Bool/Int/String Guards & Complete Route×Role AuthZ Matrix
+
+- **A. Problem statement:** Deep audit of `autoca/backend/server.py` discovered:
+  1. `DELETE /api/v2/clients/{cid}` (`826`) and `DELETE /api/v2/returns/{rid}` (`740`) lacked `STAFF` least-privilege checks (`STAFF` could permanently delete clients, cascade-delete returns/tasks, or DPDP-delete saved returns!).
+  2. `server.py` had NO AST/regex-enforced `Route × Role × Own/Other/Anon` authorization matrix test (unlike `integration/platform/test_authz_matrix.py`).
+  3. Non-string `client_id` (`dict`/`list`) passed to `save_return`/`create_task` crashes SQLite (`InterfaceError` -> `500`), JSON bool `True` coerced silently to `1` on `expected_version`/`months_*`/`days_*`, and `limit`/`offset` query params accepted Unicode digits via `int(...)`.
+- **B. Facts from source files:** Verified directly by reading `autoca/backend/server.py:585-930`, `autoca/backend/store_v3.py:475-525, 672-765`, and `autoca/tests/test_autoca_v9.py:95-100`.
+- **C. Official source facts:** OWASP API Security Top 10 (API5:2023 Broken Function Level Authorization, API1:2023 BOLA) and ASVS Input Validation.
+- **D. Assumptions:** `STAFF` keeps read/create/status-update access on clients, returns, and tasks inside their firm workspace (matching `test_autoca_v9.py`), while permanent destructive deletes (`clients`, `returns`, `me/erase`), tenant export (`me/export`), and staff invites (`firm/staff`) require non-`STAFF` (`FIRM_OWNER` / `INDIVIDUAL`).
+- **E. Verification plan:** RED->GREEN `autoca/tests/test_authz_matrix_autoca.py` parsing EVERY `/api/v2/*` route literal from `autoca/backend/server.py` and exercising `ANON`, `INDIVIDUAL` (own/other), `FIRM_OWNER` (own/other), and `STAFF` + bool/dict/Unicode-digit attack probes. Re-run `autoca/tests`, `check_mutations_autoca.py`, `browser_qa.py`, `scan_repo.py`, and `autoca/make_manifest.py --check`.
+- **F. Invariants:** Zero unregistered `/api/v2/*` routes; `STAFF` gets `403` on destructive deletes/export/erase/staff invite; cross-tenant access returns `404`; malformed `client_id`/`expected_version`/`limit`/`offset` return `422` (never `500`).
+- **G. Alternatives considered:** Restrict `STAFF` from `clients`/`tasks` entirely (breaks `test_autoca_v9.py`) vs deny permanent destructive actions (`DELETE /clients/{id}`, `DELETE /returns/{id}`) to `STAFF` (selected).
+- **H. Trade-offs:** Zero breaking change for valid `STAFF`, `FIRM_OWNER`, or `INDIVIDUAL` workflows; closes BFLA permanently.
+- **I. Selected design:** Explicit `STAFF` `403` guards on `DELETE /api/v2/clients/{cid}` & `DELETE /api/v2/returns/{rid}`, `_parse_strict_int` / `_parse_qs_ascii_int` / `_parse_opt_str_id` helpers in `server.py`, and `autoca/tests/test_authz_matrix_autoca.py`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. `ANON` local demo `DELETE /api/v2/returns/{rid}` broken -> Guard: guard only when `u is not None and u["role"] == "STAFF"`, keeping `ten_local_demo` unchanged.
+  2. Valid `expected_version: 1` rejected -> Guard: test `1` succeeds, `True` rejected `422`.
+  3. Valid `client_id: null` or `""` rejected -> Guard: treat `None`/empty string as `None`, reject non-`str` types (`dict`/`list`/`int`/`bool`) with `422`.
+  4. Route added in `server.py` later skips AuthZ test -> Guard: AST/regex extraction asserts exact set equality against `AUTHZ_ROUTES`.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: run `autoca/make_manifest.py` & `--check`.
+- **K. Failure analysis:** All rejected calls fail closed (`401`/`403`/`404`/`422`) before any DB mutation.

@@ -94,6 +94,43 @@ def _parse_strict_bool(v: Any, default: bool = False) -> bool:
     raise ValueError("Boolean field must be JSON true or false")
 
 
+def _parse_strict_int(v: Any, field: str, default: int = 0) -> int:
+    if v is None or v == "":
+        return default
+    if isinstance(v, bool):
+        raise ValueError(f"Integer field {field} cannot be boolean")
+    if isinstance(v, int):
+        return v
+    if isinstance(v, str):
+        s = v.strip()
+        if s.startswith("-"):
+            digits = s[1:]
+            if digits.isascii() and digits.isdigit():
+                return int(s)
+        elif s.isascii() and s.isdigit():
+            return int(s)
+    raise ValueError(f"Invalid integer for {field}")
+
+
+def _parse_qs_ascii_int(qs: dict[str, list[str]], key: str, default: int) -> int:
+    vals = qs.get(key)
+    if not vals or vals[0].strip() == "":
+        return default
+    s = vals[0].strip()
+    if not (s.isascii() and s.isdigit()):
+        raise ValueError(f"Query parameter {key} must be non-negative ASCII digits")
+    return int(s)
+
+
+def _parse_opt_str_id(v: Any, field: str) -> str | None:
+    if v is None:
+        return None
+    if not isinstance(v, str):
+        raise ValueError(f"Identifier field {field} must be a string")
+    s = v.strip()
+    return s or None
+
+
 def _host_allowed(raw_host: str | None) -> bool:
     if raw_host is None or raw_host == "":
         return True
@@ -649,9 +686,9 @@ class _Handler(BaseHTTPRequestHandler):
                     str(body.get("section") or "194J_PROF"),
                     _parse_money_strict(body.get("amount"), "amount"),
                     pan_available=_parse_strict_bool(body.get("pan_available"), True),
-                    months_late_deduct=int(body.get("months_late_deduct") or 0),
-                    months_late_deposit=int(body.get("months_late_deposit") or 0),
-                    days_late_return_234e=int(body.get("days_late_return_234e") or 0),
+                    months_late_deduct=_parse_strict_int(body.get("months_late_deduct"), "months_late_deduct", 0),
+                    months_late_deposit=_parse_strict_int(body.get("months_late_deposit"), "months_late_deposit", 0),
+                    days_late_return_234e=_parse_strict_int(body.get("days_late_return_234e"), "days_late_return_234e", 0),
                 )
                 self._json(200, {"ok": True, "tds": res})
                 return
@@ -679,7 +716,7 @@ class _Handler(BaseHTTPRequestHandler):
                 body = parse_strict_json_bytes(raw)
                 addl_tax = _parse_money_strict(body.get("additional_tax_payable"), "additional_tax_payable")
                 addl_int = _parse_money_strict(body.get("additional_interest"), "additional_interest")
-                months = int(body.get("months_after_ay_end") if body.get("months_after_ay_end") is not None else 0)
+                months = _parse_strict_int(body.get("months_after_ay_end"), "months_after_ay_end", 0)
                 reducing = _parse_strict_bool(body.get("is_reducing_liability_or_refund"), False)
                 self._json(200, estimate_itru_140b(addl_tax, addl_int, months, is_reducing_liability_or_refund=reducing))
                 return
@@ -720,7 +757,7 @@ class _Handler(BaseHTTPRequestHandler):
                         self._json(422, bundle)
                         return
                     bundle["return_data"] = body.get("return_data") if isinstance(body.get("return_data"), dict) else {}
-                    meta = self.server.store.save_return(tid, uid, label, bundle, client_id=body.get("client_id"))
+                    meta = self.server.store.save_return(tid, uid, label, bundle, client_id=_parse_opt_str_id(body.get("client_id"), "client_id"))
                     self._json(201, {"ok": True, "saved": meta})
                     return
             if path.startswith("/api/v2/returns/"):
@@ -739,6 +776,8 @@ class _Handler(BaseHTTPRequestHandler):
                         self._json(200, rec)
                         return
                     if self.command == "DELETE":
+                        if u is not None and u["role"] == "STAFF":
+                            raise AuthError(403, "FORBIDDEN", "Only workspace owner can permanently delete saved returns")
                         if not self.server.store.delete_return(tid, uid, rid):
                             self._err(404, "NOT_FOUND", "Return not found")
                             return
@@ -772,8 +811,8 @@ class _Handler(BaseHTTPRequestHandler):
                         status=(qs.get("status") or [""])[0],
                         category=(qs.get("category") or [""])[0],
                         sort=(qs.get("sort") or ["updated_desc"])[0],
-                        limit=int((qs.get("limit") or ["50"])[0]),
-                        offset=int((qs.get("offset") or ["0"])[0]),
+                        limit=_parse_qs_ascii_int(qs, "limit", 50),
+                        offset=_parse_qs_ascii_int(qs, "offset", 0),
                     )
                     self._json(200, paged)
                     return
@@ -819,7 +858,7 @@ class _Handler(BaseHTTPRequestHandler):
                             u["id"],
                             cid,
                             str(body.get("status") or ""),
-                            expected_version=int(exp_v) if exp_v is not None else None,
+                            expected_version=_parse_strict_int(exp_v, "expected_version") if exp_v is not None else None,
                         )
                         if upd is None:
                             self._err(404, "NOT_FOUND", "Client not found")
@@ -827,6 +866,8 @@ class _Handler(BaseHTTPRequestHandler):
                         self._json(200, {"ok": True, "client": upd})
                         return
                     if self.command == "DELETE":
+                        if u["role"] == "STAFF":
+                            raise AuthError(403, "FORBIDDEN", "Only workspace owner can permanently delete clients")
                         if not self.server.store.delete_client(u["tenant_id"], u["id"], cid):
                             self._err(404, "NOT_FOUND", "Client not found")
                             return
@@ -840,8 +881,8 @@ class _Handler(BaseHTTPRequestHandler):
                     self._json(200, self.server.store.list_tasks(
                         u["tenant_id"],
                         status=(qs.get("status") or [""])[0],
-                        limit=int((qs.get("limit") or ["100"])[0]),
-                        offset=int((qs.get("offset") or ["0"])[0]),
+                        limit=_parse_qs_ascii_int(qs, "limit", 100),
+                        offset=_parse_qs_ascii_int(qs, "offset", 0),
                     ))
                     return
                 if self.command == "POST":
@@ -850,7 +891,7 @@ class _Handler(BaseHTTPRequestHandler):
                         u["tenant_id"],
                         u["id"],
                         str(body.get("title") or ""),
-                        client_id=body.get("client_id"),
+                        client_id=_parse_opt_str_id(body.get("client_id"), "client_id"),
                         task_type=str(body.get("task_type") or "FILING"),
                         due_date=str(body.get("due_date") or ""),
                         priority=str(body.get("priority") or "MEDIUM"),
