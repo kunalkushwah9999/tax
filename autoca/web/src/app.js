@@ -207,6 +207,11 @@ function applyPreset(preset) {
   }
   applyPayloadToForm(preset.payload, preset.title);
   syncEasyFromForm();
+  const fb = $("easy-feedback");
+  if (fb) {
+    fb.textContent = "";
+    fb.className = "muted";
+  }
   if (preset.demo_ais) loadDemoAis();
 }
 
@@ -1029,6 +1034,11 @@ function updateEasyRoleLabels(s) {
 function setEasyRole(role) {
   easyRole = ["salaried", "shop", "freelancer", "investor"].includes(role) ? role : "salaried";
   updateEasyRoleLabels(getLangStrings());
+  const fb = $("easy-feedback");
+  if (fb) {
+    fb.textContent = "";
+    fb.className = "muted";
+  }
 }
 
 function clearActivePresetChips() {
@@ -1165,6 +1175,11 @@ function applyLang(s) {
   if ($("easy-trust-2")) $("easy-trust-2").textContent = s.easyTrust2;
   if ($("easy-trust-3")) $("easy-trust-3").textContent = s.easyTrust3;
   if ($("easy-divider")) $("easy-divider").textContent = s.easyDivider;
+  const fb = $("easy-feedback");
+  if (fb) {
+    fb.textContent = "";
+    fb.className = "muted";
+  }
   updateEasyRoleLabels(s);
   if ($("verifier-title") && s.verifierTitle) $("verifier-title").textContent = s.verifierTitle;
   if ($("btn-dual-verify") && s.verifierBtn) $("btn-dual-verify").textContent = s.verifierBtn;

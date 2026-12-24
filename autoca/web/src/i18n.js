@@ -4,7 +4,7 @@ const STRINGS = {
   en: {
     langBtn: "हिंदी (Draft)",
     brandSub: "Simple Indian Tax Helper · Smart checks run in background",
-    brandSubPro: "Multi-Act Exact C++20 Engine · ITA 1961 (FY25-26) & ITA 2025 (TY26-27)",
+    brandSubPro: "C++20 Exact · ITA 1961 & ITA 2025",
     draftBanner: "DRAFT — CALCULATED_UNAPPROVED — Not reviewed by a CA — Not for electronic filing (0/30 golden & 0/12 ITR CA sign-offs)",
     tabStudio: "Tax Studio",
     tabImport: "Smart Import",
@@ -50,7 +50,7 @@ const STRINGS = {
   hi: {
     langBtn: "English",
     brandSub: "आसान भारतीय टैक्स सहायक · कठिन जांच बैकग्राउंड में अपने-आप चलती है",
-    brandSubPro: "मल्टी-एक्ट सटीक C++20 इंजन · ITA 1961 (FY25-26) व ITA 2025 (TY26-27)",
+    brandSubPro: "C++20 सटीक · ITA 1961 व ITA 2025",
     draftBanner: "प्रारूप (DRAFT) — CA द्वारा समीक्षित नहीं — इलेक्ट्रॉनिक फाइलिंग के लिए नहीं (0/30 गोल्डन व 0/12 ITR अनुमोदित)",
     tabStudio: "टैक्स स्टूडियो",
     tabImport: "स्मार्ट इम्पोर्ट",
