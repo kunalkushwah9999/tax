@@ -141,7 +141,10 @@ async function runQuickCalculator(ev) {
   });
 }
 
+let dynRowSeq = 0;
+
 function makeEmployerRow(data = { gross: "1200000.00", basic: "600000.00", hra: "0.00", rent: "0.00", pt: "0.00", nps2: "0.00", metro: false }) {
+  const rowSeq = ++dynRowSeq;
   const row = document.createElement("div");
   row.className = "sub-item wiz-emp-row";
   const grid = document.createElement("div");
@@ -158,9 +161,12 @@ function makeEmployerRow(data = { gross: "1200000.00", basic: "600000.00", hra: 
   for (const [lbl, cls, val] of fields) {
     const f = document.createElement("div");
     f.className = "field";
+    const fid = `wiz-emp-${rowSeq}-${cls}`;
     const l = document.createElement("label");
+    l.htmlFor = fid;
     l.textContent = lbl;
     const inp = document.createElement("input");
+    inp.id = fid;
     inp.type = "text";
     inp.className = cls;
     inp.value = val;
@@ -192,6 +198,7 @@ function makeEmployerRow(data = { gross: "1200000.00", basic: "600000.00", hra: 
 }
 
 function makeHpRow(data = { type: "LET_OUT", rent: "100000.00", munTax: "0.00", interest: "420000.00" }) {
+  const rowSeq = ++dynRowSeq;
   const row = document.createElement("div");
   row.className = "sub-item wiz-hp-row";
   const grid = document.createElement("div");
@@ -199,9 +206,12 @@ function makeHpRow(data = { type: "LET_OUT", rent: "100000.00", munTax: "0.00", 
 
   const tf = document.createElement("div");
   tf.className = "field";
+  const tid = `wiz-hp-${rowSeq}-type`;
   const tl = document.createElement("label");
+  tl.htmlFor = tid;
   tl.textContent = "Property Type";
   const sel = document.createElement("select");
+  sel.id = tid;
   sel.className = "hp-type";
   for (const opt of ["SELF_OCCUPIED", "LET_OUT", "DEEMED_LET_OUT"]) {
     const o = document.createElement("option");
@@ -220,9 +230,12 @@ function makeHpRow(data = { type: "LET_OUT", rent: "100000.00", munTax: "0.00", 
   ]) {
     const f = document.createElement("div");
     f.className = "field";
+    const fid = `wiz-hp-${rowSeq}-${cls}`;
     const l = document.createElement("label");
+    l.htmlFor = fid;
     l.textContent = lbl;
     const inp = document.createElement("input");
+    inp.id = fid;
     inp.type = "text";
     inp.className = cls;
     inp.value = val;

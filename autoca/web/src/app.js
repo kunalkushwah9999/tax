@@ -954,9 +954,28 @@ async function refreshCalendar() {
   }
 }
 
+function clearTenantDom() {
+  for (const id of [
+    "firm-kpis", "firm-clients-list", "firm-tasks-list", "vault-list",
+    "loss-ledger-list", "audit-status", "bulk-job-status", "bulk-cli-msg",
+    "staff-status", "preflight-result", "signoff-result",
+  ]) {
+    const el = $(id);
+    if (el) el.replaceChildren();
+  }
+  for (const id of [
+    "log-email", "log-pass", "reg-pass", "staff-pass",
+    "cli-name", "cli-search", "bulk-cli-ids", "tsk-title", "staff-name", "staff-email",
+  ]) {
+    const el = $(id);
+    if (el) el.value = "";
+  }
+}
+
 async function refreshFirm() {
   await refreshCalendar();
   if (!currentUser) {
+    clearTenantDom();
     $("firm-gate-msg").classList.remove("hidden");
     $("firm-workspace").classList.add("hidden");
     return;
@@ -1271,6 +1290,7 @@ async function init() {
         account_kind: $("reg-kind").value,
       });
       await refreshAuth();
+      if ($("reg-pass")) $("reg-pass").value = "";
       await refreshVault();
       await refreshFirm();
     } catch (err) {
@@ -1282,6 +1302,7 @@ async function init() {
     try {
       await apiJson("POST", "/api/v2/auth/login", { email: $("log-email").value.trim(), password: $("log-pass").value });
       await refreshAuth();
+      if ($("log-pass")) $("log-pass").value = "";
       await refreshVault();
       await refreshFirm();
     } catch (err) {
@@ -1289,10 +1310,14 @@ async function init() {
     }
   });
   $("btn-logout").addEventListener("click", async () => {
-    await apiJson("POST", "/api/v2/auth/logout", {});
-    await refreshAuth();
-    await refreshVault();
-    await refreshFirm();
+    try {
+      await apiJson("POST", "/api/v2/auth/logout", {});
+    } finally {
+      clearTenantDom();
+      await refreshAuth();
+      await refreshVault();
+      await refreshFirm();
+    }
   });
   $("btn-dpdp-export").addEventListener("click", async () => {
     try {
@@ -1305,6 +1330,7 @@ async function init() {
   $("btn-dpdp-erase").addEventListener("click", async () => {
     try {
       await apiJson("DELETE", "/api/v2/me/erase");
+      clearTenantDom();
       await refreshAuth();
       await refreshVault();
       await refreshFirm();
