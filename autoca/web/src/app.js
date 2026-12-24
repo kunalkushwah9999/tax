@@ -28,6 +28,8 @@ import {
   renderGstSuiteResult,
   renderTasksList,
   renderTdsResult,
+  renderVerifierMetrics,
+  renderVerifierResult,
 } from "./render_v8.js";
 
 const $ = (id) => document.getElementById(id);
@@ -941,6 +943,33 @@ function applyLang(s) {
   $("tab-lbl-firm").textContent = s.tabFirm;
   $("tab-lbl-vault").textContent = s.tabVault;
   $("preset-strip-label").textContent = s.presetLabel;
+  if ($("verifier-title") && s.verifierTitle) $("verifier-title").textContent = s.verifierTitle;
+  if ($("btn-dual-verify") && s.verifierBtn) $("btn-dual-verify").textContent = s.verifierBtn;
+  if ($("btn-refresh-verifier") && s.verifierRefresh) $("btn-refresh-verifier").textContent = s.verifierRefresh;
+}
+
+async function refreshVerifierMetrics() {
+  try {
+    const m = await apiJson("GET", "/api/v2/verifier/metrics");
+    renderVerifierMetrics($("verifier-metrics-host"), m);
+  } catch (err) {
+    renderError($("verifier-metrics-host"), err.message);
+  }
+}
+
+async function runDualEngineCheck() {
+  const btn = $("btn-dual-verify");
+  btn.disabled = true;
+  try {
+    const payload = collectPayload();
+    const res = await apiJson("POST", "/api/v2/compute/verified", { period: activePeriod(), return_data: payload });
+    renderVerifierResult($("verifier-result"), $("verifier-state-pill"), res);
+    await refreshVerifierMetrics();
+  } catch (err) {
+    renderError($("verifier-result"), err.message);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function init() {
@@ -950,6 +979,8 @@ async function init() {
   $("lang-btn").addEventListener("click", () => applyLang(toggleLang()));
   $("period-select").addEventListener("change", () => { runCompute(); runCtc(); });
   $("tax-form").addEventListener("submit", (e) => { e.preventDefault(); runCompute(); });
+  $("btn-dual-verify").addEventListener("click", runDualEngineCheck);
+  $("btn-refresh-verifier").addEventListener("click", refreshVerifierMetrics);
   $("btn-save").addEventListener("click", runSave);
   $("btn-export-preview").addEventListener("click", downloadA4Preview);
   $("btn-export-itr").addEventListener("click", downloadItrDraft);
@@ -1141,6 +1172,7 @@ async function init() {
   await runNotice();
   await runTdsCalc();
   await refreshCalendar();
+  await refreshVerifierMetrics();
 }
 
 init().catch((err) => renderError($("hero-card"), err.message));

@@ -15,6 +15,9 @@ const STRINGS = {
     tabFirm: "CA Firm Desk",
     tabVault: "Saved & Account",
     presetLabel: "Try a realistic profile:",
+    verifierTitle: "Dual-Engine Cross-Check & Escalation Metrics",
+    verifierBtn: "Run Dual-Engine Cross-Check",
+    verifierRefresh: "Refresh Metrics",
   },
   hi: {
     langBtn: "English",
@@ -30,6 +33,9 @@ const STRINGS = {
     tabFirm: "CA फर्म डेस्क",
     tabVault: "सहेजे गए व खाता",
     presetLabel: "तैयार प्रोफ़ाइल चुनें:",
+    verifierTitle: "डुअल-इंजन क्रॉस-चेक व एस्केलेशन मेट्रिक्स",
+    verifierBtn: "डुअल-इंजन जांच चलाएं",
+    verifierRefresh: "मेट्रिक्स ताज़ा करें",
   },
 };
 

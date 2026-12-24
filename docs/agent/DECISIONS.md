@@ -637,3 +637,15 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   - Blocker 7: Re-verified `test_slice1_pricing_ops.py` (`4/4` OK); live payment gateway, CA fulfilment, and WhatsApp Business API remain disabled.
   - **`autoca/` `STAFF` policy decision (preserved, documented):** Permanent deletes (`DELETE /api/v2/clients/{cid}`, `DELETE /api/v2/returns/{rid}`) remain `403` for `STAFF`; own-firm client status updates (`PATCH /api/v2/clients/{cid}`, `bulk-status`) remain permitted so junior firm staff can advance intake/docs workflow; cross-firm access stays `404`. Policy is unchanged pending explicit founder sign-off.
 - **C. Invariants:** `taxdesk/` git tree SHA-1 unchanged (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`), `0/30` golden & `0/12` ITR blank, `mysql_evidence_current_for_this_jar: false`, `cloud_kms_configured: false`, `live_payments_released: false`, `production_ready: false`.
+
+---
+
+## DR-024: Phase 21 — Independent Python Verifier v2 (Surcharge/CG/44AD/44ADA/TY26-27) & Live UI Verifier Transparency Card
+
+- **A. Problem statement:** After Phase 19, `ASSEMBLER_FY2526` only covered M1 salary/interest cases (`25/30` golden), leaving surcharge cliffs, Capital Gains (`111A`/`112A`/`112`/`VDA`/buyback), presumptive business (`44AD`/`44ADA`), and `TY2026-27` (`ITA 2025`) with single-engine coverage (`SCOPE_OUTSIDE_PATH_B`). Also `autoca/web/` did not expose live `/api/v2/verifier/metrics` or a one-click dual-engine cross-check.
+- **B. Design:**
+  - New `autoca/backend/py_verifier_v2.py`: pure-Python exact integer-paise verifier reading ONLY versioned JSON params (`params_fy2526.json` / `params_ty2627.json`) with zero calls to the C++20 binary; checks **14 statutory fields per regime (`28` in `BOTH`)**.
+  - `autoca/backend/verifier.py`: preserves `ASSEMBLER_FY2526_RULEPACKS` as primary Path B v1 (`25/25`), runs `PY_VERIFIER_V2_DECIMAL` automatically for `PATH_B_SCOPE_BLOCKED` (excluding `INFORMATION_REQUIRED`) and `SCOPE_OUTSIDE_PATH_B`, and checks `income_completeness == "UNKNOWN"` + `fact_status.{salary,interest} == "UNKNOWN"` so `G29` routes strictly to `CA_REVIEW_REQUIRED` (`DATA_INCOMPLETE`), while keeping `G30` (`deductions: UNKNOWN`) compatible with `ADR-011`.
+  - `autoca/web/`: CSP-safe live card (`#verifier-card`) showing `GET /api/v2/verifier/metrics` (`Processed (Live)`, `Dual-Engine Matched`, `Verification Failed`, `CA Review Rate`, `0.001%` aspirational target, `independent_ca_approved=false`) and `#btn-dual-verify` invoking `POST /api/v2/compute/verified` with EN/HI (`DRAFT_TRANSLATION`) labels.
+- **C. Invariants:** `claims.independent_ca_approved`, `approved`, `filing_ready`, `production_ready` remain `false`; any mismatch >= ₹0.01 trips `VERIFICATION_FAILED` + `CA_REVIEW_REQUIRED`; `G29` never promoted to `VERIFIED_AUTOMATED`.
+- **D. Evidence:** `30/30` golden (`25` v1 + `4` v2 + `1` `G29` `CA_REVIEW_REQUIRED`, `0` diff), `12/12` complex scenarios (`28/28` fields, `0` diff), `200/200` complex fuzz (`0` diff), surcharge fault injection -> `VERIFICATION_FAILED`, `80/80` `autoca/tests`, `32/32` `browser_qa.py`, `57` manifest files, `scan_repo: CLEAN`.

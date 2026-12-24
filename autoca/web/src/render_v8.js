@@ -183,3 +183,79 @@ export function renderTasksList(container, items, onStatus) {
   wrap.appendChild(tbl);
   container.appendChild(wrap);
 }
+
+export function renderVerifierMetrics(container, m) {
+  clear(container);
+  if (!m) {
+    container.appendChild(el("div", "muted", "No live telemetry yet."));
+    return;
+  }
+  const denom = m.total_eligible_processed_cases ?? 0;
+  const num = m.cases_requiring_ca_review ?? 0;
+  const rateText = m.ca_escalation_rate_pct != null ? `${m.ca_escalation_rate_pct}% (${num}/${denom})` : `N/A (${num}/${denom})`;
+  const grid = el("div", "kpi-grid");
+  for (const [k, v] of [
+    ["Processed (Live)", String(denom)],
+    ["Dual-Engine Matched", String(m.dual_engine_verified_count ?? 0)],
+    ["Verification Failed", String(m.verification_failed_count ?? 0)],
+    ["CA Review Rate", rateText],
+  ]) {
+    const box = el("div", "kpi-box");
+    box.appendChild(el("div", "kpi-label", k));
+    box.appendChild(el("div", "kpi-val", v));
+    grid.appendChild(box);
+  }
+  container.appendChild(grid);
+  container.appendChild(
+    el(
+      "p",
+      "muted mt-sm",
+      `Target: ${m.aspirational_target_pct || "0.001"}% (aspirational; measured live) · independent_ca_approved=false · human_signoff_required=true`,
+    ),
+  );
+}
+
+export function renderVerifierResult(container, pillNode, res) {
+  clear(container);
+  const ver = res?.verification || {};
+  const cs = res?.case_state || "DRAFT_UNAPPROVED";
+  if (pillNode) {
+    pillNode.textContent = cs;
+    pillNode.className = cs === "VERIFIED_AUTOMATED"
+      ? "pill pill-mint"
+      : (cs === "VERIFICATION_FAILED" ? "pill pill-risk" : "pill pill-warn");
+  }
+  const matched = Boolean(ver.dual_engine_matched);
+  const alertCls = cs === "VERIFICATION_FAILED" ? "alert alert-risk" : (matched ? "alert alert-ok" : "alert alert-info");
+  container.appendChild(
+    el(
+      "div",
+      alertCls,
+      `${ver.status || cs} · Path B: ${ver.path_b_engine || "NONE"} · Fields checked: ${ver.fields_checked ?? 0} · independent_ca_approved=${String(Boolean(res?.claims?.independent_ca_approved))}`,
+    ),
+  );
+  const diffs = ver.discrepancies || [];
+  if (diffs.length > 0) {
+    const wrap = el("div", "table-wrap mt-sm");
+    const tbl = el("table");
+    const thead = el("thead");
+    const htr = el("tr");
+    for (const h of ["Field", "Path A (C++20)", "Path B (Python)", "Delta"]) {
+      htr.appendChild(el("th", h === "Field" ? "" : "money", h));
+    }
+    thead.appendChild(htr);
+    tbl.appendChild(thead);
+    const tbody = el("tbody");
+    for (const d of diffs) {
+      const tr = el("tr");
+      tr.appendChild(el("td", "mono", d.field));
+      tr.appendChild(el("td", "money mono", d.path_a_cpp20));
+      tr.appendChild(el("td", "money mono", d.path_b_python_rulepacks));
+      tr.appendChild(el("td", "money mono", d.delta));
+      tbody.appendChild(tr);
+    }
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    container.appendChild(wrap);
+  }
+}

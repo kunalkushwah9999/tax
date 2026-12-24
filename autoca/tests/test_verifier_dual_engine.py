@@ -68,8 +68,9 @@ class DualEngineVerifierTests(unittest.TestCase):
 
     def test_02_all_30_golden_cases_dual_verified_with_zero_fake_approvals(self) -> None:
         ledger = EscalationLedger()
-        dual_matched = 0
-        scope_blocked = 0
+        v1_matched = 0
+        v2_matched = 0
+        incomplete_escalated = 0
         for c in self.golden["cases"]:
             cid = str(c.get("case_id", c.get("id", "")))
             ri = from_golden_case(c)
@@ -81,20 +82,29 @@ class DualEngineVerifierTests(unittest.TestCase):
             self.assertFalse(out["claims"]["production_ready"], msg=cid)
             self.assertTrue(out["claims"]["human_signoff_required"], msg=cid)
             self.assertEqual(out["verification"]["discrepancies"], [], msg=f"{cid}: {out['verification']['discrepancies']}")
-            if out["verification"]["dual_engine_matched"]:
-                dual_matched += 1
+            if cid == "G29":
+                # G29 has unknown interest amount -> MUST NEVER be promoted to VERIFIED_AUTOMATED!
+                incomplete_escalated += 1
+                self.assertEqual(out["case_state"], "CA_REVIEW_REQUIRED", msg=cid)
+                self.assertFalse(out["verification"]["dual_engine_matched"], msg=cid)
+            elif out["verification"]["path_b_engine"] == "ASSEMBLER_FY2526_RULEPACKS" and out["verification"]["dual_engine_matched"]:
+                v1_matched += 1
                 self.assertEqual(out["case_state"], "VERIFIED_AUTOMATED", msg=cid)
                 self.assertGreaterEqual(out["verification"]["fields_checked"], 8, msg=cid)
+            elif out["verification"]["path_b_engine"] == "PY_VERIFIER_V2_DECIMAL" and out["verification"]["dual_engine_matched"]:
+                v2_matched += 1
+                self.assertEqual(out["case_state"], "VERIFIED_AUTOMATED", msg=cid)
+                self.assertGreaterEqual(out["verification"]["fields_checked"], 14, msg=cid)
             else:
-                scope_blocked += 1
-                self.assertEqual(out["verification"]["status"], "PATH_B_SCOPE_BLOCKED", msg=cid)
-                self.assertNotEqual(out["case_state"], "VERIFIED_AUTOMATED", msg=cid)
+                self.fail(f"Unexpected golden outcome {cid}: {out}")
 
-        self.assertEqual(dual_matched, 25)
-        self.assertEqual(scope_blocked, 5)
+        self.assertEqual(v1_matched, 25)
+        self.assertEqual(v2_matched, 4)
+        self.assertEqual(incomplete_escalated, 1)
         snap = ledger.snapshot()
         self.assertEqual(snap["total_eligible_processed_cases"], 30)
-        self.assertEqual(snap["dual_engine_verified_count"], 25)
+        self.assertEqual(snap["dual_engine_verified_count"], 29)
+        self.assertEqual(snap["cases_requiring_ca_review"], 1)
         self.assertEqual(snap["verification_failed_count"], 0)
         self.assertEqual(snap["measurement_label"], "MEASURED_FROM_LIVE_REQUESTS_NOT_A_MARKETING_CLAIM")
 
@@ -194,6 +204,49 @@ class DualEngineVerifierTests(unittest.TestCase):
         self.assertGreaterEqual(m["total_eligible_processed_cases"], 1)
         self.assertGreaterEqual(m["dual_engine_verified_count"], 1)
         self.assertNotIn("@", mtxt)
+
+    def test_07_path_b_v2_surcharge_cg_44ad_44ada_ty2627_and_fault_injection(self) -> None:
+        scenarios = [
+            ("surcharge_50L_marginal", "FY2025-26", {"taxpayer": {"dob": "1990-01-01", "residency": "ROR"}, "regime": "BOTH", "employers": [{"gross_salary": "5125000.00"}]}),
+            ("surcharge_1Cr_marginal", "FY2025-26", {"taxpayer": {"dob": "1990-01-01", "residency": "ROR"}, "regime": "BOTH", "employers": [{"gross_salary": "10200000.00"}]}),
+            ("surcharge_2Cr_marginal", "FY2025-26", {"taxpayer": {"dob": "1990-01-01", "residency": "ROR"}, "regime": "BOTH", "employers": [{"gross_salary": "20300000.00"}]}),
+            ("surcharge_5Cr_marginal", "FY2025-26", {"taxpayer": {"dob": "1990-01-01", "residency": "ROR"}, "regime": "BOTH", "employers": [{"gross_salary": "50500000.00"}]}),
+            ("surcharge_15cap_cg_div", "FY2025-26", {"taxpayer": {"dob": "1985-05-05", "residency": "ROR"}, "regime": "BOTH", "employers": [{"gross_salary": "18000000.00"}], "capital_gains": {"stcg_111a": "5000000.00", "ltcg_112a": "8000000.00"}, "other_sources": {"dividends": "4000000.00"}}),
+            ("cg_111a_112a_vda_loss", "FY2025-26", {"taxpayer": {"dob": "1995-02-02", "residency": "ROR"}, "regime": "BOTH", "employers": [{"gross_salary": "900000.00"}], "capital_gains": {"stcg_111a": "250000.00", "ltcg_112a": "350000.00", "ltcg_112_no_index": "100000.00", "vda_proceeds": "500000.00", "vda_cost": "200000.00"}}),
+            ("cg_pre2024_prop_cii", "FY2025-26", {"taxpayer": {"dob": "1980-03-31", "residency": "ROR"}, "regime": "BOTH", "employers": [{"gross_salary": "1500000.00"}], "capital_gains": {"pre_2024_properties": [{"sale_price": "12000000.00", "cost_actual": "3000000.00", "purchase_fy_start": 2010, "exemption_54_54ec": "0.00"}]}}),
+            ("presumptive_44ad_mix", "FY2025-26", {"taxpayer": {"dob": "1988-06-10", "residency": "ROR"}, "regime": "BOTH", "business": {"ad_digital_turnover": "15000000.00", "ad_cash_turnover": "500000.00"}}),
+            ("presumptive_44ada", "FY2025-26", {"taxpayer": {"dob": "1992-09-12", "residency": "ROR"}, "regime": "BOTH", "business": {"ada_gross_receipts": "6000000.00", "ada_cash_receipts": "100000.00"}}),
+            ("buyback_fy2526_div", "FY2025-26", {"taxpayer": {"dob": "1990-01-01", "residency": "ROR"}, "regime": "BOTH", "employers": [{"gross_salary": "1600000.00"}], "capital_gains": {"buyback_proceeds": "300000.00", "buyback_cost": "100000.00", "buyback_is_ltcg": True}}),
+            ("buyback_ty2627_cg", "TY2026-27", {"taxpayer": {"dob": "1990-01-01", "residency": "ROR"}, "regime": "BOTH", "employers": [{"gross_salary": "1600000.00"}], "capital_gains": {"buyback_proceeds": "300000.00", "buyback_cost": "100000.00", "buyback_is_ltcg": True}}),
+            ("ty2627_44ad_cg_sc", "TY2026-27", {"taxpayer": {"dob": "1975-03-31", "residency": "ROR"}, "regime": "BOTH", "business": {"ad_digital_turnover": "20000000.00", "ad_cash_turnover": "800000.00"}, "capital_gains": {"stcg_111a": "4000000.00", "ltcg_112a": "2500000.00", "vda_proceeds": "1000000.00", "vda_cost": "400000.00"}}),
+        ]
+        for lbl, per, req in scenarios:
+            out = cross_verify_return(req, self.reg, period=per)
+            self.assertTrue(out["verification"]["dual_engine_matched"], msg=f"{lbl}: {out['verification']}")
+            self.assertEqual(out["verification"]["status"], "DUAL_ENGINE_MATCH_EXTENDED", msg=lbl)
+            self.assertEqual(out["verification"]["path_b_engine"], "PY_VERIFIER_V2_DECIMAL", msg=lbl)
+            self.assertEqual(out["verification"]["fields_checked"], 28, msg=lbl)
+            self.assertEqual(out["verification"]["discrepancies"], [], msg=lbl)
+            self.assertEqual(out["case_state"], "VERIFIED_AUTOMATED", msg=lbl)
+            self.assertFalse(out["claims"]["independent_ca_approved"], msg=lbl)
+
+        # Fault injection on Path B v2 surcharge MUST trip VERIFICATION_FAILED & CA_REVIEW_REQUIRED
+        from autoca.backend import verifier as vmod
+        real_v2 = vmod.compute_independent_py_v2
+
+        def _tamper_v2(req, period="FY2025-26"):
+            res = copy.deepcopy(real_v2(req, period=period))
+            orig = Decimal(res["by_regime"]["NEW"]["surcharge"])
+            res["by_regime"]["NEW"]["surcharge"] = f"{orig + Decimal('10.00'):.2f}"
+            return res
+
+        with mock.patch.object(vmod, "compute_independent_py_v2", side_effect=_tamper_v2):
+            bad = cross_verify_return(scenarios[0][2], self.reg, period="FY2025-26")
+        self.assertFalse(bad["ok"])
+        self.assertEqual(bad["case_state"], "VERIFICATION_FAILED")
+        self.assertTrue(bad["escalation"]["required"])
+        self.assertFalse(bad["claims"]["dual_engine_matched"])
+        self.assertEqual(bad["verification"]["discrepancies"][0]["field"], "NEW.surcharge")
 
 
 if __name__ == "__main__":

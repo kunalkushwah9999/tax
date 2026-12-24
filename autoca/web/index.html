@@ -280,6 +280,19 @@
         <div id="chart-card" class="card hidden"></div>
         <div id="escalation-card" class="card hidden"></div>
         <div id="compliance-card" class="card hidden"></div>
+        <div id="verifier-card" class="card">
+          <div class="row-between">
+            <h3 id="verifier-title">Dual-Engine Cross-Check &amp; Escalation Metrics</h3>
+            <span id="verifier-state-pill" class="pill pill-info">DRAFT_UNAPPROVED</span>
+          </div>
+          <p class="muted mt-sm" id="verifier-sub">Path A (C++20 int128) vs Path B (Python rulepacks / exact-paise v2 covering surcharge, CG, VDA, 44AD/44ADA). Mathematical match is NOT independent CA approval (0/30 golden &amp; 0/12 ITR PENDING).</p>
+          <div class="action-bar mt-sm">
+            <button id="btn-dual-verify" type="button" class="btn btn-secondary btn-sm">Run Dual-Engine Cross-Check</button>
+            <button id="btn-refresh-verifier" type="button" class="btn btn-ghost btn-sm">Refresh Metrics</button>
+          </div>
+          <div id="verifier-result" class="mt-sm"></div>
+          <div id="verifier-metrics-host" class="mt-sm"></div>
+        </div>
       </aside>
 
       <div id="detail-section" class="studio-full hidden"></div>
