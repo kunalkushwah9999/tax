@@ -3,8 +3,8 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-5-start` (PR #1 merged into `main` at commit `a63aee6`; Phase 5 hardening pushed on fresh branch `feat/platform-hardening-p5`)
-- **Active Scope:** **Slice 1 — Salaried Individual & Platform Hardening** (`integration/platform/` + `web/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
+- **Phase:** `phase-6-start` (PR #1 merged into `main` at commit `a63aee6`; Phases 5–6 pushed on branch `feat/platform-hardening-p5`)
+- **Active Scope:** **Slice 1 + Repo-Wide Hardening & Mutation Audit** (`integration/`, `web/`, `autoca/`, `docs/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
 
 ## Verified Baseline (Current Session)
 | Command | Exit Code | Result |
@@ -72,5 +72,11 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Localized `SC01` and `docs-status` `<select>` options in `en.json` / `hi.json` (`DRAFT_TRANSLATION`, exact key parity) and extended `web/tests/browser_e2e_slice1.py` with full RFC 6238 **TOTP Verify + MFA Login (`TOTP_REQUIRED` -> 6-digit login success)**.
 - [x] Verified **all 6 mutation suites `140/140` killed** (`sqlite_ops` `22/22`, `platform` `32/32`, `result_export` `22/22`, `t7` `20/20`, `e2e` `22/22`, `web` `22/22`), `browser_e2e_slice1.py` (`1/1` OK in `15.828s`), `scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED; `integration/platform` **`34/34`**, total `304` tests ran, `2` skipped), manifests (`62` / `17`), and `taxdesk/` seal intact.
 
+## Phase 6 Completed Tasks (`phase-6-start`)
+- [x] Tagged `phase-6-start` at `bbbd94c` and wrote `DR-009` in `docs/agent/DECISIONS.md`.
+- [x] Fixed 3 remaining Unicode-digit bypasses: `autoca/backend/eri_adapter.py:70` (Devanagari bank account accepted with `0` blockers!), `autoca/backend/kms_envelope.py:127` (Devanagari key version crashed with `binascii.Error` instead of `KmsError`), and `integration/engine/pack_intake.py:251` (manifest byte size). Added regression test `test_unicode_digits_rejected_in_eri_and_kms` in `autoca/tests/test_deep_adversarial_v10.py` (`13/13` OK, placeholder PAN `AAAAA0000A`).
+- [x] Verified **all 19 mutation suites executed exit `0` with zero survivors**: `docs/ca_review` (`28/28`), `docs/security` (`RESULT: ALL CAUGHT`), `HPOS_FY2526` (`47/47`), `SALEXEMP_FY2526` (`40/40`), `SETOFF_FY2526` (`54/54`), `LIABILITY_FY2526` (`rc=0`), `ASSEMBLER_FY2526` (`38/38`), `autoca` (`rc=0`), `integration/engine` (`26/26`), `coverage_matrix` (`22/22`), `pack_intake` (`24/24`), `integration/tests` (`32/32`), `prepush` (`22/22`), `platform` (`32/32`), `sqlite_ops` (`22/22`), `result_export` (`22/22`), `t7` (`20/20`), `e2e` (`22/22`), `web` (`22/22`).
+- [x] Verified `docs/security/tests/run_all.py` (**`350/350`** PASS), `docs/ca_review/test_ca_review.py` (**`27/27`** PASS), `autoca/tests` (**`9/9` files** PASS), `integration/run_all_tests.py` (**`16/16`** suites PASSED; `304` tests, `2` skipped), manifests (`integration`: `62`, `web`: `17`, `autoca`: `52`), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact.
+
 ## Next Task
-All local hardening and Slice 1 checks are clean; branch `feat/platform-hardening-p5` is pushed to GitHub. Remaining public-launch gates are external: practicing CA approvals (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer appointment), and scanned PDF OCR (`FUTURE-09`).
+All repo-wide offline automated tests, security doc checks, and 19 mutation suites are green on `feat/platform-hardening-p5`. Remaining launch blockers are strictly external: practicing CA approvals (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer appointment), and scanned PDF OCR (`FUTURE-09`). Open/merge a PR for `feat/platform-hardening-p5` when ready.

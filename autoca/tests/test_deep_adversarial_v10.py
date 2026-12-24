@@ -274,6 +274,21 @@ class DeepAdversarialV10Tests(unittest.TestCase):
         self.assertEqual(conn.getresponse().status, 400)
         conn.close()
 
+    def test_unicode_digits_rejected_in_eri_and_kms(self) -> None:
+        from autoca.backend.eri_adapter import validate_itr_preflight
+        from autoca.backend.kms_envelope import KmsError, LocalEnvKekProvider
+
+        bundle = {"engine_result": {"comparison": {"cheaper_regime": "NEW"}, "by_regime": {"NEW": {"total_income_rounded": "1000000.00", "total_tax": "50000.00"}}}}
+        res_bad = validate_itr_preflight({}, bundle, {"pan": "AAAAA0000A", "aadhaar_linked": True, "bank_ifsc": "SBIN0001234", "bank_account": "\u0967\u0968\u0969\u096a\u096b\u096c"}, allow_synthetic_pan=True)
+        self.assertIn("INVALID_BANK_ACCOUNT", [b["code"] for b in res_bad["blockers"]])
+
+        res_ok = validate_itr_preflight({}, bundle, {"pan": "AAAAA0000A", "aadhaar_linked": True, "bank_ifsc": "SBIN0001234", "bank_account": "123456789012"}, allow_synthetic_pan=True)
+        self.assertNotIn("INVALID_BANK_ACCOUNT", [b["code"] for b in res_ok["blockers"]])
+
+        kms = LocalEnvKekProvider({1: b"\x11" * 32})
+        with self.assertRaises(KmsError):
+            kms.unwrap_dek("KMS1:\u0967:abc", "t1")
+
 
 if __name__ == "__main__":
     unittest.main()

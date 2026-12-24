@@ -248,7 +248,7 @@ def _check_manifest_both_ways(pack_dir: Path, repo_root: Path) -> tuple[bool, st
 
         # Support legacy 3-column repo-relative format ("<sha256> [ ]<size> [ ]<repo_rel>")
         tokens = ln.split()
-        if len(tokens) == 3 and RE_HEX64.fullmatch(tokens[0]) and tokens[1].isdigit():
+        if len(tokens) == 3 and RE_HEX64.fullmatch(tokens[0]) and tokens[1].isascii() and tokens[1].isdigit():
             digest, size_str, repo_rel = tokens
             fpath = (repo_root / repo_rel).resolve()
             try:

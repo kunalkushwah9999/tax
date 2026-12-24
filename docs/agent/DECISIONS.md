@@ -284,3 +284,27 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. `VACUUM` check in `test_sqlite_ops.py` flaky on cached pages -> Guard: close connection cleanly after `shred_tenant_keys`, assert `PRAGMA freelist_count == 0` and spy/raw-bytes check.
   5. TOTP login E2E hits 30s clock boundary -> Guard: compute `totp_code_at` using server's live `int(time.time()) // 30` right before submitting.
 - **K. Failure analysis:** `prune_expired_records()` runs inside `BEGIN IMMEDIATE` transaction and rolls back on SQLite error.
+
+---
+
+## DR-009: Phase 6 — Repo-Wide Mutation Audit, ASCII-Digit Enforcement in `autoca/` & `pack_intake.py`, and Cross-Module Hardening
+
+- **A. Problem statement:** Scanning the rest of the writable repository (`autoca/`, `integration/engine/`, `docs/security/`, `docs/ca_review/`, `rulepacks/`) uncovered 3 remaining Unicode-digit bypasses:
+  1. `autoca/backend/eri_adapter.py:70` accepted Devanagari bank account digits (`१२३४५६`) with zero pre-flight blockers.
+  2. `autoca/backend/kms_envelope.py:127` bypassed `KmsError("Malformed KMS1 wrapped DEK")` on Devanagari key versions (`KMS1:१:...`).
+  3. `integration/engine/pack_intake.py:251` accepted non-ASCII digits in legacy 3-column manifest byte sizes.
+- **B. Facts from source files:** Confirmed RED directly via `python3 -I -B` reproduction (`ERI Devanagari account blockers: []` and `kms.unwrap_dek` throwing `binascii.Error` instead of `KmsError`).
+- **C. Official source facts:** Strict ASCII digit validation for Indian bank account refund pre-validation (NPCI/ITD), cryptographic envelope headers, and SHA-256 manifest sizes.
+- **D. Assumptions:** `ops/loadtest/load_runner.py` reads kernel `/proc` files only, still tighten cleanly if needed; focus first on untrusted inputs (`eri_adapter.py`, `kms_envelope.py`, `pack_intake.py`).
+- **E. Verification plan:** Add regression tests in `autoca/tests/test_deep_adversarial_v10.py` and `integration/engine/test_pack_intake.py` (check filename first), re-run ALL repo mutation suites + `autoca/tests` + `integration/run_all_tests.py` + `docs/security/tests/run_all.py` + `docs/ca_review/test_ca_review.py` + manifests (`integration`, `web`, `autoca`).
+- **F. Invariants:** Devanagari/non-ASCII digits strictly fail closed (`INVALID_BANK_ACCOUNT`, `KmsError`, manifest error).
+- **G. Alternatives considered:** Regex `^[0-9]+$` vs `.isascii() and .isdigit()` (equivalent, minimal surgical diff).
+- **H. Trade-offs:** Zero extra deps, zero API change for valid ASCII digits.
+- **I. Selected design:** `.isascii() and .isdigit()` across all 3 sites.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid ASCII bank account rejected -> Guard: test `"123456789012"` passes.
+  2. Valid `KMS1:1:...` rejected -> Guard: existing `test_autoca_v7.py` + `test_deep_adversarial_v10.py`.
+  3. Valid 3-column manifest rejected -> Guard: existing `integration/engine` tests + `check_pack_intake_mutations.py`.
+  4. `autoca/MANIFEST.sha256` goes stale -> Guard: run `autoca/make_manifest.py` & `--check`.
+  5. `integration/MANIFEST.sha256` goes stale -> Guard: run `integration/make_manifest.py integration` & `--check`.
+- **K. Failure analysis:** Fail-closed errors returned cleanly on malformed input; zero data mutation.
