@@ -688,3 +688,11 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
 - **A. Scope:** UI↔API cross-check flagged `/api/v2/dag/execute` and `/api/v2/rules/catalog` unconnected in `autoca/web/`, plus open Phase 24 items `BUG-P24-09`, `BUG-P24-10`, `BUG-P24-11`, and `194S` non-specified threshold.
 - **B. Changes:** Fixed all 4 backend items cleanly (escalating `TY2026-27` promoter buybacks to `CA_REVIEW_REQUIRED` rather than fabricating unverified FA 2026 additional-tax math), wired live CSP-safe `#btn-run-dag` & `#btn-load-rules` buttons using exact API keys (`dag_stats.nodes_total`, `rulesets[period].ruleset_sha256`), added `<select>` `aria-label`, and authored `FINAL_COMPLETION_MATRIX.md` + `FINAL_APPLICATION_READINESS_REPORT.md`.
 - **C. Governance:** Per Phase 25 change-management rule ("Do not push or merge without explicit authorization"), Phase 25 changes are committed locally on `feat/blocker-closure-b1-b7` only (no push, no PR merge, sealed `taxdesk/` untouched at `d7a3622e...`).
+
+---
+
+## DR-029: Phase 26 — Final Release Certification (`BUG-P26-01/02`) & Verdict
+
+- **A. Findings fixed:** `8790` (`integration/platform/router.py`) and `8795` (`autoca/backend/server.py`) lacked `X-Frame-Options: DENY` and `Permissions-Policy: camera=(), microphone=(), geolocation=()` (`BUG-P26-01`); `autoca/web/index.html` lacked an `<h1>` landmark and `aria-label` on 3 textareas (`BUG-P26-02`).
+- **B. Certification evidence:** Executed `certify_release_p26.py` covering SQLite WAL restart durability, `10/10` hand-worked `FY2025-26` `NEW` checks, RBAC/cross-firm/fake-CA checks, **Chromium `156`** (`9/9` tabs, `6/6` viewports `0 px`, a11y pass, reload session persistence `true`), and **Firefox `153.8.0esr`** (`PASS`, `0 px` at `390px`). Found zero Android/PWA/CI workflow files.
+- **C. Final verdict:** **`NOT_READY_FOR_PUBLIC_RELEASE`** (`LAUNCH_BLOCKED` pending 7 external dependencies: `0/30` golden & `0/12` ITR CA sign-offs, official CBDT `Schema.zip`/ERI, Oracle MySQL `8.4`, cloud KMS/prod infra, DPDP legal/Grievance Officer/Hindi review, local OCR, live PG/WhatsApp). Committed locally only (no push/merge).

@@ -20,7 +20,7 @@
       <div class="brand">
         <div class="logo-mark" aria-hidden="true">A</div>
         <div>
-          <div class="brand-name" id="brand-title">AutoCA</div>
+          <h1 class="brand-name" id="brand-title">AutoCA</h1>
           <div class="brand-sub" id="brand-sub">Multi-Act Exact C++20 Engine · ITA 1961 (FY25-26) &amp; ITA 2025 (TY26-27)</div>
         </div>
       </div>
@@ -333,14 +333,14 @@
         <div class="card">
           <h3>Form 16 Part-B JSON / CSV Importer</h3>
           <div class="field"><label for="file-f16">Upload Form 16 JSON/CSV</label><input id="file-f16" type="file" accept=".json,.csv,.txt"></div>
-          <textarea id="imp-f16-text" rows="4" class="mono-area">{"gross_salary":"2400000.00","basic_plus_da":"1200000.00","hra_received":"480000.00","rent_paid":"480000.00","metro_city":true,"employer_nps_80ccd2":"120000.00","80C":"150000.00","tds":"280000.00"}</textarea>
+          <textarea id="imp-f16-text" aria-label="Form 16 Part-B JSON or CSV input" rows="4" class="mono-area">{"gross_salary":"2400000.00","basic_plus_da":"1200000.00","hra_received":"480000.00","rent_paid":"480000.00","metro_city":true,"employer_nps_80ccd2":"120000.00","80C":"150000.00","tds":"280000.00"}</textarea>
           <div class="action-bar"><button id="btn-parse-f16" type="button" class="btn btn-primary btn-sm">Import Form 16</button></div>
           <div id="imp-f16-result" class="mt-sm"></div>
         </div>
         <div class="card">
           <h3>Bank Interest CSV Scanner</h3>
           <div class="field"><label for="file-bank-csv">Upload Bank CSV</label><input id="file-bank-csv" type="file" accept=".csv,.txt"></div>
-          <textarea id="imp-bank-text" rows="4" class="mono-area">date,description,credit,debit
+          <textarea id="imp-bank-text" aria-label="Bank interest CSV input" rows="4" class="mono-area">date,description,credit,debit
 2025-06-30,SAVINGS BANK INTEREST,6450.00,0.00
 2025-09-30,TERM DEPOSIT FD INTEREST,28500.00,0.00
 2025-09-30,TDS 194A ON FD INT,0.00,2850.00</textarea>
@@ -490,7 +490,7 @@
         <div id="notice-result" class="mt-md"></div>
         <div id="notice-draft-wrap" class="mt-md hidden">
           <h3>Generated Draft (DRAFT_NOT_LEGAL_ADVICE)</h3>
-          <textarea id="notice-draft-preview" rows="10" class="mono-area" readonly></textarea>
+          <textarea id="notice-draft-preview" aria-label="Draft notice reply preview" rows="10" class="mono-area" readonly></textarea>
         </div>
       </div>
     </section>

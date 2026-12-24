@@ -167,6 +167,8 @@ def _host_allowed(raw_host: str | None) -> bool:
 API_HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Resource-Policy": "same-origin",
@@ -321,6 +323,8 @@ class _Handler(BaseHTTPRequestHandler):
             hdrs = dict(API_HEADERS) if is_api else {
                 "Content-Security-Policy": UI_CSP,
                 "X-Content-Type-Options": "nosniff",
+                "X-Frame-Options": "DENY",
+                "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
                 "Referrer-Policy": "no-referrer",
                 "Cross-Origin-Resource-Policy": "same-origin",
                 "Cache-Control": "no-store",
