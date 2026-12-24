@@ -126,6 +126,14 @@
       <h2 id="wiz-heading" data-i18n="wizard.heading">SC05: Full Guided Preparation Wizard</h2>
       <p id="wiz-return-status" class="badge">Draft ready (sign in to persist return versions)</p>
 
+      <div class="sub-item">
+        <h3 data-i18n="wizard.saved_heading">Saved Draft Returns (Reload History)</h3>
+        <div class="btn-row">
+          <button id="wiz-load-returns-btn" type="button" class="btn btn-secondary" data-i18n="wizard.saved_load_btn">Load Saved Returns</button>
+        </div>
+        <div id="wiz-saved-returns-host"></div>
+      </div>
+
       <div class="grid-2">
         <div class="field">
           <label for="wiz-dob">Date of Birth</label>
@@ -346,6 +354,28 @@
           </div>
         </form>
       </div>
+
+      <div class="sub-item">
+        <h3 data-i18n="account.security_heading">Account Security: TOTP 2FA &amp; Password Change</h3>
+        <div class="grid-2">
+          <div>
+            <div class="btn-row">
+              <button id="totp-enroll-btn" type="button" class="btn btn-secondary" data-i18n="account.totp_enroll_btn">Enroll TOTP 2FA</button>
+            </div>
+            <p id="totp-secret-msg" class="mono"></p>
+            <div class="field"><label for="totp-verify-code">6-digit TOTP Code</label><input id="totp-verify-code" type="text" maxlength="6"></div>
+            <div class="btn-row">
+              <button id="totp-verify-btn" type="button" class="btn btn-secondary" data-i18n="account.totp_verify_btn">Verify &amp; Enable TOTP</button>
+            </div>
+          </div>
+          <form id="pw-change-form">
+            <div class="field"><label for="pw-cur">Current Passphrase</label><input id="pw-cur" type="password"></div>
+            <div class="field"><label for="pw-new">New Passphrase (12+ chars)</label><input id="pw-new" type="password"></div>
+            <div class="btn-row"><button id="pw-change-btn" type="submit" class="btn btn-secondary" data-i18n="account.pw_change_btn">Change Password</button></div>
+          </form>
+        </div>
+        <p id="sec-action-msg" class="mono"></p>
+      </div>
     </section>
 
     <!-- SC08: Privacy Centre -->
@@ -357,6 +387,12 @@
         <button id="priv-withdraw-btn" type="button" class="btn btn-secondary" data-i18n="privacy.withdraw_btn">Withdraw Analytics Consent</button>
         <button id="priv-export-btn" type="button" class="btn" data-i18n="privacy.export_btn">Request DPDP Data Export</button>
         <button id="priv-erasure-btn" type="button" class="btn btn-secondary" data-i18n="privacy.erasure_btn">Request Account Erasure (7-day Cooling Off)</button>
+      </div>
+      <div class="sub-item">
+        <div class="field"><label for="priv-cancel-id">Erasure Request ID (drq_...)</label><input id="priv-cancel-id" type="text" placeholder="drq_..."></div>
+        <div class="btn-row">
+          <button id="priv-cancel-erasure-btn" type="button" class="btn btn-secondary" data-i18n="privacy.cancel_erasure_btn">Cancel Erasure Request</button>
+        </div>
       </div>
       <p id="priv-action-msg" class="mono"></p>
     </section>

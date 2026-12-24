@@ -387,3 +387,24 @@ export function renderDocumentsList(container, items) {
   }
   container.appendChild(ul);
 }
+
+/** Render saved draft returns list with Reopen & latest-run buttons (zero innerHTML). */
+export function renderSavedReturnsList(container, items, onReopen) {
+  clearNode(container);
+  if (!items || items.length === 0) {
+    container.appendChild(el("p", "mono", "No saved returns found for this workspace yet."));
+    return;
+  }
+  const ul = el("ul");
+  for (const r of items) {
+    const li = el("li", "mono");
+    li.appendChild(el("span", "", `${r.id} | ${r.period} | ${r.status} | v${r.version} `));
+    const btn = el("button", "btn btn-secondary", "Reopen");
+    btn.type = "button";
+    btn.setAttribute("data-reopen-ret", r.id);
+    btn.addEventListener("click", () => onReopen(r.id));
+    li.appendChild(btn);
+    ul.appendChild(li);
+  }
+  container.appendChild(ul);
+}

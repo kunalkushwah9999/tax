@@ -187,3 +187,34 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. `export` link passes token in URL -> Guard: fetch with `Authorization` header and save via `Blob` + `URL.revokeObjectURL`.
   5. `i18n` breaks static `check_mutations.py` target strings (e.g. `DRAFT - not reviewed by a CA - not for filing`) -> Guard: keep exact English defaults in `index.html` and run `check_mutations.py` after every edit.
 - **K. Failure analysis:** Corrupt JSON/CSV shows inline `error-panel` and leaves wizard fields untouched; `/documents` or `/export` failure shows inline error without fake success.
+
+---
+
+## DR-006: Phase 3 — Saved Returns Switcher/Reload Persistence, TOTP & Password Change UI, DPDP Erasure Cancel, and Re-Enrollment Guard
+
+- **A. Problem statement:** Existing verified backend routes (`GET /api/v1/returns`, `GET /api/v1/returns/{id}/income-inputs`, `GET /api/v1/returns/{id}/results`, `DELETE /api/v1/returns/{id}`, `POST /api/v1/auth/totp/enroll`, `POST /api/v1/auth/totp/verify`, `POST /api/v1/auth/password/change`, and `POST /api/v1/me/data-requests/{id}/cancel`) were NOT yet connected to `web/`, preventing users from reopening saved drafts after browser refresh, enrolling TOTP MFA, rotating credentials, or cancelling a cooling-off erasure request. Code inspection also caught a potential MFA downgrade bug in `store.py:enroll_totp` (overwrites an already-enabled `totp_secret` and resets `totp_enabled = 0` without disabling/re-verifying first).
+- **B. Facts from source files:**
+  - `integration/platform/store.py:824-841` (`enroll_totp`) runs `UPDATE users SET totp_secret = ?, totp_enabled = 0` unconditionally even when `totp_enabled == 1`.
+  - `integration/platform/router.py:727-758, 800-808, 950-1045` already implement all return history, TOTP, password change, and erasure-cancel APIs with RBAC + ETag + idempotency.
+- **C. Official source facts:** OWASP ASVS (MFA enrollment/re-enrollment downgrade resistance; session revocation on password change).
+- **D. Assumptions:** Re-enrolling TOTP when `totp_enabled == 1` must NOT silently turn off MFA (`409 CONFLICT` unless reset via an explicit operator/verified flow). Returning to a saved draft in `SC05` restores inputs AND `activeInputsVersion` so subsequent `PUT /income-inputs` uses the exact server ETag.
+- **E. Verification plan:**
+  - RED→GREEN test in `integration/platform/test_slice1_edge_attacks.py` asserting that calling `enroll_totp` a second time while `totp_enabled == 1` returns `409 CONFLICT` and preserves `totp_enabled == 1`!
+  - Extend `web/tests/browser_e2e_slice1.py` to test full `driver.refresh()` persistence (re-login -> Load Saved Returns -> Reopen -> verify `1450000.00` + `FORM_16 v2` survived reload -> archive/delete confirmation? Or keep test clean), `TOTP Enroll`, `Password Change` -> sign-in with new password, and `Erasure Request -> Cancel Erasure Request`!
+- **F. Invariants:**
+  - Existing active MFA (`totp_enabled == 1`) cannot be silently disabled by re-calling `/totp/enroll`.
+  - Reopened return never drops `UNKNOWN` / `PATA_NAHI` back to `CONFIRMED` / `HAAN`.
+  - Logout / account switch clears all saved-return list DOM, TOTP secret URI, and erasure ID from memory & DOM immediately (zero shared-device leak!).
+  - Zero `localStorage` / `sessionStorage` storage of bearer tokens or `otpauth://` secrets.
+- **G. Alternatives considered:**
+  1. Persist bearer token in `localStorage` (rejected: XSS persistence risk on shared devices).
+  2. Wire in-memory UI directly to existing backend endpoints + add `totp_enabled == 1` guard (selected).
+- **H. Trade-offs:** Users re-authenticate after full browser refresh (safer for shared-device Indian households!), then click **Load Saved Returns** to resume seamlessly.
+- **I. Selected design:** Option 2.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Reopening a draft with `deductions: {"80C": null}` silently populates `"0.00"` -> Guard: set `triState.ded_complete = "PATA_NAHI"` / `"NAHI"` when `completeness.deduction_inventory_complete === false` and leave input value intact or `"0.00"` with `UNKNOWN` flag preserved!
+  2. TOTP URI stays visible after user logs out -> Guard: clear `#totp-secret-msg` inside `clearUserScopedUi()`.
+  3. Attacker calls `/totp/enroll` once on hijacked session to strip victim's MFA -> Guard: `if int(row["totp_enabled"]) == 1: raise 409 CONFLICT` in `store.py:enroll_totp`.
+  4. Deleting a return without confirmation loses draft -> Guard: two-step explicit UI confirmation / `If-Match` version check on `DELETE /api/v1/returns/{id}`.
+  5. Reopening return misses `activeInputsVersion` -> Guard: fetch `/income-inputs` and sync `activeInputsVersion = inp.data.version`.
+- **K. Failure analysis:** Network error on reopening or cancelling erasure displays inline `error-panel`; `If-Match` stale version returns `412 PRECONDITION_FAILED` cleanly without overwriting concurrent edits.

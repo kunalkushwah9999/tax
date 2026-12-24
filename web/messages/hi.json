@@ -73,7 +73,9 @@
     "docs_note": "आपके सहेजे गए रिटर्न पर Form 16, AIS/TIS, Form 26AS और बैंक ब्याज स्थिति ट्रैक करता है। M1 में PDF बाइट्स अपलोड नहीं होतीं।",
     "docs_save_btn": "दस्तावेज़ स्थिति सहेजें",
     "export_html_btn": "A4 कार्यपत्रक डाउनलोड करें (HTML)",
-    "export_json_btn": "डायग्नोस्टिक JSON डाउनलोड करें"
+    "export_json_btn": "डायग्नोस्टिक JSON डाउनलोड करें",
+    "saved_heading": "सहेजे गए ड्राफ्ट रिटर्न (इतिहास)",
+    "saved_load_btn": "सहेजे गए रिटर्न लोड करें"
   },
   "scope": {
     "heading": "SC09: प्रारंभिक दायरे से बाहर",
@@ -105,14 +107,19 @@
     "login_title": "साइन इन करें",
     "reg_btn": "खाता बनाएं",
     "login_btn": "साइन इन",
-    "logout_btn": "साइन आउट"
+    "logout_btn": "साइन आउट",
+    "security_heading": "खाता सुरक्षा: TOTP 2FA और पासवर्ड बदलें",
+    "totp_enroll_btn": "TOTP 2FA शुरू करें",
+    "totp_verify_btn": "सत्यापित करें और TOTP चालू करें",
+    "pw_change_btn": "पासवर्ड बदलें"
   },
   "privacy": {
     "heading": "SC08: DPDP गोपनीयता और सहमति केंद्र",
     "grant_btn": "एनालिटिक्स सहमति दें",
     "withdraw_btn": "एनालिटिक्स सहमति वापस लें",
     "export_btn": "DPDP डेटा निर्यात अनुरोध",
-    "erasure_btn": "खाता हटाने का अनुरोध (7-दिन कूलिंग ऑफ)"
+    "erasure_btn": "खाता हटाने का अनुरोध (7-दिन कूलिंग ऑफ)",
+    "cancel_erasure_btn": "हटाने का अनुरोध रद्द करें"
   },
   "admin": {
     "heading": "एडमिन ऑप्स डैशबोर्ड और संस्करणित मूल्य",

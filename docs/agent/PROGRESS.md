@@ -3,9 +3,9 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-2-start` (git tag created at `0673b21` on branch `feat/autoca-v2`)
-- **Active Scope:** **Slice 1 — Salaried Individual** end-to-end workbench (`integration/platform/` + `web/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
-- **Note on Prior Branch Work:** Commits `082a5e2..8bc4f31` added the standalone `autoca/` module; `0673b21` completed Phase 1 Slice 1 (PR #1 open on GitHub; NOT merged without explicit user confirmation).
+- **Phase:** `phase-3-start` (git tag created at `1ebd642` on branch `feat/autoca-v2`)
+- **Active Scope:** **Slice 1 — Salaried Individual** end-to-end workbench (`integration/platform/` + `web/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
+- **Note on Prior Branch Work:** Commits `082a5e2..8bc4f31` added standalone `autoca/`; `0673b21` completed Phase 1 Slice 1; `1ebd642` completed Phase 2 Slice 1 (PR #1 open on GitHub; NOT merged without explicit user confirmation).
 
 ## Verified Baseline (Current Session)
 | Command | Exit Code | Result |
@@ -52,5 +52,12 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Built repeatable headless Chromium regression suite `web/tests/browser_e2e_slice1.py` (`1/1` OK in `11.253s`); caught & fixed noisy `403` console log on `PLATFORM_OPS` sign-in (`GET /api/v1/audit-events/verify` now called only for `INDIVIDUAL`/`FIRM_OWNER`/`FIRM_ADMIN`).
 - [x] Verified `integration/make_manifest.py` (`61` files), `web/make_manifest.py` (`17` files), `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED, `integration/platform` `30/30`, total `300` tests ran, `2` skipped), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
 
+## Phase 3 Completed Tasks (`phase-3-start`)
+- [x] Tagged `phase-3-start` at `1ebd642` and wrote `DR-006` in `docs/agent/DECISIONS.md`.
+- [x] Fixed real MFA downgrade bug in `integration/platform/store.py:enroll_totp` (rejects re-enroll with `409 CONFLICT` when `totp_enabled == 1` instead of silently resetting MFA), verified RED -> GREEN via `test_totp_enroll_blocks_silent_mfa_downgrade` (`4/4` OK in `test_slice1_edge_attacks.py`).
+- [x] Connected **Saved Returns Switcher / Reload Persistence** (`GET /api/v1/returns`, `/income-inputs`, `/results`), **TOTP 2FA Enroll & Verify + Password Change** (`SC03`), and **DPDP Cancel Erasure Request** (`SC08`) into `web/` with EN/HI parity.
+- [x] Caught & fixed real shared-device bug in Chromium E2E: `clearUserScopedUi()` now wipes `#login-email`, `#login-password`, `#login-totp`, `#reg-password`, `#pw-cur`, `#pw-new`, `#totp-verify-code`, `#priv-cancel-id`, and saved-returns DOM on logout/login/register.
+- [x] Verified `web/tests/browser_e2e_slice1.py` (`1/1` OK in `11.877s` with full `driver.refresh()` reload + new password login + reopen saved return + `FORM_16 v2` + `UNKNOWN` preserved + `0` console/external/mobile errors), `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED; `integration/platform` **`31/31`**, total `301` tests ran, `2` skipped), manifests (`61` / `17`), and `taxdesk/` seal intact.
+
 ## Next Task
-Next local `phase-3-start` candidate: add saved returns list/switcher UI inside `SC05` (calling existing `GET /api/v1/returns` & `GET /api/v1/returns/{id}/results` history!), add `TOTP` enroll/verify UI inside `SC03`, and expand `hi.json` to dynamic `tri-hint` / `<select>` option labels.
+All achievable **local Slice 1 software gates (A–H)** in `integration/platform/` + `web/` are now implemented and verified (except external human/legal/MySQL blockers). Next optional local enhancements: wire `DELETE /api/v1/returns/{id}` archive confirmation in `SC05`, add `hi.json` dynamic `tri-hint` text, and keep `taxdesk/` sealed until human CA sign-off (`0/30`, `0/12`), MySQL 8 tests, and legal review finish.

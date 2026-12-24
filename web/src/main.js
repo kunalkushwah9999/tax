@@ -20,6 +20,7 @@ import {
   renderImportPreview,
   renderPrivacyStatus,
   renderQuotesList,
+  renderSavedReturnsList,
   renderWhatIfResult,
 } from "./render.js";
 
@@ -398,11 +399,19 @@ function clearUserScopedUi() {
   activeInputsVersion = 1;
   pendingImportPreview = null;
   docRowsByType = new Map();
-  const textResetIds = ["ca-quote-msg", "priv-action-msg", "admin-action-msg", "docs-msg", "wiz-export-msg"];
+  const textResetIds = ["ca-quote-msg", "priv-action-msg", "admin-action-msg", "docs-msg", "wiz-export-msg", "totp-secret-msg", "sec-action-msg"];
   for (const id of textResetIds) {
     const node = $(id);
     if (node) node.textContent = "";
   }
+  const cancelInp = $("priv-cancel-id");
+  if (cancelInp) cancelInp.value = "";
+  for (const pwdId of ["login-email", "login-password", "login-totp", "reg-password", "pw-cur", "pw-new", "totp-verify-code"]) {
+    const inp = $(pwdId);
+    if (inp) inp.value = "";
+  }
+  const savedHost = $("wiz-saved-returns-host");
+  if (savedHost) savedHost.replaceChildren();
   const expRow = $("wiz-export-row");
   if (expRow) expRow.classList.add("hidden");
   const docsHost = $("docs-list-host");
@@ -586,6 +595,71 @@ async function submitCaAssistQuote(action) {
       msgEl.textContent = err.message;
     }
   });
+}
+
+async function loadSavedReturns() {
+  const host = $("wiz-saved-returns-host");
+  if (!host) return;
+  if (!api.token) {
+    host.textContent = "Sign in under Sign In & Account to view saved draft returns.";
+    return;
+  }
+  try {
+    const res = await api.request("GET", "/api/v1/returns?limit=25");
+    renderSavedReturnsList(host, res.data.items || [], reopenSavedReturn);
+  } catch (err) {
+    renderErrorBox(host, err.message);
+  }
+}
+
+async function reopenSavedReturn(retId) {
+  const statusEl = $("wiz-return-status");
+  try {
+    const [inpR, runsR] = await Promise.all([
+      api.request("GET", `/api/v1/returns/${retId}/income-inputs`),
+      api.request("GET", `/api/v1/returns/${retId}/results?limit=5`),
+    ]);
+    activeReturnId = retId;
+    activeInputsVersion = inpR.data.version;
+    const ici = inpR.data.ici || {};
+    const emp0 = (ici.salary_by_employer || [])[0] || {};
+    const firstRow = document.querySelector(".wiz-emp-row");
+    if (firstRow) {
+      if (emp0.gross_salary_before_standard_deduction != null) firstRow.querySelector(".emp-gross").value = emp0.gross_salary_before_standard_deduction;
+      if (emp0.basic_plus_da != null) firstRow.querySelector(".emp-basic").value = emp0.basic_plus_da;
+      if (emp0.hra_received != null) firstRow.querySelector(".emp-hra").value = emp0.hra_received;
+      if (emp0.rent_paid != null) firstRow.querySelector(".emp-rent").value = emp0.rent_paid;
+      if (emp0.professional_tax != null) firstRow.querySelector(".emp-pt").value = emp0.professional_tax;
+      if (emp0.employer_nps_80ccd2 != null) firstRow.querySelector(".emp-nps2").value = emp0.employer_nps_80ccd2;
+    }
+    if (ici.interest?.eligible_savings != null) $("wiz-savings").value = ici.interest.eligible_savings;
+    if (ici.interest?.eligible_bank_fd != null) $("wiz-fd").value = ici.interest.eligible_bank_fd;
+    if (ici.credits?.tds != null) $("wiz-tds").value = ici.credits.tds;
+    if (ici.completeness?.deduction_inventory_complete === false) {
+      setTriChoice("ded_complete", "PATA_NAHI");
+    } else {
+      setTriChoice("ded_complete", "HAAN");
+      if (ici.deductions?.["80C"] != null) $("wiz-80c").value = ici.deductions["80C"];
+      if (ici.deductions?.["80D"] != null) $("wiz-80d").value = ici.deductions["80D"];
+      if (ici.deductions?.["80CCD_1B"] != null) $("wiz-80ccd1b").value = ici.deductions["80CCD_1B"];
+    }
+    setTriChoice("capital_gains", ici.screening?.capital_gains ? "HAAN" : (ici.completeness?.income_completeness === "UNKNOWN" ? "PATA_NAHI" : "NAHI"));
+    setTriChoice("company_director", ici.screening?.company_director ? "HAAN" : "NAHI");
+    setTriChoice("other_unmodelled", ici.screening?.other_unmodelled_income_or_deduction ? "HAAN" : "NAHI");
+
+    const runs = runsR.data.items || [];
+    if (runs.length > 0) {
+      activeRunId = runs[0].id;
+      $("wiz-export-row").classList.remove("hidden");
+    } else {
+      activeRunId = null;
+      $("wiz-export-row").classList.add("hidden");
+    }
+    statusEl.textContent = `Reopened Return ${activeReturnId} (inputs v${activeInputsVersion}${activeRunId ? ` | latest run ${activeRunId}` : ""})`;
+    await refreshDocuments();
+  } catch (err) {
+    renderErrorBox($("wiz-saved-returns-host"), err.message);
+  }
 }
 
 async function refreshDocuments() {
@@ -848,6 +922,61 @@ async function init() {
     $("wiz-hps").appendChild(makeHpRow());
   });
   $("wiz-run-btn").addEventListener("click", saveAndRunWizard);
+  $("wiz-load-returns-btn").addEventListener("click", loadSavedReturns);
+  $("totp-enroll-btn").addEventListener("click", async () => {
+    const secMsg = $("sec-action-msg");
+    const uriEl = $("totp-secret-msg");
+    if (!api.token) {
+      secMsg.textContent = "Sign in first to enroll TOTP 2FA.";
+      return;
+    }
+    await withBusy($("totp-enroll-btn"), "Enrolling...", async () => {
+      try {
+        const res = await api.request("POST", "/api/v1/auth/totp/enroll");
+        uriEl.textContent = res.data.otpauth_uri;
+        secMsg.textContent = "TOTP secret generated — enter 6-digit code and click Verify & Enable.";
+      } catch (err) {
+        secMsg.textContent = err.message;
+      }
+    });
+  });
+  $("totp-verify-btn").addEventListener("click", async () => {
+    const secMsg = $("sec-action-msg");
+    if (!api.token) {
+      secMsg.textContent = "Sign in first to verify TOTP.";
+      return;
+    }
+    await withBusy($("totp-verify-btn"), "Verifying...", async () => {
+      try {
+        await api.request("POST", "/api/v1/auth/totp/verify", { body: { code: $("totp-verify-code").value.trim() } });
+        $("totp-secret-msg").textContent = "";
+        secMsg.textContent = "TOTP 2FA enabled on your account.";
+        await refreshAccountAndPrivacy();
+      } catch (err) {
+        secMsg.textContent = err.message;
+      }
+    });
+  });
+  $("pw-change-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const secMsg = $("sec-action-msg");
+    if (!api.token) {
+      secMsg.textContent = "Sign in first to change password.";
+      return;
+    }
+    await withBusy($("pw-change-btn"), "Updating...", async () => {
+      try {
+        await api.request("POST", "/api/v1/auth/password/change", {
+          body: { current_password: $("pw-cur").value, new_password: $("pw-new").value },
+        });
+        $("pw-cur").value = "";
+        $("pw-new").value = "";
+        secMsg.textContent = "Password changed; other sessions revoked.";
+      } catch (err) {
+        secMsg.textContent = err.message;
+      }
+    });
+  });
   $("imp-file").addEventListener("change", (ev) => {
     const f = ev.target?.files?.[0];
     if (!f) return;
@@ -983,7 +1112,28 @@ async function init() {
     await withBusy($("priv-erasure-btn"), "Submitting Erasure...", async () => {
       try {
         const res = await api.request("POST", "/api/v1/me/erasure-requests", { idempotent: true, body: { confirm: true, reason: "User DPDP request" } });
+        $("priv-cancel-id").value = res.data.id;
         msgEl.textContent = `Erasure Request ${res.data.id}: ${res.data.state} (runs after ${res.data.run_after})`;
+      } catch (err) {
+        msgEl.textContent = err.message;
+      }
+    });
+  });
+  $("priv-cancel-erasure-btn").addEventListener("click", async () => {
+    const msgEl = $("priv-action-msg");
+    const drqId = $("priv-cancel-id").value.trim();
+    if (!api.token) {
+      msgEl.textContent = "Sign in under Sign In & Account first to cancel erasure.";
+      return;
+    }
+    if (!drqId) {
+      msgEl.textContent = "Enter the erasure request ID (drq_...) to cancel.";
+      return;
+    }
+    await withBusy($("priv-cancel-erasure-btn"), "Cancelling...", async () => {
+      try {
+        const res = await api.request("POST", `/api/v1/me/data-requests/${drqId}/cancel`, { idempotent: true });
+        msgEl.textContent = `Erasure Request ${res.data.id}: ${res.data.state}`;
       } catch (err) {
         msgEl.textContent = err.message;
       }

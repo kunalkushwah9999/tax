@@ -891,6 +891,9 @@ class TaxDeskStore:
         sec = generate_totp_secret()
         now = self.now_ms()
         with self._lock:
+            existing = self._conn.execute("SELECT totp_enabled FROM users WHERE id = ?", (ctx["user_id"],)).fetchone()
+            if existing is not None and int(existing["totp_enabled"]) == 1:
+                raise RequestEdgeError(409, "CONFLICT", "TOTP MFA is already enabled; cannot silently overwrite")
             self._begin()
             try:
                 self._conn.execute(

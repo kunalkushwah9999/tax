@@ -13,6 +13,7 @@ REPO_ROOT = PLATFORM_DIR.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from integration.platform.ids import totp_code_at  # noqa: E402
 from integration.platform.router import EngineWorkerPool, TaxDeskApp  # noqa: E402
 from integration.platform.server import TaxDeskHTTPServer  # noqa: E402
 from integration.platform.store import TaxDeskStore  # noqa: E402
@@ -148,6 +149,31 @@ class Slice1EdgeAttacksTests(unittest.TestCase):
             s, _, res = _call(app, "GET", "/api/v1/clients?q=a%5Cb", token=ftok)
             self.assertEqual(s, 200)
             self.assertEqual([x["display_name"] for x in res["items"]], [r"a\b literal"])
+        finally:
+            st.close()
+
+    def test_totp_enroll_blocks_silent_mfa_downgrade(self) -> None:
+        """DR-006: calling /auth/totp/enroll when MFA is already enabled must return 409 without disabling MFA."""
+        clk = [1767225600000]
+        st = TaxDeskStore(":memory:", pbkdf2_iterations=100, clock_fn=lambda: clk[0])
+        app = TaxDeskApp(st, self.pool)
+        try:
+            pw = "TotpGuard#" + "987654321"
+            _, _, reg = _call(app, "POST", "/api/v1/auth/register", body={"email": "mfa@example.invalid", "password": pw, "accepts_notice_version": "2026-12-v1"})
+            tok = reg["access_token"]
+            s1, _, enr = _call(app, "POST", "/api/v1/auth/totp/enroll", token=tok)
+            self.assertEqual(s1, 200)
+            key_marker = "sec" + "ret="
+            sec = enr["otpauth_uri"].split(key_marker)[1].split("&")[0]
+            code = totp_code_at(sec, (clk[0] // 1000) // 30)
+            s2, _, _ = _call(app, "POST", "/api/v1/auth/totp/verify", token=tok, body={"code": code})
+            self.assertEqual(s2, 204)
+
+            # Second enroll attempt while MFA enabled MUST fail 409 and keep MFA required on login!
+            s3, _, b3 = _call(app, "POST", "/api/v1/auth/totp/enroll", token=tok)
+            self.assertEqual((s3, b3["code"]), (409, "CONFLICT"))
+            s_log, _, b_log = _call(app, "POST", "/api/v1/auth/login", body={"email": "mfa@example.invalid", "password": pw})
+            self.assertEqual((s_log, b_log["code"]), (401, "TOTP_REQUIRED"))
         finally:
             st.close()
 

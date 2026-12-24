@@ -73,7 +73,9 @@
     "docs_note": "Tracks Form 16, AIS/TIS, Form 26AS & Bank Interest status on your saved return. Raw PDF bytes are not uploaded in M1.",
     "docs_save_btn": "Save Document Status",
     "export_html_btn": "Download A4 Worksheet (HTML)",
-    "export_json_btn": "Download Diagnostic JSON"
+    "export_json_btn": "Download Diagnostic JSON",
+    "saved_heading": "Saved Draft Returns (Reload History)",
+    "saved_load_btn": "Load Saved Returns"
   },
   "scope": {
     "heading": "SC09: Outside Starter Calculation Scope",
@@ -105,14 +107,19 @@
     "login_title": "Sign In",
     "reg_btn": "Create Account",
     "login_btn": "Sign In",
-    "logout_btn": "Sign Out"
+    "logout_btn": "Sign Out",
+    "security_heading": "Account Security: TOTP 2FA & Password Change",
+    "totp_enroll_btn": "Enroll TOTP 2FA",
+    "totp_verify_btn": "Verify & Enable TOTP",
+    "pw_change_btn": "Change Password"
   },
   "privacy": {
     "heading": "SC08: DPDP Privacy & Consent Centre",
     "grant_btn": "Grant Analytics Consent",
     "withdraw_btn": "Withdraw Analytics Consent",
     "export_btn": "Request DPDP Data Export",
-    "erasure_btn": "Request Account Erasure (7-day Cooling Off)"
+    "erasure_btn": "Request Account Erasure (7-day Cooling Off)",
+    "cancel_erasure_btn": "Cancel Erasure Request"
   },
   "admin": {
     "heading": "Admin Ops Dashboard & Versioned Pricing",
