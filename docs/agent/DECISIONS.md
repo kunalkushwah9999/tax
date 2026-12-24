@@ -428,3 +428,27 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. Non-dict `outward_invoices: [123]` still `500` -> Guard: validate every invoice array element is a `dict`.
   5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
 - **K. Failure analysis:** Strict `422 VALIDATION_FAILED` prior to DB write; zero state mutation.
+
+---
+
+## DR-015: Phase 12 — Strict Base64 PDF Decoding, Non-Silent GST Decimal Errors & `ops_v4.verified_restore` Temp Cleanup
+
+- **A. Problem statement:** Auditing `autoca/backend/` (`server.py`, `ops_v4.py`, `gst_engine.py`, `doc_parser.py`, `ca_signoff.py`) uncovered 3 concrete reliability/integrity bugs:
+  1. `autoca/backend/server.py:616` decoded `pdf_base64` with `base64.b64decode(...)` without `validate=True`, silently stripping invalid characters (`!@#$%`) instead of returning `422`.
+  2. `autoca/backend/gst_engine.py:35-40` (`_d`) caught all exceptions and silently coerced invalid/non-finite strings (`"NaN"`, `"Infinity"`, `"abc"`) to `Decimal("0.00")`, violating Section 9 ("never silently convert invalid financial data to zero").
+  3. `autoca/backend/ops_v4.py:105-116` (`verified_restore`) did not clean up the staged `.restore` temp file if `verify_sqlite_and_audit(stage)` or `os.replace` failed (unlike `online_backup`), and compared SHA-256 digests with `!=` instead of `hmac.compare_digest`.
+- **B. Facts from source files:** Directly verified in `autoca/backend/server.py:616`, `autoca/backend/gst_engine.py:35-40`, and `autoca/backend/ops_v4.py:98-117`.
+- **C. Official source facts:** OWASP File Upload / Input Validation & Master Prompt Section 9 financial arithmetic integrity.
+- **D. Assumptions:** Missing/empty optional GST fields (`None`, `""`) remain `0.00`; whitespace inside MIME-wrapped base64 PDFs (`\r`, `\n`, ` `) is stripped before strict `validate=True` decoding.
+- **E. Verification plan:** RED->GREEN test `test_phase12_pdf_b64_gst_decimal_and_restore_cleanup` in `autoca/tests/test_deep_adversarial_v10.py` verifying corrupted base64 PDF -> `422`, `"NaN"`/`"Infinity"`/`"abc"` GST invoice tax -> `422` (not silent `0.00`), and corrupted backup restore leaves zero `.restore` temp files behind. Re-run `autoca/tests`, `check_mutations_autoca.py`, `browser_qa.py`, `scan_repo.py`, and `autoca/make_manifest.py --check`.
+- **F. Invariants:** Valid wrapped base64 PDFs still decode cleanly; empty optional GST fields default cleanly to `0.00`; failed restores never leak `.restore` temp files or overwrite `target_db`.
+- **G. Alternatives considered:** Leave silent `0.00` in `gst_engine._d` (risks understated GSTR-1/3B tax liability!) vs fail closed `ValueError` (`422`) (selected).
+- **H. Trade-offs:** Callers passing corrupted invoice strings now get explicit `422` instead of silently wrong tax totals.
+- **I. Selected design:** Strip ASCII whitespace + `validate=True` in `server.py:616`, strict finite `Decimal` in `gst_engine.py:_d`, `try/except BaseException` stage cleanup + `hmac.compare_digest` in `ops_v4.py:verified_restore`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid multi-line MIME base64 PDF rejected -> Guard: strip `\r\n\t ` before `validate=True`; test multi-line base64 PDF returns `200`/`NOT_A_PDF` cleanly.
+  2. Valid optional GST field `""` or `None` rejected -> Guard: keep `None`/empty string -> `ZERO`.
+  3. Existing `target_db` overwritten on corrupt restore -> Guard: `verify_sqlite_and_audit(stage)` runs before `os.replace`, and `except BaseException` unlinks `stage`.
+  4. Non-string `pdf_base64: 123` crashes `500` -> Guard: check `isinstance(raw_b64, str)` (returns `422`).
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict fail-closed errors (`422` / `RuntimeError`) with zero corrupted state or leaked temp files.

@@ -366,6 +366,58 @@ class DeepAdversarialV10Tests(unittest.TestCase):
         finally:
             st_db.close()
 
+    def test_phase12_pdf_b64_gst_decimal_and_restore_cleanup(self) -> None:
+        from pathlib import Path
+        import tempfile
+        from unittest import mock
+        from autoca.backend import ops_v4
+
+        # 1. Corrupted base64 PDF smuggling chars must return 422 VALIDATION_FAILED (not silent decode!)
+        for bad_b64 in ("JVBERi0xLjQK!@#$", 123):
+            body = json.dumps({"doc_kind": "FORM16", "pdf_base64": bad_b64}).encode("utf-8")
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.request("POST", "/api/v2/import/document-pdf", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+            resp = conn.getresponse()
+            data = resp.read().decode("utf-8")
+            conn.close()
+            self.assertEqual(resp.status, 422, msg=f"b64 {bad_b64!r}: {resp.status} {data}")
+            self.assertIn("VALIDATION_FAILED", data)
+
+        # 2. Invalid/non-finite GST monetary strings must fail closed with 422 (NEVER silent 0.00!)
+        for bad_amt in ("NaN", "Infinity", "abc"):
+            body = json.dumps({
+                "supplier_gstin": DEMO_SUPPLIER_GSTIN,
+                "outward_invoices": [{"invoice_no": "INV-1", "taxable_value": bad_amt, "gst_rate_pct": "18"}],
+            }).encode("utf-8")
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.request("POST", "/api/v2/gst/prepare-and-reconcile", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+            resp = conn.getresponse()
+            data = resp.read().decode("utf-8")
+            conn.close()
+            self.assertEqual(resp.status, 422, msg=f"GST {bad_amt!r}: {resp.status} {data}")
+
+        # 3. Failed staged restore verification must unlink temp .restore file
+        with tempfile.TemporaryDirectory(prefix="td_p12_res_") as td:
+            bak = Path(td) / "bak.db"
+            tgt = Path(td) / "tgt.db"
+            st = AutoCAStoreV3(str(bak), pbkdf2_iterations=100)
+            st.close()
+            calls = [0]
+            real_verify = ops_v4.verify_sqlite_and_audit
+
+            def _fail_second(p: Path):
+                calls[0] += 1
+                if calls[0] == 2:
+                    raise RuntimeError("injected stage verify failure")
+                return real_verify(p)
+
+            with mock.patch.object(ops_v4, "verify_sqlite_and_audit", side_effect=_fail_second):
+                with self.assertRaises(RuntimeError):
+                    ops_v4.verified_restore(bak, tgt)
+            leftovers = [p.name for p in Path(td).iterdir() if ".restore" in p.name]
+            self.assertEqual(leftovers, [], msg=f"Leaked restore temp files: {leftovers}")
+            self.assertFalse(tgt.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

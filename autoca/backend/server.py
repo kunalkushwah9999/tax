@@ -610,10 +610,20 @@ class _Handler(BaseHTTPRequestHandler):
                 raw_text = str(body.get("raw_text") or "").strip()
                 method = "direct_text"
                 if not raw_text:
-                    b64 = str(body.get("pdf_base64") or "").strip()
+                    raw_b64 = body.get("pdf_base64")
+                    if raw_b64 is None:
+                        b64 = ""
+                    elif isinstance(raw_b64, str):
+                        b64 = raw_b64.strip()
+                    else:
+                        raise ValueError("pdf_base64 must be a base64 string")
                     if "," in b64 and b64.startswith("data:"):
                         b64 = b64.split(",", 1)[1]
-                    pdf_bytes = base64.b64decode(b64.encode("ascii")) if b64 else b""
+                    b64_clean = "".join(ch for ch in b64 if ch not in "\r\n\t ")
+                    try:
+                        pdf_bytes = base64.b64decode(b64_clean.encode("ascii"), validate=True) if b64_clean else b""
+                    except (ValueError, UnicodeEncodeError) as exc:
+                        raise ValueError("Invalid base64 encoding in pdf_base64") from exc
                     ext = extract_text_from_pdf_bytes(pdf_bytes)
                     if not ext["ok"]:
                         self._json(422, {"ok": False, "error": ext["code"], "message": ext["message"]})
