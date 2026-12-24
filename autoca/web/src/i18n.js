@@ -1,4 +1,4 @@
-/** Bilingual EN / HI (DRAFT_TRANSLATION) UI labels for LowTask. */
+/** Bilingual EN / HI (DRAFT_TRANSLATION) UI labels for LowTax. */
 
 const STRINGS = {
   en: {

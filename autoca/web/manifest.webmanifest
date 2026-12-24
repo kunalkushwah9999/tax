@@ -1,6 +1,6 @@
 {
-  "name": "LowTask — Indian Tax & Business Workspace (Draft)",
-  "short_name": "LowTask",
+  "name": "LowTax — Indian Tax & Business Workspace (Draft)",
+  "short_name": "LowTax",
   "description": "Simple Indian income-tax, GST & TDS draft preview workspace (not for official CBDT/GSTN filing).",
   "start_url": "/",
   "scope": "/",

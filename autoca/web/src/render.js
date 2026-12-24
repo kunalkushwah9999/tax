@@ -88,7 +88,7 @@ export function renderHeroCard(container, bundle) {
   copyBtn.setAttribute("aria-label", "Copy safe draft tax summary without PAN or bank details");
   copyBtn.addEventListener("click", async () => {
     const lines = [
-      `LowTask Draft Summary (${eng.period || "FY2025-26"} · ${eng.itr_form || "ITR"})`,
+      `LowTax Draft Summary (${eng.period || "FY2025-26"} · ${eng.itr_form || "ITR"})`,
       `NEW Regime Tax: ${formatInr(rn.total_tax || "0.00")}`,
       `OLD Regime Tax: ${formatInr(ro.total_tax || "0.00")}`,
       cmp.recommendation_suppressed

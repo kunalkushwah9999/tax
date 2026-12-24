@@ -678,13 +678,13 @@ def route_ca_escalation(
 
     if mandatory:
         tier = "HUMAN_CA_REQUIRED"
-        summary = "Complex statutory signature, litigation, or cross-border risk detected. LowTask generated your ready-to-send CA Handoff Packet."
+        summary = "Complex statutory signature, litigation, or cross-border risk detected. LowTax generated your ready-to-send CA Handoff Packet."
     elif reasons:
         tier = "AUTO_SOLVED_WITH_FLAGS"
         summary = "Computation solved automatically with no CA required — review flagged items before final filing."
     else:
         tier = "AUTO_SOLVED"
-        summary = "Solved deterministically by LowTask engine with zero escalation flags (independent CA sign-off pending for beta)."
+        summary = "Solved deterministically by LowTax engine with zero escalation flags (independent CA sign-off pending for beta)."
 
     return {
         "tier": tier,
