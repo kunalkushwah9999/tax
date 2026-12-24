@@ -54,8 +54,14 @@ def _m(v: Decimal) -> str:
     return f"{ZERO if q == ZERO else q:.2f}"
 
 
+_RE_NON_ALNUM = re.compile(r"[^A-Z0-9]+")
+
+
 def _norm_inv(raw: str) -> str:
-    return re.sub(r"[^A-Z0-9]", "", str(raw or "").upper())
+    s = str(raw or "")
+    if s and s.isascii() and s.isalnum() and s.isupper():
+        return s
+    return _RE_NON_ALNUM.sub("", s.upper())
 
 
 def gstin_check_digit(prefix14: str) -> str:
@@ -106,17 +112,28 @@ def _tax_split(taxable: Decimal, rate_pct: Decimal, inter_state: bool) -> tuple[
     return ZERO, cgst, sgst
 
 
+STANDARD_GST_RATES = frozenset({
+    Decimal("0.00"), Decimal("0.25"), Decimal("3.00"), Decimal("5.00"),
+    Decimal("12.00"), Decimal("18.00"), Decimal("28.00"), Decimal("40.00"),
+})
+VALID_DOC_TYPES = frozenset({"INV", "CN", "DN"})
+
+
 def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[str, Any]:
-    """Classify outward invoices into GSTR-1 Tables (B2B, B2CL >₹1L, B2CS, CDNR) & HSN summary."""
+    """Classify outward invoices into GSTR-1 Tables (B2B, B2CL >₹1L, B2CS, CDNR, CDNUR) & HSN summary."""
     sg_info = validate_gstin(supplier_gstin)
-    sup_state = sg_info["state_code"] if sg_info["valid"] else str(supplier_gstin or "")[:2]
+    sup_state = sg_info["state_code"] if sg_info["valid"] else str(supplier_gstin or "").strip()[:2]
 
     seen_inv: set[str] = set()
+    buyer_gstin_valid_cache: dict[str, bool] = {}
     duplicates: list[str] = []
+    invalid_buyer_gstins: list[str] = []
+    non_standard_rates: list[str] = []
     b2b: list[dict[str, Any]] = []
     b2cl: list[dict[str, Any]] = []
     b2cs_map: dict[tuple[str, str], dict[str, Decimal]] = {}
     cdnr: list[dict[str, Any]] = []
+    cdnur: list[dict[str, Any]] = []
     hsn_map: dict[str, dict[str, Decimal]] = {}
     out_igst = out_cgst = out_sgst = total_taxable = ZERO
 
@@ -126,6 +143,8 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
         if not norm:
             continue
         inv_type = str(inv.get("doc_type") or "INV").strip().upper()
+        if inv_type not in VALID_DOC_TYPES:
+            raise ValueError(f"Unsupported GST doc_type {inv_type!r} on {inv_no} (expected INV, CN, or DN)")
         dedup_k = f"{inv_type}:{norm}"
         if dedup_k in seen_inv:
             duplicates.append(inv_no)
@@ -133,9 +152,30 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
         seen_inv.add(dedup_k)
 
         taxable = _d(inv.get("taxable_value"))
+        if taxable < ZERO:
+            raise ValueError(f"Negative taxable_value {taxable} rejected on invoice {inv_no}; use doc_type='CN' for credit notes")
         rate = _d(inv.get("gst_rate_pct", "18"))
+        if rate < ZERO or rate > Decimal("40.00"):
+            raise ValueError(f"GST rate {rate}% out of allowed statutory range [0, 40] on invoice {inv_no}")
+        if rate not in STANDARD_GST_RATES:
+            non_standard_rates.append(f"{inv_no}:{_m(rate)}%")
+        qty = _d(inv.get("qty", "1"))
+        if qty < ZERO:
+            raise ValueError(f"Negative qty {qty} rejected on invoice {inv_no}")
+
         buyer_gstin = str(inv.get("buyer_gstin") or "").strip().upper()
-        pos = str(inv.get("place_of_supply") or (buyer_gstin[:2] if len(buyer_gstin) >= 2 else sup_state)).strip()[:2]
+        if buyer_gstin:
+            b_ok = buyer_gstin_valid_cache.get(buyer_gstin)
+            if b_ok is None:
+                b_ok = bool(validate_gstin(buyer_gstin)["valid"])
+                buyer_gstin_valid_cache[buyer_gstin] = b_ok
+            if not b_ok:
+                invalid_buyer_gstins.append(f"{inv_no}:{buyer_gstin}")
+
+        raw_pos = str(inv.get("place_of_supply") or "").strip()
+        pos = raw_pos[:2] if raw_pos else (buyer_gstin[:2] if len(buyer_gstin) >= 2 else sup_state)
+        if pos not in STATE_CODES:
+            raise ValueError(f"Invalid GST place_of_supply state code {pos!r} on invoice {inv_no}")
         inter = (pos != sup_state)
         sign = Decimal("-1") if inv_type == "CN" else Decimal("1")
 
@@ -160,7 +200,10 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
         }
         if inv_type in ("CN", "DN"):
             rec["note_type"] = inv_type
-            cdnr.append(rec)
+            if buyer_gstin:
+                cdnr.append(rec)
+            else:
+                cdnur.append(rec)
         elif buyer_gstin:
             b2b.append(rec)
         elif inter and inv_val > B2CL_THRESHOLD:
@@ -175,7 +218,7 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
 
         hsn = str(inv.get("hsn") or "9983").strip()[:8]
         hs = hsn_map.setdefault(hsn, {"qty": ZERO, "taxable": ZERO, "igst": ZERO, "cgst": ZERO, "sgst": ZERO})
-        hs["qty"] += _d(inv.get("qty", "1"))
+        hs["qty"] += qty
         hs["taxable"] += sign * taxable
         hs["igst"] += sign * igst
         hs["cgst"] += sign * cgst
@@ -186,11 +229,16 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
         "supplier_gstin_check": sg_info,
         "b2cl_threshold_inr": _m(B2CL_THRESHOLD),
         "duplicate_invoices_skipped": duplicates,
+        "invalid_buyer_gstins": invalid_buyer_gstins,
+        "non_standard_gst_rates": non_standard_rates,
         "totals": {
             "taxable_value": _m(total_taxable),
             "output_igst": _m(max(ZERO, out_igst)),
             "output_cgst": _m(max(ZERO, out_cgst)),
             "output_sgst": _m(max(ZERO, out_sgst)),
+            "net_credit_note_excess_igst": _m(max(ZERO, -out_igst)),
+            "net_credit_note_excess_cgst": _m(max(ZERO, -out_cgst)),
+            "net_credit_note_excess_sgst": _m(max(ZERO, -out_sgst)),
         },
         "tables": {
             "b2b_count": len(b2b),
@@ -200,6 +248,8 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
             "b2cs": [{"pos": k[0], "rate": k[1], **{tk: _m(tv) for tk, tv in v.items()}} for k, v in sorted(b2cs_map.items())],
             "cdnr_count": len(cdnr),
             "cdnr": cdnr[:200],
+            "cdnur_count": len(cdnur),
+            "cdnur": cdnur[:200],
             "hsn_summary": [{"hsn": k, **{tk: _m(tv) for tk, tv in v.items()}} for k, v in sorted(hsn_map.items())],
         },
         "claims": {"gstn_filed": False, "approved": False},
@@ -286,16 +336,22 @@ def reconcile_gstr2b_and_3b(
     tolerance_inr: Decimal = Decimal("10.00"),
 ) -> dict[str, Any]:
     """O(n) GSTR-2B vs Purchase Books reconciliation + Rule 88A GSTR-3B cash liability."""
-    idx_2b: dict[tuple[str, str], dict[str, Any]] = {}
+    if tolerance_inr < ZERO:
+        raise ValueError(f"tolerance_inr must be >= 0, got {tolerance_inr}")
+    idx_2b: dict[tuple[str, str], tuple[str, Decimal, Decimal, Decimal]] = {}
     dup_2b: list[str] = []
     for inv in gstr2b_invoices[:20_000]:
-        key = (str(inv.get("supplier_gstin") or "").strip().upper(), _norm_inv(str(inv.get("invoice_no") or "")))
+        raw_ino = str(inv.get("invoice_no") or "")
+        key = (str(inv.get("supplier_gstin") or "").strip().upper(), _norm_inv(raw_ino))
         if not key[1]:
             continue
         if key in idx_2b:
-            dup_2b.append(f"{key[0]}:{inv.get('invoice_no')}")
+            dup_2b.append(f"{key[0]}:{raw_ino}")
             continue
-        idx_2b[key] = inv
+        g_i, g_c, g_s = _d(inv.get("igst")), _d(inv.get("cgst")), _d(inv.get("sgst"))
+        if g_i < ZERO or g_c < ZERO or g_s < ZERO:
+            raise ValueError(f"Negative GSTR-2B ITC rejected on invoice {raw_ino}")
+        idx_2b[key] = (raw_ino, g_i, g_c, g_s)
 
     matched_keys: set[tuple[str, str]] = set()
     seen_books: set[tuple[str, str]] = set()
@@ -316,6 +372,8 @@ def reconcile_gstr2b_and_3b(
             continue
         seen_books.add(key)
         b_igst, b_cgst, b_sgst = _d(pb.get("igst")), _d(pb.get("cgst")), _d(pb.get("sgst"))
+        if b_igst < ZERO or b_cgst < ZERO or b_sgst < ZERO:
+            raise ValueError(f"Negative purchase books ITC rejected on invoice {ino}")
         b_tot_tax = b_igst + b_cgst + b_sgst
         p_rec = idx_2b.get(key)
         if p_rec is None:
@@ -324,7 +382,7 @@ def reconcile_gstr2b_and_3b(
             rows.append({"supplier_gstin": sg, "invoice_no": ino, "status": "MISSING_IN_2B_HOLD_ITC", "books_tax": _m(b_tot_tax), "gstr2b_tax": "0.00", "diff": _m(b_tot_tax), "action": "Hold ITC per s.16(2)(aa) until supplier files GSTR-1/IFF."})
             continue
         matched_keys.add(key)
-        g_igst, g_cgst, g_sgst = _d(p_rec.get("igst")), _d(p_rec.get("cgst")), _d(p_rec.get("sgst"))
+        _g_ino, g_igst, g_cgst, g_sgst = p_rec
         g_tot_tax = g_igst + g_cgst + g_sgst
         diff = b_tot_tax - g_tot_tax
         head_match = (
@@ -352,13 +410,14 @@ def reconcile_gstr2b_and_3b(
         if len(rows) < 250:
             rows.append({"supplier_gstin": sg, "invoice_no": ino, "status": status, "books_tax": _m(b_tot_tax), "gstr2b_tax": _m(g_tot_tax), "diff": _m(diff), "action": act})
 
-    for key, g_inv in idx_2b.items():
+    for key, g_tuple in idx_2b.items():
         if key in matched_keys:
             continue
         counts["MISSING_IN_BOOKS"] += 1
-        g_tot = _d(g_inv.get("igst")) + _d(g_inv.get("cgst")) + _d(g_inv.get("sgst"))
+        g_ino, gi, gc, gs = g_tuple
+        g_tot = gi + gc + gs
         if len(rows) < 250:
-            rows.append({"supplier_gstin": key[0], "invoice_no": str(g_inv.get("invoice_no") or ""), "status": "MISSING_IN_BOOKS", "books_tax": "0.00", "gstr2b_tax": _m(g_tot), "diff": _m(-g_tot), "action": "Book missing vendor invoice (if genuine business expense) to claim ITC."})
+            rows.append({"supplier_gstin": key[0], "invoice_no": g_ino, "status": "MISSING_IN_BOOKS", "books_tax": "0.00", "gstr2b_tax": _m(g_tot), "diff": _m(-g_tot), "action": "Book missing vendor invoice (if genuine business expense) to claim ITC."})
 
     setoff = apply_rule_88a_itc_setoff(
         _d(outward_totals.get("output_igst")),
@@ -371,6 +430,7 @@ def reconcile_gstr2b_and_3b(
         "tolerance_inr": _m(tolerance_inr),
         "counts": counts,
         "duplicate_2b_skipped": dup_2b,
+        "duplicate_books_skipped": dup_books,
         "eligible_itc": {"igst": _m(elig_igst), "cgst": _m(elig_cgst), "sgst": _m(elig_sgst), "total": _m(elig_igst + elig_cgst + elig_sgst)},
         "held_itc_at_risk": _m(held_itc),
         "gstr3b_setoff": setoff,
@@ -403,20 +463,29 @@ def compute_tds_compliance(
     months_late_deduct: int = 0,
     months_late_deposit: int = 0,
     days_late_return_234e: int = 0,
+    single_bill_amount: Decimal | None = None,
 ) -> dict[str, Any]:
     sec_key = str(section or "194J_PROF").strip().upper()
     rule = TDS_SECTIONS.get(sec_key)
     if rule is None:
         raise ValueError(f"Unsupported TDS section: {sec_key}")
-    amt = max(ZERO, amount)
+    if amount < ZERO:
+        raise ValueError(f"TDS payment amount must be >= 0, got {amount}")
+    if months_late_deduct < 0 or months_late_deposit < 0 or days_late_return_234e < 0:
+        raise ValueError("TDS late months/days must be non-negative integers")
+    if single_bill_amount is not None and single_bill_amount < ZERO:
+        raise ValueError(f"single_bill_amount must be >= 0, got {single_bill_amount}")
+    amt = amount
     below_thresh = amt <= rule["threshold"]
+    if sec_key in ("194C_IND", "194C_OTH") and single_bill_amount is not None and single_bill_amount > Decimal("30000.00"):
+        below_thresh = False
     base_rate = rule["rate"]
     eff_rate = Decimal("20") if (not pan_available and base_rate < Decimal("20")) else base_rate
     tds_amt = ZERO if below_thresh else (amt * eff_rate / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
-    int_ded = (tds_amt * Decimal("0.01") * Decimal(max(0, months_late_deduct))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    int_dep = (tds_amt * Decimal("0.015") * Decimal(max(0, months_late_deposit))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    raw_234e = Decimal("200.00") * Decimal(max(0, days_late_return_234e))
+    int_ded = (tds_amt * Decimal("0.01") * Decimal(months_late_deduct)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    int_dep = (tds_amt * Decimal("0.015") * Decimal(months_late_deposit)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    raw_234e = Decimal("200.00") * Decimal(days_late_return_234e)
     fee_234e = min(tds_amt, raw_234e) if tds_amt > ZERO else ZERO
     return {
         "status": "PREPARATION_DRAFT_NOT_TRACES_FILED",

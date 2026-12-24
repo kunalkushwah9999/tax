@@ -241,12 +241,18 @@ def parse_broker_pnl_csv(csv_text: str) -> dict[str, Any]:
             qty = _d(_pick(r, "quantity", "qty", default="0"))
             price = _d(_pick(r, "price", "rate", "avg_price", default="0"))
             val = _d(_pick(r, "value", "amount", "total_value")) or (qty * price)
+            if qty < ZERO or price < ZERO or val < ZERO:
+                raise ValueError(f"Negative tradebook quantity/price/value rejected for {_safe_text(sym)}")
             at = _pick(r, "asset_type", "segment", "category", default="EQUITY")
             stt_raw = _pick(r, "stt_paid", "stt", default="true").lower()
             stt = stt_raw not in ("false", "0", "no", "n")
             fmv_u = _d(_pick(r, "fmv_2018", "fmv_31jan2018", default="0"))
+            if fmv_u < ZERO:
+                raise ValueError(f"Negative fmv_2018 rejected for {_safe_text(sym)}")
             if fmv_u == ZERO and qty > ZERO:
                 fmv_tot_r = _d(_pick(r, "fmv_2018_total", "fmv_2018_value", default="0"))
+                if fmv_tot_r < ZERO:
+                    raise ValueError(f"Negative fmv_2018_total rejected for {_safe_text(sym)}")
                 if fmv_tot_r > ZERO:
                     fmv_u = fmv_tot_r / qty
             if dt is None:
@@ -282,17 +288,31 @@ def parse_broker_pnl_csv(csv_text: str) -> dict[str, Any]:
             if buy_v == ZERO and sell_v == ZERO:
                 bp = _d(_pick(r, "buy_price", "purchase_price", default="0"))
                 sp = _d(_pick(r, "sell_price", "sale_price", default="0"))
+                if bp < ZERO or sp < ZERO:
+                    raise ValueError(f"Negative buy/sell price rejected for {_safe_text(sym)}")
                 buy_v = qty * bp
                 sell_v = qty * sp
+            if qty < ZERO or buy_v < ZERO or sell_v < ZERO:
+                raise ValueError(f"Negative quantity/buy_value/sell_value rejected for {_safe_text(sym)}")
             b_dt = _parse_date(_pick(r, "buy_date", "entry_date", "purchase_date", "acquired_date"))
             s_dt = _parse_date(_pick(r, "sell_date", "exit_date", "sale_date"))
             at = _pick(r, "asset_type", "segment", "category", "type", default="EQUITY")
+            if b_dt is None:
+                warnings.append(f"Missing buy_date for {_safe_text(sym)} — conservatively classified short-term; s.112A grandfathering blocked.")
+            if s_dt is None:
+                warnings.append(f"Missing sell_date for {_safe_text(sym)} — holding period unverified.")
+            if b_dt is not None and s_dt is not None and s_dt < b_dt:
+                warnings.append(f"Reversed dates (sell_date < buy_date) for {_safe_text(sym)} — review short-sale or date typo.")
             stt_raw = _pick(r, "stt_paid", "stt", default="true").lower()
             stt = stt_raw not in ("false", "0", "no", "n")
             fmv_tot = _d(_pick(r, "fmv_2018_total", "fmv_2018_value", default="0"))
             if fmv_tot == ZERO:
                 fmv_unit = _d(_pick(r, "fmv_2018", "fmv_31jan2018", default="0"))
+                if fmv_unit < ZERO:
+                    raise ValueError(f"Negative fmv_2018 rejected for {_safe_text(sym)}")
                 fmv_tot = fmv_unit * qty
+            if fmv_tot < ZERO:
+                raise ValueError(f"Negative fmv_2018_total rejected for {_safe_text(sym)}")
             _classify_lot(sym, at, stt, b_dt, s_dt, qty, buy_v, sell_v, fmv_tot)
 
     return {
@@ -332,6 +352,20 @@ def _parse_bool_strict(raw: Any, default: bool = False) -> bool:
     raise ValueError(f"Invalid boolean flag: {raw!r}")
 
 
+def _first_present(doc: dict[str, Any], *keys: str) -> Any:
+    for k in keys:
+        if k in doc and doc[k] not in (None, ""):
+            return doc[k]
+    return None
+
+
+def _d_non_neg(raw: Any, field: str) -> Decimal:
+    v = _d(raw)
+    if v < ZERO:
+        raise ValueError(f"Negative value rejected for {field}: {v}")
+    return v
+
+
 def parse_form16_payload(raw_text: str, fmt: str = "auto") -> dict[str, Any]:
     """Parse synthetic Form 16 Part-B JSON or key-value CSV into AutoCA employer & deduction fields."""
     if raw_text.startswith("\ufeff"):
@@ -341,23 +375,23 @@ def parse_form16_payload(raw_text: str, fmt: str = "auto") -> dict[str, Any]:
         doc = _parse_strict_json_obj(text, "Form 16")
         return {
             "employer": {
-                "gross_salary": _m(_d(doc.get("gross_salary") or doc.get("salary_17_1"))),
-                "perquisites": _m(_d(doc.get("perquisites") or doc.get("perquisites_17_2"))),
-                "basic_plus_da": _m(_d(doc.get("basic_plus_da"))),
-                "hra_received": _m(_d(doc.get("hra_received") or doc.get("hra_exempt_10_13a"))),
-                "rent_paid": _m(_d(doc.get("rent_paid"))),
+                "gross_salary": _m(_d_non_neg(_first_present(doc, "gross_salary", "salary_17_1"), "gross_salary")),
+                "perquisites": _m(_d_non_neg(_first_present(doc, "perquisites", "perquisites_17_2"), "perquisites")),
+                "basic_plus_da": _m(_d_non_neg(_first_present(doc, "basic_plus_da"), "basic_plus_da")),
+                "hra_received": _m(_d_non_neg(_first_present(doc, "hra_received", "hra_exempt_10_13a"), "hra_received")),
+                "rent_paid": _m(_d_non_neg(_first_present(doc, "rent_paid"), "rent_paid")),
                 "metro_city": _parse_bool_strict(doc.get("metro_city"), False),
-                "professional_tax": _m(_d(doc.get("professional_tax") or doc.get("tax_on_employment_16_iii"))),
-                "employer_nps_80ccd2": _m(_d(doc.get("employer_nps_80ccd2") or doc.get("sec_80ccd2"))),
+                "professional_tax": _m(_d_non_neg(_first_present(doc, "professional_tax", "tax_on_employment_16_iii"), "professional_tax")),
+                "employer_nps_80ccd2": _m(_d_non_neg(_first_present(doc, "employer_nps_80ccd2", "sec_80ccd2"), "employer_nps_80ccd2")),
                 "employer_type": str(doc.get("employer_type", "PRIVATE")),
             },
             "deductions": {
-                "80C": _m(_d(doc.get("80C") or doc.get("sec_80c"))),
-                "80D": _m(_d(doc.get("80D") or doc.get("sec_80d"))),
-                "80CCD_1B": _m(_d(doc.get("80CCD_1B") or doc.get("sec_80ccd1b"))),
-                "80E": _m(_d(doc.get("80E") or doc.get("sec_80e"))),
+                "80C": _m(_d_non_neg(_first_present(doc, "80C", "sec_80c"), "80C")),
+                "80D": _m(_d_non_neg(_first_present(doc, "80D", "sec_80d"), "80D")),
+                "80CCD_1B": _m(_d_non_neg(_first_present(doc, "80CCD_1B", "sec_80ccd1b"), "80CCD_1B")),
+                "80E": _m(_d_non_neg(_first_present(doc, "80E", "sec_80e"), "80E")),
             },
-            "credits": {"tds": _m(_d(doc.get("tds") or doc.get("tds_192")))},
+            "credits": {"tds": _m(_d_non_neg(_first_present(doc, "tds", "tds_192"), "tds"))},
         }
     rows = _read_csv_rows(text)
     kv: dict[str, str] = {}
@@ -368,23 +402,23 @@ def parse_form16_payload(raw_text: str, fmt: str = "auto") -> dict[str, Any]:
             kv[k] = v
     return {
         "employer": {
-            "gross_salary": _m(_d(kv.get("gross_salary") or kv.get("salary_17_1"))),
-            "perquisites": _m(_d(kv.get("perquisites") or kv.get("perquisites_17_2"))),
-            "basic_plus_da": _m(_d(kv.get("basic_plus_da"))),
-            "hra_received": _m(_d(kv.get("hra_received"))),
-            "rent_paid": _m(_d(kv.get("rent_paid"))),
+            "gross_salary": _m(_d_non_neg(_first_present(kv, "gross_salary", "salary_17_1"), "gross_salary")),
+            "perquisites": _m(_d_non_neg(_first_present(kv, "perquisites", "perquisites_17_2"), "perquisites")),
+            "basic_plus_da": _m(_d_non_neg(_first_present(kv, "basic_plus_da"), "basic_plus_da")),
+            "hra_received": _m(_d_non_neg(_first_present(kv, "hra_received"), "hra_received")),
+            "rent_paid": _m(_d_non_neg(_first_present(kv, "rent_paid"), "rent_paid")),
             "metro_city": kv.get("metro_city", "false").lower() in ("true", "1", "yes"),
-            "professional_tax": _m(_d(kv.get("professional_tax"))),
-            "employer_nps_80ccd2": _m(_d(kv.get("employer_nps_80ccd2"))),
+            "professional_tax": _m(_d_non_neg(_first_present(kv, "professional_tax"), "professional_tax")),
+            "employer_nps_80ccd2": _m(_d_non_neg(_first_present(kv, "employer_nps_80ccd2"), "employer_nps_80ccd2")),
             "employer_type": kv.get("employer_type", "PRIVATE").upper(),
         },
         "deductions": {
-            "80C": _m(_d(kv.get("80c") or kv.get("sec_80c"))),
-            "80D": _m(_d(kv.get("80d") or kv.get("sec_80d"))),
-            "80CCD_1B": _m(_d(kv.get("80ccd_1b") or kv.get("sec_80ccd1b"))),
-            "80E": _m(_d(kv.get("80e") or kv.get("sec_80e"))),
+            "80C": _m(_d_non_neg(_first_present(kv, "80c", "sec_80c"), "80C")),
+            "80D": _m(_d_non_neg(_first_present(kv, "80d", "sec_80d"), "80D")),
+            "80CCD_1B": _m(_d_non_neg(_first_present(kv, "80ccd_1b", "sec_80ccd1b"), "80CCD_1B")),
+            "80E": _m(_d_non_neg(_first_present(kv, "80e", "sec_80e"), "80E")),
         },
-        "credits": {"tds": _m(_d(kv.get("tds") or kv.get("tds_192")))},
+        "credits": {"tds": _m(_d_non_neg(_first_present(kv, "tds", "tds_192"), "tds"))},
     }
 
 
@@ -425,8 +459,8 @@ def parse_ais_statement(raw_text: str) -> dict[str, str]:
             if not isinstance(entry, dict):
                 continue
             code = str(entry.get("code") or entry.get("category") or "").strip().upper()
-            amt = _d(entry.get("amount"))
-            tds_amt = _d(entry.get("tds"))
+            amt = _d_non_neg(entry.get("amount"), f"AIS.entries[{code}].amount")
+            tds_amt = _d_non_neg(entry.get("tds"), f"AIS.entries[{code}].tds")
             if code in code_map:
                 fld = code_map[code]
                 totals[fld] += amt
@@ -436,14 +470,14 @@ def parse_ais_statement(raw_text: str) -> dict[str, str]:
                 entry_seen.add("tds")
         for k in list(totals):
             if k in doc and k not in entry_seen:
-                totals[k] += _d(doc[k])
+                totals[k] += _d_non_neg(doc[k], f"AIS.{k}")
         return {k: _m(v) for k, v in totals.items()}
 
     rows = _read_csv_rows(text)
     for r in rows:
         code = _pick(r, "code", "category", "info_code", "type").upper()
-        amt = _d(_pick(r, "amount", "gross_amount", "value"))
-        tds_amt = _d(_pick(r, "tds", "tax_deducted"))
+        amt = _d_non_neg(_pick(r, "amount", "gross_amount", "value"), f"AIS.{code}.amount")
+        tds_amt = _d_non_neg(_pick(r, "tds", "tax_deducted"), f"AIS.{code}.tds")
         if code in code_map:
             totals[code_map[code]] += amt
         elif "SAVING" in code:

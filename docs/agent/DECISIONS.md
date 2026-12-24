@@ -672,3 +672,11 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   - `verifier.py:classify_tax_case` and `cross_verify_return`: strict period allowlist (`ValueError` -> `422`), unpacking `RETURN_INPUT_V1` dict `period` (`income_fy`/`tax_year`/`act`) cleanly (`BUG-P23-01` & `BUG-P23-03`).
   - `server.py:_validate_non_negative_salary` + `py_verifier_v2.py`: reject negative salary components (`gross_salary`, `perquisites`, `basic_plus_da`, `hra_received`, `rent_paid`, `professional_tax`, `employer_nps_80ccd2`) with `422`, while keeping business/CG losses signed.
 - **C. Evidence:** `88/88` `autoca/tests` OK (`8.449s`), **`1,950/1,950` simulation PASS (`0` failed, `19.162s`)**, 7 reports written under `docs/testing/`.
+
+---
+
+## DR-027: Phase 24 — Complete Indian Tax Domain Audit (`BUG-P24-01..08`) & GST Hot-Path Tuning
+
+- **A. Problem statement:** Domain-level audit (`audit_tax_domains_p24.py`, `1,650` cases across GST/TDS/ITR/CG/44AD/Regime/Complex/Invalid) exposed silent coercions across `gst_engine.py` (negative taxable/rates/ITC/tolerance/TDS, B2C CN routed to `CDNR`, omitted `duplicate_books_skipped`, clamped excess CN), `importers.py` (negative broker/Form 16/AIS amounts, falsy `0` fallthrough, missing realized-PnL date warnings), and `server.py` (`tolerance_inr: 0` override, unvalidated non-salary heads and `taxpayer.residency`).
+- **B. Root-cause fix & regression guard:** Hardened all 3 modules to fail closed (`422`) while preserving legitimate negative CG/business/F&O losses, the `NON_RESIDENT` alias, and the 4 boolean `deductions` flags (`parents_senior`, `severe_disability`, `ddb_senior`, `is_govt_employer`). Confirmed GST 2.0 `40%` slab (56th Council eff. `2025-09-22`), statutory `s.288A/B` truncation-before-rounding, and `RNOR` `s.87A` eligibility. Added per-call buyer GSTIN cache, ASCII `_norm_inv` fast path, and tuple `idx_2b` cache in `gst_engine.py`.
+- **C. Evidence:** `1,650/1,650` Phase 24 audit PASS, `1,950/1,950` Phase 23 regression PASS, `93/93` `autoca/tests` OK, 10k GST prepare `161.36ms` / recon `77.03ms` / TDS recon `43.10ms` (`NOT_REPRESENTATIVE`), 11 reports in `docs/tax-audit/`. `0/30` golden & `0/12` ITR remain `DRAFT_UNAPPROVED`.

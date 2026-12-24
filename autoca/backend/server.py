@@ -442,27 +442,67 @@ class _Handler(BaseHTTPRequestHandler):
         return True
 
     @staticmethod
-    def _validate_non_negative_salary(payload: dict[str, Any]) -> None:
-        emps = payload.get("employers")
-        if emps is None:
+    def _assert_non_neg_money(val: Any, field: str) -> None:
+        if val in (None, ""):
             return
-        if not isinstance(emps, list):
-            raise ValueError("employers must be a JSON array")
-        for emp in emps:
-            if not isinstance(emp, dict):
-                raise ValueError("Each employer entry must be a JSON object")
-            for k in ("gross_salary", "perquisites", "basic_plus_da", "hra_received", "rent_paid", "professional_tax", "employer_nps_80ccd2"):
-                v = emp.get(k)
-                if v in (None, ""):
+        if isinstance(val, bool) or isinstance(val, float):
+            raise ValueError(f"{field} must be a non-negative decimal string")
+        try:
+            d = Decimal(str(val).strip())
+        except (InvalidOperation, ValueError) as exc:
+            raise ValueError(f"Invalid {field}: {val!r}") from exc
+        if not d.is_finite() or d < 0:
+            raise ValueError(f"{field} must be finite and >= 0")
+
+    @classmethod
+    def _validate_non_negative_salary(cls, payload: dict[str, Any]) -> None:
+        tp = payload.get("taxpayer")
+        if tp is not None:
+            if not isinstance(tp, dict):
+                raise ValueError("taxpayer must be a JSON object")
+            res = tp.get("residency")
+            if res not in (None, ""):
+                if not isinstance(res, str) or res.strip().upper() not in ("ROR", "RNOR", "NR", "NON_RESIDENT"):
+                    raise ValueError(f"Invalid taxpayer.residency {res!r} (expected ROR, RNOR, NR, or NON_RESIDENT)")
+            age_cat = tp.get("age_category")
+            if age_cat not in (None, ""):
+                if not isinstance(age_cat, str) or age_cat.strip().upper() not in ("NORMAL", "SENIOR", "SUPER_SENIOR"):
+                    raise ValueError(f"Invalid taxpayer.age_category {age_cat!r} (expected NORMAL, SENIOR, or SUPER_SENIOR)")
+        emps = payload.get("employers")
+        if emps is not None:
+            if not isinstance(emps, list):
+                raise ValueError("employers must be a JSON array")
+            for emp in emps:
+                if not isinstance(emp, dict):
+                    raise ValueError("Each employer entry must be a JSON object")
+                for k in ("gross_salary", "perquisites", "basic_plus_da", "hra_received", "rent_paid", "professional_tax", "employer_nps_80ccd2"):
+                    cls._assert_non_neg_money(emp.get(k), f"employers[].{k}")
+        os_obj = payload.get("other_sources")
+        if isinstance(os_obj, dict):
+            for k in ("interest_savings", "interest_deposits", "dividends", "family_pension", "winnings_115bb", "online_games_115bbj"):
+                cls._assert_non_neg_money(os_obj.get(k), f"other_sources.{k}")
+        ded_obj = payload.get("deductions")
+        if isinstance(ded_obj, dict):
+            ded_bool_keys = {"parents_senior", "severe_disability", "ddb_senior", "is_govt_employer"}
+            for dk, dv in ded_obj.items():
+                if dk in ded_bool_keys:
+                    if dv is not None and not isinstance(dv, bool):
+                        raise ValueError(f"deductions.{dk} must be a boolean")
                     continue
-                if isinstance(v, bool) or isinstance(v, float):
-                    raise ValueError(f"Employer {k} must be a non-negative decimal string")
-                try:
-                    d = Decimal(str(v).strip())
-                except (InvalidOperation, ValueError) as exc:
-                    raise ValueError(f"Invalid employer {k}: {v!r}") from exc
-                if not d.is_finite() or d < 0:
-                    raise ValueError(f"Employer {k} must be finite and >= 0")
+                if not isinstance(dv, (dict, list)):
+                    cls._assert_non_neg_money(dv, f"deductions.{dk}")
+        cr_obj = payload.get("credits")
+        if isinstance(cr_obj, dict):
+            for k in ("tds", "tcs", "advance_q1", "advance_q2", "advance_q3", "advance_q4", "advance_tax", "self_assessment", "relief_89_1", "ftc_form67"):
+                cls._assert_non_neg_money(cr_obj.get(k), f"credits.{k}")
+        cg_obj = payload.get("capital_gains")
+        if isinstance(cg_obj, dict):
+            for k in ("vda_proceeds", "vda_cost", "buyback_proceeds", "buyback_cost"):
+                cls._assert_non_neg_money(cg_obj.get(k), f"capital_gains.{k}")
+        biz_obj = payload.get("business")
+        if isinstance(biz_obj, dict):
+            for k in ("ad_digital_turnover", "ad_cash_turnover", "ada_gross_receipts", "ada_cash_receipts", "regular_turnover", "regular_digital_receipts", "fno_turnover"):
+                cls._assert_non_neg_money(biz_obj.get(k), f"business.{k}")
 
     def _compute_bundle(self, body: dict[str, Any]) -> dict[str, Any]:
         period = str(body.get("period") or "FY2025-26")
@@ -787,12 +827,15 @@ class _Handler(BaseHTTPRequestHandler):
                 ):
                     raise ValueError("Each invoice entry must be a JSON object")
                 g1 = prepare_gstr1(sup_gstin, out_invs)
-                tol = _parse_money_strict(body.get("tolerance_inr") or "10.00", "tolerance_inr")
+                raw_tol = body.get("tolerance_inr")
+                tol = _parse_money_strict("10.00" if raw_tol in (None, "") else raw_tol, "tolerance_inr")
                 g3 = reconcile_gstr2b_and_3b(g1["totals"], pb_invs, g2b_invs, tolerance_inr=tol)
                 self._json(200, {"ok": True, "gstr1": g1, "gstr3b_recon": g3})
                 return
             if path == "/api/v2/tds/compute" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
+                raw_sb = body.get("single_bill_amount")
+                sb = _parse_money_strict(raw_sb, "single_bill_amount") if raw_sb not in (None, "") else None
                 res = compute_tds_compliance(
                     str(body.get("section") or "194J_PROF"),
                     _parse_money_strict(body.get("amount"), "amount"),
@@ -800,6 +843,7 @@ class _Handler(BaseHTTPRequestHandler):
                     months_late_deduct=_parse_strict_int(body.get("months_late_deduct"), "months_late_deduct", 0),
                     months_late_deposit=_parse_strict_int(body.get("months_late_deposit"), "months_late_deposit", 0),
                     days_late_return_234e=_parse_strict_int(body.get("days_late_return_234e"), "days_late_return_234e", 0),
+                    single_bill_amount=sb,
                 )
                 self._json(200, {"ok": True, "tds": res})
                 return
