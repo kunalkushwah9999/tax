@@ -1,18 +1,15 @@
 # MySQL 8.4 & Connector/J Verification (`docs/database/MYSQL_84_VERIFICATION.md`)
 
-**Status:** `PARTIALLY_COMPLETE` / `BLOCKED_EXTERNAL` for real Oracle MySQL `8.4` execution.
+**Status:** **Python/PyMySQL InnoDB `6/6 PASS` on real Oracle MySQL `8.4.13` (CI run `51609928870`)**; sealed Java `5.5.0` JAR Connector/J test remains **`BLOCKED_EXTERNAL`**.
 
-## 1. Local Verified Evidence (MariaDB != Oracle MySQL 8.4)
-- **Server:** `11.8.9-MariaDB-4 from Debian` (disposable isolated Unix-socket instance via `integration/platform/test_mariadb_innodb_concurrency.py`).
-- **Isolation:** `REPEATABLE-READ`.
-- **Result:** `integration/platform` `46/46` OK (`17.147s`), including all `6/6` InnoDB concurrency tests (`1020` snapshot conflict detected on naive read-modify-write, `20/20` zero-loss under `FOR UPDATE`, rollback, idempotency, refund cap).
-- **Explicit honesty flag:** `is_oracle_mysql_8: false`, `sealed_jar_mysql_evidence_current: false`, `mysql_evidence_current_for_this_jar: false`.
+## 1. Real Oracle MySQL `8.4.13` Verified Evidence (GitHub Actions CI)
+- **CI Run:** `51609928870` (`feat/blocker-closure-b1-b7`, commit `76058d07`, job `mysql-84-integration`, `SUCCESS`).
+- **Engine Output:** `{"db_engine": "8.4.13", "isolation_level": "REPEATABLE-READ", "is_oracle_mysql_8": true, "sealed_jar_mysql_evidence_current": false}`
+- **Result:** **`6/6 OK` in `0.210s`** — lost-update / `FOR UPDATE` locking, atomic trigger rollback, `12`-thread duplicate idempotency race, restricted `'tax_dml'@'%'` `1142` DDL denial & tenant isolation, non-retroactive pricing & `8`-thread refund cap, and idempotent migration + `CHECK` constraint.
+- **Fixes verified in CI:** `unittest discover` (isolated `-I` mode), `cryptography` for `caching_sha2_password`, restricted `tax_dml` connection in TCP mode with ephemeral `secrets.token_urlsafe(12)` password, and `%%` escaping inside PyMySQL `mogrify()`.
 
-## 2. CI Job Prepared for Real Oracle MySQL 8.4 (`.github/workflows/ci.yml`)
-- Added `mysql-84-integration` job using official `mysql:8.4` service container (`ports: 3306:3306`, health-check ping, `PyMySQL==1.1.1`).
-- Updated `integration/platform/test_mariadb_innodb_concurrency.py` to support TCP CI env vars (`TAXDESK_TEST_MYSQL_HOST`, `TAXDESK_TEST_MYSQL_PORT`, `TAXDESK_TEST_MYSQL_USER`, `TAXDESK_TEST_MYSQL_PASSWORD`) while preserving isolated Unix-socket execution locally.
-- YAML validated via `yaml.safe_load` (`CI_JOBS: ['container-build-smoke', 'mysql-84-integration', 'verify']`).
-- **Actual execution status on Oracle MySQL 8.4:** **`NOT_RUN`** (requires GitHub Actions runner after authorized push to `feat/blocker-closure-b1-b7`).
+## 2. Local Verified Evidence (MariaDB `11.8.9`)
+- `integration/platform` `46/46` OK (`17.147s`), including `6/6` InnoDB concurrency tests on `11.8.9-MariaDB-4 from Debian` (`REPEATABLE-READ`).
 
 ## 3. Remaining External Requirement
-- Run `mysql-84-integration` on GitHub Actions AND run sealed `taxdesk/` Java `5.5.0` JAR Connector/J tests against managed Oracle MySQL `8.4` / HeatWave before claiming production DB readiness.
+- Run sealed `taxdesk/` Java `5.5.0` JAR Connector/J test suite against managed Oracle MySQL `8.4` / HeatWave (`sealed_jar_mysql_evidence_current` and `mysql_evidence_current_for_this_jar` remain `false` until executed).

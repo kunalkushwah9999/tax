@@ -22,8 +22,9 @@
 | `docs/security/tests/run_all.py` | `0` | `350/350` PASS (`13.2s`) | `PASS` |
 | `fuzz_asan.py` (C++20 ASan + UBSan) | `0` | `asan_ubsan: CLEAN` (`325` inputs × `2` periods) | `PASS` |
 | `browser_qa.py` + P32 Chromium sweep | `0` | `32/32` PASS + `FINAL_P32_BROWSER_OK`, `SEVERE: []`, `0 px` overflow | `PASS` |
-| CI `mysql-84-integration` | — | Added in `.github/workflows/ci.yml` (`mysql:8.4` + TCP mode) | **`NOT_RUN`** (awaiting push to runner) |
-| CI `container-build-smoke` | — | Added in `.github/workflows/ci.yml` (`Dockerfile` w/ `STOPSIGNAL SIGTERM`) | **`NOT_RUN`** (`docker`/`podman` absent) |
+| CI `verify` | `0` | **`SUCCESS`** (CI run `51609928870`, commit `76058d07`, `350/350` security + all unit suites + seal) | `PASS` |
+| CI `mysql-84-integration` | `0` | **`SUCCESS`** (`6/6 OK` in `0.210s` on real Oracle MySQL `8.4.13` `REPEATABLE-READ`; sealed JAR flag `false`) | `PASS` (Slice 1 PyMySQL) |
+| CI `container-build-smoke` | `0` | **`SUCCESS`** (multi-stage static C++20 `Dockerfile`, non-root, `/health` & `/ready` OK) | `PASS` |
 
 ## 2. Local Commit Inventory on `feat/blocker-closure-b1-b7` (Ahead of Remote `d14f2311...`)
 - `e907ef8` — Phase 25: `BUG-P24-09/10/11`, `s.194S` non-specified flag, DAG/Rules UI wiring, completion reports

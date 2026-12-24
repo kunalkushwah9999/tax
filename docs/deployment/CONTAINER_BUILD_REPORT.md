@@ -1,17 +1,12 @@
 # Container Build Report (`docs/deployment/CONTAINER_BUILD_REPORT.md`)
 
-**Status:** `NOT_RUN` locally (`docker` and `podman` absent on host); reproducible CI build job prepared and YAML-validated.
+**Status:** **`PASS` in GitHub Actions CI (`51609928870`, job `container-build-smoke`)**; local machine lacks `docker`/`podman`.
 
-## 1. Packaging & Security Review
-- **Dockerfile:** `autoca/deploy/Dockerfile` (multi-stage `gcc:14-bookworm` builder -> `python:3.12-slim-bookworm` runtime).
-  - Non-root user: `autoca` (`--shell /usr/sbin/nologin`).
-  - Zero secrets baked into image layers (`.env` excluded by `.dockerignore`).
-  - Graceful shutdown: **`STOPSIGNAL SIGTERM`** added in Phase 32.
-  - Built-in `HEALTHCHECK` probing `http://127.0.0.1:8795/ready`.
-  - Release hardening note: pin base-image SHA-256 digests during authorized OCI release build.
-- **Compose:** `autoca/deploy/docker-compose.yml` (`read_only: true`, `tmpfs: /tmp`, `no-new-privileges:true`, persistent volume `autoca_data:/data`, `restart: unless-stopped`).
-- **Local binary check:** `which docker podman` returned empty — privileged container daemon was NOT installed.
+## 1. Verified CI Build & Non-Root Runtime Smoke
+- **CI Run:** `51609928870` (`feat/blocker-closure-b1-b7`, commit `76058d07`, job `container-build-smoke`, **`SUCCESS`**).
+- **Root-cause fix verified in CI (`phase34`):** Initial build failed `/ready` because `gcc:14-bookworm` linked dynamically against GCC 14 `libstdc++` absent in `python:3.12-slim-bookworm`. Linking with `-static-libstdc++ -static-libgcc` (verified via `ldd`: `libc.so.6` only) and copying `integration/` + `rulepacks/` resolved startup cleanly.
+- **Checks passed:** multi-stage `docker build -f autoca/deploy/Dockerfile -t autoca:ci .`, non-root user (`id -u` != `0`), `/ready` poll, `/health` HTTP `200`, and `/ready` HTTP `200`.
 
-## 2. CI Build Job Prepared (`.github/workflows/ci.yml`)
-- Job: `container-build-smoke` (`docker build -f autoca/deploy/Dockerfile -t autoca:ci .`, verifies `id -u` is non-zero, runs container with `--network host`, polls `/ready`, verifies `/health` & `/ready`, removes container cleanly via `trap`).
-- **Execution status:** **`NOT_RUN`** until authorized push triggers GitHub Actions runner.
+## 2. Remaining Release Hardening Before OCI Deploy
+- Pin SHA-256 base-image digests for `gcc:14-bookworm` and `python:3.12-slim-bookworm` during production OCI image promotion.
+- Configure container registry push + vulnerability scan (e.g., Trivy) and live OCI TLS reverse-proxy (`nginx.conf.example`).
