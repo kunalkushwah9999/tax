@@ -1,11 +1,11 @@
-/** Bilingual EN / HI (DRAFT_TRANSLATION) UI labels for TaxDesk. */
+/** Bilingual EN / HI (DRAFT_TRANSLATION) UI labels for LowTask. */
 
 const STRINGS = {
   en: {
     langBtn: "हिंदी (Draft)",
     brandSub: "Simple Indian Tax Helper",
     brandSubPro: "C++20 Exact · ITA 1961 & ITA 2025",
-    draftBanner: "DRAFT — CALCULATED_UNAPPROVED — Not reviewed by a CA — Not for electronic filing (0/30 golden & 0/12 ITR CA sign-offs)",
+    draftBanner: "DRAFT preview · Not CA-reviewed or filed yet. Review with a CA before filing.",
     tabStudio: "Tax Studio",
     tabImport: "Smart Import",
     tabOptimizer: "Tax Saver",
@@ -61,7 +61,7 @@ const STRINGS = {
     langBtn: "English",
     brandSub: "आसान भारतीय टैक्स सहायक",
     brandSubPro: "C++20 सटीक · ITA 1961 व ITA 2025",
-    draftBanner: "प्रारूप (DRAFT) — CA द्वारा समीक्षित नहीं — इलेक्ट्रॉनिक फाइलिंग के लिए नहीं (0/30 गोल्डन व 0/12 ITR अनुमोदित)",
+    draftBanner: "ड्राफ्ट (DRAFT) · CA द्वारा जांचा या फाइल नहीं किया गया। फाइल करने से पहले CA से जांच करवाएं।",
     tabStudio: "टैक्स स्टूडियो",
     tabImport: "स्मार्ट इम्पोर्ट",
     tabOptimizer: "टैक्स सेवर",

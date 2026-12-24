@@ -1,7 +1,7 @@
 {
-  "name": "TaxDesk — Indian Tax & Business Workspace (Draft)",
-  "short_name": "TaxDesk",
-  "description": "Draft Indian income-tax, GST & TDS preparation workspace (synthetic/local pilot; NOT official CBDT/GSTN filing).",
+  "name": "LowTask — Indian Tax & Business Workspace (Draft)",
+  "short_name": "LowTask",
+  "description": "Simple Indian income-tax, GST & TDS draft preview workspace (not for official CBDT/GSTN filing).",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

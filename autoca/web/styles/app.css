@@ -1,5 +1,5 @@
 :root {
-  /* TaxDesk Signature FinTech Palette — Royal Indigo, Electric Sapphire & Emerald Savings */
+  /* LowTask Signature FinTech Palette — Royal Indigo, Electric Sapphire & Emerald Savings */
   --bg: #f3f6fb;
   --bg-accent:
     radial-gradient(ellipse 75% 420px at 18% -120px, rgba(37, 99, 235, 0.10), transparent),
@@ -83,12 +83,12 @@ html, body {
 
 :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 
-/* Permanent honest draft status strip */
+/* Calm plain-language draft preview strip */
 .status-strip {
-  background: linear-gradient(90deg, #fffbeb 0%, #fef3c7 50%, #fffbeb 100%);
-  border-bottom: 1px solid #fcd34d;
-  color: var(--warn-ink);
-  padding: 6px 14px;
+  background: #f1f5fb;
+  border-bottom: 1px solid #d7e1ef;
+  color: #334155;
+  padding: 5px 14px;
   font-size: 12px;
   font-weight: 600;
   display: flex;
@@ -103,7 +103,7 @@ html, body {
   height: 7px;
   border-radius: 50%;
   background: #d97706;
-  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
   flex-shrink: 0;
 }
 
