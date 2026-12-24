@@ -63,6 +63,7 @@ from autoca.backend.planners import (  # noqa: E402
 from autoca.backend.practice_v8 import SlidingWindowRateLimiter, build_compliance_calendar  # noqa: E402
 from autoca.backend.presets import list_presets  # noqa: E402
 from autoca.backend.store_v3 import AuthError, AutoCAStoreV3  # noqa: E402
+from autoca.backend.verifier import EscalationLedger, cross_verify_return  # noqa: E402
 
 MAX_HEADER_BYTES = 16384
 MAX_BODY_BYTES = 8_388_608  # 8 MB for base64 PDFs & broker CSV imports
@@ -225,6 +226,7 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
         self.err_total = 0
         self._stats_lock = threading.Lock()
         self.eri_sandbox = MockEriSandbox()
+        self.verifier_ledger = EscalationLedger()
         self.rate_limiter = SlidingWindowRateLimiter(max_requests=600, window_s=60.0)  # not money
         # Register durable background jobs & start daemon worker ONLY after socket bind succeeds!
         super().__init__(addr, _Handler)
@@ -565,6 +567,30 @@ class _Handler(BaseHTTPRequestHandler):
                 body = parse_strict_json_bytes(raw)
                 res = self._compute_bundle(body)
                 self._json(200 if res.get("ok") else 422, res)
+                return
+            if path == "/api/v2/compute/verified" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                ri_v1 = body.get("return_input_v1")
+                if ri_v1 is not None and not isinstance(ri_v1, dict):
+                    raise ValueError("return_input_v1 must be a JSON object")
+                req_obj = body.get("return_data") if "return_data" in body else (ri_v1 if ri_v1 is not None else body)
+                if not isinstance(req_obj, dict):
+                    raise ValueError("return_data must be a JSON object")
+                per = body.get("period")
+                if per is not None and not isinstance(per, str):
+                    raise ValueError("period must be a string")
+                res = cross_verify_return(
+                    req_obj,
+                    self.server.registry,
+                    return_input_v1=ri_v1,
+                    period=per,
+                    ledger=self.server.verifier_ledger,
+                )
+                status_code = 200 if res.get("case_state") in ("VERIFIED_AUTOMATED", "CALCULATED_UNAPPROVED", "CA_REVIEW_REQUIRED") else 422
+                self._json(status_code, res)
+                return
+            if path == "/api/v2/verifier/metrics" and self.command == "GET":
+                self._json(200, self.server.verifier_ledger.snapshot())
                 return
             if path == "/api/v2/ais/reconcile" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)

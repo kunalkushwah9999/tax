@@ -258,6 +258,25 @@ def optimize_return(req: dict[str, Any], base_res: dict[str, Any], pool: CppEngi
     }
 
 
+def _d_strict(val: Any, field: str, *, allow_negative: bool = False) -> Decimal:
+    if val is None or val == "":
+        return ZERO
+    if isinstance(val, bool):
+        raise ValueError(f"{field} cannot be boolean")
+    s = str(val).strip().replace(",", "").replace("₹", "").replace("Rs.", "").replace("Rs", "").strip()
+    if s == "":
+        return ZERO
+    try:
+        dec = Decimal(s)
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid {field}: {val!r}") from exc
+    if not dec.is_finite():
+        raise ValueError(f"Non-finite {field} rejected: {val!r}")
+    if not allow_negative and dec < ZERO:
+        raise ValueError(f"Negative {field} rejected: {val!r}")
+    return dec
+
+
 def reconcile_ais(req: dict[str, Any], ais: dict[str, Any]) -> dict[str, Any]:
     """Compare taxpayer return inputs against AIS / Form 26AS figures and flag ITD notice risks."""
     emps = req.get("employers") or []
@@ -266,14 +285,14 @@ def reconcile_ais(req: dict[str, Any], ais: dict[str, Any]) -> dict[str, Any]:
     cr_in = req.get("credits") or {}
 
     declared = {
-        "salary": sum((_d(e.get("gross_salary")) + _d(e.get("perquisites")) for e in emps), ZERO),
-        "interest_savings": _d(os_in.get("interest_savings")),
-        "interest_deposits": _d(os_in.get("interest_deposits")),
-        "dividends": _d(os_in.get("dividends")),
-        "stcg_111a": _d(cg_in.get("stcg_111a")),
-        "ltcg_112a": _d(cg_in.get("ltcg_112a")),
-        "vda_proceeds": _d(cg_in.get("vda_proceeds")),
-        "tds": _d(cr_in.get("tds")),
+        "salary": sum((_d_strict(e.get("gross_salary"), "gross_salary") + _d_strict(e.get("perquisites"), "perquisites") for e in emps), ZERO),
+        "interest_savings": _d_strict(os_in.get("interest_savings"), "interest_savings"),
+        "interest_deposits": _d_strict(os_in.get("interest_deposits"), "interest_deposits"),
+        "dividends": _d_strict(os_in.get("dividends"), "dividends"),
+        "stcg_111a": _d_strict(cg_in.get("stcg_111a"), "stcg_111a", allow_negative=True),
+        "ltcg_112a": _d_strict(cg_in.get("ltcg_112a"), "ltcg_112a", allow_negative=True),
+        "vda_proceeds": _d_strict(cg_in.get("vda_proceeds"), "vda_proceeds"),
+        "tds": _d_strict(cr_in.get("tds"), "tds"),
     }
     labels = {
         "salary": "Gross Salary + Perquisites (Form 16 / AIS)",
@@ -290,7 +309,7 @@ def reconcile_ais(req: dict[str, Any], ais: dict[str, Any]) -> dict[str, Any]:
     high_risk = 0
     for key, label in labels.items():
         dec_v = declared[key]
-        ais_v = _d(ais.get(key))
+        ais_v = _d_strict(ais.get(key), f"ais.{key}")
         diff = dec_v - ais_v
         if abs(diff) <= Decimal("10.00"):
             status = "MATCH"
@@ -450,28 +469,9 @@ NOTICE_PLAYBOOKS: dict[str, dict[str, Any]] = {
 }
 
 
-def _d_notice(val: Any) -> Decimal:
-    if val is None or val == "":
-        return ZERO
-    if isinstance(val, bool):
-        raise ValueError("demand_amount cannot be boolean")
-    s = str(val).strip().replace(",", "").replace("₹", "").replace("Rs.", "").replace("Rs", "").strip()
-    if s == "":
-        return ZERO
-    try:
-        dec = Decimal(s)
-    except InvalidOperation as exc:
-        raise ValueError(f"Invalid demand_amount: {val!r}") from exc
-    if not dec.is_finite():
-        raise ValueError(f"Non-finite demand_amount rejected: {val!r}")
-    if dec < ZERO:
-        raise ValueError(f"Negative demand_amount rejected: {val!r}")
-    return dec
-
-
 def triage_notice(notice: dict[str, Any]) -> dict[str, Any]:
     ntype = str(notice.get("notice_type", "143(1)")).strip()
-    demand = _d_notice(notice.get("demand_amount", "0.00"))
+    demand = _d_strict(notice.get("demand_amount", "0.00"), "demand_amount")
     book = NOTICE_PLAYBOOKS.get(ntype)
     if book is None:
         return {

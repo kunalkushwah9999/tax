@@ -36,6 +36,7 @@ DECLARED_API_PATHS: dict[str, str] = {
     "/api/v2/clients/bulk-status": "auth_any",
     "/api/v2/compliance/calendar": "public_stateless",
     "/api/v2/compute": "public_stateless",
+    "/api/v2/compute/verified": "public_stateless",
     "/api/v2/eri/preflight": "public_stateless",
     "/api/v2/export/itr-draft": "public_stateless",
     "/api/v2/export/preview": "public_stateless",
@@ -66,6 +67,7 @@ DECLARED_API_PATHS: dict[str, str] = {
     "/api/v2/tasks": "auth_any",
     "/api/v2/tasks/": "auth_any",
     "/api/v2/tds/compute": "public_stateless",
+    "/api/v2/verifier/metrics": "public_stateless",
 }
 
 PRESETS = {p["id"]: p for p in list_presets()}
