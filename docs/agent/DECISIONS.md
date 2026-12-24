@@ -704,3 +704,11 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
 - **A. Changes:** Implemented `.github/workflows/ci.yml` (`contents: read`), persistent tenant-isolated `loss_ledger_entries` SQLite WAL table + `/api/v2/losses` API (DPDP erasure wired, `STAFF` `DELETE` `403`), verified FA 2025/2026 `compute_tcs_compliance()` (`206C(1G)`/`(1F)`/`(1)`/`(1H)` abolished) + `build_quarterly_tds_summary()`, PWA `manifest.webmanifest` + `icon.svg` (no private-data SW cache), Bulk Client Status UI, and compact `.tab-btn` styling.
 - **B. Bug caught & fixed during execution:** Initial `store_v3.py` draft called `self._append_audit` instead of `self._audit_locked`; caught immediately by `test_p27_remaining_work.py` (`500` -> `201`), fixed, and re-verified.
 - **C. Evidence:** `102/102` `autoca/tests` (all `51` routes in AuthZ matrix), `1,650/1,650`, `1,950/1,950`, `certify_release_p26.py` PASS, `browser_qa.py` `32/32`, live `#btn-run-tcs` & `#btn-add-loss` OK, `scan_repo.py` `CLEAN`, `AUTOCA_MANIFEST` `70` files. Only the 7 real external blockers remain before `PUBLIC_RELEASE`.
+
+---
+
+## DR-031: Phase 28 — OCI Deployment Artifacts, Draft-Safe SEO & Official Play Policy Check
+
+- **A. Changes:** Added `.dockerignore`, `autoca/deploy/{.env.example,backup.sh,restore.sh,healthcheck.sh}`, `:80->:443` + `Permissions-Policy` in `nginx.conf.example`, CI seal/`bash -n`/`launch_gate_check` steps, `autoca/web/{robots.txt,sitemap.xml}`, and `.txt`/`.xml` MIME mappings.
+- **B. Hygiene fix:** Initial draft `<link rel="canonical" href="https://tax.example.invalid/">` failed `test_web_static_csp_hygiene` & `test_v3_web_files_csp_and_no_external_urls`; removed from draft `index.html` and moved to launch-day checklist in `GOOGLE_SEARCH_READINESS.md` (zero tests weakened; `noindex, nofollow` kept active).
+- **C. Evidence:** `nginx -t` OK, `backup.sh`/`restore.sh`/tamper-reject OK, `healthcheck.sh` OK, `102/102` `autoca/tests`, `32/32` `browser_qa.py`. Verified Play API 36 deadline (`2026-08-31`) via `developer.android.com`. `docker` build honestly `NOT_RUN`. Committed locally only (no push/merge/deploy).

@@ -32,7 +32,18 @@ jobs:
         run: make -C autoca/cpp_engine
 
       - name: Verify sealed taxdesk baseline integrity
-        run: python3 -I -B taxdesk/manage.py doctor
+        run: |
+          python3 -I -B taxdesk/manage.py doctor
+          test "$(git rev-parse HEAD:taxdesk)" = "d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8"
+
+      - name: Syntax-check deployment scripts
+        run: |
+          bash -n autoca/deploy/backup.sh
+          bash -n autoca/deploy/restore.sh
+          bash -n autoca/deploy/healthcheck.sh
+
+      - name: Report DPDP & launch gate status (informational while pre-launch)
+        run: python3 -I -B integration/platform/launch_gate_check.py || true
 
       - name: Run AutoCA tests
         run: python3 -I -B -m unittest discover -s autoca/tests -p "test_*.py"
