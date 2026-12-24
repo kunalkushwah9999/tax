@@ -64,25 +64,25 @@
         <div class="field">
           <label for="qc-residency" data-i18n="calc.residency">Residency</label>
           <select id="qc-residency">
-            <option value="ROR" selected>Resident &amp; Ordinarily Resident (ROR)</option>
-            <option value="RNOR">RNOR (Scope Blocked in M1)</option>
-            <option value="NON_RESIDENT">Non-Resident (Scope Blocked in M1)</option>
+            <option value="ROR" selected data-i18n="calc.opt_ror">Resident &amp; Ordinarily Resident (ROR)</option>
+            <option value="RNOR" data-i18n="calc.opt_rnor">RNOR (Scope Blocked in M1)</option>
+            <option value="NON_RESIDENT" data-i18n="calc.opt_nr">Non-Resident (Scope Blocked in M1)</option>
           </select>
         </div>
         <div class="field">
           <label for="qc-regime" data-i18n="calc.regime">Regime Preference</label>
           <select id="qc-regime">
-            <option value="BOTH" selected>Compare BOTH (NEW vs OLD)</option>
-            <option value="NEW">NEW Regime Only (default u/s 115BAC)</option>
-            <option value="OLD">OLD Regime Only</option>
+            <option value="BOTH" selected data-i18n="calc.opt_both">Compare BOTH (NEW vs OLD)</option>
+            <option value="NEW" data-i18n="calc.opt_new">NEW Regime Only (default u/s 115BAC)</option>
+            <option value="OLD" data-i18n="calc.opt_old">OLD Regime Only</option>
           </select>
         </div>
         <div class="field">
           <label for="qc-timeliness" data-i18n="calc.timeliness">Filing Timeliness</label>
           <select id="qc-timeliness">
-            <option value="ORIGINAL" selected>On-time Original Return</option>
-            <option value="BELATED">Belated Return u/s 139(4) (R16)</option>
-            <option value="REVISED">Revised Return u/s 139(5)</option>
+            <option value="ORIGINAL" selected data-i18n="calc.opt_original">On-time Original Return</option>
+            <option value="BELATED" data-i18n="calc.opt_belated">Belated Return u/s 139(4) (R16)</option>
+            <option value="REVISED" data-i18n="calc.opt_revised">Revised Return u/s 139(5)</option>
           </select>
         </div>
         <div class="field">
@@ -269,9 +269,9 @@
           <div class="field">
             <label for="docs-status">Status</label>
             <select id="docs-status">
-              <option value="RECEIVED">RECEIVED</option>
-              <option value="REQUESTED">REQUESTED</option>
-              <option value="NOT_APPLICABLE">NOT_APPLICABLE</option>
+              <option value="RECEIVED" data-i18n="wizard.doc_opt_received">RECEIVED</option>
+              <option value="REQUESTED" data-i18n="wizard.doc_opt_requested">REQUESTED</option>
+              <option value="NOT_APPLICABLE" data-i18n="wizard.doc_opt_na">NOT_APPLICABLE</option>
             </select>
           </div>
           <div class="field">

@@ -90,12 +90,12 @@ def _extract_hostname(host_hdr: str) -> str | None:
         if end <= 1:
             return None
         rest = s[end + 1 :]
-        if rest and (not rest.startswith(":") or not rest[1:].isdigit()):
+        if rest and (not rest.startswith(":") or not rest[1:].isascii() or not rest[1:].isdigit()):
             return None
         return s[1:end]
     if ":" in s:
         h, _, p = s.rpartition(":")
-        if not h or not p.isdigit() or ":" in h:
+        if not h or not p.isascii() or not p.isdigit() or ":" in h:
             return None
         return h
     return s
@@ -185,11 +185,11 @@ class _RequestHandler(BaseHTTPRequestHandler):
         if method in ("GET", "HEAD", "DELETE"):
             if cl_list:
                 raw_cl = cl_list[0].strip()
-                if not raw_cl.isdigit() or int(raw_cl) != 0:
+                if not raw_cl.isascii() or not raw_cl.isdigit() or int(raw_cl) != 0:
                     self._send(_edge_problem(400, "BAD_REQUEST", "Bad Request", "Unexpected Content-Length on bodyless method"))
                     return
         elif method in ("POST", "PUT", "PATCH"):
-            if not cl_list or not cl_list[0].strip().isdigit():
+            if not cl_list or not cl_list[0].strip().isascii() or not cl_list[0].strip().isdigit():
                 self._send(_edge_problem(400, "BAD_REQUEST", "Bad Request", "Valid Content-Length required"))
                 return
             cl = int(cl_list[0].strip())

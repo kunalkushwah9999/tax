@@ -67,7 +67,7 @@ def validate_itr_preflight(
     acct = str(meta.get("bank_account") or "").strip()
     if not RE_IFSC.fullmatch(ifsc):
         blockers.append({"code": "INVALID_IFSC", "message": "Valid 11-character bank IFSC required (e.g. SBIN0001234)."})
-    if not (acct.isdigit() and 6 <= len(acct) <= 20):
+    if not (acct.isascii() and acct.isdigit() and 6 <= len(acct) <= 20):
         blockers.append({"code": "INVALID_BANK_ACCOUNT", "message": "Bank account number must be 6–20 digits for refund pre-validation."})
 
     # Exact s.288A & s.288B rounding-to-nearest-10 invariants (fail closed on missing/corrupt fields!)

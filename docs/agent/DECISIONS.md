@@ -252,3 +252,80 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. Deleting return orphans readable child run export -> Guard: `test_delete_return_hides_all_child_resources` asserts `404` on every child path.
   5. Merging PR #1 before pushing Phase 4 leaves Phase 4 stranded on branch -> Guard: push first, confirm `headRefOid` matches remote commit, then run `gh pr merge 1`.
 - **K. Failure analysis:** Failed `DELETE` (e.g., `412`) preserves return UI and displays inline error; never removes row optimistically before `204`.
+
+---
+
+## DR-008: Phase 5 — ASCII-Only Digit Guards, Bounded Rate-Limit/Lockout Memory, Session/Idempotency Pruning, `VACUUM` Mutant Kill & Full TOTP MFA E2E
+
+- **A. Problem statement:** Phase 5 deep audit uncovered 4 real hardening gaps:
+  1. Python `str.isdigit()` accepts Unicode digits (e.g. Devanagari `"१०"`), affecting `ids.py:145` (`verify_totp_code`), `server.py:93,98,188,192` (`Host` port & `Content-Length`), and `router.py:375` (`limit`).
+  2. `store.py` `_rate_buckets` and `_ip_failures` dicts are unbounded in memory (OOM DoS under sprayed keys/IPs).
+  3. `store.py` has no `prune_expired_records()` cleanup method for expired/revoked `sessions` and expired `idempotency_keys`.
+  4. `integration/platform/check_sqlite_ops_mutations.py` had 1 surviving mutant (`21_skip_vacuum_after_shred`: `21/22` killed) — the other 4 mutation suites killed `96/96` (`32+20+22+22`).
+- **B. Facts from source files:** Verified directly via `grep`, `python3` check (`'\u0967\u0966'.isdigit() == True`), and running all 5 `integration/platform/check_*mutations*.py` scripts.
+- **C. Official source facts:** OWASP ASVS / API Security Top 10 (Resource Consumption / Unbounded Memory, Strict Input Canonicalization, Post-Erasure Residual Data Scrubbing).
+- **D. Assumptions:** `MAX_TRACKED_KEYS = 4096` bounds in-memory abuse trackers safely for single-node loopback/VM workloads; expired records are pruned deterministically using `clock_fn`.
+- **E. Verification plan:**
+  - RED→GREEN tests in `integration/platform/test_phase5_hardening.py` covering Devanagari `"१०"` rejection on `Content-Length`/`Host` port/`limit`/TOTP, 5,000-key rate-limit cap (`len(_rate_buckets) <= 4096` and `len(_ip_failures) <= 4096`), and `prune_expired_records()` deleting expired rows while keeping live ones.
+  - Strengthen `test_sqlite_ops.py` to assert `VACUUM` executes and old DEK bytes are purged from raw DB file on disk -> kill `21_skip_vacuum_after_shred` (`22/22`!).
+  - Extend `web/tests/browser_e2e_slice1.py` to verify full RFC 6238 TOTP enroll -> verify -> logout -> login blocked (`TOTP_REQUIRED`) -> login with valid 6-digit code succeeds, plus Hindi `<select>` option localization.
+- **F. Invariants:**
+  - Non-ASCII digits rejected identically to malformed numeric input (`400`/`401`/`421`).
+  - `_rate_buckets` and `_ip_failures` never exceed `4096` keys.
+  - `prune_expired_records()` never deletes active unexpired sessions or unexpired idempotency keys.
+  - All 5 platform mutation suites reach `100%` kill (`22/22`, `32/32`, `22/22`, `20/20`, `22/22`) plus `web/` `22/22`!
+- **G. Alternatives considered:** External Redis rate limiter (violates zero-cost / no-extra-dependency policy) vs bounded stdlib dict eviction (selected).
+- **H. Trade-offs:** Under extreme distributed DDoS spraying >4,096 distinct IPs/min, oldest inactive bucket evicts (still mitigated at reverse-proxy layer in production).
+- **I. Selected design:** Strict `.isascii() and .isdigit()`, bounded `4096`-key TTL eviction, `prune_expired_records()`, and `VACUUM` test guard.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Eviction drops an active attacker's bucket -> Guard: prune **expired** keys first, then evict oldest-last-hit key only if still `>= 4096`.
+  2. `prune_expired_records()` deletes an in-flight `IN_PROGRESS` idempotency key -> Guard: filter strictly `WHERE expires_ms <= ?`.
+  3. Valid ASCII `Content-Length: 0` rejected by helper -> Guard: test `0`, `10`, and Devanagari `१०` explicitly.
+  4. `VACUUM` check in `test_sqlite_ops.py` flaky on cached pages -> Guard: close connection cleanly after `shred_tenant_keys`, assert `PRAGMA freelist_count == 0` and spy/raw-bytes check.
+  5. TOTP login E2E hits 30s clock boundary -> Guard: compute `totp_code_at` using server's live `int(time.time()) // 30` right before submitting.
+- **K. Failure analysis:** `prune_expired_records()` runs inside `BEGIN IMMEDIATE` transaction and rolls back on SQLite error.
+
+---
+
+## DR-009: Phase 6 — Repo-Wide Mutation Audit, ASCII-Digit Enforcement in `autoca/` & `pack_intake.py`, and Cross-Module Hardening
+
+- **A. Problem statement:** Scanning the rest of the writable repository (`autoca/`, `integration/engine/`, `docs/security/`, `docs/ca_review/`, `rulepacks/`) uncovered 3 remaining Unicode-digit bypasses:
+  1. `autoca/backend/eri_adapter.py:70` accepted Devanagari bank account digits (`१२३४५६`) with zero pre-flight blockers.
+  2. `autoca/backend/kms_envelope.py:127` bypassed `KmsError("Malformed KMS1 wrapped DEK")` on Devanagari key versions (`KMS1:१:...`).
+  3. `integration/engine/pack_intake.py:251` accepted non-ASCII digits in legacy 3-column manifest byte sizes.
+- **B. Facts from source files:** Confirmed RED directly via `python3 -I -B` reproduction (`ERI Devanagari account blockers: []` and `kms.unwrap_dek` throwing `binascii.Error` instead of `KmsError`).
+- **C. Official source facts:** Strict ASCII digit validation for Indian bank account refund pre-validation (NPCI/ITD), cryptographic envelope headers, and SHA-256 manifest sizes.
+- **D. Assumptions:** `ops/loadtest/load_runner.py` reads kernel `/proc` files only, still tighten cleanly if needed; focus first on untrusted inputs (`eri_adapter.py`, `kms_envelope.py`, `pack_intake.py`).
+- **E. Verification plan:** Add regression tests in `autoca/tests/test_deep_adversarial_v10.py` and `integration/engine/test_pack_intake.py` (check filename first), re-run ALL repo mutation suites + `autoca/tests` + `integration/run_all_tests.py` + `docs/security/tests/run_all.py` + `docs/ca_review/test_ca_review.py` + manifests (`integration`, `web`, `autoca`).
+- **F. Invariants:** Devanagari/non-ASCII digits strictly fail closed (`INVALID_BANK_ACCOUNT`, `KmsError`, manifest error).
+- **G. Alternatives considered:** Regex `^[0-9]+$` vs `.isascii() and .isdigit()` (equivalent, minimal surgical diff).
+- **H. Trade-offs:** Zero extra deps, zero API change for valid ASCII digits.
+- **I. Selected design:** `.isascii() and .isdigit()` across all 3 sites.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid ASCII bank account rejected -> Guard: test `"123456789012"` passes.
+  2. Valid `KMS1:1:...` rejected -> Guard: existing `test_autoca_v7.py` + `test_deep_adversarial_v10.py`.
+  3. Valid 3-column manifest rejected -> Guard: existing `integration/engine` tests + `check_pack_intake_mutations.py`.
+  4. `autoca/MANIFEST.sha256` goes stale -> Guard: run `autoca/make_manifest.py` & `--check`.
+  5. `integration/MANIFEST.sha256` goes stale -> Guard: run `integration/make_manifest.py integration` & `--check`.
+- **K. Failure analysis:** Fail-closed errors returned cleanly on malformed input; zero data mutation.
+
+---
+
+## DR-010: Phase 7 — Final 8 Contract/Rulepack Mutation Suites (`27/27` Repo-Wide) & `ops/loadtest` ASCII Digits
+
+- **A. Problem statement:** Phase 6 left 8 mutation suites unrun (`rulepacks/_contracts/*`, `DEDVIA_FY2526`, `SALPERQ_FY2526`) and 2 `.isdigit()` calls in `ops/loadtest/load_runner.py:111,165`.
+- **B. Facts from source files:** Verified directly via `grep` and executing all 8 scripts (`TOTAL_FAILED=0`) plus `ops/tests` (`3/3`), `DEDVIA_FY2526` (`235/235`), `SALPERQ_FY2526` (`9/9`).
+- **C. Official source facts:** N/A (verification & input-hygiene completion).
+- **D. Assumptions:** Keeping `ICI_0_1` frozen & byte-identical while running its mutation suite in temp copies preserves contract immutability.
+- **E. Verification plan:** Verify `ops/make_manifest.py --check`, `scan_repo.py`, `git rev-parse HEAD:taxdesk == d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, commit & push `feat/platform-hardening-p5`.
+- **F. Invariants:** `27/27` mutation suites exit `0`; zero non-ASCII `.isdigit()` sites remain across `integration/`, `autoca/`, `ops/`.
+- **G. Alternatives considered:** Skip remaining 8 suites (leaves incomplete audit) vs run all 8 cleanly (selected).
+- **H. Trade-offs:** Zero runtime risk, complete repo-wide mutation verification.
+- **I. Selected design:** Run all 8 mutation suites + tighten `load_runner.py`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. `ops/MANIFEST.sha256` goes stale -> Guard: `ops/make_manifest.py --check`.
+  2. Mutation script dirties working tree -> Guard: check `git status` before staging.
+  3. Frozen `ICI_0_1` modified -> Guard: mutation runner mutates temp copies only; check `git status`.
+  4. `load_runner.py` breaks `/proc` parsing -> Guard: `ops/tests` (`3/3` OK).
+  5. Overclaiming exact kill count when script printed only last line -> Guard: report `rc=0` / exact printed string only.
+- **K. Failure analysis:** Pure test-verification + ASCII-digit tightening; rollback is `git revert` on `ops/loadtest/load_runner.py` and `ops/MANIFEST.sha256`.

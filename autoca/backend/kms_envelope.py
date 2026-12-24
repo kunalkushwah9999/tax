@@ -124,7 +124,7 @@ class LocalEnvKekProvider(KmsProvider):
         if not wrapped.startswith("KMS1:"):
             raise KmsError("Unsupported wrapped DEK format")
         parts = wrapped.split(":", 2)
-        if len(parts) != 3 or not parts[1].isdigit():
+        if len(parts) != 3 or not parts[1].isascii() or not parts[1].isdigit():
             raise KmsError("Malformed KMS1 wrapped DEK")
         ver = int(parts[1])
         kek = self._ring.get(ver)

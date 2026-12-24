@@ -372,7 +372,7 @@ class TaxDeskApp:
         max_lim = int(PARAMS["pagination.max_limit"])
         if "limit" in qs:
             vals = qs["limit"]
-            if len(vals) != 1 or not vals[0].isdigit() or (len(vals[0]) > 1 and vals[0].startswith("0")):
+            if len(vals) != 1 or not vals[0].isascii() or not vals[0].isdigit() or (len(vals[0]) > 1 and vals[0].startswith("0")):
                 raise RequestEdgeError(400, "BAD_REQUEST", "Invalid limit query parameter")
             limit = int(vals[0])
             if limit < 1 or limit > max_lim:

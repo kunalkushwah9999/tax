@@ -199,6 +199,13 @@ class SqliteOpsTests(unittest.TestCase):
             try:
                 put_encrypted_blob(conn, tenant_id=t_a, blob_id="doc_1", plaintext=secret_a)
                 put_encrypted_blob(conn, tenant_id=t_b, blob_id="doc_1", plaintext=secret_b)
+                # Create & delete a large filler table before a trailing table so freelist_count > 0 before VACUUM
+                conn.execute("CREATE TABLE IF NOT EXISTS _vac_probe (payload BLOB)")
+                conn.execute("INSERT INTO _vac_probe (payload) VALUES (?)", (b"Z" * 131072,))
+                conn.execute("CREATE TABLE IF NOT EXISTS _vac_anchor (payload BLOB)")
+                conn.execute("INSERT INTO _vac_anchor (payload) VALUES (?)", (b"A" * 4096,))
+                conn.execute("DROP TABLE _vac_probe")
+                self.assertGreater(int(conn.execute("PRAGMA freelist_count").fetchone()[0]), 0)
                 self.assertEqual(get_encrypted_blob(conn, tenant_id=t_a, blob_id="doc_1"), secret_a)
                 self.assertEqual(get_encrypted_blob(conn, tenant_id=t_b, blob_id="doc_1"), secret_b)
 
@@ -232,6 +239,9 @@ class SqliteOpsTests(unittest.TestCase):
             conn2 = sqlite3.connect(str(db_path), isolation_level=None)
             conn2.row_factory = sqlite3.Row
             try:
+                # VACUUM must reclaim all freelist pages created before shredding
+                freelist = int(conn2.execute("PRAGMA freelist_count").fetchone()[0])
+                self.assertEqual(freelist, 0, msg=f"Expected VACUUM to clear freelist pages, got {freelist}")
                 with self.assertRaises(CryptoShreddedError):
                     get_encrypted_blob(conn2, tenant_id=t_a, blob_id="doc_1")
                 with self.assertRaises(CryptoShreddedError):

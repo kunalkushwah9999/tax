@@ -108,7 +108,7 @@ def collect_hardware_info(proc_root: Path = Path("/proc")) -> dict[str, Any]:
         for ln in meminfo.read_text(encoding="utf-8", errors="replace").splitlines():
             if ln.startswith("MemTotal:"):
                 parts = ln.split()
-                if len(parts) >= 2 and parts[1].isdigit():
+                if len(parts) >= 2 and parts[1].isascii() and parts[1].isdigit():
                     ram_bytes = int(parts[1]) * 1024
                 break
     elif os.name == "nt":
@@ -162,7 +162,7 @@ def sample_proc_metrics(pid: int | None, proc_root: Path = Path("/proc")) -> dic
             for ln in status_path.read_text(encoding="utf-8", errors="replace").splitlines():
                 if ln.startswith("VmRSS:"):
                     parts = ln.split()
-                    if len(parts) >= 2 and parts[1].isdigit():
+                    if len(parts) >= 2 and parts[1].isascii() and parts[1].isdigit():
                         rss_kb = int(parts[1])
                     break
         except (OSError, ValueError):

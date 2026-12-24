@@ -3,9 +3,8 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-4-start` (git tag created at `b86f98b` on branch `feat/autoca-v2`)
-- **Active Scope:** **Slice 1 — Salaried Individual** end-to-end workbench (`integration/platform/` + `web/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
-- **Note on Prior Branch Work:** Commits `082a5e2..8bc4f31` added standalone `autoca/`; `0673b21` Phase 1; `1ebd642` Phase 2; `b86f98b` Phase 3. User explicitly approved merging **PR #1** (`feat/autoca-v2` -> `main`) after Phase 4 verification.
+- **Phase:** `phase-7-start` (PR #1 merged into `main` at commit `a63aee6`; Phases 5–7 pushed on branch `feat/platform-hardening-p5`)
+- **Active Scope:** Complete repo-wide audit (`integration/`, `web/`, `rulepacks/`, `ops/`, `autoca/`, `docs/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
 
 ## Verified Baseline (Current Session)
 | Command | Exit Code | Result |
@@ -65,5 +64,24 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Wired 2-step **Archive Return** (`DELETE /api/v1/returns/{id}` with independent `activeReturnVersion` `If-Match`), **Compute Run History viewer** (per-run `HTML`/`JSON` Blob exports), and **dynamic EN/HI `tri_hint_*`** strings across `web/`.
 - [x] Verified `web/tests/browser_e2e_slice1.py` (`1/1` OK in `14.392s`), `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED; `integration/platform` **`32/32`**, total `302` tests ran, `2` skipped), manifests (`61` / `17`), `taxdesk/` seal intact, and `manage.py doctor` exit `0`.
 
+## Phase 5 Completed Tasks (`phase-5-start`)
+- [x] Tagged `phase-5-start` at `b6f4882` and wrote `DR-008` in `docs/agent/DECISIONS.md`.
+- [x] Fixed **Unicode-digit smuggling & `TypeError` 500 crash**: enforced `.isascii() and .isdigit()` in `ids.py:145` (`verify_totp_code`), `server.py` (`Host` port & `Content-Length`), and `router.py:375` (`limit`).
+- [x] Fixed **unbounded DoS memory growth** in `store.py` (`_rate_buckets` and `_ip_failures` capped at `MAX_TRACKED_KEYS = 4096` with expired-first TTL eviction) and added `prune_expired_records()` for expired `idempotency_keys` and expired/revoked `sessions`.
+- [x] Killed surviving mutant **`21_skip_vacuum_after_shred`** in `check_sqlite_ops_mutations.py` (`21/22` -> **`22/22`**) by adding `_vac_probe`/`_vac_anchor` freelist reclamation assertions (`PRAGMA freelist_count == 0`).
+- [x] Localized `SC01` and `docs-status` `<select>` options in `en.json` / `hi.json` (`DRAFT_TRANSLATION`, exact key parity) and extended `web/tests/browser_e2e_slice1.py` with full RFC 6238 **TOTP Verify + MFA Login (`TOTP_REQUIRED` -> 6-digit login success)**.
+- [x] Verified **all 6 mutation suites `140/140` killed** (`sqlite_ops` `22/22`, `platform` `32/32`, `result_export` `22/22`, `t7` `20/20`, `e2e` `22/22`, `web` `22/22`), `browser_e2e_slice1.py` (`1/1` OK in `15.828s`), `scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED; `integration/platform` **`34/34`**, total `304` tests ran, `2` skipped), manifests (`62` / `17`), and `taxdesk/` seal intact.
+
+## Phase 6 Completed Tasks (`phase-6-start`)
+- [x] Tagged `phase-6-start` at `bbbd94c` and wrote `DR-009` in `docs/agent/DECISIONS.md`.
+- [x] Fixed 3 remaining Unicode-digit bypasses: `autoca/backend/eri_adapter.py:70` (Devanagari bank account accepted with `0` blockers!), `autoca/backend/kms_envelope.py:127` (Devanagari key version crashed with `binascii.Error` instead of `KmsError`), and `integration/engine/pack_intake.py:251` (manifest byte size). Added regression test `test_unicode_digits_rejected_in_eri_and_kms` in `autoca/tests/test_deep_adversarial_v10.py` (`13/13` OK, placeholder PAN `AAAAA0000A`).
+- [x] Verified **all 19 mutation suites executed exit `0` with zero survivors**: `docs/ca_review` (`28/28`), `docs/security` (`RESULT: ALL CAUGHT`), `HPOS_FY2526` (`47/47`), `SALEXEMP_FY2526` (`40/40`), `SETOFF_FY2526` (`54/54`), `LIABILITY_FY2526` (`rc=0`), `ASSEMBLER_FY2526` (`38/38`), `autoca` (`rc=0`), `integration/engine` (`26/26`), `coverage_matrix` (`22/22`), `pack_intake` (`24/24`), `integration/tests` (`32/32`), `prepush` (`22/22`), `platform` (`32/32`), `sqlite_ops` (`22/22`), `result_export` (`22/22`), `t7` (`20/20`), `e2e` (`22/22`), `web` (`22/22`).
+- [x] Verified `docs/security/tests/run_all.py` (**`350/350`** PASS), `docs/ca_review/test_ca_review.py` (**`27/27`** PASS), `autoca/tests` (**`9/9` files** PASS), `integration/run_all_tests.py` (**`16/16`** suites PASSED; `304` tests, `2` skipped), manifests (`integration`: `62`, `web`: `17`, `autoca`: `52`), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact.
+
+## Phase 7 Completed Tasks (`phase-7-start`)
+- [x] Tagged `phase-7-start` at `336971c` and wrote `DR-010` in `docs/agent/DECISIONS.md`.
+- [x] Executed final **8** unrun contract & rulepack mutation suites (`TOTAL_FAILED=0`): `COMPUTE_RESULT_V1` (**`32/32`**), `ENGINE_PROTOCOL_V1` (**`26/26`**), `ICI_0_1_1` (**`28/28`**), `ICI_0_1` (`rc=0`, `M28 KILLED`), `PACK_MANIFEST_V1` (**`26/26`**), `RETURN_INPUT_V1` (**`29/29`**), `DEDVIA_FY2526` (**`115/115`**), `SALPERQ_FY2526` (**`25/25`**). **Combined across Phases 5–7: `27/27` mutation suites exit `0` with zero survivors!**
+- [x] Tightened `ops/loadtest/load_runner.py:111,165` to `.isascii() and .isdigit()` (zero unguarded `.isdigit()` sites left in `integration/`, `autoca/`, or `ops/`). Verified `ops/make_manifest.py --check` (`22` files), `ops/tests` (`3/3`), `DEDVIA_FY2526` (`235/235`), `SALPERQ_FY2526` (`9/9`), and `scan_repo.py` (`CLEAN`).
+
 ## Next Task
-After merging PR #1 into `main`, public launch remains gated on external human/legal/MySQL tasks: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review of `DRAFT_NOT_LAUNCHED` Terms & Grievance Officer contact, and scanned PDF OCR (`FUTURE-09`).
+All **27/27** writable-repo mutation suites, offline test suites, security doc checks, and Slice 1 browser E2E suites are green. Remaining items are strictly external human/infra gates: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer appointment), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`). Open/merge a PR for `feat/platform-hardening-p5` when ready.
