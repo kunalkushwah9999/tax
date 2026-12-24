@@ -244,6 +244,18 @@ def classify_tax_case(req: dict[str, Any], period: str = "FY2025-26") -> dict[st
         if any(str(fs.get(k) or "").upper() == "UNKNOWN" for k in ("salary", "interest")):
             incomplete_reason = "CORE_FACT_STATUS_UNKNOWN"
 
+    # BUG-P29-01 (G30): Incomplete OLD deduction inventory must suppress best-regime comparison.
+    ded_incomplete = False
+    comp_meta = req.get("completeness") if isinstance(req.get("completeness"), dict) else {}
+    if req.get("deduction_inventory_complete") is False or comp_meta.get("deduction_inventory_complete") is False:
+        ded_incomplete = True
+    if isinstance(fs, dict) and str(fs.get("deductions") or "").upper() == "UNKNOWN":
+        ded_incomplete = True
+    if isinstance(ded, dict) and any(ded.get(k) is None and k in ded for k in ("80C", "80D", "80CCD_1B")):
+        ded_incomplete = True
+    req_regime = str(req.get("regime") or "BOTH").strip().upper()
+    deduction_incomplete_blocks_comparison = bool(ded_incomplete and req_regime in ("OLD", "BOTH"))
+
     return {
         "period": "TY2026-27" if act == "ITA_2025" else "FY2025-26",
         "applicable_act": act,
@@ -252,6 +264,7 @@ def classify_tax_case(req: dict[str, Any], period: str = "FY2025-26") -> dict[st
         "house_property_count": len(hps),
         "complexity_flags": flags,
         "incomplete_reason": incomplete_reason,
+        "deduction_inventory_incomplete": deduction_incomplete_blocks_comparison,
     }
 
 
@@ -416,6 +429,42 @@ def cross_verify_return(
             "financial_impact": "ADDITIONAL_PROMOTER_TAX_UNMODELED",
             "resolution": "Escalate to practicing CA to compute promoter additional tax u/s 68 / FA 2026.",
         })
+
+    # BUG-P29-01 (G30): When OLD/BOTH deduction inventory is incomplete/UNKNOWN, suppress
+    # definitive regime comparison & escalate to USER_CONFIRMATION / CA review.
+    if classification.get("deduction_inventory_incomplete"):
+        cpp_res["comparison"] = {
+            "cheaper_regime": None,
+            "difference_rupees": None,
+            "recommendation_suppressed": True,
+            "suppression_reason": "INCOMPLETE_DEDUCTION_INVENTORY",
+        }
+        esc_reasons.append({
+            "code": "DEDUCTION_INVENTORY_INCOMPLETE",
+            "rule_id": "CORE_COMPLETENESS_GATE",
+            "reason": "OLD-regime deduction inventory is UNKNOWN/incomplete; definitive regime comparison suppressed.",
+            "evidence": ["fact_status.deductions=UNKNOWN or deduction_inventory_complete=false"],
+            "financial_impact": "REGIME_COMPARISON_DEFERRED",
+            "resolution": "Confirm 80C/80D/80CCD(1B) amounts explicitly (or confirm nil) before choosing OLD vs NEW.",
+        })
+
+    # BUG-P29-02 (G27): Unmapped screening.capital_gains flag must never silently vanish.
+    src_scr = (return_input_v1 or req).get("screening") if isinstance((return_input_v1 or req).get("screening"), dict) else {}
+    if src_scr.get("capital_gains") is True:
+        cg_mapped = path_a_req.get("capital_gains") if isinstance(path_a_req.get("capital_gains"), dict) else {}
+        has_cg_val = any(
+            str(v) not in ("", "0", "0.00", "None", "False", "[]", "{}")
+            for v in cg_mapped.values()
+        )
+        if not has_cg_val:
+            esc_reasons.append({
+                "code": "UNMODELED_CAPITAL_GAINS_FLAG",
+                "rule_id": "CORE_COMPLETENESS_GATE",
+                "reason": "screening.capital_gains=true was supplied without mapped capital-gains amounts.",
+                "evidence": ["screening.capital_gains=true"],
+                "financial_impact": "UNDETERMINED",
+                "resolution": "Supply explicit capital gains schedule (e.g. s.111A/112A/112) before relying on ITR form or tax.",
+            })
 
     # BUG-P24-09: Warn clearly when filing_date > due_date while return_type stays ORIGINAL.
     fl_obj = path_a_req.get("filing") if isinstance(path_a_req.get("filing"), dict) else {}

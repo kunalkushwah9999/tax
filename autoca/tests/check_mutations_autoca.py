@@ -33,6 +33,10 @@ MUTANTS: list[tuple[str, str, str, str]] = [
     ("M18_csrf_bypass", "backend/server.py", 'if src == "cookie" and self.command in ("POST", "PUT", "PATCH", "DELETE"):', "if False:"),
     ("M19_te_smuggle_allow", "backend/server.py", 'if self.headers.get_all("Transfer-Encoding"):', "if False:"),
     ("M20_xss_escape_off", "backend/export_html.py", 'return html.escape("" if val is None else str(val), quote=True)', 'return "" if val is None else str(val)'),
+    ("M21_g30_ded_suppress", "backend/verifier.py", 'if classification.get("deduction_inventory_incomplete"):', "if False:"),
+    ("M22_demerger_ratio", "backend/importers.py", 'if ratio_pct <= ZERO or ratio_pct >= Decimal("100"):', "if False:"),
+    ("M23_inv01_dual_tax", "backend/gst_engine.py", "if ig > ZERO and (cg > ZERO or sg > ZERO):", "if False:"),
+    ("M24_tds_fvu_overalloc", "backend/gst_engine.py", "if challan_used.get(ck, ZERO) > dep:", "if False:"),
 ]
 
 
@@ -54,8 +58,9 @@ def main() -> int:
         base = Path(tmp) / "repo"
         base.mkdir()
         # Copy minimal repo slices needed (symlinks for read-only baseline taxdesk/rulepacks/integration)
-        for ro_dir in ("taxdesk", "rulepacks", "integration", "contrib"):
-            (base / ro_dir).symlink_to(REPO_ROOT / ro_dir)
+        for ro_dir in ("taxdesk", "rulepacks", "integration", "contrib", ".github"):
+            if (REPO_ROOT / ro_dir).exists():
+                (base / ro_dir).symlink_to(REPO_ROOT / ro_dir)
         shutil.copytree(AUTOCA_DIR, base / "autoca")
 
         # 1. Confirm baseline passes cleanly

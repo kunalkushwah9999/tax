@@ -532,3 +532,261 @@ DEMO_FIFO_TRADEBOOK_CSV = """trade_date,symbol,side,quantity,price,asset_type,st
 2025-01-10,HDFCBANK,BUY,50,1650.00,EQUITY,true,0.00
 2025-11-05,HDFCBANK,SELL,120,1850.00,EQUITY,true,0.00
 """
+
+
+def _prev_month_end(dt: date) -> date:
+    """Rule 115 specified date: last day of the month immediately preceding the event month."""
+    if dt.month == 1:
+        return date(dt.year - 1, 12, 31)
+    pm = dt.month - 1
+    return date(dt.year, pm, calendar.monthrange(dt.year, pm)[1])
+
+
+def apply_corporate_actions_to_lots(
+    lots: list[dict[str, Any]],
+    actions: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Adjust equity holding lots for BONUS, SPLIT, RIGHTS & DEMERGER (s.49(2C)/(2D), s.55(2)(aa), s.2(42A)).
+
+    Exact Decimal arithmetic (zero floats). Preserves original buy_date on SPLIT & DEMERGER;
+    resets holding period to allotment_date on BONUS & RIGHTS; never invents missing FMV.
+    """
+    if not isinstance(lots, list) or not isinstance(actions, list):
+        raise ValueError("lots and actions must be JSON arrays")
+    if len(lots) > 5000 or len(actions) > 500:
+        raise ValueError("Corporate-action batch exceeds limit (5000 lots / 500 actions)")
+
+    cur_lots: list[dict[str, Any]] = []
+    for idx, row in enumerate(lots):
+        if not isinstance(row, dict):
+            raise ValueError(f"Lot {idx} must be an object")
+        sym = str(row.get("symbol") or "").strip().upper()
+        if not sym:
+            raise ValueError(f"Lot {idx} missing symbol")
+        b_dt = _parse_date(row.get("buy_date"))
+        if b_dt is None:
+            raise ValueError(f"Lot {idx} ({sym}) missing valid buy_date")
+        qty = _d_non_neg(row.get("quantity"), f"lot[{idx}].quantity")
+        cost = _d_non_neg(row.get("total_cost"), f"lot[{idx}].total_cost")
+        if qty <= ZERO:
+            raise ValueError(f"Lot {idx} ({sym}) quantity must be > 0")
+        fmv = _d_non_neg(row.get("fmv_2018_total", "0"), f"lot[{idx}].fmv_2018_total")
+        cur_lots.append({
+            "symbol": _safe_text(sym, 40),
+            "buy_date": b_dt,
+            "quantity": qty,
+            "total_cost": cost,
+            "fmv_2018_total": fmv,
+            "source_event": str(row.get("source_event") or "ORIGINAL"),
+            "rule_section": str(row.get("rule_section") or "s.48"),
+        })
+
+    def _ratio_pair(act: dict[str, Any], idx: int) -> tuple[Decimal, Decimal]:
+        num = _d_non_neg(act.get("ratio_new"), f"action[{idx}].ratio_new")
+        den = _d_non_neg(act.get("ratio_old"), f"action[{idx}].ratio_old")
+        if num <= ZERO or den <= ZERO:
+            raise ValueError(f"Action {idx} ratio_new and ratio_old must be > 0")
+        return num, den
+
+    audit_log: list[dict[str, str]] = []
+    for idx, act in enumerate(actions):
+        if not isinstance(act, dict):
+            raise ValueError(f"Action {idx} must be an object")
+        sym = str(act.get("symbol") or "").strip().upper()
+        kind = str(act.get("action_type") or "").strip().upper()
+        ev_dt = _parse_date(act.get("event_date"))
+        if not sym or ev_dt is None:
+            raise ValueError(f"Action {idx} requires symbol and valid event_date")
+        if kind not in ("BONUS", "SPLIT", "RIGHTS", "DEMERGER"):
+            raise ValueError(f"Unsupported corporate action_type {kind!r} (expected BONUS, SPLIT, RIGHTS, or DEMERGER)")
+
+        next_lots: list[dict[str, Any]] = []
+        affected = 0
+        if kind == "BONUS":
+            num, den = _ratio_pair(act, idx)
+            bonus_fmv_unit = _d_non_neg(act.get("fmv_2018_per_share", "0"), f"action[{idx}].fmv_2018_per_share")
+            eligible_qty = sum((l["quantity"] for l in cur_lots if l["symbol"] == sym and l["buy_date"] <= ev_dt), ZERO)
+            bonus_qty = (eligible_qty * num / den).to_integral_value(rounding="ROUND_FLOOR")
+            next_lots.extend(cur_lots)
+            if bonus_qty > ZERO:
+                # Pre-31-Jan-2018 bonus allotment may qualify for s.55(2)(ac) grandfathering FMV; post-Jan-2018 cost is strictly Nil.
+                fmv_tot = (bonus_qty * bonus_fmv_unit) if (ev_dt <= GRANDFATHER_DATE and bonus_fmv_unit > ZERO) else ZERO
+                next_lots.append({
+                    "symbol": _safe_text(sym, 40),
+                    "buy_date": ev_dt,
+                    "quantity": bonus_qty,
+                    "total_cost": ZERO,
+                    "fmv_2018_total": fmv_tot,
+                    "source_event": "BONUS",
+                    "rule_section": "s.55(2)(aa)(iiia)" + ("+55(2)(ac)" if fmv_tot > ZERO else ""),
+                })
+                affected = 1
+            audit_log.append({"action": "BONUS", "symbol": sym, "event_date": ev_dt.isoformat(), "detail": f"Added {_m(bonus_qty)} shares at Nil cost (holding starts {ev_dt.isoformat()})"})
+        elif kind == "SPLIT":
+            num, den = _ratio_pair(act, idx)
+            for l in cur_lots:
+                if l["symbol"] == sym and l["buy_date"] <= ev_dt:
+                    new_q = l["quantity"] * num / den
+                    next_lots.append({
+                        **l,
+                        "quantity": new_q,
+                        "source_event": "SPLIT",
+                        "rule_section": "s.2(42A)/s.55(2)(b)",
+                    })
+                    affected += 1
+                else:
+                    next_lots.append(l)
+            audit_log.append({"action": "SPLIT", "symbol": sym, "event_date": ev_dt.isoformat(), "detail": f"Split {num}:{den} on {affected} lot(s); total cost & original buy_date preserved"})
+        elif kind == "RIGHTS":
+            sub_qty = _d_non_neg(act.get("subscribed_qty"), f"action[{idx}].subscribed_qty")
+            sub_price = _d_non_neg(act.get("subscription_price"), f"action[{idx}].subscription_price")
+            if sub_qty <= ZERO:
+                raise ValueError(f"RIGHTS action {idx} requires subscribed_qty > 0")
+            next_lots.extend(cur_lots)
+            next_lots.append({
+                "symbol": _safe_text(sym, 40),
+                "buy_date": ev_dt,
+                "quantity": sub_qty,
+                "total_cost": (sub_qty * sub_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+                "fmv_2018_total": ZERO,
+                "source_event": "RIGHTS",
+                "rule_section": "s.55(2)(aa)(iii)",
+            })
+            affected = 1
+            audit_log.append({"action": "RIGHTS", "symbol": sym, "event_date": ev_dt.isoformat(), "detail": f"Added {_m(sub_qty)} rights shares at {_m(sub_price)}/sh"})
+        elif kind == "DEMERGER":
+            res_sym = str(act.get("resulting_symbol") or "").strip().upper()
+            ratio_pct = _d_non_neg(act.get("cost_ratio_pct"), f"action[{idx}].cost_ratio_pct")
+            share_num, share_den = _ratio_pair(act, idx)
+            if not res_sym:
+                raise ValueError(f"DEMERGER action {idx} requires resulting_symbol")
+            if ratio_pct <= ZERO or ratio_pct >= Decimal("100"):
+                raise ValueError(f"DEMERGER cost_ratio_pct must be strictly between 0 and 100 (got {ratio_pct})")
+            for l in cur_lots:
+                if l["symbol"] == sym and l["buy_date"] <= ev_dt:
+                    res_cost = (l["total_cost"] * ratio_pct / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    rem_cost = l["total_cost"] - res_cost
+                    res_fmv = (l["fmv_2018_total"] * ratio_pct / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    rem_fmv = l["fmv_2018_total"] - res_fmv
+                    res_qty = (l["quantity"] * share_num / share_den).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                    next_lots.append({**l, "total_cost": rem_cost, "fmv_2018_total": rem_fmv, "source_event": "DEMERGER_PARENT", "rule_section": "s.49(2D)"})
+                    if res_qty > ZERO:
+                        next_lots.append({
+                            "symbol": _safe_text(res_sym, 40),
+                            "buy_date": l["buy_date"],  # s.2(42A)(g): original holding period preserved!
+                            "quantity": res_qty,
+                            "total_cost": res_cost,
+                            "fmv_2018_total": res_fmv,
+                            "source_event": "DEMERGER_RESULTING",
+                            "rule_section": "s.49(2C)+s.2(42A)(g)",
+                        })
+                    affected += 1
+                else:
+                    next_lots.append(l)
+            audit_log.append({"action": "DEMERGER", "symbol": sym, "event_date": ev_dt.isoformat(), "detail": f"Apportioned {ratio_pct}% cost to {res_sym} u/s 49(2C)/(2D); original buy_date preserved"})
+        cur_lots = next_lots
+
+    formatted = [
+        {
+            "symbol": l["symbol"],
+            "buy_date": l["buy_date"].isoformat(),
+            "quantity": f"{l['quantity']:.4f}".rstrip("0").rstrip(".") or "0",
+            "total_cost": _m(l["total_cost"]),
+            "fmv_2018_total": _m(l["fmv_2018_total"]),
+            "source_event": l["source_event"],
+            "rule_section": l["rule_section"],
+        }
+        for l in cur_lots
+    ]
+    total_cost = sum((l["total_cost"] for l in cur_lots), ZERO)
+    return {
+        "status": "COMPUTED_DRAFT_UNAPPROVED",
+        "lot_count": len(formatted),
+        "total_adjusted_cost": _m(total_cost),
+        "lots": formatted,
+        "audit_log": audit_log,
+        "claims": {"approved": False, "ca_verified": False},
+    }
+
+
+def compute_foreign_rsu_ttbr(events: list[dict[str, Any]]) -> dict[str, Any]:
+    """Rule 115 SBI TTBR INR converter for foreign RSU/ESOP vests, dividends & sales (zero fabricated FX rates!)."""
+    if not isinstance(events, list) or not events:
+        raise ValueError("events must be a non-empty JSON array")
+    if len(events) > 500:
+        raise ValueError("Foreign RSU event batch exceeds 500 rows")
+
+    perq_inr = div_inr = sale_proceeds_inr = sale_cost_inr = foreign_tax_inr = ZERO
+    rows: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    requires_form67 = False
+
+    for idx, ev in enumerate(events):
+        if not isinstance(ev, dict):
+            raise ValueError(f"Event {idx} must be an object")
+        kind = str(ev.get("event_type") or "").strip().upper()
+        if kind not in ("SALARY_VEST", "DIVIDEND", "CAPITAL_GAIN_SALE"):
+            raise ValueError(f"Unsupported foreign event_type {kind!r} (expected SALARY_VEST, DIVIDEND, or CAPITAL_GAIN_SALE)")
+        ev_dt = _parse_date(ev.get("event_date"))
+        if ev_dt is None:
+            raise ValueError(f"Event {idx} requires valid event_date (YYYY-MM-DD)")
+        ccy = str(ev.get("currency") or "USD").strip().upper()[:8]
+        gross_fx = _d_non_neg(ev.get("gross_amount_fx"), f"event[{idx}].gross_amount_fx")
+        cost_fx = _d_non_neg(ev.get("cost_basis_fx", "0"), f"event[{idx}].cost_basis_fx")
+        ftax_fx = _d_non_neg(ev.get("foreign_tax_withheld_fx", "0"), f"event[{idx}].foreign_tax_withheld_fx")
+        ttbr_raw = ev.get("sbi_ttbr_rate")
+        if ttbr_raw in (None, ""):
+            raise ValueError(f"Event {idx}: caller must supply verified SBI TTBR rate (never fabricated)")
+        ttbr = _d_non_neg(ttbr_raw, f"event[{idx}].sbi_ttbr_rate")
+        if ttbr <= ZERO:
+            raise ValueError(f"Event {idx}: sbi_ttbr_rate must be > 0")
+        spec_dt = _prev_month_end(ev_dt)
+        supplied_rate_dt = _parse_date(ev.get("ttbr_rate_date"))
+        if supplied_rate_dt is not None and supplied_rate_dt > spec_dt:
+            warnings.append(f"Event {idx}: ttbr_rate_date ({supplied_rate_dt}) is after Rule 115 specified date ({spec_dt}); verify holiday card date.")
+
+        g_inr = (gross_fx * ttbr).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        c_inr = (cost_fx * ttbr).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        t_inr = (ftax_fx * ttbr).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if t_inr > ZERO:
+            requires_form67 = True
+        if kind == "SALARY_VEST":
+            perq_inr += g_inr
+        elif kind == "DIVIDEND":
+            div_inr += g_inr
+        else:
+            sale_proceeds_inr += g_inr
+            sale_cost_inr += c_inr
+        foreign_tax_inr += t_inr
+        rows.append({
+            "event_type": kind,
+            "event_date": ev_dt.isoformat(),
+            "rule115_specified_ttbr_date": spec_dt.isoformat(),
+            "currency": ccy,
+            "sbi_ttbr_rate": f"{ttbr}",
+            "gross_inr": _m(g_inr),
+            "cost_basis_inr": _m(c_inr),
+            "foreign_tax_withheld_inr": _m(t_inr),
+        })
+
+    if requires_form67:
+        warnings.append("Foreign tax withheld > 0: Form 67 filing & DTAA/FTC verification required (recommend CA check).")
+    warnings.append("Schedule FA reporting uses exact-date SBI TTBR for peak/closing balances (separate from Rule 115 income conversion).")
+    return {
+        "status": "DRAFT_RULE_115_CONVERSION_UNAPPROVED",
+        "rule": "Income-tax Rule 115 (SBI TTBR on last day of month immediately preceding event month)",
+        "totals_inr": {
+            "salary_perquisite_inr": _m(perq_inr),
+            "dividend_inr": _m(div_inr),
+            "sale_proceeds_inr": _m(sale_proceeds_inr),
+            "sale_cost_basis_inr": _m(sale_cost_inr),
+            "foreign_gain_inr_raw": _m(sale_proceeds_inr - sale_cost_inr),
+            "foreign_tax_withheld_inr": _m(foreign_tax_inr),
+        },
+        "schedule_fa_required": True,
+        "form_67_required_for_ftc": requires_form67,
+        "ca_review_recommended": requires_form67,
+        "events": rows,
+        "warnings": warnings,
+        "claims": {"fx_rate_fetched_live": False, "dtaa_verified": False, "approved": False},
+    }

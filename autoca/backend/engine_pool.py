@@ -334,6 +334,12 @@ def from_return_input_v1(ri: dict[str, Any]) -> dict[str, Any]:
     ex_in = ri.get("exempt_income_for_rate", {})
     scr = ri.get("screening", {})
 
+    # Preserve explicit unmodelled 112A LTCG (e.g. G27) instead of silently dropping to 0.00!
+    cg_out: dict[str, Any] = {}
+    ui = ri.get("unmodelled_income")
+    if isinstance(ui, dict) and str(ui.get("type") or "").upper() == "112A_LTCG" and ui.get("amount") not in (None, ""):
+        cg_out["ltcg_112a"] = str(ui["amount"])
+
     return {
         "taxpayer": {
             "dob": ri.get("taxpayer", {}).get("dob", "1995-06-15"),
@@ -348,7 +354,7 @@ def from_return_input_v1(ri: dict[str, Any]) -> dict[str, Any]:
         "employers": emps,
         "house_properties": hps,
         "business": {},
-        "capital_gains": {},
+        "capital_gains": cg_out,
         "other_sources": {
             "interest_savings": sav,
             "interest_deposits": fd,

@@ -19,6 +19,7 @@ import time
 from typing import Any, Callable
 
 from .engine_pool import CppEngineRegistry
+from .loss_ledger import LossLedger
 from .py_verifier_v2 import EXTENDED_VERIFIED_FIELDS, compute_independent_py_v2
 from .rule_registry import RuleRegistry
 from .tds_recon import reconcile_tax_credits
@@ -171,7 +172,14 @@ class TaxDagOrchestrator:
         self.cache = cache or DagNodeCache()
         self.ordered_nodes = topological_order(graph)
 
-    def _node_input_slice(self, node_id: str, req: dict[str, Any], period: str, income_date: str | None) -> Any:
+    def _node_input_slice(
+        self,
+        node_id: str,
+        req: dict[str, Any],
+        period: str,
+        income_date: str | None,
+        loss_ledger_lots: list[dict[str, Any]] | None = None,
+    ) -> Any:
         if node_id == "identity_period":
             return {"period": period, "income_date": income_date, "taxpayer": req.get("taxpayer"), "regime": req.get("regime"), "screening": req.get("screening")}
         if node_id == "salary_head":
@@ -185,14 +193,24 @@ class TaxDagOrchestrator:
         if node_id == "other_sources_head":
             return req.get("other_sources") or {}
         if node_id == "loss_ledger_node":
-            return req.get("brought_forward_losses") or {}
+            return {
+                "brought_forward_losses": req.get("brought_forward_losses") or {},
+                "loss_ledger_lots": loss_ledger_lots or [],
+                "filing_type": (req.get("filing") or {}).get("return_type", "ORIGINAL"),
+                "regime": req.get("regime", "NEW"),
+            }
         if node_id == "chapter_via_deductions":
             return req.get("deductions") or {}
         if node_id == "tds_credit_reconcile":
             return {"credits": req.get("credits") or {}, "tds_recon_input": req.get("tds_recon_input")}
         return {"active": True}
 
-    def _node_is_active(self, node_id: str, req: dict[str, Any]) -> bool:
+    def _node_is_active(
+        self,
+        node_id: str,
+        req: dict[str, Any],
+        loss_ledger_lots: list[dict[str, Any]] | None = None,
+    ) -> bool:
         if node_id == "salary_head":
             return bool(req.get("employers"))
         if node_id == "house_property_head":
@@ -207,11 +225,85 @@ class TaxDagOrchestrator:
             o = req.get("other_sources") or {}
             return any(str(v) not in ("", "0", "0.00", "None", "False") for v in o.values()) if isinstance(o, dict) else False
         if node_id == "loss_ledger_node":
+            if loss_ledger_lots:
+                return True
             bf = req.get("brought_forward_losses") or {}
             return any(str(v) not in ("", "0", "0.00", "None", "True", "False") for v in bf.values()) if isinstance(bf, dict) else False
         if node_id == "tds_credit_reconcile":
             return bool(req.get("tds_recon_input") or req.get("credits"))
         return True
+
+    @staticmethod
+    def _simulate_loss_ledger_plan(
+        lots: list[dict[str, Any]],
+        req: dict[str, Any],
+        period: str,
+    ) -> dict[str, Any]:
+        """Read-only FIFO-by-expiry statutory LossLedger evaluation (never mutates persisted DB rows)."""
+        from decimal import Decimal
+
+        ledger = LossLedger()
+        is_belated = str((req.get("filing") or {}).get("return_type") or "ORIGINAL").upper() == "BELATED"
+        for idx, row in enumerate(lots[:200]):
+            if not isinstance(row, dict):
+                raise ValueError("Each loss_ledger_lots entry must be a JSON object")
+            amt = row.get("remaining") if row.get("remaining") not in (None, "") else row.get("amount")
+            if amt in (None, ""):
+                amt = row.get("original")
+            filed_ok = bool(row.get("filed_within_due_date", True))
+            if not isinstance(row.get("filed_within_due_date", True), bool):
+                raise ValueError("loss_ledger_lots.filed_within_due_date must be boolean")
+            ledger.register_loss(
+                lot_id=str(row.get("lot_id") or f"lot_{idx + 1}"),
+                origin_fy=str(row.get("origin_fy") or "FY2024-25"),
+                loss_type=str(row.get("loss_type") or ""),
+                amount=amt,
+                filed_within_due_date=filed_ok,
+            )
+
+        def _pos_str(val: Any) -> str:
+            try:
+                d = Decimal(str(val or "0.00"))
+                return f"{max(Decimal('0.00'), d):.2f}"
+            except Exception:
+                return "0.00"
+
+        cg = req.get("capital_gains") if isinstance(req.get("capital_gains"), dict) else {}
+        biz = req.get("business") if isinstance(req.get("business"), dict) else {}
+        # Estimate available positive heads from request (for preview only; engine enforces exact set-off)
+        stcg_avail = max(Decimal("0.00"), Decimal(_pos_str(cg.get("stcg_normal"))) + Decimal(_pos_str(cg.get("stcg_111a"))))
+        ltcg_avail = max(Decimal("0.00"), Decimal(_pos_str(cg.get("ltcg_112a"))) + Decimal(_pos_str(cg.get("ltcg_112_no_index"))))
+        biz_avail = max(
+            Decimal("0.00"),
+            Decimal(_pos_str(biz.get("ad_declared_profit")))
+            + Decimal(_pos_str(biz.get("ada_declared_profit")))
+            + Decimal(_pos_str(biz.get("regular_net_profit")))
+            + Decimal(_pos_str(biz.get("fno_net_profit"))),
+        )
+        spec_avail = Decimal(_pos_str(biz.get("speculative_net_profit")))
+        regime_pref = str(req.get("regime") or "NEW").upper()
+        eval_regime = "OLD" if regime_pref == "OLD" else "NEW"
+
+        plans = [
+            ledger.apply_setoff(claim_id="dag_biz", target_fy=period, target_head="BUSINESS_NON_SPEC", available_gain=f"{biz_avail:.2f}", regime=eval_regime),
+            ledger.apply_setoff(claim_id="dag_spec", target_fy=period, target_head="SPECULATIVE", available_gain=f"{spec_avail:.2f}", regime=eval_regime),
+            ledger.apply_setoff(claim_id="dag_stcg", target_fy=period, target_head="STCG", available_gain=f"{stcg_avail:.2f}", regime=eval_regime),
+            ledger.apply_setoff(claim_id="dag_ltcg", target_fy=period, target_head="LTCG", available_gain=f"{ltcg_avail:.2f}", regime=eval_regime),
+        ]
+        snap = ledger.snapshot()
+        blocked = [b for p in plans for b in p["blocked"]]
+        total_used = sum((Decimal(p["total_utilized"]) for p in plans), Decimal("0.00"))
+        return {
+            "mode": "READ_ONLY_HYDRATED_PREVIEW",
+            "lots_loaded": snap["lot_count"],
+            "ledger_sha256": snap["ledger_sha256"],
+            "evaluated_regime": eval_regime,
+            "filing_belated_warning": is_belated,
+            "total_utilized_preview": f"{total_used:.2f}",
+            "by_head": plans,
+            "blocked_lots": blocked,
+            "claims": {"db_mutated": False, "approved": False},
+        }
 
     def execute(
         self,
@@ -221,6 +313,7 @@ class TaxDagOrchestrator:
         period: str | None = None,
         income_date: str | None = None,
         return_input_v1: dict[str, Any] | None = None,
+        loss_ledger_lots: list[dict[str, Any]] | None = None,
         node_hooks: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] | None = None,
     ) -> dict[str, Any]:
         """Execute DAG cleanly with caching, selective execution, fault isolation & dual-engine tracing."""
@@ -236,19 +329,20 @@ class TaxDagOrchestrator:
         cache_misses = 0
         skipped_count = 0
         tds_recon_report: dict[str, Any] | None = None
+        loss_ledger_plan: dict[str, Any] | None = None
         verify_bundle: dict[str, Any] | None = None
 
         try:
             for spec in self.ordered_nodes:
                 nid = spec.node_id
-                if spec.optional and not self._node_is_active(nid, req):
+                if spec.optional and not self._node_is_active(nid, req, loss_ledger_lots=loss_ledger_lots):
                     skipped_count += 1
                     nh = _sha({"nid": nid, "status": "SKIPPED_NOT_APPLICABLE"})
                     node_hashes[nid] = nh
                     node_trace.append({"node_id": nid, "status": "SKIPPED_NOT_APPLICABLE", "cache_hit": False, "hash": nh[:16]})
                     continue
 
-                slice_obj = self._node_input_slice(nid, req, ruleset.period, income_date)
+                slice_obj = self._node_input_slice(nid, req, ruleset.period, income_date, loss_ledger_lots=loss_ledger_lots)
                 slice_sha = _sha(slice_obj)
                 up_hashes = {d: node_hashes[d] for d in spec.deps}
                 ck = self.cache.make_key(
@@ -265,6 +359,8 @@ class TaxDagOrchestrator:
                     cache_hits += 1
                     node_outputs[nid] = cached
                     node_hashes[nid] = ck
+                    if nid == "loss_ledger_node" and "plan" in cached:
+                        loss_ledger_plan = cached["plan"]
                     if nid == "tds_credit_reconcile" and "recon" in cached:
                         tds_recon_report = cached["recon"]
                     if nid == "dual_engine_verify" and "bundle" in cached:
@@ -277,6 +373,13 @@ class TaxDagOrchestrator:
                     out_obj = node_hooks[nid](req)
                 elif nid == "identity_period":
                     out_obj = {"ruleset": ruleset.metadata()}
+                elif nid == "loss_ledger_node":
+                    if loss_ledger_lots:
+                        plan = self._simulate_loss_ledger_plan(loss_ledger_lots, req, ruleset.period)
+                        loss_ledger_plan = plan
+                        out_obj = {"status": "HYDRATED", "plan": plan}
+                    else:
+                        out_obj = {"status": "REQUEST_BF_ONLY", "slice_sha256": slice_sha[:16]}
                 elif nid == "tds_credit_reconcile":
                     tr_in = req.get("tds_recon_input")
                     if isinstance(tr_in, dict):
@@ -348,6 +451,7 @@ class TaxDagOrchestrator:
                 "skipped_optional": skipped_count,
             },
             "node_trace": node_trace,
+            "loss_ledger_plan": loss_ledger_plan,
             "tds_reconciliation": tds_recon_report,
             "verification": verify_bundle["verification"],
             "escalation": verify_bundle["escalation"],

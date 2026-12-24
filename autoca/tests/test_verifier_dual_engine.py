@@ -87,6 +87,13 @@ class DualEngineVerifierTests(unittest.TestCase):
                 incomplete_escalated += 1
                 self.assertEqual(out["case_state"], "CA_REVIEW_REQUIRED", msg=cid)
                 self.assertFalse(out["verification"]["dual_engine_matched"], msg=cid)
+            elif cid == "G30":
+                # BUG-P29-01: G30 has unknown OLD deduction inventory -> math cross-checks, comparison MUST be suppressed & escalated!
+                incomplete_escalated += 1
+                self.assertEqual(out["case_state"], "CA_REVIEW_REQUIRED", msg=cid)
+                self.assertIsNone(out["engine_result"]["comparison"]["cheaper_regime"], msg=cid)
+                self.assertTrue(out["engine_result"]["comparison"]["recommendation_suppressed"], msg=cid)
+                self.assertTrue(out["verification"]["dual_engine_matched"], msg=cid)
             elif out["verification"]["path_b_engine"] == "ASSEMBLER_FY2526_RULEPACKS" and out["verification"]["dual_engine_matched"]:
                 v1_matched += 1
                 self.assertEqual(out["case_state"], "VERIFIED_AUTOMATED", msg=cid)
@@ -98,13 +105,13 @@ class DualEngineVerifierTests(unittest.TestCase):
             else:
                 self.fail(f"Unexpected golden outcome {cid}: {out}")
 
-        self.assertEqual(v1_matched, 25)
+        self.assertEqual(v1_matched, 24)
         self.assertEqual(v2_matched, 4)
-        self.assertEqual(incomplete_escalated, 1)
+        self.assertEqual(incomplete_escalated, 2)
         snap = ledger.snapshot()
         self.assertEqual(snap["total_eligible_processed_cases"], 30)
-        self.assertEqual(snap["dual_engine_verified_count"], 29)
-        self.assertEqual(snap["cases_requiring_ca_review"], 1)
+        self.assertEqual(snap["dual_engine_verified_count"], 28)
+        self.assertEqual(snap["cases_requiring_ca_review"], 2)
         self.assertEqual(snap["verification_failed_count"], 0)
         self.assertEqual(snap["measurement_label"], "MEASURED_FROM_LIVE_REQUESTS_NOT_A_MARKETING_CLAIM")
 
@@ -161,7 +168,10 @@ class DualEngineVerifierTests(unittest.TestCase):
         self.assertEqual(unk["escalation"]["reasons"][0]["code"], "CORE_INCOME_COMPLETENESS_UNKNOWN")
 
     def test_05_seeded_dual_engine_differential_fuzz_50(self) -> None:
-        base_ri = from_golden_case(self.golden["cases"][29])
+        base_ri = copy.deepcopy(from_golden_case(self.golden["cases"][29]))
+        base_ri["fact_status"]["deductions"] = "CONFIRMED"
+        base_ri["completeness"]["deduction_inventory_complete"] = True
+        base_ri["deductions"]["80CCD_1B"] = "0.00"
         rng = random.Random(20261224)
         for i in range(50):
             ri = copy.deepcopy(base_ri)
@@ -181,7 +191,10 @@ class DualEngineVerifierTests(unittest.TestCase):
             self.assertIn(out["case_state"], ("VERIFIED_AUTOMATED", "CALCULATED_UNAPPROVED"))
 
     def test_06_live_http_verified_endpoint_and_metrics_zero_pii(self) -> None:
-        ri = from_golden_case(self.golden["cases"][29])
+        ri = copy.deepcopy(from_golden_case(self.golden["cases"][29]))
+        ri["fact_status"]["deductions"] = "CONFIRMED"
+        ri["completeness"]["deduction_inventory_complete"] = True
+        ri["deductions"] = {"80C": "0.00", "80D": "0.00", "80CCD_1B": "0.00"}
         body = json.dumps({"return_input_v1": ri}).encode("utf-8")
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         c.request("POST", "/api/v2/compute/verified", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})

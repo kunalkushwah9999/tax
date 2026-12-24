@@ -34,16 +34,21 @@ from autoca.backend.eri_adapter import MockEriSandbox, validate_itr_preflight  #
 from autoca.backend.export_html import EXPORT_CSP, render_a4_report  # noqa: E402
 from autoca.backend.gst_engine import (  # noqa: E402
     DEMO_GST_PAYLOAD,
+    build_gstr9_annual_summary,
     build_quarterly_tds_summary,
     compute_tcs_compliance,
     compute_tds_compliance,
     prepare_gstr1,
     reconcile_gstr2b_and_3b,
+    validate_einvoice_inv01_draft,
     validate_gstin,
+    validate_tds_fvu_draft_lines,
 )
 from autoca.backend.importers import (  # noqa: E402
     DEMO_BROKER_CSV,
     DEMO_FIFO_TRADEBOOK_CSV,
+    apply_corporate_actions_to_lots,
+    compute_foreign_rsu_ttbr,
     parse_ais_statement,
     parse_bank_interest_csv,
     parse_broker_pnl_csv,
@@ -691,12 +696,24 @@ class _Handler(BaseHTTPRequestHandler):
                     raise ValueError("period must be a string")
                 if inc_dt is not None and not isinstance(inc_dt, str):
                     raise ValueError("income_date must be a string")
+                # Auto-hydrate persistent tenant loss_ledger_entries for authenticated callers
+                # (never mixes anonymous demo rows across tenants unless caller explicitly passes loss_ledger_lots).
+                explicit_lots = body.get("loss_ledger_lots")
+                if explicit_lots is not None:
+                    if not isinstance(explicit_lots, list):
+                        raise ValueError("loss_ledger_lots must be a JSON array")
+                    lots_for_dag = explicit_lots
+                elif u is not None:
+                    lots_for_dag = self.server.store.list_loss_entries(tenant_scope)
+                else:
+                    lots_for_dag = None
                 dag_res = self.server.dag_orchestrator.execute(
                     req_obj,
                     tenant_scope=tenant_scope,
                     period=per,
                     income_date=inc_dt,
                     return_input_v1=ri_v1,
+                    loss_ledger_lots=lots_for_dag,
                 )
                 code = 200 if dag_res.get("case_state") in ("VERIFIED_AUTOMATED", "CALCULATED_UNAPPROVED", "CA_REVIEW_REQUIRED") else 422
                 self._json(code, dag_res)
@@ -738,6 +755,14 @@ class _Handler(BaseHTTPRequestHandler):
             if path == "/api/v2/import/bank-interest" and self.command == "POST":
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
                 self._json(200, {"ok": True, "imported": parse_bank_interest_csv(str(body.get("csv_text") or ""))})
+                return
+            if path == "/api/v2/import/corporate-actions" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "result": apply_corporate_actions_to_lots(body.get("lots"), body.get("actions"))})
+                return
+            if path == "/api/v2/import/foreign-rsu-ttbr" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "result": compute_foreign_rsu_ttbr(body.get("events"))})
                 return
             if path == "/api/v2/import/document-pdf" and self.command == "POST":
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
@@ -876,6 +901,28 @@ class _Handler(BaseHTTPRequestHandler):
                     body.get("deductions") if body.get("deductions") is not None else [],
                 )
                 self._json(200, {"ok": True, "summary": res})
+                return
+            if path == "/api/v2/gst/einvoice-validate" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                doc = body.get("invoice") if "invoice" in body else body
+                self._json(200, {"ok": True, "validation": validate_einvoice_inv01_draft(doc)})
+                return
+            if path == "/api/v2/gst/gstr9-draft" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "summary": build_gstr9_annual_summary(
+                    body.get("monthly_gstr1") if body.get("monthly_gstr1") is not None else [],
+                    body.get("monthly_gstr3b") if body.get("monthly_gstr3b") is not None else [],
+                    fy=str(body.get("fy") or "FY2025-26"),
+                )})
+                return
+            if path == "/api/v2/tds/fvu-precheck" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "precheck": validate_tds_fvu_draft_lines(
+                    str(body.get("deductor_tan") or ""),
+                    body.get("challans") if body.get("challans") is not None else [],
+                    body.get("deductee_lines") if body.get("deductee_lines") is not None else [],
+                    form_type=str(body.get("form_type") or "26Q"),
+                )})
                 return
             if path == "/api/v2/losses":
                 u, _tok, src = self._auth_user(require=False)

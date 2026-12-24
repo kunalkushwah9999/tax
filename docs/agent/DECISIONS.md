@@ -712,3 +712,15 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
 - **A. Changes:** Added `.dockerignore`, `autoca/deploy/{.env.example,backup.sh,restore.sh,healthcheck.sh}`, `:80->:443` + `Permissions-Policy` in `nginx.conf.example`, CI seal/`bash -n`/`launch_gate_check` steps, `autoca/web/{robots.txt,sitemap.xml}`, and `.txt`/`.xml` MIME mappings.
 - **B. Hygiene fix:** Initial draft `<link rel="canonical" href="https://tax.example.invalid/">` failed `test_web_static_csp_hygiene` & `test_v3_web_files_csp_and_no_external_urls`; removed from draft `index.html` and moved to launch-day checklist in `GOOGLE_SEARCH_READINESS.md` (zero tests weakened; `noindex, nofollow` kept active).
 - **C. Evidence:** `nginx -t` OK, `backup.sh`/`restore.sh`/tamper-reject OK, `healthcheck.sh` OK, `102/102` `autoca/tests`, `32/32` `browser_qa.py`. Verified Play API 36 deadline (`2026-08-31`) via `developer.android.com`. `docker` build honestly `NOT_RUN`. Committed locally only (no push/merge/deploy).
+
+---
+
+## DR-032: Phase 29 — Deep 30-Golden/12-ITR Audit (`BUG-P29-01..04`) & High-Complexity Backend Upgrades
+
+- **A. Statutory bugs caught & fixed (`RED -> GREEN`):**
+  1. `BUG-P29-01` (`G30`): Incomplete `OLD` deduction inventory (`fact_status.deductions=UNKNOWN` / `None` core keys / `deduction_inventory_complete=false`) now suppresses `comparison.cheaper_regime` and escalates `CA_REVIEW_REQUIRED` (`DEDUCTION_INVENTORY_INCOMPLETE`).
+  2. `BUG-P29-02` (`G27`): `from_return_input_v1` now maps `unmodelled_income.112A_LTCG` instead of dropping to `0.00`; unmapped `screening.capital_gains=true` escalates (`UNMODELED_CAPITAL_GAINS_FLAG`).
+  3. `BUG-P29-03` (`F02`): CBDT Notification No. 45/2026 (G.S.R. 226(E), `2026-03-30`) expanded AY 2026-27 `ITR-1`/`ITR-4` to **<=2 house properties** (`hp_count > 2` pushes to `ITR-2`/`ITR-3`).
+  4. `BUG-P29-04` (`F10`): Fixed dead `ITR-4` branch for presumptive `44AD`/`44ADA` + `LTCG 112A <= Rs 1.25L` and added missing `ROR`/agri/`115BB`/`115BBJ`/`hp_cf_out` guards.
+- **B. Complex backend upgrades:** Persistent `LossLedger` auto-hydration inside authenticated `POST /api/v2/dag/execute` (read-only FIFO preview, tenant-isolated cache), corporate actions (`BONUS`/`SPLIT`/`RIGHTS`/`DEMERGER s.49(2C)/(2D)`), Rule 115 `TTBR` FX helper (zero fabricated FX rates), GST cess + `GSTR-9` annual summary + `INV-01 v1.1` draft validator (`irp_signed=false`), and TDS pre-FVU check (`fvu_validated=false`).
+- **C. Evidence & honesty:** `30/30` golden (`24/24` 3-way match, `G29`/`G30` escalated), `12/12 + 6` ITR, `600/600` extreme multi-head (`1,493.9 RPS`), `108/108` unit (56/56 AuthZ routes), `ASan CLEAN`, `1,650/1,650`, `1,950/1,950`. `0/30` golden & `0/12` ITR remain `PENDING` / blank for external practicing CA sign-off pre-deploy.

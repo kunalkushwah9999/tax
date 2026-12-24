@@ -135,7 +135,7 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
     cdnr: list[dict[str, Any]] = []
     cdnur: list[dict[str, Any]] = []
     hsn_map: dict[str, dict[str, Decimal]] = {}
-    out_igst = out_cgst = out_sgst = total_taxable = ZERO
+    out_igst = out_cgst = out_sgst = out_cess = total_taxable = ZERO
 
     for inv in invoices[:10_000]:
         inv_no = str(inv.get("invoice_no") or "").strip()
@@ -159,6 +159,16 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
             raise ValueError(f"GST rate {rate}% out of allowed statutory range [0, 40] on invoice {inv_no}")
         if rate not in STANDARD_GST_RATES:
             non_standard_rates.append(f"{inv_no}:{_m(rate)}%")
+        cess_amt = ZERO
+        if inv.get("cess_amount") not in (None, ""):
+            cess_amt = _d(inv.get("cess_amount"))
+            if cess_amt < ZERO:
+                raise ValueError(f"Negative cess_amount {cess_amt} rejected on invoice {inv_no}")
+        elif inv.get("cess_rate_pct") not in (None, ""):
+            cr = _d(inv.get("cess_rate_pct"))
+            if cr < ZERO:
+                raise ValueError(f"Negative cess_rate_pct {cr} rejected on invoice {inv_no}")
+            cess_amt = (taxable * cr / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         qty = _d(inv.get("qty", "1"))
         if qty < ZERO:
             raise ValueError(f"Negative qty {qty} rejected on invoice {inv_no}")
@@ -180,10 +190,11 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
         sign = Decimal("-1") if inv_type == "CN" else Decimal("1")
 
         igst, cgst, sgst = _tax_split(taxable, rate, inter)
-        inv_val = taxable + igst + cgst + sgst
+        inv_val = taxable + igst + cgst + sgst + cess_amt
         out_igst += sign * igst
         out_cgst += sign * cgst
         out_sgst += sign * sgst
+        out_cess += sign * cess_amt
         total_taxable += sign * taxable
 
         rec = {
@@ -196,6 +207,7 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
             "igst": _m(igst),
             "cgst": _m(cgst),
             "sgst": _m(sgst),
+            "cess": _m(cess_amt),
             "invoice_value": _m(inv_val),
         }
         if inv_type in ("CN", "DN"):
@@ -236,9 +248,11 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
             "output_igst": _m(max(ZERO, out_igst)),
             "output_cgst": _m(max(ZERO, out_cgst)),
             "output_sgst": _m(max(ZERO, out_sgst)),
+            "output_cess": _m(max(ZERO, out_cess)),
             "net_credit_note_excess_igst": _m(max(ZERO, -out_igst)),
             "net_credit_note_excess_cgst": _m(max(ZERO, -out_cgst)),
             "net_credit_note_excess_sgst": _m(max(ZERO, -out_sgst)),
+            "net_credit_note_excess_cess": _m(max(ZERO, -out_cess)),
         },
         "tables": {
             "b2b_count": len(b2b),
@@ -768,3 +782,292 @@ DEMO_GST_PAYLOAD: dict[str, Any] = {
         {"supplier_gstin": DEMO_VENDOR_DL, "invoice_no": "VND-199", "igst": "3600.00", "cgst": "0.00", "sgst": "0.00"},
     ],
 }
+
+_RE_DDMMYYYY = re.compile(r"^(0[1-9]|[12][0-9]|3[01])/(0[1-9]|1[0-2])/[0-9]{4}$")
+_RE_PIN = re.compile(r"^[1-9][0-9]{5}$")
+_RE_TAN_FVU = re.compile(r"^[A-Z]{4}[0-9]{5}[A-Z]$")
+_VALID_SUP_TYPES = frozenset({"B2B", "B2C", "SEZWP", "SEZWOP", "EXPWP", "EXPWOP", "DEXP"})
+_VALID_EINV_DOCTYPES = frozenset({"INV", "CRN", "DBN"})
+
+
+def validate_einvoice_inv01_draft(doc: Any) -> dict[str, Any]:
+    """Fail-closed NIC/GSTN INV-01 v1.1 draft schema validator (strictly NOT IRP-signed!)."""
+    errors: list[dict[str, str]] = []
+    if not isinstance(doc, dict):
+        return {
+            "valid": False,
+            "schema": "GST_INV_01_V1_1_DRAFT",
+            "errors": [{"path": "$", "message": "e-Invoice payload must be a JSON object"}],
+            "claims": {"irp_signed": False, "irn_generated": False, "gstn_filed": False},
+        }
+    if str(doc.get("Version") or "") != "1.1":
+        errors.append({"path": "Version", "message": "Version must be '1.1'"})
+    sup_typ = str(((doc.get("TranDtls") or {}).get("SupTyp")) if isinstance(doc.get("TranDtls"), dict) else "").upper()
+    if sup_typ not in _VALID_SUP_TYPES:
+        errors.append({"path": "TranDtls.SupTyp", "message": f"Invalid supply type {sup_typ!r}"})
+    dd = doc.get("DocDtls") if isinstance(doc.get("DocDtls"), dict) else {}
+    dtyp = str(dd.get("Typ") or "").upper()
+    dno = str(dd.get("No") or "").strip()
+    ddt = str(dd.get("Dt") or "").strip()
+    if dtyp not in _VALID_EINV_DOCTYPES:
+        errors.append({"path": "DocDtls.Typ", "message": f"Typ must be INV, CRN, or DBN (got {dtyp!r})"})
+    if not (1 <= len(dno) <= 16):
+        errors.append({"path": "DocDtls.No", "message": "Document number must be 1..16 characters"})
+    if not _RE_DDMMYYYY.fullmatch(ddt):
+        errors.append({"path": "DocDtls.Dt", "message": "Document date must be DD/MM/YYYY"})
+
+    for party_key in ("SellerDtls", "BuyerDtls"):
+        party = doc.get(party_key) if isinstance(doc.get(party_key), dict) else None
+        if party is None:
+            errors.append({"path": party_key, "message": f"{party_key} object required"})
+            continue
+        gstin = str(party.get("Gstin") or "").strip().upper()
+        if not (party_key == "BuyerDtls" and gstin == "URP" and sup_typ in ("B2C", "EXPWP", "EXPWOP")):
+            chk = validate_gstin(gstin)
+            if not chk["valid"]:
+                errors.append({"path": f"{party_key}.Gstin", "message": chk["error"]})
+        for rk in ("LglNm", "Addr1", "Loc"):
+            if not str(party.get(rk) or "").strip():
+                errors.append({"path": f"{party_key}.{rk}", "message": f"{rk} is required"})
+        pin_s = str(party.get("Pin") or "").strip()
+        if not _RE_PIN.fullmatch(pin_s) and not (party_key == "BuyerDtls" and sup_typ in ("EXPWP", "EXPWOP")):
+            errors.append({"path": f"{party_key}.Pin", "message": "Valid 6-digit PIN code required"})
+        stcd = str(party.get("Stcd") or "").strip()
+        if stcd not in STATE_CODES and not (party_key == "BuyerDtls" and sup_typ in ("EXPWP", "EXPWOP") and stcd == "96"):
+            errors.append({"path": f"{party_key}.Stcd", "message": f"Invalid state code {stcd!r}"})
+        if party_key == "BuyerDtls":
+            pos = str(party.get("Pos") or "").strip()
+            if pos not in STATE_CODES and not (sup_typ in ("EXPWP", "EXPWOP") and pos == "96"):
+                errors.append({"path": "BuyerDtls.Pos", "message": f"Invalid place of supply {pos!r}"})
+
+    items = doc.get("ItemList")
+    sum_ass = sum_igst = sum_cgst = sum_sgst = sum_ces = sum_tot_item = ZERO
+    if not isinstance(items, list) or not items:
+        errors.append({"path": "ItemList", "message": "At least one line item required"})
+    else:
+        for idx, it in enumerate(items[:1000]):
+            if not isinstance(it, dict):
+                errors.append({"path": f"ItemList[{idx}]", "message": "Item must be an object"})
+                continue
+            hsn = str(it.get("HsnCd") or "").strip()
+            if not (hsn.isascii() and hsn.isdigit() and len(hsn) in (4, 6, 8)):
+                errors.append({"path": f"ItemList[{idx}].HsnCd", "message": "HSN code must be 4, 6, or 8 ASCII digits"})
+            try:
+                ass = _d(it.get("AssAmt"))
+                rt = _d(it.get("GstRt"))
+                ig = _d(it.get("IgstAmt"))
+                cg = _d(it.get("CgstAmt"))
+                sg = _d(it.get("SgstAmt"))
+                ce = _d(it.get("CesAmt"))
+                ti = _d(it.get("TotItemVal"))
+                if any(x < ZERO for x in (ass, rt, ig, cg, sg, ce, ti)):
+                    raise ValueError("negative item amount")
+            except ValueError as exc:
+                errors.append({"path": f"ItemList[{idx}]", "message": str(exc)})
+                continue
+            if rt > Decimal("40.00"):
+                errors.append({"path": f"ItemList[{idx}].GstRt", "message": f"GST rate {rt}% exceeds 40%"})
+            if ig > ZERO and (cg > ZERO or sg > ZERO):
+                errors.append({"path": f"ItemList[{idx}]", "message": "Cannot charge both IGST and CGST/SGST on one line"})
+            if abs((ass + ig + cg + sg + ce) - ti) > Decimal("0.05"):
+                errors.append({"path": f"ItemList[{idx}].TotItemVal", "message": "TotItemVal differs from AssAmt + taxes + cess by >0.05"})
+            sum_ass += ass
+            sum_igst += ig
+            sum_cgst += cg
+            sum_sgst += sg
+            sum_ces += ce
+            sum_tot_item += ti
+
+    vd = doc.get("ValDtls") if isinstance(doc.get("ValDtls"), dict) else None
+    if vd is None:
+        errors.append({"path": "ValDtls", "message": "ValDtls object required"})
+    else:
+        for vk, exp_v in (
+            ("AssVal", sum_ass),
+            ("IgstVal", sum_igst),
+            ("CgstVal", sum_cgst),
+            ("SgstVal", sum_sgst),
+            ("CesVal", sum_ces),
+            ("TotInvVal", sum_tot_item),
+        ):
+            if vd.get(vk) in (None, "") and vk in ("IgstVal", "CgstVal", "SgstVal", "CesVal") and exp_v == ZERO:
+                continue
+            try:
+                got_v = _d(vd.get(vk))
+            except ValueError as exc:
+                errors.append({"path": f"ValDtls.{vk}", "message": str(exc)})
+                continue
+            tol = Decimal("1.00") if vk == "TotInvVal" else Decimal("0.05")
+            if abs(got_v - exp_v) > tol:
+                errors.append({"path": f"ValDtls.{vk}", "message": f"Expected {_m(exp_v)}, got {_m(got_v)}"})
+
+    return {
+        "valid": len(errors) == 0,
+        "schema": "GST_INV_01_V1_1_DRAFT",
+        "errors": errors,
+        "reconciled_totals": {
+            "taxable": _m(sum_ass),
+            "igst": _m(sum_igst),
+            "cgst": _m(sum_cgst),
+            "sgst": _m(sum_sgst),
+            "cess": _m(sum_ces),
+            "total_item_value": _m(sum_tot_item),
+        },
+        "claims": {"irp_signed": False, "irn_generated": False, "gstn_filed": False},
+    }
+
+
+def build_gstr9_annual_summary(
+    monthly_gstr1_list: list[dict[str, Any]],
+    monthly_gstr3b_list: list[dict[str, Any]],
+    *,
+    fy: str = "FY2025-26",
+) -> dict[str, Any]:
+    """Aggregate up to 12 monthly GSTR-1 and GSTR-3B summaries into a GSTR-9 Table 4/6/9 draft."""
+    if not isinstance(monthly_gstr1_list, list) or not isinstance(monthly_gstr3b_list, list):
+        raise ValueError("monthly_gstr1_list and monthly_gstr3b_list must be arrays")
+    if len(monthly_gstr1_list) > 12 or len(monthly_gstr3b_list) > 12:
+        raise ValueError("Annual GSTR-9 accepts at most 12 monthly periods per return type")
+
+    g1_taxable = g1_i = g1_c = g1_s = g1_ces = ZERO
+    for row in monthly_gstr1_list:
+        if not isinstance(row, dict):
+            raise ValueError("GSTR-1 month entry must be an object")
+        t = row.get("totals") if isinstance(row.get("totals"), dict) else row
+        g1_taxable += _d(t.get("taxable_value"))
+        g1_i += _d(t.get("output_igst"))
+        g1_c += _d(t.get("output_cgst"))
+        g1_s += _d(t.get("output_sgst"))
+        g1_ces += _d(t.get("output_cess"))
+
+    g3_i = g3_c = g3_s = g3_ces = itc_i = itc_c = itc_s = cash_tot = ZERO
+    for row in monthly_gstr3b_list:
+        if not isinstance(row, dict):
+            raise ValueError("GSTR-3B month entry must be an object")
+        g3_i += _d(row.get("output_igst"))
+        g3_c += _d(row.get("output_cgst"))
+        g3_s += _d(row.get("output_sgst"))
+        g3_ces += _d(row.get("output_cess"))
+        itc_i += _d(row.get("itc_igst"))
+        itc_c += _d(row.get("itc_cgst"))
+        itc_s += _d(row.get("itc_sgst"))
+        cash_tot += _d(row.get("cash_paid"))
+
+    diff_i = g1_i - g3_i
+    diff_c = g1_c - g3_c
+    diff_s = g1_s - g3_s
+    diff_ces = g1_ces - g3_ces
+    has_diff = any(abs(x) > Decimal("1.00") for x in (diff_i, diff_c, diff_s, diff_ces))
+    return {
+        "status": "PREPARATION_DRAFT_NOT_GSTN_FILED",
+        "fy": fy,
+        "months_gstr1": len(monthly_gstr1_list),
+        "months_gstr3b": len(monthly_gstr3b_list),
+        "table4_outward_gstr1": {
+            "taxable_value": _m(g1_taxable),
+            "igst": _m(g1_i),
+            "cgst": _m(g1_c),
+            "sgst": _m(g1_s),
+            "cess": _m(g1_ces),
+        },
+        "table6_itc_claimed_gstr3b": {
+            "igst": _m(itc_i),
+            "cgst": _m(itc_c),
+            "sgst": _m(itc_s),
+            "total": _m(itc_i + itc_c + itc_s),
+        },
+        "table9_tax_declared_diff_gstr1_minus_3b": {
+            "igst": _m(diff_i),
+            "cgst": _m(diff_c),
+            "sgst": _m(diff_s),
+            "cess": _m(diff_ces),
+            "reconciliation_mismatch": has_diff,
+            "cash_paid_3b": _m(cash_tot),
+        },
+        "claims": {"gstn_filed": False, "gstr9c_ca_audited": False, "approved": False},
+    }
+
+
+def validate_tds_fvu_draft_lines(
+    deductor_tan: str,
+    challans: list[dict[str, Any]],
+    deductee_lines: list[dict[str, Any]],
+    *,
+    form_type: str = "26Q",
+) -> dict[str, Any]:
+    """Deterministic pre-FVU structural & challan-balance check (strictly NOT official NSDL/Protean FVU!)."""
+    ft = str(form_type or "26Q").strip().upper()
+    if ft not in VALID_TDS_FORMS:
+        raise ValueError(f"Unsupported form_type {ft!r}")
+    tan = str(deductor_tan or "").strip().upper()
+    errors: list[dict[str, str]] = []
+    warnings: list[str] = []
+    if not _RE_TAN_FVU.fullmatch(tan):
+        errors.append({"code": "INVALID_TAN", "message": f"Deductor TAN {tan!r} must match AAAA99999A"})
+    if not isinstance(challans, list) or not isinstance(deductee_lines, list):
+        raise ValueError("challans and deductee_lines must be JSON arrays")
+
+    challan_map: dict[str, Decimal] = {}
+    tot_challan = ZERO
+    for idx, ch in enumerate(challans[:5000]):
+        if not isinstance(ch, dict):
+            errors.append({"code": "BAD_CHALLAN", "message": f"Challan {idx} must be an object"})
+            continue
+        bsr = str(ch.get("bsr_code") or "").strip()
+        ser = str(ch.get("serial_no") or "").strip()
+        dt = str(ch.get("deposit_date") or "").strip()
+        if not (bsr.isascii() and bsr.isdigit() and len(bsr) == 7):
+            errors.append({"code": "INVALID_BSR", "message": f"Challan {idx} BSR code must be 7 ASCII digits"})
+        if not (ser.isascii() and ser.isdigit() and len(ser) == 5):
+            errors.append({"code": "INVALID_CHALLAN_SERIAL", "message": f"Challan {idx} serial_no must be 5 ASCII digits"})
+        if not _RE_DDMMYYYY.fullmatch(dt):
+            errors.append({"code": "INVALID_CHALLAN_DATE", "message": f"Challan {idx} deposit_date must be DD/MM/YYYY"})
+        amt = _d(ch.get("amount_deposited"))
+        if amt < ZERO:
+            raise ValueError(f"Challan {idx} amount_deposited must be >= 0")
+        ck = f"{bsr}:{ser}:{dt}"
+        if ck in challan_map:
+            errors.append({"code": "DUPLICATE_CHALLAN", "message": f"Duplicate challan {ck}"})
+            continue
+        challan_map[ck] = amt
+        tot_challan += amt
+
+    tot_deducted = ZERO
+    challan_used: dict[str, Decimal] = {k: ZERO for k in challan_map}
+    for idx, dl in enumerate(deductee_lines[:20_000]):
+        if not isinstance(dl, dict):
+            errors.append({"code": "BAD_DEDUCTEE", "message": f"Deductee line {idx} must be an object"})
+            continue
+        pan = str(dl.get("pan") or "").strip().upper()
+        if pan == "PANNOTAVBL":
+            warnings.append(f"Deductee {idx}: PANNOTAVBL — verify s.206AA 20% higher TDS rate applied.")
+        elif not RE_PAN_ENTITY.fullmatch(pan):
+            errors.append({"code": "INVALID_DEDUCTEE_PAN", "message": f"Deductee {idx} invalid PAN {pan!r}"})
+        gross = _d(dl.get("gross_amount"))
+        tax = _d(dl.get("tax_deducted"))
+        if gross < ZERO or tax < ZERO:
+            raise ValueError(f"Deductee {idx} negative gross_amount/tax_deducted rejected")
+        if tax > gross:
+            errors.append({"code": "TAX_EXCEEDS_GROSS", "message": f"Deductee {idx} tax_deducted exceeds gross_amount"})
+        ck = str(dl.get("challan_ref") or "").strip()
+        if ck not in challan_map:
+            errors.append({"code": "CHALLAN_REF_MISSING", "message": f"Deductee {idx} references unknown challan {ck!r}"})
+        else:
+            challan_used[ck] += tax
+        tot_deducted += tax
+
+    for ck, dep in challan_map.items():
+        if challan_used.get(ck, ZERO) > dep:
+            errors.append({"code": "CHALLAN_OVER_ALLOCATED", "message": f"Challan {ck} allocated {_m(challan_used[ck])} > deposited {_m(dep)}"})
+
+    return {
+        "valid": len(errors) == 0,
+        "form_type": ft,
+        "deductor_tan": tan,
+        "total_challan_deposited": _m(tot_challan),
+        "total_deductee_tax": _m(tot_deducted),
+        "unallocated_challan_balance": _m(max(ZERO, tot_challan - tot_deducted)),
+        "errors": errors,
+        "warnings": warnings[:25],
+        "claims": {"fvu_validated": False, "traces_filed": False, "approved": False},
+    }
