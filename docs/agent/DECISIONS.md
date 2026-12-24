@@ -649,3 +649,16 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   - `autoca/web/`: CSP-safe live card (`#verifier-card`) showing `GET /api/v2/verifier/metrics` (`Processed (Live)`, `Dual-Engine Matched`, `Verification Failed`, `CA Review Rate`, `0.001%` aspirational target, `independent_ca_approved=false`) and `#btn-dual-verify` invoking `POST /api/v2/compute/verified` with EN/HI (`DRAFT_TRANSLATION`) labels.
 - **C. Invariants:** `claims.independent_ca_approved`, `approved`, `filing_ready`, `production_ready` remain `false`; any mismatch >= ₹0.01 trips `VERIFICATION_FAILED` + `CA_REVIEW_REQUIRED`; `G29` never promoted to `VERIFIED_AUTOMATED`.
 - **D. Evidence:** `30/30` golden (`25` v1 + `4` v2 + `1` `G29` `CA_REVIEW_REQUIRED`, `0` diff), `12/12` complex scenarios (`28/28` fields, `0` diff), `200/200` complex fuzz (`0` diff), surcharge fault injection -> `VERIFICATION_FAILED`, `80/80` `autoca/tests`, `32/32` `browser_qa.py`, `57` manifest files, `scan_repo: CLEAN`.
+
+---
+
+## DR-025: Phase 22 — Extreme Backend Architecture (RuleRegistry, 15-Node DAG Orchestrator, LossLedger & O(N) TDS Reconciler)
+
+- **A. Problem statement:** Phases 19–21 delivered dual-engine verification across complex Indian tax rules, but lacked (1) an immutable versioned rule-set registry with snapshot diffing, (2) a DAG-based case decomposition orchestrator with cycle detection, selective head execution, tenant-scoped memoization, fault isolation, and first-diverging-node localization, (3) a standalone exact-paise loss ledger with statutory expiry & duplicate-claim prevention, and (4) an `O(N)` multi-source Form 16/16A/26AS/AIS TDS/TCS reconciler.
+- **B. Design:**
+  - `autoca/backend/rule_registry.py`: frozen `RuleSetRecord`/`RuleEntry`, canonical `ruleset_sha256` (`parse_float=Decimal`), Asia/Kolkata `income_date` resolution, explicit 12-stage `STATUTORY_ORDER`, `diff_computation_snapshots()`.
+  - `autoca/backend/dag_orchestrator.py`: 15-node Kahn topological DAG, `CircularDependencyError`, selective optional-head skipping, bounded LRU `DagNodeCache` (`4096` entries, strictly keyed by server-derived `tenant_scope` + `period` + `ruleset_sha256` + `engine_version` + `node_id` + `slice_sha256` + `upstream_hashes`), fault isolation (`DAG_NODE_FAILURE` -> `BLOCKED`, zero trace leak), `locate_first_diverging_node()`.
+  - `autoca/backend/loss_ledger.py`: exact-paise FIFO-by-expiry ledger (`8`-yr HP/Biz/STCL/LTCL, `4`-yr Speculative, `0`-yr VDA u/s `115BBH`, `s.80` belated lock except HP, `s.71(2A)` no salary offset, unique `claim_id`).
+  - `autoca/backend/tds_recon.py`: `O(N)` exact deduplication, PAN/TAN/period validation, `unmatched_credits_auto_confirmed: false`; unresolved anomalies downgrade DAG `VERIFIED_AUTOMATED` -> `CA_REVIEW_REQUIRED`.
+  - Wired `GET /api/v2/rules/catalog` and `POST /api/v2/dag/execute` (server-derived `tenant_scope` from authenticated user or `"demo_public"`, never caller-spoofable!) into `autoca/backend/server.py` and locked all **47** routes in `test_authz_matrix_autoca.py`.
+- **C. Invariants:** Zero LLM involvement, zero float money, zero cross-tenant cache hits, `production_eligible_rules == 0`, `claims.independent_ca_approved == false`, sealed `taxdesk/` untouched (same tree SHA-1 as baseline `d7a3622e...`).

@@ -26,6 +26,8 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from autoca.backend.ca_signoff import build_ca_review_packet, compute_expected_case_sha256, verify_signoff_record  # noqa: E402
+from autoca.backend.dag_orchestrator import TaxDagOrchestrator  # noqa: E402
+from autoca.backend.rule_registry import RuleRegistry  # noqa: E402
 from autoca.backend.doc_parser import extract_text_from_pdf_bytes, parse_cas_text, parse_form16_text  # noqa: E402
 from autoca.backend.engine_pool import CppEngineRegistry, EngineError  # noqa: E402
 from autoca.backend.eri_adapter import MockEriSandbox, validate_itr_preflight  # noqa: E402
@@ -227,6 +229,8 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
         self._stats_lock = threading.Lock()
         self.eri_sandbox = MockEriSandbox()
         self.verifier_ledger = EscalationLedger()
+        self.rule_registry = RuleRegistry()
+        self.dag_orchestrator = TaxDagOrchestrator(self.registry, rule_registry=self.rule_registry)
         self.rate_limiter = SlidingWindowRateLimiter(max_requests=600, window_s=60.0)  # not money
         # Register durable background jobs & start daemon worker ONLY after socket bind succeeds!
         super().__init__(addr, _Handler)
@@ -591,6 +595,36 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/v2/verifier/metrics" and self.command == "GET":
                 self._json(200, self.server.verifier_ledger.snapshot())
+                return
+            if path == "/api/v2/rules/catalog" and self.command == "GET":
+                self._json(200, self.server.rule_registry.catalog_summary())
+                return
+            if path == "/api/v2/dag/execute" and self.command == "POST":
+                u, _, _ = self._auth_user(require=False)
+                # Server-derived tenant_scope prevents cross-tenant cache probing!
+                tenant_scope = str(u["tenant_id"]) if u is not None else "demo_public"
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                ri_v1 = body.get("return_input_v1")
+                if ri_v1 is not None and not isinstance(ri_v1, dict):
+                    raise ValueError("return_input_v1 must be a JSON object")
+                req_obj = body.get("return_data") if "return_data" in body else (ri_v1 if ri_v1 is not None else body)
+                if not isinstance(req_obj, dict):
+                    raise ValueError("return_data must be a JSON object")
+                per = body.get("period")
+                inc_dt = body.get("income_date")
+                if per is not None and not isinstance(per, str):
+                    raise ValueError("period must be a string")
+                if inc_dt is not None and not isinstance(inc_dt, str):
+                    raise ValueError("income_date must be a string")
+                dag_res = self.server.dag_orchestrator.execute(
+                    req_obj,
+                    tenant_scope=tenant_scope,
+                    period=per,
+                    income_date=inc_dt,
+                    return_input_v1=ri_v1,
+                )
+                code = 200 if dag_res.get("case_state") in ("VERIFIED_AUTOMATED", "CALCULATED_UNAPPROVED", "CA_REVIEW_REQUIRED") else 422
+                self._json(code, dag_res)
                 return
             if path == "/api/v2/ais/reconcile" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
