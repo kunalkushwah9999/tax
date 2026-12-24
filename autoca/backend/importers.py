@@ -119,14 +119,21 @@ def _parse_strict_json_obj(text: str, label: str) -> dict[str, Any]:
 def _read_csv_rows(csv_text: str) -> list[dict[str, str]]:
     if len(csv_text.encode("utf-8")) > 2_000_000:
         raise ValueError("CSV exceeds 2 MB limit")
+    if "\x00" in csv_text:
+        raise ValueError("Malformed CSV: NUL byte not allowed")
+    if "\r" in csv_text.replace("\r\n", ""):
+        raise ValueError("Malformed CSV: bare CR character not allowed")
     if csv_text.startswith("\ufeff"):
         csv_text = csv_text[1:]
-    reader = csv.DictReader(io.StringIO(csv_text))
-    rows: list[dict[str, str]] = []
-    for i, r in enumerate(reader):
-        if i >= MAX_ROWS:
-            raise ValueError(f"CSV exceeds {MAX_ROWS} row limit")
-        rows.append(_norm_headers(r))
+    try:
+        reader = csv.DictReader(io.StringIO(csv_text, newline=""))
+        rows: list[dict[str, str]] = []
+        for i, r in enumerate(reader):
+            if i >= MAX_ROWS:
+                raise ValueError(f"CSV exceeds {MAX_ROWS} row limit")
+            rows.append(_norm_headers(r))
+    except csv.Error as exc:
+        raise ValueError(f"Malformed CSV: {exc}") from exc
     return rows
 
 

@@ -95,13 +95,32 @@ def _parse_strict_bool(v: Any, default: bool = False) -> bool:
 
 
 def _host_allowed(raw_host: str | None) -> bool:
-    if not raw_host:
+    if raw_host is None or raw_host == "":
         return True
-    h = raw_host.strip().lower()
-    if h.startswith("["):
-        hostname = h.split("]", 1)[0] + "]"
+    s = raw_host.strip().lower()
+    if not s or any(ch in s for ch in " \t/@\\"):
+        return False
+    if s.startswith("["):
+        end = s.find("]")
+        if end <= 1:
+            return False
+        rest = s[end + 1 :]
+        if rest:
+            port_s = rest[1:]
+            if not rest.startswith(":") or not port_s.isascii() or not port_s.isdigit():
+                return False
+            if not (1 <= int(port_s) <= 65535):
+                return False
+        hostname = s[: end + 1]
+    elif ":" in s:
+        h, _, port_s = s.rpartition(":")
+        if not h or ":" in h or not port_s.isascii() or not port_s.isdigit():
+            return False
+        if not (1 <= int(port_s) <= 65535):
+            return False
+        hostname = h
     else:
-        hostname = h.rsplit(":", 1)[0] if h.count(":") == 1 else h
+        hostname = s
     extra = {x.strip().lower() for x in os.environ.get("AUTOCA_ALLOWED_HOSTS", "").split(",") if x.strip()}
     return hostname in ALLOWED_LOCAL_HOSTNAMES or hostname in extra
 
@@ -408,7 +427,11 @@ class _Handler(BaseHTTPRequestHandler):
         }
 
     def _route(self) -> None:
-        if not _host_allowed(self._hdr("Host")):
+        host_hdrs = self.headers.get_all("Host") or []
+        if len(host_hdrs) > 1:
+            self._err(400, "BAD_REQUEST", "Duplicate Host header rejected")
+            return
+        if not _host_allowed(host_hdrs[0] if host_hdrs else None):
             self._err(421, "MISDIRECTED_REQUEST", "Disallowed Host header (DNS rebinding guard)")
             return
         parsed = urlparse(self.path)

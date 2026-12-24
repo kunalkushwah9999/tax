@@ -3,7 +3,7 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-8-start` (PR #1 merged into `main` at `a63aee6`, PR #2 merged into `main` at `8ad0d10`; Phase 8 pushed on branch `feat/phase8-ops-polish`)
+- **Phase:** `phase-9-start` (PR #1 merged at `a63aee6`, PR #2 merged at `8ad0d10`; Phases 8 & 9 pushed on `feat/phase8-ops-polish`)
 - **Active Scope:** Complete repo-wide audit (`integration/`, `web/`, `rulepacks/`, `ops/`, `autoca/`, `docs/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
 
 ## Verified Baseline (Current Session)
@@ -94,5 +94,13 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Verified `ops/loadtest/test_loadtest.py` (`11/11` OK in `15.300s`) and `ops/loadtest/check_mutations.py` (`24/24` killed) — **combined `28/28` mutation suites exit `0` across repo (`integration/platform` re-verified `32/32` killed after `store.py` change!)**.
 - [x] Verified `integration/platform/check_sqlite_ops_mutations.py` (`22/22`), `web/tests/check_mutations.py` (`22/22`), `web/tests/browser_e2e_slice1.py` (`1/1` OK in `17.450s`), `integration/run_all_tests.py` (`16/16` suites PASSED, `failed=[]`, `integration/platform` `36/36`, total `306` tests, `2` skipped), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
 
+## Phase 9 Completed Tasks (`phase-9-start`)
+- [x] Tagged `phase-9-start` at `478c08f` and wrote `DR-012` in `docs/agent/DECISIONS.md`.
+- [x] Fixed `autoca/backend/server.py` (`_host_allowed` strict hostname + ASCII port `1..65535` rejecting `127.0.0.1:evil`, `127.0.0.1:80@evil.invalid`, `[::1]evil`, `127.0.0.1:99999`, `127.0.0.1:0`, Devanagari port; duplicate `Host` -> `400`).
+- [x] Fixed `integration/platform/server.py` (`_extract_hostname` port bounds `1..65535`) and expanded `test_slice1_edge_attacks.py`.
+- [x] Fixed `autoca/backend/importers.py` (`newline=""`, NUL byte & bare-CR rejection, `except csv.Error -> ValueError` so malformed CSV returns `422` instead of `500`) and added `_reject_formula_prefix` in `autoca/backend/store_v3.py:create_client` (`display_name` & `notes`).
+- [x] Regenerated stale `ops/MANIFEST.sha256` (`22 file(s)`) plus `autoca` (`52`), `integration` (`63`); all 5 active manifests (`ops`, `ops/loadtest`, `autoca`, `integration`, `web`) pass `--check`.
+- [x] Verified `autoca/tests` (`60/60` OK in `5.946s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/browser_qa.py` (`31/31` checks OK in `12s`, `0` console/CSP/external errors, `390px` mobile clean), `integration/run_all_tests.py` (`16/16` suites PASSED, `failed=[]`, `integration/platform` `36/36`, `ops/tests` `3/3`, total `306` tests, `2` skipped), `scan_repo.py` (`CLEAN`), `manage.py doctor` (`739` files verified, `integrity_ok: true`, `production_ready: false`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
 ## Next Task
-Phase 8 pushed on `feat/phase8-ops-polish`. Proceed with next local verification/polish audit or open/merge PR when explicitly approved by user. External blockers remain: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).
+Phases 8 & 9 (`feat/phase8-ops-polish`) are pushed and ready for user-approved PR creation/merge. All local software acceptance gates, **28/28** mutation suites, and headless Chromium E2E suites (Slice 1 `web/` + `autoca/`) are green. Remaining items are strictly external human/infra gates: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).

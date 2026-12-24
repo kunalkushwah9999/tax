@@ -289,6 +289,83 @@ class DeepAdversarialV10Tests(unittest.TestCase):
         with self.assertRaises(KmsError):
             kms.unwrap_dek("KMS1:\u0967:abc", "t1")
 
+    def test_host_port_duplicate_csv_cr_and_formula_guard(self) -> None:
+        import secrets
+        import socket
+
+        # 1. Malformed Host headers with loopback prefix must return 421
+        from autoca.backend.server import _host_allowed
+
+        self.assertFalse(_host_allowed("127.0.0.1:\u0967\u0966"))
+        for bad_host in (
+            "127.0.0.1:evil",
+            "127.0.0.1:80@evil.invalid",
+            "[::1]evil",
+            "127.0.0.1:99999",
+            "127.0.0.1:0",
+        ):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.putrequest("GET", "/health", skip_host=True)
+            conn.putheader("Host", bad_host)
+            conn.endheaders()
+            st = conn.getresponse().status
+            conn.close()
+            self.assertEqual(st, 421, msg=f"Host {bad_host!r} returned {st}")
+
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+            sock.sendall(
+                "GET /health HTTP/1.1\r\nHost: 127.0.0.1:\u0967\u0966\r\nConnection: close\r\n\r\n".encode("utf-8")
+            )
+            raw_uni = sock.recv(1024)
+        self.assertTrue(raw_uni.startswith(b"HTTP/1.1 400 ") or raw_uni.startswith(b"HTTP/1.1 421 "), msg=raw_uni[:120])
+
+        # 2. Duplicate Host header must return 400
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+            sock.sendall(
+                f"GET /health HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\nHost: evil.invalid\r\nConnection: close\r\n\r\n".encode("ascii")
+            )
+            raw = b""
+            while True:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                raw += chunk
+        self.assertTrue(raw.startswith(b"HTTP/1.1 400 "), msg=raw[:120])
+
+        # 3. Bodyless Content-Length: 00 or +0 must return 400
+        for bad_cl in ("00", "+0"):
+            with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+                sock.sendall(
+                    f"GET /health HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\nContent-Length: {bad_cl}\r\nConnection: close\r\n\r\n".encode("ascii")
+                )
+                raw = sock.recv(1024)
+            self.assertTrue(raw.startswith(b"HTTP/1.1 400 "), msg=f"CL {bad_cl!r}: {raw[:120]}")
+
+        # 4. CR newline & NUL byte CSV imports return 422 (NOT 500 INTERNAL)
+        for bad_csv in ("symbol,qty\nINFY,\r=1+1\n", "symbol,qty\nINFY,\x001\n"):
+            body = json.dumps({"csv_text": bad_csv}).encode("utf-8")
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.request("POST", "/api/v2/import/broker-csv", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+            resp = conn.getresponse()
+            self.assertEqual(resp.status, 422, msg=f"CSV {bad_csv!r} returned {resp.status}: {resp.read()[:120]}")
+            conn.close()
+
+        # 5. Single-client formula-prefix guard in store_v3.create_client
+        st_db = AutoCAStoreV3(":memory:", pbkdf2_iterations=100)
+        try:
+            reg = st_db.register("p9@example.invalid", "P9#" + secrets.token_hex(6), "Owner", account_kind="CA_FIRM", workspace_name="P9 Firm")
+            tid = reg["user"]["tenant_id"]
+            uid = reg["user"]["id"]
+            for bad_dn in ("=SUM(1+1)", "+1+1", "-1+1", "@cmd", "\t=1+1"):
+                with self.assertRaises(ValueError, msg=bad_dn):
+                    st_db.create_client(tid, uid, bad_dn, None, "SALARIED")
+            ok_c = st_db.create_client(tid, uid, "A-Z Traders", None, "SALARIED", notes="Clean note")
+            self.assertEqual(ok_c["display_name"], "A-Z Traders")
+            with self.assertRaises(ValueError):
+                st_db.create_client(tid, uid, "Safe Name", None, "SALARIED", notes="=HYPERLINK('http://x')")
+        finally:
+            st_db.close()
+
 
 if __name__ == "__main__":
     unittest.main()

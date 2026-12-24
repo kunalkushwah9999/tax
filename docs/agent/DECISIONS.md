@@ -354,3 +354,28 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. `check_mutations.py` mutant targets shifted -> Guard: run `web/tests/check_mutations.py` (`22/22`) and `integration/platform/check_mutations.py` (`32/32`).
   5. `ops/loadtest` manifest still stale -> Guard: run `ops/loadtest/make_manifest.py --check`.
 - **K. Failure analysis:** `prune_expired_auth_rows` uses `BEGIN IMMEDIATE` and rolls back on error.
+
+---
+
+## DR-012: Phase 9 — Strict Loopback `Host` & Port Bounds, `autoca` CSV `422` Guard, Single-Client Formula Check & `ops/MANIFEST.sha256` Sync
+
+- **A. Problem statement:** Post-Phase 8 audit discovered 4 concrete integrity & security defects:
+  1. `ops/MANIFEST.sha256` failed `--check` (`sha256 mismatch: loadtest/MANIFEST.sha256`) after Phase 8 updated `ops/loadtest/MANIFEST.sha256`.
+  2. `autoca/backend/server.py:97-106` (`_host_allowed`) accepted malformed loopback `Host` headers (`127.0.0.1:evil`, `127.0.0.1:80@evil.invalid`, `[::1]evil`, `127.0.0.1:99999`, `127.0.0.1:१०`) and did not reject duplicate `Host` headers; `integration/platform/server.py:_extract_hostname` also did not bound port numbers to `1..65535`.
+  3. `autoca/backend/importers.py:124` (`_read_csv_rows`) passed `io.StringIO(csv_text)` without `newline=""`, did not reject NUL bytes, and let `csv.Error` escape past `except ValueError` in `server.py:917` as `500 INTERNAL` instead of `422 VALIDATION_FAILED`.
+  4. `autoca/backend/store_v3.py:522` (`create_client`) did not guard against spreadsheet formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`) on `display_name`/`notes`, and `server.py:338` allowed non-canonical `Content-Length` values on bodyless methods only via string equality `!= "0"`.
+- **B. Facts from source files:** Directly reproduced in current session (`_host_allowed('127.0.0.1:evil') == True`, `_host_allowed('[::1]evil') == True`, `_read_csv_rows('a,b\n1,\r=1+1\n')` raised `csv.Error` which is not a `ValueError`, `ops/make_manifest.py --check` returned exit `1`).
+- **C. Official source facts:** RFC 9110 (Host header syntax, duplicate Host rejection), OWASP CSV Injection & Fail-Closed Input Validation.
+- **D. Assumptions:** `1 <= port <= 65535` covers all valid TCP HTTP ports; `AUTOCA_ALLOWED_HOSTS` env override retains exact hostname allowlist matching without bypassing port/syntax validation.
+- **E. Verification plan:** RED->GREEN regression tests in `autoca/tests/test_deep_adversarial_v10.py` and `integration/platform/test_slice1_edge_attacks.py`; rebuild `ops`, `autoca`, and `integration` manifests; run `autoca/tests` (all files + `check_mutations_autoca.py`), `integration/run_all_tests.py`, `integration/platform/check_mutations.py`, `ops/tests`, `scan_repo.py`, and restart/verify `8795`? (note: keep `taxdesk/` untouched!).
+- **F. Invariants:** Valid `127.0.0.1:8795`, `[::1]:8795`, `localhost:8795`, and `"A-Z Traders"` continue to succeed; malformed/duplicate `Host` -> `421`/`400`; malformed CSV -> `422`; `ops/MANIFEST.sha256` matches all files.
+- **G. Alternatives considered:** Ignore `autoca` since Slice 1 is primary (leaves real `500` crash & `Host` bypass open) vs surgical defense-in-depth fix (selected).
+- **H. Trade-offs:** Minimal diff, zero extra dependencies, zero API breaking changes for valid inputs.
+- **I. Selected design:** Strict `_host_allowed` + duplicate `Host` `400` in `autoca/backend/server.py`, port bounds `1..65535` in `integration/platform/server.py`, `newline=""` + NUL guard + `except csv.Error -> ValueError` in `autoca/backend/importers.py`, leading formula-prefix guard in `store_v3.py:create_client`, regenerate `ops/MANIFEST.sha256`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid IPv6 `[::1]:8795` rejected -> Guard: explicitly test `[::1]:8795` returns `True`/`200`.
+  2. `AUTOCA_ALLOWED_HOSTS` breaks proxy host -> Guard: preserve env allowlist after syntax + port validation.
+  3. Valid CSV with quoted multiline fields breaks -> Guard: `newline=""` is the official Python `csv` requirement for quoted newlines!
+  4. Valid client notes starting with `"- "` rejected by `store_v3` -> Guard: audit existing `autoca/tests/` first; reject formula chars `=+-@\t\r` on `display_name` (and `notes` if no test violates).
+  5. `ops/MANIFEST.sha256` / `autoca/MANIFEST.sha256` / `integration/MANIFEST.sha256` stale -> Guard: regenerate & `--check` all three.
+- **K. Failure analysis:** Fail-closed HTTP `400`/`421`/`422`; zero data mutation on rejected requests.
