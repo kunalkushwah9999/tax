@@ -747,10 +747,42 @@ body.privacy-hidden .split-head-val {
   background: var(--border-strong);
 }
 
-/* Easy mode quietly softens heavy CA technical meta while keeping every control accessible */
+/* Easy mode hides raw developer CSV/JSON code boxes & pro JSON tools (1 click CA Pro reveals all) */
 body.easy-mode .head-meta { display: none; }
 body.easy-mode #verifier-sub { font-size: 12px; opacity: 0.85; }
 body.easy-mode .hero-meta { display: none; }
+body.easy-mode .pro-raw { display: none; }
+body.easy-mode .pro-only-card { display: none; }
+
+/* Sleek modern file upload styling */
+input[type="file"] {
+  padding: 8px 10px;
+  background: #f8faff;
+  border: 1.5px dashed #cbd9f7;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+input[type="file"]:hover { border-color: var(--brand-mid); background: var(--brand-soft); }
+input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: var(--brand);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+input[type="file"]::file-selector-button:hover {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
 
 /* Accordions */
 details.accordion { padding: 0; overflow: hidden; border-radius: var(--radius); }

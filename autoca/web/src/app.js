@@ -1479,8 +1479,22 @@ async function init() {
   $("btn-apply-sim").addEventListener("click", applyWhatIfSim);
   $("btn-autofix-ais").addEventListener("click", autoFixAis);
   $("btn-run-itru").addEventListener("click", runItru);
-  $("btn-demo-pnl").addEventListener("click", () => { $("imp-broker-text").value = demoCsvs.broker_pnl_csv; });
-  $("btn-demo-fifo").addEventListener("click", () => { $("imp-broker-text").value = demoCsvs.fifo_tradebook_csv; });
+  $("btn-demo-pnl").addEventListener("click", () => {
+    $("imp-broker-text").value = demoCsvs.broker_pnl_csv;
+    const res = $("imp-broker-result");
+    if (res) {
+      res.className = "alert alert-info mt-md";
+      res.textContent = "Demo P&L CSV loaded — click 'Parse & Apply to Tax Studio' to import.";
+    }
+  });
+  $("btn-demo-fifo").addEventListener("click", () => {
+    $("imp-broker-text").value = demoCsvs.fifo_tradebook_csv;
+    const res = $("imp-broker-result");
+    if (res) {
+      res.className = "alert alert-info mt-md";
+      res.textContent = "Demo FIFO Tradebook loaded — click 'Parse & Apply to Tax Studio' to import.";
+    }
+  });
   $("btn-parse-broker").addEventListener("click", runBrokerImport);
   $("btn-parse-f16").addEventListener("click", runForm16Import);
   $("btn-parse-bank").addEventListener("click", runBankImport);
@@ -1669,7 +1683,6 @@ async function init() {
 
   const [pData, dData] = await Promise.all([apiJson("GET", "/api/v2/presets"), apiJson("GET", "/api/v2/import/demos")]);
   demoCsvs = dData;
-  $("imp-broker-text").value = demoCsvs.broker_pnl_csv;
   presets = pData.presets || [];
   const host = $("preset-buttons");
   for (const pr of presets) {
