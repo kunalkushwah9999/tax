@@ -15,6 +15,7 @@ REPO_ROOT = TESTS_DIR.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from autoca.backend.gst_engine import DEMO_SUPPLIER_GSTIN  # noqa: E402
 from autoca.backend.presets import list_presets  # noqa: E402
 from autoca.backend.server import create_server  # noqa: E402
 
@@ -229,6 +230,33 @@ class AutoCAAuthZMatrixTests(unittest.TestCase):
         # Valid integer expected_version & string client_id still work
         st_ok, _, _ = self._req("PATCH", f"/api/v2/clients/{cid_a}", {"status": "DOCS_PENDING", "expected_version": 1}, ba)
         self.assertEqual(st_ok, 200)
+
+    def test_03_fuzz_non_scalar_fields_never_500(self) -> None:
+        pw = "F#" + secrets.token_hex(6)
+        st_r, reg, _ = self._req("POST", "/api/v2/auth/register", {
+            "email": "p11@example.invalid", "password": pw, "display_name": "P11",
+            "account_kind": "FIRM", "workspace_name": "P11 LLP",
+        })
+        self.assertEqual(st_r, 201)
+        bh = {"Authorization": f"Bearer {reg['access_token']}"}
+
+        probes = [
+            ("POST", "/api/v2/auth/register", {"email": "p11b@example.invalid", "password": pw, "workspace_name": 123}, {}),
+            ("POST", "/api/v2/clients", {"display_name": "Bad Pan", "pan": {"x": 1}}, bh),
+            ("POST", "/api/v2/clients", {"display_name": "Bad Pan Int", "pan": 12345}, bh),
+            ("POST", "/api/v2/clients/bulk-status", {"client_ids": 123, "status": "DOCS_PENDING"}, bh),
+            ("POST", "/api/v2/clients/bulk-status", {"client_ids": "cli_1", "status": "DOCS_PENDING"}, bh),
+            ("POST", "/api/v2/clients/bulk-status", {"client_ids": [123], "status": "DOCS_PENDING"}, bh),
+            ("POST", "/api/v2/firm/bulk-recompute", {"dedup_key": {"a": 1}}, bh),
+            ("POST", "/api/v2/gst/prepare-and-reconcile", {"supplier_gstin": DEMO_SUPPLIER_GSTIN, "outward_invoices": [123]}, {}),
+        ]
+        for method, path, body, hdrs in probes:
+            st, resp, _ = self._req(method, path, body, hdrs)
+            self.assertEqual(st, 422, msg=f"Probe {method} {path} {body!r} returned {st}: {resp}")
+
+        # Valid empty client_ids list & null pan continue to succeed
+        self.assertEqual(self._req("POST", "/api/v2/clients/bulk-status", {"client_ids": [], "status": "DOCS_PENDING"}, bh)[0], 200)
+        self.assertEqual(self._req("POST", "/api/v2/clients", {"display_name": "Null Pan", "pan": None}, bh)[0], 201)
 
 
 if __name__ == "__main__":

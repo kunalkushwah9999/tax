@@ -537,7 +537,7 @@ class _Handler(BaseHTTPRequestHandler):
                     password=str(body.get("password") or ""),
                     display_name=str(body.get("display_name") or "Taxpayer"),
                     account_kind=str(body.get("account_kind") or "INDIVIDUAL"),
-                    workspace_name=body.get("workspace_name"),
+                    workspace_name=_parse_opt_str_id(body.get("workspace_name"), "workspace_name"),
                 )
                 self._json(201, {"ok": True, **res}, {"Set-Cookie": self._set_cookie(res["access_token"])})
                 return
@@ -675,6 +675,12 @@ class _Handler(BaseHTTPRequestHandler):
                 g2b_invs = body.get("gstr2b_invoices") if body.get("gstr2b_invoices") is not None else []
                 if not (isinstance(out_invs, list) and isinstance(pb_invs, list) and isinstance(g2b_invs, list)):
                     raise ValueError("Invoice collections must be JSON arrays")
+                if not (
+                    all(isinstance(x, dict) for x in out_invs)
+                    and all(isinstance(x, dict) for x in pb_invs)
+                    and all(isinstance(x, dict) for x in g2b_invs)
+                ):
+                    raise ValueError("Each invoice entry must be a JSON object")
                 g1 = prepare_gstr1(sup_gstin, out_invs)
                 tol = _parse_money_strict(body.get("tolerance_inr") or "10.00", "tolerance_inr")
                 g3 = reconcile_gstr2b_and_3b(g1["totals"], pb_invs, g2b_invs, tolerance_inr=tol)
@@ -823,7 +829,7 @@ class _Handler(BaseHTTPRequestHandler):
                         tenant_id=u["tenant_id"],
                         actor_uid=u["id"],
                         display_name=str(body.get("display_name") or "New Client"),
-                        pan=body.get("pan"),
+                        pan=_parse_opt_str_id(body.get("pan"), "pan"),
                         category=str(body.get("category") or "SALARIED"),
                         status=str(body.get("status") or "INTAKE"),
                         notes=str(body.get("notes") or ""),
@@ -838,8 +844,13 @@ class _Handler(BaseHTTPRequestHandler):
                 assert u is not None
                 self._enforce_csrf(src)
                 body = parse_strict_json_bytes(raw)
+                raw_ids = body.get("client_ids")
+                if raw_ids is None:
+                    raw_ids = []
+                if not isinstance(raw_ids, list) or not all(isinstance(x, str) for x in raw_ids):
+                    raise ValueError("client_ids must be a JSON array of strings")
                 cnt = self.server.store.bulk_update_client_status(
-                    u["tenant_id"], u["id"], list(body.get("client_ids") or []), str(body.get("status") or "")
+                    u["tenant_id"], u["id"], raw_ids, str(body.get("status") or "")
                 )
                 self._json(200, {"ok": True, "updated": cnt})
                 return
@@ -917,7 +928,7 @@ class _Handler(BaseHTTPRequestHandler):
                 assert u is not None
                 self._enforce_csrf(src)
                 body = parse_strict_json_bytes(raw) if raw else {}
-                dedup = str(body.get("dedup_key") or "").strip() or None
+                dedup = _parse_opt_str_id(body.get("dedup_key"), "dedup_key")
                 job = self.server.store.jobs.enqueue(u["tenant_id"], "BULK_PORTFOLIO_AUDIT", body, dedup_key=dedup)
                 self._json(202, {"ok": True, "job": job})
                 return

@@ -3,7 +3,7 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-10-start` (PR #1 merged at `a63aee6`, PR #2 merged at `8ad0d10`; Phases 8–10 pushed on `feat/phase8-ops-polish`)
+- **Phase:** `phase-11-start` (PR #1 merged at `a63aee6`, PR #2 merged at `8ad0d10`; Phases 8–11 pushed on `feat/phase8-ops-polish`)
 - **Active Scope:** Complete repo-wide audit (`integration/`, `web/`, `rulepacks/`, `ops/`, `autoca/`, `docs/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
 
 ## Verified Baseline (Current Session)
@@ -109,5 +109,11 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Added `autoca/tests/test_authz_matrix_autoca.py` enforcing exact set equality across all **43** `/api/v2/` route literals in `server.py` plus `ANON`/`STAFF`/cross-tenant/CSRF/type-confusion probes (`RED -> GREEN`).
 - [x] Verified `autoca/tests` (`62/62` OK in `6.974s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/fuzz_asan.py` (`asan_ubsan: CLEAN`, `325` inputs × `2` periods), `autoca/tests/browser_qa.py` (`31/31` OK in `12s`, `0` console/CSP/external errors), `web/tests/browser_e2e_slice1.py` (`1/1` OK in `16.626s` post-Phase 9), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
 
+## Phase 11 Completed Tasks (`phase-11-start`)
+- [x] Tagged `phase-11-start` at `59c237c` and wrote `DR-014` in `docs/agent/DECISIONS.md`.
+- [x] Eliminated non-scalar JSON **`500 INTERNAL`** crash vectors in `autoca/backend/server.py` (`workspace_name: 123`, `pan: {"x":1}` / `12345`, `client_ids: 123` / `"cli_1"` / `[123]`, `dedup_key: {"a":1}`, and `outward_invoices: [123]`). All now fail closed with `422 VALIDATION_FAILED`.
+- [x] Extended `autoca/tests/test_authz_matrix_autoca.py` with `test_03_fuzz_non_scalar_fields_never_500` (`RED` reproduced exact `500 != 422` on `workspace_name: 123` -> `GREEN`).
+- [x] Verified `autoca/tests` (`63/63` OK in `6.702s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN` after switching GSTIN literal to `DEMO_SUPPLIER_GSTIN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
 ## Next Task
-Phases 8–10 (`feat/phase8-ops-polish`) are pushed and ready for user-approved PR creation/merge. All local software acceptance gates, **28/28** mutation suites, C++20 ASan/UBSan fuzzing, and both headless Chromium E2E suites (`web/` + `autoca/`) are green. Remaining items are strictly external human/infra gates: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).
+Phases 8–11 (`feat/phase8-ops-polish`) are pushed and ready for user-approved PR creation/merge. All local software acceptance gates, **28/28** mutation suites, C++20 ASan/UBSan fuzzing, and both headless Chromium E2E suites (`web/` + `autoca/`) are green. Remaining items are strictly external human/infra gates: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).

@@ -403,3 +403,28 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. Route added in `server.py` later skips AuthZ test -> Guard: AST/regex extraction asserts exact set equality against `AUTHZ_ROUTES`.
   5. `autoca/MANIFEST.sha256` goes stale -> Guard: run `autoca/make_manifest.py` & `--check`.
 - **K. Failure analysis:** All rejected calls fail closed (`401`/`403`/`404`/`422`) before any DB mutation.
+
+---
+
+## DR-014: Phase 11 — Eliminate Non-Scalar JSON `500 INTERNAL` Crash Vectors Across `autoca/backend/server.py`
+
+- **A. Problem statement:** Auditing `autoca/backend/server.py` after Phase 10 uncovered 4 non-scalar JSON type-confusion bugs that trigger `500 INTERNAL` instead of `422 VALIDATION_FAILED`:
+  1. `POST /api/v2/clients/bulk-status` calls `list(body.get("client_ids") or [])` (`TypeError` on `int`/`bool`, char-splitting on `str`).
+  2. `POST /api/v2/clients` passes raw `body.get("pan")` into `_mask_pan()` (`AttributeError: 'dict' object has no attribute 'strip'`).
+  3. `POST /api/v2/auth/register` passes raw `body.get("workspace_name")` into `workspace_name[:100]` (`TypeError: 'int' object is not subscriptable`).
+  4. `POST /api/v2/firm/bulk-recompute` coerces non-string `dedup_key` via `str(...)` instead of rejecting with `422`.
+- **B. Facts from source files:** Verified directly in `autoca/backend/server.py:498-503, 825-845, 916-922` and `autoca/backend/store_v3.py:88-96, 310`.
+- **C. Official source facts:** OWASP API8:2023 Security Misconfiguration / ASVS V5 Input Validation (fail closed with `4xx`, never `500`).
+- **D. Assumptions:** Valid `pan`, `workspace_name`, and `dedup_key` are JSON strings or `null`/omitted; valid `client_ids` is a JSON array of strings.
+- **E. Verification plan:** RED->GREEN `AutoCAAuthZMatrixTests.test_03_fuzz_non_scalar_fields_never_500` testing `int`/`bool`/`dict`/`str` on all 4 endpoints plus `POST /api/v2/gst/prepare-and-reconcile` (`[123]` invoice element), verifying zero `500` responses (`422` expected).
+- **F. Invariants:** None of the tested endpoints ever return `5xx` on malformed JSON types; valid string/list requests continue unchanged.
+- **G. Alternatives considered:** Catch `TypeError`/`AttributeError` globally as `422` (masks real internal bugs!) vs explicit field-level validation (selected).
+- **H. Trade-offs:** Zero masking of real server bugs, minimal diff using existing `_parse_opt_str_id` helper.
+- **I. Selected design:** Explicit `_parse_opt_str_id` on `pan`/`workspace_name`/`dedup_key`, `isinstance(raw_ids, list) and all(isinstance(x, str) for x in raw_ids)` on `client_ids`, and `isinstance(inv, dict)` checks in `gst_engine` caller.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid `pan: null` rejected -> Guard: `_parse_opt_str_id` maps `None` -> `None`.
+  2. Valid `client_ids: []` crashes -> Guard: allow empty list returning `updated: 0`.
+  3. Valid `workspace_name: ""` rejected -> Guard: `_parse_opt_str_id` maps `""` -> `None` (falls back to `display_name`).
+  4. Non-dict `outward_invoices: [123]` still `500` -> Guard: validate every invoice array element is a `dict`.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict `422 VALIDATION_FAILED` prior to DB write; zero state mutation.
