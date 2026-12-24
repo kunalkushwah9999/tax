@@ -51,7 +51,10 @@ def _etm_decrypt(key: bytes, token: str, aad: bytes) -> bytes:
     """Decrypt stdlib ETM1 envelope; verify HMAC-SHA256 tag in constant time BEFORE decrypting."""
     if not token.startswith("ETM1:"):
         raise ValueError("Unsupported ciphertext envelope")
-    raw = base64.b64decode(token[5:].encode("ascii"))
+    try:
+        raw = base64.b64decode(token[5:].encode("ascii"), validate=True)
+    except (ValueError, UnicodeEncodeError) as exc:
+        raise ValueError("Malformed base64 in ciphertext envelope") from exc
     if len(raw) < 48:
         raise ValueError("Truncated ciphertext envelope")
     nonce, tag, ct = raw[:16], raw[16:48], raw[48:]

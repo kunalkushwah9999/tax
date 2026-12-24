@@ -136,7 +136,11 @@ class _CppWorker:
             self.close(force=True)
             raise EngineError("C++ engine closed stdout unexpectedly")
         self._calls += 1
-        return json.loads(raw.decode("utf-8"), parse_float=Decimal)
+        try:
+            return json.loads(raw.decode("utf-8"), parse_float=Decimal)
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            self.close(force=True)
+            raise EngineError(f"C++ engine returned invalid JSON: {exc}") from exc
 
     def ping(self) -> dict[str, Any]:
         return self.exchange(b'{"op":"PING"}')

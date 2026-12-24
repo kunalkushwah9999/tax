@@ -453,6 +453,81 @@ class DeepAdversarialV10Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             estimate_itru_140b(Decimal("NaN"), Decimal("0"), 6)
 
+    def test_phase14_kms_and_etm_strict_base64(self) -> None:
+        import os
+        from unittest import mock
+        from autoca.backend.kms_envelope import KmsError, LocalEnvKekProvider
+        from autoca.backend.store_v3 import _etm_decrypt, _etm_encrypt
+
+        kms = LocalEnvKekProvider({1: b"\x22" * 32})
+        wrapped = kms.wrap_dek(b"\x33" * 32, "ten_ok")
+        self.assertEqual(kms.unwrap_dek(wrapped, "ten_ok"), b"\x33" * 32)
+        for bad_wrap in ("KMS1:1:!!!", "KMS1:1:\u0967\u0968", wrapped + "!!!"):
+            with self.assertRaises(KmsError, msg=bad_wrap):
+                kms.unwrap_dek(bad_wrap, "ten_ok")
+
+        with mock.patch.dict(os.environ, {"AUTOCA_MASTER_KEK_B64": "AAAA", "AUTOCA_MASTER_KEK_VERSION": "\u0967"}):
+            with self.assertRaises(KmsError):
+                LocalEnvKekProvider.from_env()
+
+        enc = _etm_encrypt(b"\x44" * 32, b'{"ok":true}', b"aad")
+        self.assertEqual(_etm_decrypt(b"\x44" * 32, enc, b"aad"), b'{"ok":true}')
+        with self.assertRaises(ValueError):
+            _etm_decrypt(b"\x44" * 32, enc + "!!!", b"aad")
+        with self.assertRaises(ValueError):
+            _etm_decrypt(b"\x44" * 32, "ETM1:\u0967\u0968", b"aad")
+
+    def test_phase16_notice_escalation_pdftotext_cap_and_worker_reset(self) -> None:
+        from unittest import mock
+        from autoca.backend import doc_parser
+        from autoca.backend.engine_pool import EngineError, _CppWorker
+        from autoca.backend.intelligence import build_notice_reply_draft, triage_notice
+
+        # 1. Indian-grouped ₹5,00,000 u/s 156 MUST trigger MANDATORY_CA & CA_HANDOFF_BRIEF!
+        tr = triage_notice({"notice_type": "156", "demand_amount": "5,00,000.00"})
+        self.assertTrue(tr["ca_required"])
+        self.assertEqual(tr["severity"], "MANDATORY_CA")
+        self.assertEqual(tr["demand_amount"], "500000.00")
+        dr = build_notice_reply_draft({"notice_type": "156", "demand_amount": "5,00,000.00"})
+        self.assertEqual(dr["mode"], "CA_HANDOFF_BRIEF")
+
+        # 2. Invalid/non-finite/negative/bool demand_amount must raise ValueError (422 over HTTP)
+        for bad_amt in ("NaN", "Infinity", "abc", "-100.00", True):
+            with self.assertRaises(ValueError, msg=repr(bad_amt)):
+                triage_notice({"notice_type": "156", "demand_amount": bad_amt})
+            body = json.dumps({"notice_type": "156", "demand_amount": bad_amt}).encode("utf-8")
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.request("POST", "/api/v2/notice/triage", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+            self.assertEqual(conn.getresponse().status, 422, msg=repr(bad_amt))
+            conn.close()
+
+        # 3. Real capped subprocess stdout killer trips PDF_DECOMPRESSION_BOMB without hanging
+        _, _, _, bombed, timed_out = doc_parser._run_pdftotext_capped(
+            [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'x' * 200000)"],
+            b"%PDF-1.4\n",
+            max_out_bytes=65536,
+            timeout_s=5.0,  # not money
+        )
+        self.assertTrue(bombed)
+        self.assertFalse(timed_out)
+        with mock.patch.object(doc_parser.shutil, "which", return_value="/usr/bin/pdftotext"), \
+             mock.patch.object(doc_parser, "_run_pdftotext_capped", return_value=(-1, b"", b"", True, False)):
+            ext = doc_parser.extract_text_from_pdf_bytes(b"%PDF-1.4\n%%EOF")
+        self.assertFalse(ext["ok"])
+        self.assertEqual(ext["code"], "PDF_DECOMPRESSION_BOMB")
+
+        # 4. Corrupt JSON from C++ worker closes worker cleanly before raising EngineError
+        import io
+        w = _CppWorker(Path("/nonexistent"), Path("/nonexistent"))
+        w._proc = mock.Mock()
+        w._proc.poll.return_value = None
+        w._proc.stdin = io.BytesIO()
+        w._proc.stdout = io.BytesIO(b"{not-json\n")
+        with mock.patch.object(w, "close", wraps=w.close) as spy_close:
+            with self.assertRaises(EngineError):
+                w.exchange(b'{"op":"PING"}')
+            self.assertTrue(spy_close.called)
+
 
 if __name__ == "__main__":
     unittest.main()

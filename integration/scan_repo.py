@@ -223,7 +223,7 @@ class LineIndex:
 
 
 def verhoeff_ok(number: str) -> bool:
-    if len(number) != 12 or not number.isdigit():
+    if len(number) != 12 or not number.isascii() or not number.isdigit():
         return False
     total = 0
     for idx, ch in enumerate(reversed(number)):

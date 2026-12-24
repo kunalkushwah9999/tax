@@ -128,11 +128,23 @@ def verify_manifest_fallback(target_dir: Path, repo_root: Path) -> tuple[bool, s
         tokens = line.split()
         if len(tokens) == 2 and RE_HEX64.fullmatch(tokens[0]):
             digest, rel = tokens
+            if rel.startswith("/") or "\\" in rel or ".." in rel.split("/"):
+                return False, f"line {lineno}: invalid manifest path"
             fpath = (target_dir / rel).resolve()
+            try:
+                fpath.relative_to(target_dir.resolve())
+            except ValueError:
+                return False, f"line {lineno}: manifest path escapes target directory"
             expected_size = None
-        elif len(tokens) == 3 and RE_HEX64.fullmatch(tokens[0]) and tokens[1].isdigit():
+        elif len(tokens) == 3 and RE_HEX64.fullmatch(tokens[0]) and tokens[1].isascii() and tokens[1].isdigit():
             digest, size_str, repo_rel = tokens
+            if repo_rel.startswith("/") or "\\" in repo_rel or ".." in repo_rel.split("/"):
+                return False, f"line {lineno}: invalid manifest path"
             fpath = (repo_root / repo_rel).resolve()
+            try:
+                fpath.relative_to(repo_root.resolve())
+            except ValueError:
+                return False, f"line {lineno}: manifest path escapes repository root"
             expected_size = int(size_str)
         else:
             return False, f"line {lineno}: malformed manifest entry"

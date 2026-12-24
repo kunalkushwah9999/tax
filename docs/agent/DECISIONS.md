@@ -476,3 +476,74 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. Valid ITR-U `additional_tax_payable: 0, additional_interest: 500` rejected -> Guard: only `< ZERO` triggers `eligible: False`.
   5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
 - **K. Failure analysis:** Strict fail-closed validation prior to output/transmission; zero mutation.
+
+---
+
+## DR-017: Phase 14 — Strict Base64 & Version Validation in KMS Envelope and ETM1 Decrypt
+
+- **A. Problem statement:** Final audit of `autoca/backend/kms_envelope.py`, `autoca/backend/store_v3.py`, `autoca/backend/export_html.py`, and `autoca/web/` found zero XSS/external-URL sinks across both frontends, and 2 subtle crypto-boundary gaps:
+  1. `kms_envelope.py:_etm_unwrap` lacked `validate=True` and threw `UnicodeEncodeError` (instead of `KmsError`) on non-ASCII wrapped DEKs (`KMS1:1:१२`); `from_env()` lacked `.isascii() and .isdigit()` on `AUTOCA_MASTER_KEK_VERSION` and `validate=True` on `AUTOCA_MASTER_KEK_B64`.
+  2. `store_v3.py:_etm_decrypt` lacked `validate=True` on `ETM1:` base64 payloads, silently stripping garbage characters instead of failing cleanly before HMAC verification.
+- **B. Facts from source files:** Directly reproduced `KMS1:1:१२` raising `UnicodeEncodeError` instead of `KmsError`; verified `autoca/web/` and `web/src/` have zero `innerHTML`/`outerHTML`/`eval`/`http(s)://` sinks.
+- **C. Official source facts:** OWASP Cryptographic Storage Cheat Sheet (fail closed with domain error on malformed envelopes; strict canonical base64).
+- **D. Assumptions:** Standard RFC 4648 base64 emitted by `_etm_wrap` and `_etm_encrypt` always satisfies `validate=True`.
+- **E. Verification plan:** RED->GREEN `test_phase14_kms_and_etm_strict_base64` in `autoca/tests/test_deep_adversarial_v10.py`, followed by `autoca/tests` (`66/66`), `check_mutations_autoca.py` (`20/20`), `scan_repo.py`, `autoca/make_manifest.py --check`, and `taxdesk/` seal check.
+- **F. Invariants:** Valid `KMS1:` and `ETM1:` round-trips continue unchanged; corrupted/non-ASCII envelopes always raise `KmsError` / `ValueError`.
+- **G. Alternatives considered:** Leave permissive `b64decode` (allows non-canonical malleable ciphertext text strings!) vs `validate=True` with clean domain error (selected).
+- **H. Trade-offs:** Zero extra deps, zero compatibility impact on valid envelopes.
+- **I. Selected design:** `validate=True` + `(ValueError, UnicodeEncodeError)` wrapping in `kms_envelope.py` (`_etm_unwrap`, `from_env`) and `store_v3.py` (`_etm_decrypt`).
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid wrapped DEK rejected -> Guard: round-trip wrap/unwrap tested in `test_autoca_v7.py` + `test_phase14`.
+  2. Valid `ETM1:` encrypted return rejected -> Guard: `test_autoca_v3..v10` + `browser_qa.py`.
+  3. `AUTOCA_MASTER_KEK_VERSION="१"` slips past `int()` -> Guard: strict `.isascii() and .isdigit()` raising `KmsError`.
+  4. Non-canonical `ETM1:!!!` silently passes decoding -> Guard: assert `ValueError("Malformed base64")` immediately.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Fail closed prior to key material or HMAC processing; zero plaintext leakage.
+
+---
+
+## DR-018: Phase 15 — Canonical `verify_cursor` Base64url, `prepush` Manifest Path-Traversal & ASCII Size Guard, and `scan_repo` Verhoeff ASCII Digits
+
+- **A. Problem statement:** Final deep scan of `integration/` found 3 concrete hardening gaps:
+  1. `integration/platform/ids.py:115-116` (`verify_cursor`) decoded `b_raw`/`b_sig` via `base64.urlsafe_b64decode` without validating the URL-safe base64 alphabet, allowing `valid_cursor + "!!!"` to verify as authentic.
+  2. `integration/prepush.py:131-135` (`verify_manifest_fallback`) allowed `../secret.txt` path traversal outside `target_dir` (2-column) / `repo_root` (3-column) and used unguarded `tokens[1].isdigit()`.
+  3. `integration/scan_repo.py:226` (`verhoeff_ok`) used unguarded `number.isdigit()`, returning `True` for Devanagari digits (`100000000004` translated to Devanagari).
+- **B. Facts from source files:** Directly reproduced in current session (`TAMPERED B64 CURSOR` returned `{'f': {}, 'r': '/x', 't': 't1'}`; `PREPUSH TRAVERSAL` returned `(True, 'manifest verified (1 entry/ies)')`; `DEVANAGARI verhoeff_ok` returned `True`).
+- **C. Official source facts:** RFC 4648 base64url canonicalization, OWASP Path Traversal, and UIDAI ASCII 12-digit Aadhaar format.
+- **D. Assumptions:** Legitimate 2-column manifests list files strictly inside `target_dir`; legitimate 3-column manifests list files strictly inside `repo_root`.
+- **E. Verification plan:** RED->GREEN tests in `integration/platform/test_phase5_hardening.py` (`verify_cursor`), `integration/tests/test_prepush.py` (traversal + Devanagari size), and `integration/tests/test_scan_repo.py` (Devanagari `verhoeff_ok`). Re-run `integration/run_all_tests.py` (`16/16`), `integration/tests/check_mutations.py` (`32/32`), `integration/tests/check_prepush_mutations.py` (`22/22`), `integration/platform/check_mutations.py` (`32/32`), `integration/make_manifest.py integration --check`, and `scan_repo.py`.
+- **F. Invariants:** Valid signed cursors & legitimate 2-col/3-col manifests continue passing; tampered base64url cursors return `None`; escaping manifest paths and non-ASCII sizes fail closed (`False`); `check_mutations.py` (`32/32`) and `check_prepush_mutations.py` (`22/22`) anchors stay intact.
+- **G. Alternatives considered:** Only check `"!"` (incomplete) vs strict `^[A-Za-z0-9_-]+$` + canonical round-trip check (selected).
+- **H. Trade-offs:** Zero extra deps, zero API change for valid tokens/manifests.
+- **I. Selected design:** `_RE_B64URL` + re-encode canonical check in `ids.py:verify_cursor`, `relative_to` containment + `.isascii() and .isdigit()` in `prepush.py:verify_manifest_fallback`, `.isascii() and .isdigit()` in `scan_repo.py:verhoeff_ok`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid signed cursor rejected due to stripped `=` padding -> Guard: check `sign_cursor` output round-trips `base64.urlsafe_b64encode(...).rstrip(b"=")` exactly.
+  2. Legitimate 3-col repo-relative manifest rejected -> Guard: bound 3-col entries to `repo_root.resolve()`, not `target_dir.resolve()`.
+  3. Existing `check_prepush_mutations.py` anchor broken -> Guard: preserve lines `if not fpath.is_file():` etc. verbatim; run `22/22`.
+  4. Existing `check_mutations.py` (`M16`) broken -> Guard: preserve `if verhoeff_ok(digits):` verbatim; run `32/32`.
+  5. `integration/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Pure fail-closed validation; zero silent acceptance of tampered cursors or escaped paths.
+
+---
+
+## DR-019: Phase 16 — Close `triage_notice` ₹5L Comma/NaN Escalation Bypass, Cap `pdftotext` Output & Reset Desynced Engine Worker
+
+- **A. Problem statement:** Deep audit of `intelligence.py`, `doc_parser.py`, and `engine_pool.py` reproduced 3 real defects:
+  1. `autoca/backend/intelligence.py:451` (`triage_notice`) used forgiving `_d()`, so `demand_amount: "5,00,000.00"` silently zeroed to `0.00` and **bypassed the ₹2,00,000 `MANDATORY_CA` gate** (emitting `SELF_RESOLVABLE_DRAFT_REPLY`!), while `"NaN"` crashed with `decimal.InvalidOperation` (`500 INTERNAL`).
+  2. `autoca/backend/doc_parser.py:100-108` (`extract_text_from_pdf_bytes`) invoked `pdftotext` with unbounded `capture_output=True`, risking excessive memory usage on crafted PDFs with huge layout whitespace.
+  3. `autoca/backend/engine_pool.py:138` (`_CppWorker.exchange`) did not call `self.close(force=True)` if `raw.decode`/`json.loads` failed, risking reuse of a desynced daemon worker.
+- **B. Facts from source files:** Directly reproduced via `python3 -I -B` in current session (`'5,00,000.00'` -> `demand= 0.00 ca_required= False mode= SELF_RESOLVABLE_DRAFT_REPLY`; `'NaN'` -> `InvalidOperation`).
+- **C. Official source facts:** Master Prompt Section 9 & Section 10 (fail closed on corrupted financial amounts, bounded local document processing).
+- **D. Assumptions:** Empty/missing `demand_amount` (`None`, `""`) defaults to `0.00`; valid Indian-grouped amounts (`"5,00,000.00"`) parse accurately so high demands escalate to `MANDATORY_CA`.
+- **E. Verification plan:** RED->GREEN `test_phase16_notice_escalation_pdftotext_cap_and_worker_reset` in `autoca/tests/test_deep_adversarial_v10.py`, followed by `autoca/tests` (`67/67`), `check_mutations_autoca.py` (`20/20`), `browser_qa.py` (`31/31`), `autoca/make_manifest.py --check`, `scan_repo.py`, and restart `8795`.
+- **F. Invariants:** `"5,00,000.00"` u/s 156 triggers `ca_required=True` + `CA_HANDOFF_BRIEF`; `"NaN"`/`"Infinity"`/`"abc"`/`"-100"`/`True` return `422` (`ValueError`); `pdftotext` output > `MAX_TOTAL_OUT_BYTES` returns `PDF_DECOMPRESSION_BOMB`; corrupt IPC JSON kills desynced worker before raising `EngineError`.
+- **G. Alternatives considered:** Silently zero invalid `demand_amount` (bypasses CA escalation!) vs strict finite non-negative parser returning `ValueError` (`422`) (selected).
+- **H. Trade-offs:** Zero breaking changes for valid inputs; malformed demand inputs now fail closed with `422`.
+- **I. Selected design:** `_d_notice` in `intelligence.py:triage_notice`, `Popen` capped reader in `doc_parser.py`, `try/except (UnicodeDecodeError, json.JSONDecodeError)` calling `self.close(force=True)` in `engine_pool.py`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid `demand_amount: ""` or omitted fails -> Guard: keep `None`/`""` -> `ZERO`.
+  2. Valid `"5,00,000.00"` rejected -> Guard: strip `,`/`₹`/`Rs.` before `Decimal`.
+  3. `pdftotext` deadlocks on stderr full while reading stdout -> Guard: `stderr=subprocess.DEVNULL` or `communicate`/bounded timeout; actually wait — `stderr=subprocess.PIPE` can deadlock if unread, so read via small `communicate` or `tempfile`? Even cleaner: redirect stderr to a bounded temp file OR drain via `stdout=PIPE, stderr=PIPE` with a small background thread/selector! Actually `select` / `stderr=subprocess.PIPE` isn't needed if we pass `stderr=subprocess.PIPE` and `selectors` OR write stderr to `tempfile.TemporaryFile()`. Using `stdout=PIPE, stderr=TemporaryFile` avoids ANY deadlock AND checks `"Encrypted"` in stderr cleanly! Wait: zero temp file comment in `doc_parser.py:80` ("stdin, no temp files") — let's use `select.select` on `[stdout, stderr]` (POSIX Linux) with fallback to `capture_output` + length check! Zero temp files, zero deadlock!
+  4. `_CppWorker` leaves zombie process on `json.JSONDecodeError` -> Guard: `self.close(force=True)` calls `kill()` + `wait(timeout=1.0)`.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict fail-closed errors (`422`, `PDF_DECOMPRESSION_BOMB`, `EngineError`); zero silent CA escalation bypass or leaked worker state.

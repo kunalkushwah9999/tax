@@ -34,7 +34,10 @@ def _etm_wrap(kek: bytes, pt: bytes, aad: bytes) -> str:
 
 
 def _etm_unwrap(kek: bytes, blob_b64: str, aad: bytes) -> bytes:
-    raw = base64.b64decode(blob_b64.encode("ascii"))
+    try:
+        raw = base64.b64decode(blob_b64.encode("ascii"), validate=True)
+    except (ValueError, UnicodeEncodeError) as exc:
+        raise KmsError("Malformed base64 in wrapped DEK") from exc
     if len(raw) < 48:
         raise KmsError("Truncated wrapped DEK")
     nonce, tag, ct = raw[:16], raw[16:48], raw[48:]
@@ -95,8 +98,15 @@ class LocalEnvKekProvider(KmsProvider):
         raw_b64 = os.environ.get("AUTOCA_MASTER_KEK_B64", "").strip()
         if not raw_b64:
             return None
-        ver = int(os.environ.get("AUTOCA_MASTER_KEK_VERSION", "1"))
-        return cls({ver: base64.b64decode(raw_b64.encode("ascii"))}, active_version=ver)
+        ver_s = os.environ.get("AUTOCA_MASTER_KEK_VERSION", "1").strip()
+        if not (ver_s.isascii() and ver_s.isdigit()):
+            raise KmsError("AUTOCA_MASTER_KEK_VERSION must be ASCII digits")
+        ver = int(ver_s)
+        try:
+            kek_bytes = base64.b64decode(raw_b64.encode("ascii"), validate=True)
+        except (ValueError, UnicodeEncodeError) as exc:
+            raise KmsError("Malformed base64 in AUTOCA_MASTER_KEK_B64") from exc
+        return cls({ver: kek_bytes}, active_version=ver)
 
     @property
     def key_id(self) -> str:

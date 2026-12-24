@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import copy
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import json
 import re
 from typing import Any
@@ -450,9 +450,28 @@ NOTICE_PLAYBOOKS: dict[str, dict[str, Any]] = {
 }
 
 
+def _d_notice(val: Any) -> Decimal:
+    if val is None or val == "":
+        return ZERO
+    if isinstance(val, bool):
+        raise ValueError("demand_amount cannot be boolean")
+    s = str(val).strip().replace(",", "").replace("₹", "").replace("Rs.", "").replace("Rs", "").strip()
+    if s == "":
+        return ZERO
+    try:
+        dec = Decimal(s)
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid demand_amount: {val!r}") from exc
+    if not dec.is_finite():
+        raise ValueError(f"Non-finite demand_amount rejected: {val!r}")
+    if dec < ZERO:
+        raise ValueError(f"Negative demand_amount rejected: {val!r}")
+    return dec
+
+
 def triage_notice(notice: dict[str, Any]) -> dict[str, Any]:
     ntype = str(notice.get("notice_type", "143(1)")).strip()
-    demand = _d(notice.get("demand_amount", "0.00"))
+    demand = _d_notice(notice.get("demand_amount", "0.00"))
     book = NOTICE_PLAYBOOKS.get(ntype)
     if book is None:
         return {
