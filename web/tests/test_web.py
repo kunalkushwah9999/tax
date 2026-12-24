@@ -52,6 +52,17 @@ def validate_web_static(web_root: Path = WEB_DIR) -> list[str]:
     for req_sc in ("SC01: Anonymous Draft Tax Calculator", "SC04: Transparent Plan Summary", "SC05: Full Guided Preparation Wizard", "SC08: DPDP Privacy"):
         if req_sc not in html:
             issues.append(f"missing {req_sc} landmark in index.html")
+    for req_s3 in (
+        "Haan",
+        "Nahi",
+        "Pata nahi",
+        "Suggestion only, not professional advice",
+        "CA fee + platform fee - eligible credit",
+        "grievance-placeholder@example.invalid",
+        "DRAFT_NOT_LAUNCHED",
+    ):
+        if req_s3 not in html:
+            issues.append(f"missing Section 3 disclosure/control {req_s3!r} in index.html")
 
     # 2. Scan all JS & CSS files for unsafe sinks, external requests, float math on money, or overclaims
     js_files = sorted((web_root / "src").glob("*.js"))
@@ -88,9 +99,24 @@ def validate_web_static(web_root: Path = WEB_DIR) -> list[str]:
         issues.append("payload.js missing R16 belated guard")
     if "asm.workings" not in pay_js or "asm.scope_blocked" not in pay_js or "asm.warnings" not in pay_js:
         issues.append("payload.js extractAssemblerSummary must forward workings/warnings/scope_blocked")
+    if "triStateToWizardFlags" not in pay_js or "UNKNOWN" not in pay_js or "BigInt(" not in pay_js:
+        issues.append("payload.js missing safe Pata nahi UNKNOWN mapping or BigInt paise what-if helpers")
     css_txt = (web_root / "styles" / "main.css").read_text(encoding="utf-8")
-    if "minmax(0, 1fr)" not in css_txt or "overflow-wrap: anywhere" not in css_txt:
-        issues.append("main.css missing responsive minmax(0, 1fr) / overflow-wrap guard")
+    if "minmax(0, 1fr)" not in css_txt or "overflow-wrap: anywhere" not in css_txt or "p.money" not in css_txt:
+        issues.append("main.css missing responsive minmax(0, 1fr) / overflow-wrap / p.money wrap guard")
+    main_js = (web_root / "src" / "main.js").read_text(encoding="utf-8")
+    if "clearUserScopedUi" not in main_js or "audErr.status === 403" not in main_js:
+        issues.append("main.js missing clearUserScopedUi or PLATFORM_OPS 403 audit-verify guard")
+    imp_p = web_root / "src" / "importer.js"
+    if not imp_p.is_file():
+        issues.append("missing web/src/importer.js preview parser")
+    else:
+        imp_js = imp_p.read_text(encoding="utf-8")
+        for req_tok in ("USER_IMPORT_UNVERIFIED", "MANUAL_REVIEW_REQUIRED", "FORMULA_PREFIXES", "BANNED_KEYS", "MAX_IMPORT_BYTES"):
+            if req_tok not in imp_js:
+                issues.append(f"importer.js missing safety guard {req_tok}")
+    if "downloadBlob" not in (web_root / "src" / "api.js").read_text(encoding="utf-8"):
+        issues.append("api.js missing Authorization-header Blob export downloader")
     ren_js = (web_root / "src" / "render.js").read_text(encoding="utf-8")
     if "SC09: Outside Starter Calculation Scope" not in ren_js or "Open Legal Questions (ADR-011:" not in ren_js or "SC06: Detailed Rulepack Workings" not in ren_js:
         issues.append("render.js missing SC06/SC09/ADR-011 panels")
@@ -127,6 +153,7 @@ class WebStaticAndHttpTests(unittest.TestCase):
                 ("/", "text/html"),
                 ("/styles/main.css", "text/css"),
                 ("/src/main.js", "text/javascript"),
+                ("/src/importer.js", "text/javascript"),
                 ("/src/format.js", "text/javascript"),
                 ("/messages/en.json", "application/json"),
                 ("/messages/hi.json", "application/json"),

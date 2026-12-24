@@ -41,6 +41,14 @@ WEB_DIR = REPO_ROOT / "web"
 ROLES_LIST: tuple[str, ...] = tuple(json.loads(PERMS_PATH.read_text(encoding="utf-8"))["roles"])
 ROLE_INDEX = {r: i for i, r in enumerate(ROLES_LIST)}
 PERM_MATRIX: dict[str, str] = dict(json.loads(PERMS_PATH.read_text(encoding="utf-8"))["matrix"])
+EXTENDED_PERM_MATRIX: dict[str, str] = {
+    "pricing:read": "PPPPPP",
+    "ca_assist:quote": "DSSSSS",
+    "ops:pricing_manage": "DDDDDG",
+    "ops:credits_manage": "DDDDDG",
+    "ops:refunds_manage": "DDDDDG",
+}
+PERM_MATRIX.update(EXTENDED_PERM_MATRIX)
 
 MIME_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -627,6 +635,11 @@ class TaxDeskApp:
             out, _ = self.engine.run_compute(payload, include_workings=inc_w, request_id=request_id)
             return _json_resp(200, out, request_id)
 
+        if path == "/api/v1/pricing/current":
+            if method != "GET":
+                raise RequestEdgeError(405, "METHOD_NOT_ALLOWED", "GET only")
+            return _json_resp(200, self.store.get_current_pricing(), request_id)
+
         if path == "/api/v1/auth/register":
             if method != "POST":
                 raise RequestEdgeError(405, "METHOD_NOT_ALLOWED", "POST only")
@@ -1180,12 +1193,79 @@ class TaxDeskApp:
                 raise RequestEdgeError(400, "BAD_REQUEST", "anchor must be 64 lowercase hex chars")
             return _json_resp(200, self.store.verify_audit_chain(tenant_id=ctx["tenant_id"], anchor=anchor), request_id)
 
+        # CA Assist quotes (self-scoped; no AI-agent fee; declining costs Rs 0.00)
+        if path == "/api/v1/ca-assist/quotes":
+            if method == "GET":
+                self._require_permission("ca_assist:quote", ctx, path, request_id, ip)
+                return _json_resp(200, self.store.list_ca_assist_quotes(ctx=ctx), request_id)
+            if method == "POST":
+                self._require_permission("ca_assist:quote", ctx, path, request_id, ip)
+                self._check_json_ct(headers)
+                def _do_quote():
+                    body = parse_strict_body(raw_body, max_json)
+                    require_closed_keys(body, required=("action",), allowed=("action", "return_id", "use_credit"))
+                    act = check_str(body, "action", enum=("ACCEPT", "DECLINE"), required=True)
+                    ret_id_opt = check_str(body, "return_id", min_len=1, max_len=40, required=False)
+                    use_cr = body.get("use_credit", True)
+                    if not isinstance(use_cr, bool):
+                        raise RequestEdgeError(422, "VALIDATION_FAILED", "use_credit must be boolean", [{"pointer": "/use_credit", "code": "WRONG_TYPE"}])
+                    assert act
+                    return self.store.create_ca_assist_quote(ctx=ctx, action=act, return_id=ret_id_opt, use_credit=use_cr, request_id=request_id, ip=ip)
+                return self._run_idempotent(ctx=ctx, route_template="/api/v1/ca-assist/quotes", method="POST", headers=headers, raw_body=raw_body, request_id=request_id, fn=_do_quote, status_ok=201)
+            raise RequestEdgeError(405, "METHOD_NOT_ALLOWED", "GET/POST only")
+
         # Platform Ops
         if path == "/api/v1/ops/metrics":
             if method != "GET":
                 raise RequestEdgeError(405, "METHOD_NOT_ALLOWED", "GET only")
             self._require_permission("ops:metrics", ctx, path, request_id, ip)
             return _json_resp(200, self.store.get_ops_metrics(engine_workers_alive=self.engine.alive_count()), request_id)
+
+        if path == "/api/v1/ops/pricing-versions":
+            if method == "GET":
+                self._require_permission("ops:pricing_manage", ctx, path, request_id, ip)
+                return _json_resp(200, self.store.list_pricing_versions(), request_id)
+            if method == "POST":
+                self._require_permission("ops:pricing_manage", ctx, path, request_id, ip)
+                self._check_json_ct(headers)
+                def _do_pv():
+                    body = parse_strict_body(raw_body, max_json)
+                    require_closed_keys(body, required=("ca_fee", "platform_fee"), allowed=("ca_fee", "platform_fee", "note"))
+                    note = check_str(body, "note", max_len=240, required=False)
+                    return self.store.create_pricing_version(ctx=ctx, ca_fee_raw=body["ca_fee"], platform_fee_raw=body["platform_fee"], note=note, request_id=request_id, ip=ip)
+                return self._run_idempotent(ctx=ctx, route_template="/api/v1/ops/pricing-versions", method="POST", headers=headers, raw_body=raw_body, request_id=request_id, fn=_do_pv, status_ok=201)
+            raise RequestEdgeError(405, "METHOD_NOT_ALLOWED", "GET/POST only")
+
+        if path == "/api/v1/ops/credits":
+            if method != "POST":
+                raise RequestEdgeError(405, "METHOD_NOT_ALLOWED", "POST only")
+            self._require_permission("ops:credits_manage", ctx, path, request_id, ip)
+            self._check_json_ct(headers)
+            def _do_cr():
+                body = parse_strict_body(raw_body, max_json)
+                require_closed_keys(body, required=("user_id", "amount", "reason"), allowed=("user_id", "amount", "reason"))
+                uid = check_str(body, "user_id", min_len=1, max_len=40, required=True)
+                rsn = check_str(body, "reason", min_len=1, max_len=200, required=True)
+                assert uid and rsn
+                return self.store.grant_credit(ctx=ctx, target_user_id=uid, amount_raw=body["amount"], reason=rsn, request_id=request_id, ip=ip)
+            return self._run_idempotent(ctx=ctx, route_template="/api/v1/ops/credits", method="POST", headers=headers, raw_body=raw_body, request_id=request_id, fn=_do_cr, status_ok=201)
+
+        if path == "/api/v1/ops/refunds":
+            if method == "GET":
+                self._require_permission("ops:refunds_manage", ctx, path, request_id, ip)
+                return _json_resp(200, self.store.list_refunds(), request_id)
+            if method == "POST":
+                self._require_permission("ops:refunds_manage", ctx, path, request_id, ip)
+                self._check_json_ct(headers)
+                def _do_ref():
+                    body = parse_strict_body(raw_body, max_json)
+                    require_closed_keys(body, required=("quote_id", "amount", "reason"), allowed=("quote_id", "amount", "reason"))
+                    qid = check_str(body, "quote_id", min_len=1, max_len=40, required=True)
+                    rsn = check_str(body, "reason", min_len=1, max_len=200, required=True)
+                    assert qid and rsn
+                    return self.store.record_refund(ctx=ctx, quote_id=qid, amount_raw=body["amount"], reason=rsn, request_id=request_id, ip=ip)
+                return self._run_idempotent(ctx=ctx, route_template="/api/v1/ops/refunds", method="POST", headers=headers, raw_body=raw_body, request_id=request_id, fn=_do_ref, status_ok=201)
+            raise RequestEdgeError(405, "METHOD_NOT_ALLOWED", "GET/POST only")
 
         if path.startswith("/api/v1/ops/tenants/") and path.endswith("/suspend") and len(path.split("/")) == 7:
             tid = path.split("/")[5]

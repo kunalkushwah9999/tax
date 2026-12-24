@@ -1,7 +1,7 @@
 /** XSS-safe DOM rendering helpers using textContent strictly (zero innerHTML sinks). */
 
 import { formatInr } from "./format.js";
-import { sanitizeSummaryLineForTimeliness } from "./payload.js";
+import { diffMoneyStringsBigInt, sanitizeSummaryLineForTimeliness } from "./payload.js";
 
 function el(tag, className = "", text = null) {
   const node = document.createElement(tag);
@@ -210,4 +210,221 @@ export function renderPrivacyStatus(container, me, consents, auditVerify) {
     card.appendChild(el("p", "mono", `Audit chain verified: ok=${auditVerify.ok}, events=${auditVerify.checked}, head=${auditVerify.head_hash}`));
   }
   container.appendChild(card);
+}
+
+/** Render deterministic What-If comparison (always shows required non-advisory notice). */
+export function renderWhatIfResult(container, baseSummary, candSummary, timeliness) {
+  clearNode(container);
+  container.classList.remove("hidden");
+  container.appendChild(el("div", "advice-banner", "Suggestion only, not professional advice"));
+
+  if (!baseSummary || !candSummary) {
+    renderErrorBox(container, "Unable to extract What-If summary from engine response.");
+    return;
+  }
+  if (baseSummary.status === "SCOPE_BLOCKED" || candSummary.status === "SCOPE_BLOCKED") {
+    container.appendChild(el("p", "warn-panel", "Scenario falls outside starter scope (SCOPE_BLOCKED). No numeric difference shown."));
+    return;
+  }
+  if (timeliness === "BELATED") {
+    container.appendChild(el("p", "warn-panel", "Belated return (R16): regime/savings comparison is suppressed pending CA review."));
+    return;
+  }
+
+  const card = el("div", "sub-item");
+  card.appendChild(el("h3", "", "Baseline vs Hypothetical What-If (Draft, Unapproved)"));
+  const tbl = el("table");
+  const thead = el("thead");
+  const hr = el("tr");
+  for (const h of ["Regime", "Baseline Total Tax", "What-If Total Tax", "Difference (Candidate - Base)"]) {
+    hr.appendChild(el("th", "", h));
+  }
+  thead.appendChild(hr);
+  tbl.appendChild(thead);
+
+  const tbody = el("tbody");
+  for (const reg of ["NEW", "OLD"]) {
+    const bVal = baseSummary.by_regime?.[reg]?.total_tax;
+    const cVal = candSummary.by_regime?.[reg]?.total_tax;
+    if (!bVal || !cVal) continue;
+    const tr = el("tr");
+    tr.appendChild(el("td", "", reg));
+    tr.appendChild(el("td", "money", formatInr(bVal)));
+    tr.appendChild(el("td", "money", formatInr(cVal)));
+    tr.appendChild(el("td", "money", formatInr(diffMoneyStringsBigInt(cVal, bVal))));
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  const sc = el("div", "table-scroll");
+  sc.appendChild(tbl);
+  card.appendChild(sc);
+  container.appendChild(card);
+}
+
+/** Render caller's credit balance and immutable CA Assist quote snapshots. */
+export function renderQuotesList(container, data) {
+  clearNode(container);
+  container.appendChild(el("h3", "", "My Credit Balance & Immutable Quote History"));
+  container.appendChild(el("p", "money", `Available synthetic credit: ${formatInr(data?.credit_balance || "0.00")}`));
+  const items = data?.items || [];
+  if (items.length === 0) {
+    container.appendChild(el("p", "mono", "No CA Assist quotes recorded yet. Declining costs Rs 0.00."));
+    return;
+  }
+  const ul = el("ul");
+  for (const q of items) {
+    ul.appendChild(
+      el(
+        "li",
+        "mono",
+        `${q.id} | ${q.action} | v${q.pricing_version} | CA=${formatInr(q.ca_fee)} + Platform=${formatInr(q.platform_fee)} + AI=${formatInr(q.ai_agent_fee)} - Credit=${formatInr(q.eligible_credit)} => Net=${formatInr(q.net_payable)} | Refunded=${formatInr(q.refunded_total)} | live_payment=${String(q.live_payment_released)}`
+      )
+    );
+  }
+  container.appendChild(ul);
+}
+
+/** Render PLATFORM_OPS aggregate metrics tiles (zero PII). */
+export function renderAdminMetrics(container, metrics) {
+  clearNode(container);
+  const grid = el("div", "metric-grid");
+  const tiles = [
+    ["Registered Users", metrics.registered_users_total],
+    ["Active Users", metrics.active_users_total],
+    ["Registered Never Used", metrics.registered_never_used_total],
+    ["Tenants Total", metrics.tenants_total],
+    ["Pricing Version", `v${metrics.current_pricing_version}`],
+    ["Engine Workers", metrics.engine_workers_alive],
+    ["Requests Total", metrics.requests_total],
+    ["5xx Errors", metrics.errors_5xx_total],
+    ["Quotes Accepted", metrics.quotes_accepted_total],
+    ["Quotes Declined", metrics.quotes_declined_total],
+    ["Refunds Total", metrics.refunds_total],
+    ["Live Payments", String(metrics.live_payments_released)],
+  ];
+  for (const [label, val] of tiles) {
+    const t = el("div", "metric-tile");
+    t.appendChild(el("span", "metric-label", label));
+    t.appendChild(el("span", "metric-val", String(val)));
+    grid.appendChild(t);
+  }
+  container.appendChild(grid);
+}
+
+/** Render immutable pricing version history & refunds list for PLATFORM_OPS. */
+export function renderAdminHistory(container, pvs, refunds) {
+  clearNode(container);
+  const box = el("div", "sub-item");
+  box.appendChild(el("h3", "", "Pricing Version History (Immutable, Non-Retroactive)"));
+  const pUl = el("ul");
+  for (const v of pvs?.items || []) {
+    pUl.appendChild(
+      el("li", "mono", `v${v.version}: CA=${formatInr(v.ca_fee)} + Platform=${formatInr(v.platform_fee)} + AI=${formatInr(v.ai_agent_fee)} | ${v.note || ""} (${v.created_at})`)
+    );
+  }
+  box.appendChild(pUl);
+
+  box.appendChild(el("h3", "", "Synthetic Refunds Ledger"));
+  const rItems = refunds?.items || [];
+  if (rItems.length === 0) {
+    box.appendChild(el("p", "mono", "No synthetic refunds recorded."));
+  } else {
+    const rUl = el("ul");
+    for (const r of rItems) {
+      rUl.appendChild(el("li", "mono", `${r.id} | quote=${r.quote_id} | amount=${formatInr(r.amount)} | ${r.reason}`));
+    }
+    box.appendChild(rUl);
+  }
+  container.appendChild(box);
+}
+
+/** Render unverified Form 16 / Interest preview table before user confirmation. */
+export function renderImportPreview(container, preview) {
+  clearNode(container);
+  const panel = el("div", "warn-panel");
+  panel.appendChild(el("strong", "", `Preview (${preview.format.toUpperCase()}) — ${preview.source} / ${preview.confidence}`));
+  panel.appendChild(el("p", "mono", `File: ${preview.fileName}. Wizard inputs are NOT changed until you click Confirm & Apply.`));
+  const tbl = el("table");
+  const thead = el("thead");
+  const hr = el("tr");
+  for (const h of ["Field", "Proposed Value", "Source", "Confidence"]) {
+    hr.appendChild(el("th", "", h));
+  }
+  thead.appendChild(hr);
+  tbl.appendChild(thead);
+  const tbody = el("tbody");
+  for (const f of preview.fields) {
+    const tr = el("tr");
+    tr.appendChild(el("td", "", f.label));
+    tr.appendChild(el("td", "money", formatInr(f.value)));
+    tr.appendChild(el("td", "mono", f.source));
+    tr.appendChild(el("td", "mono", f.confidence));
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  const sc = el("div", "table-scroll");
+  sc.appendChild(tbl);
+  panel.appendChild(sc);
+  container.appendChild(panel);
+}
+
+/** Render persisted M1 document metadata checklist rows for active return. */
+export function renderDocumentsList(container, items) {
+  clearNode(container);
+  if (!items || items.length === 0) {
+    container.appendChild(el("p", "mono", "No documents recorded on this return yet."));
+    return;
+  }
+  const ul = el("ul");
+  for (const d of items) {
+    ul.appendChild(
+      el(
+        "li",
+        "mono",
+        `${d.doc_type} | status=${d.status} | v${d.version}${d.file_name ? ` | file=${d.file_name}` : ""} | id=${d.id}`
+      )
+    );
+  }
+  container.appendChild(ul);
+}
+
+/** Render compute run history list with per-run HTML/JSON export buttons (zero innerHTML). */
+export function renderRunHistoryList(container, runs, onExport, headingText = "Compute Run History") {
+  clearNode(container);
+  if (!runs || runs.length === 0) return;
+  container.appendChild(el("h4", "", headingText));
+  const ul = el("ul");
+  for (const run of runs) {
+    const li = el("li", "mono");
+    li.appendChild(el("span", "", `${run.id} | ${run.status} | ${run.created_at} `));
+    for (const fmt of ["html", "json"]) {
+      const b = el("button", "btn btn-secondary", fmt.toUpperCase());
+      b.type = "button";
+      b.setAttribute("data-export-run", run.id);
+      b.setAttribute("data-export-fmt", fmt);
+      b.addEventListener("click", () => onExport(fmt, run.id));
+      li.appendChild(b);
+    }
+    ul.appendChild(li);
+  }
+  container.appendChild(ul);
+}
+export function renderSavedReturnsList(container, items, onReopen) {
+  clearNode(container);
+  if (!items || items.length === 0) {
+    container.appendChild(el("p", "mono", "No saved returns found for this workspace yet."));
+    return;
+  }
+  const ul = el("ul");
+  for (const r of items) {
+    const li = el("li", "mono");
+    li.appendChild(el("span", "", `${r.id} | ${r.period} | ${r.status} | v${r.version} `));
+    const btn = el("button", "btn btn-secondary", "Reopen");
+    btn.type = "button";
+    btn.setAttribute("data-reopen-ret", r.id);
+    btn.addEventListener("click", () => onReopen(r.id));
+    li.appendChild(btn);
+    ul.appendChild(li);
+  }
+  container.appendChild(ul);
 }

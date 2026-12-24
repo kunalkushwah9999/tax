@@ -1,0 +1,187 @@
+{
+  "schema_version": "2.1",
+  "period": "TY2026-27",
+  "assessment_year": "Unified Tax Year 2026-27",
+  "act": "ITA_2025",
+  "age_ref_year": 2027,
+  "default_filing_date": "2027-07-20",
+  "default_due_date_non_audit": "2027-07-31",
+  "default_due_date_audit": "2027-10-31",
+  "fy_end_date": "2027-03-31",
+  "budget_notes": [
+    "Income-tax Act, 2025 effective 2026-04-01 (536 sections, 23 chapters; unified Tax Year replaces PY/AY).",
+    "Union Budget 2026: STT hiked on F&O (0.15% option sale/exercise, 0.05% futures sale).",
+    "Union Budget 2026: Retail/public share buybacks shifted back to Capital Gains; promoters face additional tax (22% corp / 30% non-corp).",
+    "Union Budget 2026: Revised return window extended up to 31 March with nominal fee; appeal pre-deposit cut from 20% to 10%."
+  ],
+  "status": "DRAFT_UNAPPROVED",
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "official_utility_verified": false
+  },
+  "section_map_ita_2025": {
+    "115BAC": { "ita_2025": "202", "reading_level": "SECONDARY_SOURCE", "note": "New/default tax regime slabs" },
+    "288A": { "ita_2025": "516", "reading_level": "SECONDARY_SOURCE", "note": "Rounding of total income" },
+    "288B": { "ita_2025": "517", "reading_level": "NEEDS_VERIFICATION", "note": "Rounding of tax payable/refund" },
+    "16_ia": { "ita_2025": "19", "reading_level": "NEEDS_VERIFICATION", "note": "Standard deduction from salary" },
+    "10_13A": { "ita_2025": "Schedule II", "reading_level": "NEEDS_VERIFICATION", "note": "HRA exemption" },
+    "24_b": { "ita_2025": "22", "reading_level": "NEEDS_VERIFICATION", "note": "House property interest deduction" },
+    "44AD": { "ita_2025": "58", "reading_level": "NEEDS_VERIFICATION", "note": "Presumptive business income" },
+    "44ADA": { "ita_2025": "58", "reading_level": "NEEDS_VERIFICATION", "note": "Presumptive profession income" },
+    "111A": { "ita_2025": "196", "reading_level": "NEEDS_VERIFICATION", "note": "STCG listed equity w/ STT" },
+    "112A": { "ita_2025": "198", "reading_level": "NEEDS_VERIFICATION", "note": "LTCG listed equity w/ STT" },
+    "112": { "ita_2025": "197", "reading_level": "NEEDS_VERIFICATION", "note": "LTCG other assets" },
+    "115BBH": { "ita_2025": "194", "reading_level": "NEEDS_VERIFICATION", "note": "VDA / crypto taxation" },
+    "87A": { "ita_2025": "156", "reading_level": "NEEDS_VERIFICATION", "note": "Rebate for resident individuals" },
+    "234A_B_C_F": { "ita_2025": "423-428", "reading_level": "NEEDS_VERIFICATION", "note": "Interest and late fee" }
+  },
+  "salary": {
+    "standard_deduction_new": "75000.00",
+    "standard_deduction_old": "50000.00",
+    "professional_tax_cap_old": "2500.00",
+    "hra_metro_bps": 5000,
+    "hra_non_metro_bps": 4000,
+    "hra_rent_floor_bps": 1000,
+    "reading_level": "SECONDARY_SOURCE"
+  },
+  "house_property": {
+    "standard_deduction_bps": 3000,
+    "sop_interest_cap_enhanced_old": "200000.00",
+    "sop_interest_cap_basic_old": "30000.00",
+    "inter_head_loss_cap_old": "200000.00",
+    "inter_head_loss_cap_new": "0.00",
+    "reading_level": "SECONDARY_SOURCE"
+  },
+  "business": {
+    "sec_44ad_limit_standard": "20000000.00",
+    "sec_44ad_limit_digital": "30000000.00",
+    "sec_44ad_cash_threshold_bps": 500,
+    "sec_44ad_rate_digital_bps": 600,
+    "sec_44ad_rate_cash_bps": 800,
+    "sec_44ada_limit_standard": "5000000.00",
+    "sec_44ada_limit_digital": "7500000.00",
+    "sec_44ada_cash_threshold_bps": 500,
+    "sec_44ada_rate_bps": 5000,
+    "sec_44ab_audit_standard": "10000000.00",
+    "sec_44ab_audit_digital": "100000000.00",
+    "sec_44ab_prof_audit": "5000000.00",
+    "reading_level": "SECONDARY_SOURCE"
+  },
+  "capital_gains": {
+    "stcg_111a_rate_bps": 2000,
+    "ltcg_112a_rate_bps": 1250,
+    "ltcg_112a_exemption": "125000.00",
+    "ltcg_112_no_index_rate_bps": 1250,
+    "ltcg_112_indexed_rate_bps": 2000,
+    "vda_115bbh_rate_bps": 3000,
+    "buyback_as_capital_gains": true,
+    "cii_fy2526": 376,
+    "sec_54_54f_cap": "100000000.00",
+    "sec_54ec_cap": "5000000.00",
+    "reading_level": "NEEDS_VERIFICATION",
+    "cii_notification": "TY2026-27 CII pending CBDT notification — temporarily reuses FY25-26 CII=376 (NEEDS_VERIFICATION)"
+  },
+  "other_sources": {
+    "family_pension_cap_new": "25000.00",
+    "family_pension_cap_old": "15000.00",
+    "family_pension_fraction_num": 1,
+    "family_pension_fraction_den": 3,
+    "gift_threshold_56_2_x": "50000.00",
+    "winnings_115bb_rate_bps": 3000,
+    "online_games_115bbj_rate_bps": 3000,
+    "agri_partial_integration_threshold": "5000.00",
+    "reading_level": "SECONDARY_SOURCE"
+  },
+  "deductions": {
+    "cap_80c_combined": "150000.00",
+    "cap_80ccd_1b": "50000.00",
+    "rate_80ccd_2_new_all_bps": 1400,
+    "rate_80ccd_2_old_govt_bps": 1400,
+    "rate_80ccd_2_old_private_bps": 1000,
+    "cap_80d_self_base": "25000.00",
+    "cap_80d_self_senior": "50000.00",
+    "cap_80d_parents_base": "25000.00",
+    "cap_80d_parents_senior": "50000.00",
+    "cap_80d_preventive": "5000.00",
+    "cap_80eeb": "150000.00",
+    "cap_80tta": "10000.00",
+    "cap_80ttb": "50000.00",
+    "cap_80u_normal": "75000.00",
+    "cap_80u_severe": "125000.00",
+    "cap_80ddb_normal": "40000.00",
+    "cap_80ddb_senior": "100000.00",
+    "cap_80gg_monthly": "5000.00",
+    "cash_80g_limit": "2000.00",
+    "reading_level": "SECONDARY_SOURCE"
+  },
+  "slabs": {
+    "new": [
+      { "up_to": "400000.00", "rate_bps": 0 },
+      { "up_to": "800000.00", "rate_bps": 500 },
+      { "up_to": "1200000.00", "rate_bps": 1000 },
+      { "up_to": "1600000.00", "rate_bps": 1500 },
+      { "up_to": "2000000.00", "rate_bps": 2000 },
+      { "up_to": "2400000.00", "rate_bps": 2500 },
+      { "up_to": null, "rate_bps": 3000 }
+    ],
+    "old_below_60": [
+      { "up_to": "250000.00", "rate_bps": 0 },
+      { "up_to": "500000.00", "rate_bps": 500 },
+      { "up_to": "1000000.00", "rate_bps": 2000 },
+      { "up_to": null, "rate_bps": 3000 }
+    ],
+    "old_senior": [
+      { "up_to": "300000.00", "rate_bps": 0 },
+      { "up_to": "500000.00", "rate_bps": 500 },
+      { "up_to": "1000000.00", "rate_bps": 2000 },
+      { "up_to": null, "rate_bps": 3000 }
+    ],
+    "old_super_senior": [
+      { "up_to": "500000.00", "rate_bps": 0 },
+      { "up_to": "1000000.00", "rate_bps": 2000 },
+      { "up_to": null, "rate_bps": 3000 }
+    ],
+    "rebate_87a_new_limit": "1200000.00",
+    "rebate_87a_new_max": "60000.00",
+    "rebate_87a_old_limit": "500000.00",
+    "rebate_87a_old_max": "12500.00",
+    "cess_rate_bps": 400,
+    "rounding_step": "10.00",
+    "surcharge_thresholds": [
+      { "above": "5000000.00", "rate_new_bps": 1000, "rate_old_bps": 1000 },
+      { "above": "10000000.00", "rate_new_bps": 1500, "rate_old_bps": 1500 },
+      { "above": "20000000.00", "rate_new_bps": 2500, "rate_old_bps": 2500 },
+      { "above": "50000000.00", "rate_new_bps": 2500, "rate_old_bps": 3700 }
+    ],
+    "surcharge_cap_special_bps": 1500,
+    "reading_level": "SECONDARY_SOURCE"
+  },
+  "compliance": {
+    "sec_234b_min_tax": "10000.00",
+    "sec_234b_threshold_bps": 9000,
+    "sec_234f_fee_high": "5000.00",
+    "sec_234f_fee_low": "1000.00",
+    "sec_234f_threshold": "500000.00",
+    "sec_234_interest_rate_bps": 100,
+    "sec_244a_interest_rate_bps": 50,
+    "sec_244a_min_refund_bps": 1000,
+    "sec_234c_q1_target_bps": 1500,
+    "sec_234c_q1_safe_bps": 1200,
+    "sec_234c_q2_target_bps": 4500,
+    "sec_234c_q2_safe_bps": 3600,
+    "sec_234c_q3_target_bps": 7500,
+    "sec_234c_q4_target_bps": 10000,
+    "reading_level": "SECONDARY_SOURCE"
+  },
+  "cii_table": {
+    "2001": 100, "2002": 105, "2003": 109, "2004": 113, "2005": 117,
+    "2006": 122, "2007": 129, "2008": 137, "2009": 148, "2010": 167,
+    "2011": 184, "2012": 200, "2013": 220, "2014": 240, "2015": 254,
+    "2016": 264, "2017": 272, "2018": 280, "2019": 289, "2020": 301,
+    "2021": 317, "2022": 331, "2023": 348, "2024": 363, "2025": 376
+  }
+}

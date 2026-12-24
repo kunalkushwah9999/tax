@@ -1,0 +1,461 @@
+/** XSS-safe DOM rendering helpers & inline SVG comparison charts (zero innerHTML, zero floats). */
+
+import { formatBpsPercent, formatInr, toPaiseBigInt } from "./format.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function el(tag, className = "", text = null) {
+  const node = document.createElement(tag);
+  if (className) {
+    node.className = className;
+  }
+  if (text !== null && text !== undefined) {
+    node.textContent = String(text);
+  }
+  return node;
+}
+
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    node.setAttribute(k, String(v));
+  }
+  return node;
+}
+
+function clear(node) {
+  while (node.firstChild) {
+    node.removeChild(node.firstChild);
+  }
+}
+
+function barWidthInt(valPaise, maxPaise, maxPx = 290n) {
+  if (maxPaise <= 0n || valPaise <= 0n) {
+    return 2;
+  }
+  const w = (valPaise * maxPx) / maxPaise;
+  return w < 3n ? 3 : Number(w); // not money: SVG pixel geometry
+}
+
+export function renderHeroCard(container, bundle) {
+  clear(container);
+  const eng = bundle.engine_result;
+  const esc = bundle.ca_escalation;
+  const cmp = eng.comparison || {};
+  const rn = eng.by_regime?.NEW || {};
+  const ro = eng.by_regime?.OLD || {};
+
+  const top = el("div", "hero-top");
+  top.appendChild(el("span", "hero-title", "Recommended Result (Draft)"));
+  const badgeWrap = el("div", "btn-group");
+  badgeWrap.appendChild(el("span", "pill pill-mint", eng.itr_form || "ITR"));
+  top.appendChild(badgeWrap);
+  container.appendChild(top);
+
+  if (cmp.recommendation_suppressed) {
+    container.appendChild(el("div", "hero-big", "CA Check Required"));
+    container.appendChild(el("div", "hero-sub", "Belated return (R16): regime savings claim suppressed. Both totals shown below."));
+  } else if (cmp.cheaper_regime === "EQUAL") {
+    container.appendChild(el("div", "hero-big", "Both Equal"));
+    container.appendChild(el("div", "hero-sub", "NEW and OLD regimes produce identical tax liability."));
+  } else {
+    container.appendChild(el("div", "hero-big", `${cmp.cheaper_regime} saves ${formatInr(cmp.difference_rupees)}`));
+    container.appendChild(el("div", "hero-sub", `Exact ${eng.period || "FY2025-26"} (${eng.act || "ITA_1961"}) comparison across all heads, surcharge & cess.`));
+  }
+
+  const metrics = el("div", "hero-metrics");
+  const addTile = (k, v) => {
+    const t = el("div", "metric-tile");
+    t.appendChild(el("div", "metric-k", k));
+    t.appendChild(el("div", "metric-v", v));
+    metrics.appendChild(t);
+  };
+  addTile("NEW Regime Tax", formatInr(rn.total_tax || "0.00"));
+  addTile("OLD Regime Tax", formatInr(ro.total_tax || "0.00"));
+  const active = cmp.cheaper_regime === "OLD" ? ro : rn;
+  const payOrRefK = toPaiseBigInt(active.refund_due) > 0n ? "Est. Refund Due" : "Net Tax Payable";
+  const payOrRefV = toPaiseBigInt(active.refund_due) > 0n ? formatInr(active.refund_due) : formatInr(active.net_tax_payable || "0.00");
+  addTile(payOrRefK, payOrRefV);
+  addTile("Effective Rate", formatBpsPercent(active.effective_rate_bps || 0));
+  container.appendChild(metrics);
+
+  const meta = el("div", "hero-meta", `engine=C++20 int128 | core=${eng.engine_compute_us ?? 0}µs | ipc=${eng.ipc_roundtrip_us ?? 0}µs | routing=${esc.tier}`);
+  container.appendChild(meta);
+}
+
+export function renderChartCard(container, bundle) {
+  clear(container);
+  container.classList.remove("hidden");
+  const eng = bundle.engine_result;
+  const rn = eng.by_regime?.NEW || {};
+  const ro = eng.by_regime?.OLD || {};
+
+  container.appendChild(el("h3", "", "Visual Regime Comparison"));
+  const nTotal = toPaiseBigInt(rn.total_tax);
+  const oTotal = toPaiseBigInt(ro.total_tax);
+  const nSpec = toPaiseBigInt(rn.special_rate_tax);
+  const oSpec = toPaiseBigInt(ro.special_rate_tax);
+  const maxVal = nTotal > oTotal ? nTotal : oTotal;
+
+  const svg = svgEl("svg", { viewBox: "0 0 380 118", class: "svg-chart", role: "img", "aria-label": "New vs Old regime tax bar chart" });
+
+  // NEW bar
+  svg.appendChild(svgEl("text", { x: 0, y: 18, fill: "#334155", "font-size": 12, "font-weight": 700 })).textContent = `NEW (${formatInr(rn.total_tax || "0.00")})`;
+  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: 320, height: 22, rx: 6, fill: "#e2e8f0" }));
+  const nW = barWidthInt(nTotal, maxVal, 320n);
+  const nSpecW = nTotal > 0n ? barWidthInt(nSpec, nTotal, BigInt(nW)) : 0;
+  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: nW, height: 22, rx: 6, fill: "#0b4f4a" }));
+  if (nSpec > 0n && nSpecW > 3) {
+    svg.appendChild(svgEl("rect", { x: Math.max(0, nW - nSpecW), y: 26, width: nSpecW, height: 22, rx: 4, fill: "#d97706" }));
+  }
+
+  // OLD bar
+  svg.appendChild(svgEl("text", { x: 0, y: 74, fill: "#334155", "font-size": 12, "font-weight": 700 })).textContent = `OLD (${formatInr(ro.total_tax || "0.00")})`;
+  svg.appendChild(svgEl("rect", { x: 0, y: 82, width: 320, height: 22, rx: 6, fill: "#e2e8f0" }));
+  const oW = barWidthInt(oTotal, maxVal, 320n);
+  const oSpecW = oTotal > 0n ? barWidthInt(oSpec, oTotal, BigInt(oW)) : 0;
+  svg.appendChild(svgEl("rect", { x: 0, y: 82, width: oW, height: 22, rx: 6, fill: "#475569" }));
+  if (oSpec > 0n && oSpecW > 3) {
+    svg.appendChild(svgEl("rect", { x: Math.max(0, oW - oSpecW), y: 82, width: oSpecW, height: 22, rx: 4, fill: "#d97706" }));
+  }
+
+  container.appendChild(svg);
+  const leg = el("div", "chart-legend");
+  leg.appendChild(el("span", "", "■ Teal/Slate: Normal Slab + Surcharge + Cess"));
+  leg.appendChild(el("span", "", "■ Amber: Special-Rate Tax (CG/VDA/Win)"));
+  container.appendChild(leg);
+}
+
+export function renderEscalationCard(container, bundle) {
+  clear(container);
+  container.classList.remove("hidden");
+  const esc = bundle.ca_escalation;
+  const eng = bundle.engine_result;
+
+  const head = el("div", "row-between");
+  head.appendChild(el("h3", "", "0.001% CA Escalation Router"));
+  const cls = esc.tier === "HUMAN_CA_REQUIRED" ? "pill pill-risk" : (esc.tier === "AUTO_SOLVED_WITH_FLAGS" ? "pill pill-warn" : "pill pill-mint");
+  head.appendChild(el("span", cls, `${esc.tier} (${esc.complexity_score}/100)`));
+  container.appendChild(head);
+  container.appendChild(el("p", "muted", esc.summary));
+
+  if ((esc.reasons || []).length > 0) {
+    const ul = el("ul", "list-tight");
+    for (const r of esc.reasons) {
+      ul.appendChild(el("li", "", `${r.code}: ${r.message}`));
+    }
+    container.appendChild(ul);
+  }
+
+  if ((eng.itr_reasons || []).length > 0) {
+    const box = el("div", "alert alert-info");
+    box.appendChild(el("strong", "", `Why ${eng.itr_form}: `));
+    box.appendChild(el("span", "", eng.itr_reasons.join(" • ")));
+    container.appendChild(box);
+  }
+}
+
+export function renderComplianceCard(container, bundle) {
+  clear(container);
+  const eng = bundle.engine_result;
+  const r = eng.comparison?.cheaper_regime === "OLD" ? (eng.by_regime?.OLD || {}) : (eng.by_regime?.NEW || {});
+  const i234a = toPaiseBigInt(r.interest_234a);
+  const i234b = toPaiseBigInt(r.interest_234b);
+  const i234c = toPaiseBigInt(r.interest_234c);
+  const f234f = toPaiseBigInt(r.fee_234f);
+  const propSave = toPaiseBigInt(r.cg_prop_savings);
+  const bflaBlocked = Boolean(r.bfla_blocked_belated);
+  const warns = eng.warnings || [];
+  if (i234a + i234b + i234c + f234f === 0n && propSave === 0n && !bflaBlocked && warns.length === 0) {
+    container.classList.add("hidden");
+    return;
+  }
+  container.classList.remove("hidden");
+  container.appendChild(el("h3", "", "Interest, Penalties & Alerts"));
+
+  if (bflaBlocked) {
+    container.appendChild(el("div", "alert alert-risk", "s.80 BFLA Guard: Brought-forward business/speculative/capital losses disallowed because prior loss return was filed belatedly. House Property loss remains allowed."));
+  }
+
+  if (i234a + i234b + i234c + f234f > 0n) {
+    const box = el("div", "alert alert-warn");
+    box.textContent = `s.234A: ${formatInr(r.interest_234a)} · s.234B: ${formatInr(r.interest_234b)} · s.234C: ${formatInr(r.interest_234c)} · s.234F Fee: ${formatInr(r.fee_234f)}`;
+    container.appendChild(box);
+  }
+  if (propSave > 0n) {
+    const pbox = el("div", "alert alert-ok");
+    pbox.textContent = `Pre-2024 Property CII=376 Option (${r.cg_prop_best_mode}) saves ${formatInr(r.cg_prop_savings)} (12.5%: ${formatInr(r.cg_prop_no_index_tax)} vs 20% Indexed: ${formatInr(r.cg_prop_indexed_tax)}).`;
+    container.appendChild(pbox);
+  }
+  if (warns.length > 0) {
+    const ul = el("ul", "list-tight");
+    for (const w of warns) {
+      ul.appendChild(el("li", "", w));
+    }
+    container.appendChild(ul);
+  }
+}
+
+export function renderDetailSection(container, bundle) {
+  clear(container);
+  container.classList.remove("hidden");
+  const eng = bundle.engine_result;
+  const rn = eng.by_regime?.NEW || {};
+  const ro = eng.by_regime?.OLD || {};
+
+  // Side-by-side table
+  const card = el("div", "card");
+  card.appendChild(el("h2", "", `Complete Side-by-Side Tax Breakdown (${eng.period || "FY2025-26"} · ${eng.act || "ITA_1961"})`));
+  const wrap = el("div", "table-wrap");
+  const tbl = el("table");
+  const thead = el("thead");
+  const htr = el("tr");
+  htr.appendChild(el("th", "", "Line Item"));
+  htr.appendChild(el("th", "money", "NEW Regime (s.115BAC / s.202)"));
+  htr.appendChild(el("th", "money", "OLD Regime"));
+  thead.appendChild(htr);
+  tbl.appendChild(thead);
+
+  const rows = [
+    ["Gross Salary + Perquisites", "gross_salary", false, false],
+    ["HRA Exemption (s.10(13A))", "hra_exempt", false, false],
+    ["Standard Deduction (s.16(ia))", "standard_deduction", false, false],
+    ["Net Taxable Salary", "salary_net", false, true],
+    ["House Property Taxable", "hp_taxable", false, false],
+    ["Business / 44AD / 44ADA / F&O", "biz_taxable", false, false],
+    ["STCG Equity u/s 111A (20%)", "cg_stcg_111a", false, false],
+    ["LTCG Equity u/s 112A Taxable (>₹1.25L)", "cg_ltcg_112a_taxable", false, false],
+    ["LTCG Other u/s 112 (12.5%)", "cg_ltcg_112_no_index", false, false],
+    ["LTCG Property Indexed u/s 112 (20%)", "cg_ltcg_112_indexed", false, false],
+    ["Crypto / VDA u/s 115BBH (30%)", "cg_vda_115bbh", false, false],
+    ["Other Sources (Normal)", "os_normal", false, false],
+    ["Gross Total Income", "gross_total_income", true, true],
+    ["Chapter VI-A Deductions", "chapter_via_deductions", true, false],
+    ["Rounded Total Income (s.288A)", "total_income_rounded", true, true],
+    ["Normal Slab Tax", "slab_tax", true, false],
+    ["Special-Rate Tax (CG/VDA/Win)", "special_rate_tax", false, false],
+    ["Rebate u/s 87A", "rebate_87a", false, false],
+    ["Marginal Relief (87A)", "marginal_relief_87a", false, false],
+    ["Surcharge (Net of Relief & 15% Cap)", "surcharge", false, false],
+    ["Health & Education Cess (4%)", "cess", true, false],
+    ["Total Tax Liability (s.288B)", "total_tax", true, true],
+    ["Interest s.234A / B / C (total)", "__234sum__", false, false],
+    ["Late Fee s.234F", "fee_234f", false, false],
+    ["Taxes Paid (TDS + TCS + Adv + SAT)", "taxes_paid", true, false],
+    ["Net Tax Payable", "net_tax_payable", true, true],
+    ["Refund Due", "refund_due", true, true],
+  ];
+
+  const tbody = el("tbody");
+  for (const [label, key, always, hi] of rows) {
+    let nv = rn[key] || "0.00";
+    let ov = ro[key] || "0.00";
+    if (key === "__234sum__") {
+      const nSum = toPaiseBigInt(rn.interest_234a) + toPaiseBigInt(rn.interest_234b) + toPaiseBigInt(rn.interest_234c);
+      const oSum = toPaiseBigInt(ro.interest_234a) + toPaiseBigInt(ro.interest_234b) + toPaiseBigInt(ro.interest_234c);
+      if (!always && nSum === 0n && oSum === 0n) {
+        continue;
+      }
+      nv = `${(nSum / 100n).toString()}.${(nSum % 100n).toString().padStart(2, "0")}`;
+      ov = `${(oSum / 100n).toString()}.${(oSum % 100n).toString().padStart(2, "0")}`;
+    } else if (!always && toPaiseBigInt(nv) === 0n && toPaiseBigInt(ov) === 0n) {
+      continue;
+    }
+    const tr = el("tr", hi ? "row-highlight" : "");
+    tr.appendChild(el("td", "", label));
+    tr.appendChild(el("td", "money", formatInr(nv)));
+    tr.appendChild(el("td", "money", formatInr(ov)));
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  wrap.appendChild(tbl);
+  card.appendChild(wrap);
+
+  // Dual-act workings audit trail
+  const det = el("details", "mt-md");
+  det.appendChild(el("summary", "head-title", `Rule-by-Rule Dual-Act Audit Trail (ITA 1961 → ITA 2025) — ${(rn.workings || []).length} steps`));
+  const wkWrap = el("div", "table-wrap mt-sm");
+  const wtbl = el("table");
+  const wthead = el("thead");
+  const whtr = el("tr");
+  for (const h of ["Step", "ITA 1961", "ITA 2025", "Calculation Description", "Amount (NEW)"]) {
+    whtr.appendChild(el("th", h.startsWith("Amount") ? "money" : "", h));
+  }
+  wthead.appendChild(whtr);
+  wtbl.appendChild(wthead);
+  const wtbody = el("tbody");
+  for (const w of rn.workings || []) {
+    const tr = el("tr");
+    tr.appendChild(el("td", "mono", w.step));
+    tr.appendChild(el("td", "mono", w.section_1961));
+    tr.appendChild(el("td", "mono", w.section_2025));
+    tr.appendChild(el("td", "", w.label));
+    tr.appendChild(el("td", "money", formatInr(w.amount)));
+    wtbody.appendChild(tr);
+  }
+  wtbl.appendChild(wtbody);
+  wkWrap.appendChild(wtbl);
+  det.appendChild(wkWrap);
+  card.appendChild(det);
+
+  container.appendChild(card);
+}
+
+export function renderOptimizer(container, bundle) {
+  clear(container);
+  const opt = bundle.optimizer || {};
+  const banner = el("div", "alert alert-ok");
+  banner.appendChild(el("strong", "", `Total Legal Savings Headroom Found: ${formatInr(opt.total_identified_potential || "0.00")}`));
+  if (opt.breakeven_extra_old_deduction) {
+    banner.appendChild(el("span", "", ` · Break-even extra OLD deduction needed to beat NEW: ${formatInr(opt.breakeven_extra_old_deduction)}`));
+  }
+  container.appendChild(banner);
+
+  if (opt.belated_warning) {
+    container.appendChild(el("div", "alert alert-warn", "Belated return (u/s 139(4)): OLD-regime deduction suggestions suppressed under R16 guard."));
+  }
+
+  for (const o of opt.opportunities || []) {
+    const card = el("div", "opp-card");
+    const head = el("div", "opp-head");
+    const left = el("div");
+    left.appendChild(el("span", "pill pill-info", `${o.regime} · ${o.section}`));
+    left.appendChild(el("strong", "", `  ${o.title}`));
+    head.appendChild(left);
+    if (toPaiseBigInt(o.estimated_saving) > 0n) {
+      head.appendChild(el("span", "opp-save", `Save ~${formatInr(o.estimated_saving)}`));
+    }
+    card.appendChild(head);
+    card.appendChild(el("p", "muted mt-sm", o.detail));
+    container.appendChild(card);
+  }
+}
+
+export function renderAisReport(container, report) {
+  clear(container);
+  const cls = report.high_risk_count > 0 ? "alert alert-risk" : "alert alert-ok";
+  container.appendChild(el("div", cls, report.summary));
+  const wrap = el("div", "table-wrap mt-sm");
+  const tbl = el("table");
+  const thead = el("thead");
+  const htr = el("tr");
+  for (const h of ["Income / Credit Head", "Declared", "AIS / 26AS", "Diff", "Status", "Recommended Action"]) {
+    htr.appendChild(el("th", (h === "Declared" || h === "AIS / 26AS" || h === "Diff") ? "money" : "", h));
+  }
+  thead.appendChild(htr);
+  tbl.appendChild(thead);
+  const tbody = el("tbody");
+  for (const r of report.rows || []) {
+    const tr = el("tr");
+    tr.appendChild(el("td", "", r.label));
+    tr.appendChild(el("td", "money", formatInr(r.declared)));
+    tr.appendChild(el("td", "money", formatInr(r.ais_26as)));
+    tr.appendChild(el("td", "money", formatInr(r.difference)));
+    const pcls = r.risk === "HIGH" ? "pill pill-risk" : (r.risk === "MEDIUM" ? "pill pill-warn" : "pill pill-mint");
+    const std = el("td");
+    std.appendChild(el("span", pcls, r.status));
+    tr.appendChild(std);
+    tr.appendChild(el("td", "muted", r.action));
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  wrap.appendChild(tbl);
+  container.appendChild(wrap);
+}
+
+export function renderNoticeReport(container, rep) {
+  clear(container);
+  const cls = rep.ca_required ? "alert alert-risk" : (rep.severity === "GUIDED_ACTION" ? "alert alert-warn" : "alert alert-ok");
+  const head = el("div", cls);
+  head.appendChild(el("strong", "", `${rep.title} — [${rep.severity}]`));
+  head.appendChild(el("div", "", rep.note));
+  container.appendChild(head);
+
+  const meta = el("p", "mt-sm");
+  meta.appendChild(el("strong", "", "Deadline: "));
+  meta.appendChild(el("span", "", `${rep.deadline}  |  `));
+  meta.appendChild(el("strong", "", "Portal: "));
+  meta.appendChild(el("span", "mono", rep.portal_path));
+  container.appendChild(meta);
+
+  container.appendChild(el("h3", "mt-sm", "Step-by-Step Action Plan"));
+  const ol = el("ol", "list-tight");
+  for (const st of rep.steps || []) {
+    ol.appendChild(el("li", "", st));
+  }
+  container.appendChild(ol);
+
+  container.appendChild(el("h3", "mt-sm", "Documents to Prepare"));
+  const ul = el("ul", "list-tight");
+  for (const d of rep.docs || []) {
+    ul.appendChild(el("li", "", d));
+  }
+  container.appendChild(ul);
+}
+
+export function renderVaultList(container, items, onDelete, onLoad = null) {
+  clear(container);
+  if (!items || items.length === 0) {
+    container.appendChild(el("div", "alert alert-info", "No saved drafts yet. Click 'Save Draft' in Tax Studio to persist a return & generate an A4 CA Handoff Packet."));
+    return;
+  }
+  const wrap = el("div", "table-wrap");
+  const tbl = el("table");
+  const thead = el("thead");
+  const htr = el("tr");
+  for (const h of ["Return Label", "Period", "ITR Form", "CA Routing", "Created", "Actions"]) {
+    htr.appendChild(el("th", "", h));
+  }
+  thead.appendChild(htr);
+  tbl.appendChild(thead);
+  const tbody = el("tbody");
+  for (const item of items) {
+    const tr = el("tr");
+    tr.appendChild(el("td", "", item.label));
+    tr.appendChild(el("td", "mono", item.period));
+    tr.appendChild(el("td", "", item.itr_form));
+    const tdTier = el("td");
+    tdTier.appendChild(el("span", item.ca_tier === "HUMAN_CA_REQUIRED" ? "pill pill-risk" : "pill pill-mint", item.ca_tier));
+    tr.appendChild(tdTier);
+    tr.appendChild(el("td", "mono", item.created_at));
+    const tdAct = el("td");
+    const grp = el("div", "btn-group");
+    if (onLoad) {
+      const loadBtn = el("button", "btn btn-primary btn-sm", "Load");
+      loadBtn.type = "button";
+      loadBtn.addEventListener("click", () => onLoad(item.id));
+      grp.appendChild(loadBtn);
+    }
+    const aHtml = el("a", "btn btn-secondary btn-sm", "A4 Report");
+    aHtml.href = `/api/v2/returns/${encodeURIComponent(item.id)}/export?format=html`;
+    aHtml.target = "_blank";
+    aHtml.rel = "noopener";
+    const aJson = el("a", "btn btn-ghost btn-sm", "JSON");
+    aJson.href = `/api/v2/returns/${encodeURIComponent(item.id)}/export?format=json`;
+    aJson.target = "_blank";
+    aJson.rel = "noopener";
+    const aItr = el("a", "btn btn-ghost btn-sm", "ITR Draft");
+    aItr.href = `/api/v2/returns/${encodeURIComponent(item.id)}/export?format=itr_draft`;
+    aItr.target = "_blank";
+    aItr.rel = "noopener";
+    const delBtn = el("button", "btn btn-danger btn-sm", "Delete");
+    delBtn.type = "button";
+    delBtn.addEventListener("click", () => onDelete(item.id));
+    grp.append(aHtml, aJson, aItr, delBtn);
+    tdAct.appendChild(grp);
+    tr.appendChild(tdAct);
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  wrap.appendChild(tbl);
+  container.appendChild(wrap);
+}
+
+export function renderError(container, msg) {
+  clear(container);
+  container.classList.remove("hidden");
+  const box = el("div", "alert alert-risk");
+  box.setAttribute("role", "alert");
+  box.textContent = `Error: ${msg}`;
+  container.appendChild(box);
+}

@@ -13,9 +13,11 @@
   "nav": {
     "calc": "Quick Calculator",
     "wizard": "Full Guided Wizard",
+    "whatif": "Tax What-If",
     "account": "Sign In & Account",
     "privacy": "Privacy Centre",
-    "pricing": "Pricing & Scope"
+    "pricing": "Pricing & Scope",
+    "admin": "Admin Ops"
   },
   "calc": {
     "heading": "SC01: Anonymous Draft Tax Calculator",
@@ -40,19 +42,105 @@
   "wizard": {
     "heading": "SC05: Full Guided Preparation Wizard",
     "save_run": "Save Inputs & Run Full Calculation",
-    "results_heading": "SC06: Detailed Workings & Verification"
+    "results_heading": "SC06: Detailed Workings & Verification",
+    "employers_heading": "Employers & Salary Exemptions",
+    "add_employer": "Add Employer",
+    "hp_heading": "House Property (Optional)",
+    "add_hp": "Add House Property",
+    "other_heading": "Interest, Other Sources, Chapter VI-A & Taxes Paid",
+    "lbl_savings": "Savings Interest",
+    "lbl_fd": "FD Interest",
+    "lbl_dividends": "Dividends",
+    "lbl_family_pension": "Family Pension",
+    "lbl_80c": "Section 80C",
+    "lbl_80d": "Section 80D",
+    "lbl_80ccd1b": "Section 80CCD(1B)",
+    "lbl_tds": "TDS Paid",
+    "tri_heading": "Quick Check (Haan / Nahi / Pata nahi)",
+    "tri_q_ded": "Kya aapki sabhi deductions (80C / 80D / NPS) poori aur pakki pata hain?",
+    "tri_q_cg": "Kya is saal shares, mutual fund ya property bechne se Capital Gains hua?",
+    "tri_q_dir": "Kya aap kisi company ke Director hain?",
+    "tri_q_oth": "Kya business, foreign assets, lottery ya crypto/VDA income hai?",
+    "btn_haan": "Haan",
+    "btn_nahi": "Nahi",
+    "btn_pata_nahi": "Pata nahi",
+    "import_heading": "Form 16 / Interest Preview Import (Review Before Apply)",
+    "import_note": "Strictly local preview only (CSV or JSON, max 64 KiB). Unverified values are NEVER silently applied — review and click Confirm & Apply.",
+    "import_preview_btn": "Preview Import",
+    "import_confirm_btn": "Confirm & Apply to Wizard",
+    "import_clear_btn": "Discard Preview",
+    "docs_heading": "Document Checklist (M1 Metadata Only)",
+    "docs_note": "Tracks Form 16, AIS/TIS, Form 26AS & Bank Interest status on your saved return. Raw PDF bytes are not uploaded in M1.",
+    "docs_save_btn": "Save Document Status",
+    "export_html_btn": "Download A4 Worksheet (HTML)",
+    "export_json_btn": "Download Diagnostic JSON",
+    "saved_heading": "Saved Draft Returns (Reload History)",
+    "saved_load_btn": "Load Saved Returns",
+    "archive_btn": "Archive Active Return",
+    "archive_confirm_btn": "Confirm Archive (Cannot Undo in UI)",
+    "runs_heading": "Compute Run History",
+    "tri_hint_ded_haan": "Haan: entered amounts used as confirmed (never silently changed).",
+    "tri_hint_ded_nahi": "Nahi: deduction_inventory_complete=false & fact_status.deductions=UNKNOWN (never silently zeroed).",
+    "tri_hint_ded_pata": "Pata nahi: deduction_inventory_complete=false & fact_status.deductions=UNKNOWN (never silently zeroed).",
+    "tri_hint_oth_haan": "Haan: flagged true — engine will apply scope block if outside starter ITR-1 draft.",
+    "tri_hint_oth_nahi": "Nahi: not reported for starter draft.",
+    "tri_hint_oth_pata": "Pata nahi: income_completeness marked UNKNOWN — please verify AIS / 26AS before finalizing."
   },
   "scope": {
     "heading": "SC09: Outside Starter Calculation Scope",
     "note": "No partial tax estimate or unverified assumption is shown for out-of-scope cases."
   },
+  "whatif": {
+    "heading": "Deterministic Financial What-If",
+    "disclaimer": "Suggestion only, not professional advice",
+    "intro": "Compare exact FY 2025-26 draft calculations with extra hypothetical Section 80C or 80CCD(1B) NPS contributions using the deterministic rule engine (no general-purpose chatbot, no LLM). Uses your current Quick Calculator income values. Statutory caps (80C Rs 1.5L, 80CCD(1B) Rs 50k) are enforced by the rule engine.",
+    "extra_80c": "Extra Section 80C to simulate (Rs)",
+    "extra_nps": "Extra Section 80CCD(1B) NPS to simulate (Rs)",
+    "run_btn": "Run Deterministic What-If Comparison"
+  },
   "pricing": {
-    "heading": "SC04: Transparent Plan Summary (Draft)"
+    "heading": "SC04: Transparent Plan Summary (Draft)",
+    "anon_title": "Anonymous Draft Calculator",
+    "anon_body": "Stateless FY 2025-26 NEW vs OLD comparison, R16 belated safety guard, and step-by-step rulepack workings. No login stored.",
+    "ca_title": "CA Assist (Optional Escalation Only)",
+    "ca_note": "No separate AI-agent fee (Rs 0.00). Declining CA Assist costs Rs 0.00. Live payments are NOT released; quotes below are synthetic local records only.",
+    "ca_accept_btn": "Get Synthetic CA Assist Quote",
+    "ca_decline_btn": "Decline CA Assist (Rs 0.00)",
+    "terms_heading": "Terms & Conditions & Complaint Contact (DRAFT_NOT_LAUNCHED)",
+    "terms_body": "Draft synthetic-data pilot terms pending legal counsel sign-off. Not a live public tax-filing service; no government return is submitted and no real payment is collected.",
+    "honest_note": "Honest Status: DRAFT_UNAPPROVED. 0/30 golden cases and 0/12 ITR-form cases have independent CA sign-off."
   },
   "account": {
-    "heading": "SC03: Account Sign-In, Registration & Consent"
+    "heading": "SC03: Account Sign-In, Registration & Consent",
+    "reg_title": "Create Personal Account",
+    "login_title": "Sign In",
+    "reg_btn": "Create Account",
+    "login_btn": "Sign In",
+    "logout_btn": "Sign Out",
+    "security_heading": "Account Security: TOTP 2FA & Password Change",
+    "totp_enroll_btn": "Enroll TOTP 2FA",
+    "totp_verify_btn": "Verify & Enable TOTP",
+    "pw_change_btn": "Change Password"
   },
   "privacy": {
-    "heading": "SC08: DPDP Privacy & Consent Centre"
+    "heading": "SC08: DPDP Privacy & Consent Centre",
+    "grant_btn": "Grant Analytics Consent",
+    "withdraw_btn": "Withdraw Analytics Consent",
+    "export_btn": "Request DPDP Data Export",
+    "erasure_btn": "Request Account Erasure (7-day Cooling Off)",
+    "cancel_erasure_btn": "Cancel Erasure Request"
+  },
+  "admin": {
+    "heading": "Admin Ops Dashboard & Versioned Pricing",
+    "refresh_btn": "Refresh Live Metrics",
+    "pv_title": "Publish New Pricing Version (Non-Retroactive)",
+    "pv_btn": "Publish Pricing Version",
+    "credit_title": "Grant Synthetic Credit",
+    "credit_btn": "Grant Credit",
+    "refund_title": "Record Synthetic Refund",
+    "refund_btn": "Record Refund"
+  },
+  "footer": {
+    "text": "TaxDesk Open Preparation Project (FY 2025-26 / AY 2026-27) — Synthetic placeholders only; strict same-origin CSP; zero third-party requests. Draft Terms (DRAFT_NOT_LAUNCHED) | Complaint placeholder: grievance-placeholder@example.invalid."
   }
 }

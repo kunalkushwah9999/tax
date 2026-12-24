@@ -1,0 +1,32 @@
+# Example GitHub Actions CI workflow for AutoCA v4 (copy to .github/workflows/autoca.yml if approved).
+# Leaves sealed baseline paths read-only and gates every PR on tests, ASan/UBSan fuzz, manifest, and repo scan.
+name: autoca-ci
+
+on:
+  pull_request:
+    paths:
+      - "autoca/**"
+  push:
+    branches:
+      - "feat/autoca-*"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build C++20 engine (-Wall -Wextra -Werror -pedantic -fno-exceptions)
+        run: make -C autoca/cpp_engine
+      - name: Verify SHA-256 manifest
+        run: python3 -I -B autoca/make_manifest.py --check
+      - name: Run AutoCA unit, parity, fuzz, security & ops CLI tests
+        run: python3 -I -B -m unittest discover -s autoca/tests -p "test*.py"
+      - name: Run ASan + UBSan hostile fuzz suite
+        run: python3 -I -B autoca/tests/fuzz_asan.py
+      - name: Run existing repo regression suite
+        run: python3 -I -B integration/run_all_tests.py
+      - name: Verify taxdesk sealed tree ID unchanged
+        run: test "$(git rev-parse HEAD:taxdesk)" = "d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8"

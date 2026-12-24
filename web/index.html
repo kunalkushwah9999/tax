@@ -30,9 +30,11 @@
     <div class="nav-inner">
       <button type="button" class="nav-btn" data-nav="calc" aria-current="page" data-i18n="nav.calc">Quick Calculator</button>
       <button type="button" class="nav-btn" data-nav="wizard" data-i18n="nav.wizard">Full Guided Wizard</button>
+      <button type="button" class="nav-btn" data-nav="whatif" data-i18n="nav.whatif">Tax What-If</button>
       <button type="button" class="nav-btn" data-nav="account" data-i18n="nav.account">Sign In &amp; Account</button>
       <button type="button" class="nav-btn" data-nav="privacy" data-i18n="nav.privacy">Privacy Centre</button>
       <button type="button" class="nav-btn" data-nav="pricing" data-i18n="nav.pricing">Pricing &amp; Scope</button>
+      <button type="button" class="nav-btn" data-nav="admin" data-i18n="nav.admin">Admin Ops</button>
     </div>
   </nav>
 
@@ -124,6 +126,17 @@
       <h2 id="wiz-heading" data-i18n="wizard.heading">SC05: Full Guided Preparation Wizard</h2>
       <p id="wiz-return-status" class="badge">Draft ready (sign in to persist return versions)</p>
 
+      <div class="sub-item">
+        <h3 data-i18n="wizard.saved_heading">Saved Draft Returns (Reload History)</h3>
+        <div class="btn-row">
+          <button id="wiz-load-returns-btn" type="button" class="btn btn-secondary" data-i18n="wizard.saved_load_btn">Load Saved Returns</button>
+          <button id="wiz-archive-btn" type="button" class="btn btn-secondary hidden" data-i18n="wizard.archive_btn">Archive Active Return</button>
+          <button id="wiz-archive-confirm-btn" type="button" class="btn hidden" data-i18n="wizard.archive_confirm_btn">Confirm Archive (Cannot Undo in UI)</button>
+        </div>
+        <div id="wiz-saved-returns-host"></div>
+        <div id="wiz-runs-host"></div>
+      </div>
+
       <div class="grid-2">
         <div class="field">
           <label for="wiz-dob">Date of Birth</label>
@@ -154,37 +167,168 @@
         </div>
       </div>
 
-      <h3>Employers &amp; Salary Exemptions</h3>
+      <h3 data-i18n="wizard.employers_heading">Employers &amp; Salary Exemptions</h3>
       <div id="wiz-employers"></div>
-      <button id="wiz-add-emp-btn" type="button" class="btn btn-secondary">Add Employer</button>
+      <button id="wiz-add-emp-btn" type="button" class="btn btn-secondary" data-i18n="wizard.add_employer">Add Employer</button>
 
-      <h3>House Property (Optional)</h3>
+      <h3 data-i18n="wizard.hp_heading">House Property (Optional)</h3>
       <div id="wiz-hps"></div>
-      <button id="wiz-add-hp-btn" type="button" class="btn btn-secondary">Add House Property</button>
+      <button id="wiz-add-hp-btn" type="button" class="btn btn-secondary" data-i18n="wizard.add_hp">Add House Property</button>
 
-      <h3>Interest, Other Sources, Chapter VI-A &amp; Taxes Paid</h3>
+      <h3 data-i18n="wizard.other_heading">Interest, Other Sources, Chapter VI-A &amp; Taxes Paid</h3>
       <div class="grid-2">
-        <div class="field"><label for="wiz-savings">Savings Interest</label><input id="wiz-savings" type="text" value="10000.00"></div>
-        <div class="field"><label for="wiz-fd">FD Interest</label><input id="wiz-fd" type="text" value="20000.00"></div>
-        <div class="field"><label for="wiz-dividends">Dividends</label><input id="wiz-dividends" type="text" value="0.00"></div>
-        <div class="field"><label for="wiz-family-pension">Family Pension</label><input id="wiz-family-pension" type="text" value="0.00"></div>
-        <div class="field"><label for="wiz-80c">Section 80C</label><input id="wiz-80c" type="text" value="150000.00"></div>
-        <div class="field"><label for="wiz-80d">Section 80D</label><input id="wiz-80d" type="text" value="25000.00"></div>
-        <div class="field"><label for="wiz-80ccd1b">Section 80CCD(1B)</label><input id="wiz-80ccd1b" type="text" value="50000.00"></div>
-        <div class="field"><label for="wiz-tds">TDS Paid</label><input id="wiz-tds" type="text" value="45000.00"></div>
+        <div class="field"><label for="wiz-savings" data-i18n="wizard.lbl_savings">Savings Interest</label><input id="wiz-savings" type="text" value="10000.00"></div>
+        <div class="field"><label for="wiz-fd" data-i18n="wizard.lbl_fd">FD Interest</label><input id="wiz-fd" type="text" value="20000.00"></div>
+        <div class="field"><label for="wiz-dividends" data-i18n="wizard.lbl_dividends">Dividends</label><input id="wiz-dividends" type="text" value="0.00"></div>
+        <div class="field"><label for="wiz-family-pension" data-i18n="wizard.lbl_family_pension">Family Pension</label><input id="wiz-family-pension" type="text" value="0.00"></div>
+        <div class="field"><label for="wiz-80c" data-i18n="wizard.lbl_80c">Section 80C</label><input id="wiz-80c" type="text" value="150000.00"></div>
+        <div class="field"><label for="wiz-80d" data-i18n="wizard.lbl_80d">Section 80D</label><input id="wiz-80d" type="text" value="25000.00"></div>
+        <div class="field"><label for="wiz-80ccd1b" data-i18n="wizard.lbl_80ccd1b">Section 80CCD(1B)</label><input id="wiz-80ccd1b" type="text" value="50000.00"></div>
+        <div class="field"><label for="wiz-tds" data-i18n="wizard.lbl_tds">TDS Paid</label><input id="wiz-tds" type="text" value="45000.00"></div>
       </div>
 
-      <div class="checkbox-row">
-        <label class="checkbox-label"><input id="wiz-ded-complete" type="checkbox" checked> Deduction inventory confirmed complete (uncheck for G30 provisional mode)</label>
-        <label class="checkbox-label"><input id="wiz-screen-cg" type="checkbox"> Capital gains / 112A (triggers M1 scope block)</label>
-        <label class="checkbox-label"><input id="wiz-screen-director" type="checkbox"> Company director (ITR-1 exclusion)</label>
+      <h3 data-i18n="wizard.tri_heading">Quick Check (Haan / Nahi / Pata nahi)</h3>
+      <div class="progress-strip" aria-label="Wizard progress">
+        <span class="progress-step progress-step-active">1. Salary &amp; Interest</span>
+        <span class="progress-step progress-step-active">2. Simple Haan / Nahi / Pata nahi</span>
+        <span class="progress-step">3. Draft Review &amp; Gate</span>
+      </div>
+
+      <div class="tri-group" data-tri="ded_complete">
+        <p class="tri-question" data-i18n="wizard.tri_q_ded">Kya aapki sabhi deductions (80C / 80D / NPS) poori aur pakki pata hain?</p>
+        <div class="tri-btn-row" role="group" aria-label="Deduction completeness">
+          <button type="button" class="tri-btn" data-tri-target="ded_complete" data-val="HAAN" aria-pressed="true" data-i18n="wizard.btn_haan">Haan</button>
+          <button type="button" class="tri-btn" data-tri-target="ded_complete" data-val="NAHI" aria-pressed="false" data-i18n="wizard.btn_nahi">Nahi</button>
+          <button type="button" class="tri-btn" data-tri-target="ded_complete" data-val="PATA_NAHI" aria-pressed="false" data-i18n="wizard.btn_pata_nahi">Pata nahi</button>
+        </div>
+        <p id="tri-hint-ded_complete" class="tri-hint">Haan: entered amounts used as confirmed (never silently changed).</p>
+      </div>
+
+      <div class="tri-group" data-tri="capital_gains">
+        <p class="tri-question" data-i18n="wizard.tri_q_cg">Kya is saal shares, mutual fund ya property bechne se Capital Gains hua?</p>
+        <div class="tri-btn-row" role="group" aria-label="Capital gains check">
+          <button type="button" class="tri-btn" data-tri-target="capital_gains" data-val="HAAN" aria-pressed="false" data-i18n="wizard.btn_haan">Haan</button>
+          <button type="button" class="tri-btn" data-tri-target="capital_gains" data-val="NAHI" aria-pressed="true" data-i18n="wizard.btn_nahi">Nahi</button>
+          <button type="button" class="tri-btn" data-tri-target="capital_gains" data-val="PATA_NAHI" aria-pressed="false" data-i18n="wizard.btn_pata_nahi">Pata nahi</button>
+        </div>
+        <p id="tri-hint-capital_gains" class="tri-hint">Nahi: treated as no capital gains reported for starter draft.</p>
+      </div>
+
+      <div class="tri-group" data-tri="company_director">
+        <p class="tri-question" data-i18n="wizard.tri_q_dir">Kya aap kisi company ke Director hain?</p>
+        <div class="tri-btn-row" role="group" aria-label="Company director check">
+          <button type="button" class="tri-btn" data-tri-target="company_director" data-val="HAAN" aria-pressed="false" data-i18n="wizard.btn_haan">Haan</button>
+          <button type="button" class="tri-btn" data-tri-target="company_director" data-val="NAHI" aria-pressed="true" data-i18n="wizard.btn_nahi">Nahi</button>
+          <button type="button" class="tri-btn" data-tri-target="company_director" data-val="PATA_NAHI" aria-pressed="false" data-i18n="wizard.btn_pata_nahi">Pata nahi</button>
+        </div>
+        <p id="tri-hint-company_director" class="tri-hint">Nahi: ITR-1 director exclusion not triggered.</p>
+      </div>
+
+      <div class="tri-group" data-tri="other_unmodelled">
+        <p class="tri-question" data-i18n="wizard.tri_q_oth">Kya business, foreign assets, lottery ya crypto/VDA income hai?</p>
+        <div class="tri-btn-row" role="group" aria-label="Other unmodelled income check">
+          <button type="button" class="tri-btn" data-tri-target="other_unmodelled" data-val="HAAN" aria-pressed="false" data-i18n="wizard.btn_haan">Haan</button>
+          <button type="button" class="tri-btn" data-tri-target="other_unmodelled" data-val="NAHI" aria-pressed="true" data-i18n="wizard.btn_nahi">Nahi</button>
+          <button type="button" class="tri-btn" data-tri-target="other_unmodelled" data-val="PATA_NAHI" aria-pressed="false" data-i18n="wizard.btn_pata_nahi">Pata nahi</button>
+        </div>
+        <p id="tri-hint-other_unmodelled" class="tri-hint">Pata nahi marks income completeness as UNKNOWN (never silently zeroed).</p>
+      </div>
+
+      <div class="sub-item">
+        <h3 data-i18n="wizard.import_heading">Form 16 / Interest Preview Import (Review Before Apply)</h3>
+        <p class="mono" data-i18n="wizard.import_note">Strictly local preview only (CSV or JSON, max 64 KiB). Unverified values are NEVER silently applied — review and click Confirm &amp; Apply.</p>
+        <div class="field">
+          <label for="imp-file">Choose local CSV or JSON file (optional)</label>
+          <input id="imp-file" type="file" accept=".csv,.json,text/csv,application/json">
+        </div>
+        <div class="field">
+          <label for="imp-text">Or paste Form 16 / Bank Interest CSV or JSON (synthetic data only)</label>
+          <textarea id="imp-text" rows="4" placeholder="field,value&#10;gross_salary,1400000.00&#10;tds,85000.00&#10;savings_interest,12000.00"></textarea>
+        </div>
+        <div class="btn-row">
+          <button id="imp-preview-btn" type="button" class="btn btn-secondary" data-i18n="wizard.import_preview_btn">Preview Import</button>
+          <button id="imp-confirm-btn" type="button" class="btn hidden" data-i18n="wizard.import_confirm_btn">Confirm &amp; Apply to Wizard</button>
+          <button id="imp-clear-btn" type="button" class="btn btn-secondary hidden" data-i18n="wizard.import_clear_btn">Discard Preview</button>
+        </div>
+        <div id="imp-preview-host" aria-live="polite"></div>
+      </div>
+
+      <div class="sub-item">
+        <h3 data-i18n="wizard.docs_heading">Document Checklist (M1 Metadata Only)</h3>
+        <p class="mono" data-i18n="wizard.docs_note">Tracks Form 16, AIS/TIS, Form 26AS &amp; Bank Interest status on your saved return. Raw PDF bytes are not uploaded in M1.</p>
+        <div class="grid-2">
+          <div class="field">
+            <label for="docs-type">Document Type</label>
+            <select id="docs-type">
+              <option value="FORM_16">FORM_16 (Salary TDS Certificate)</option>
+              <option value="AIS_TIS">AIS_TIS (Annual Information Statement)</option>
+              <option value="FORM_26AS">FORM_26AS (Tax Credit Statement)</option>
+              <option value="BANK_INTEREST_CERT">BANK_INTEREST_CERT (Savings/FD Interest)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="docs-status">Status</label>
+            <select id="docs-status">
+              <option value="RECEIVED">RECEIVED</option>
+              <option value="REQUESTED">REQUESTED</option>
+              <option value="NOT_APPLICABLE">NOT_APPLICABLE</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="docs-fname">File Name Metadata (optional, synthetic)</label>
+            <input id="docs-fname" type="text" placeholder="form16_fy2526_sample.pdf">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="docs-save-btn" type="button" class="btn btn-secondary" data-i18n="wizard.docs_save_btn">Save Document Status</button>
+        </div>
+        <p id="docs-msg" class="mono"></p>
+        <div id="docs-list-host"></div>
       </div>
 
       <div class="btn-row">
         <button id="wiz-run-btn" type="button" class="btn" data-i18n="wizard.save_run">Save Inputs &amp; Run Full Calculation</button>
       </div>
 
+      <div id="wiz-export-row" class="btn-row hidden">
+        <button id="wiz-export-html-btn" type="button" class="btn btn-secondary" data-i18n="wizard.export_html_btn">Download A4 Worksheet (HTML)</button>
+        <button id="wiz-export-json-btn" type="button" class="btn btn-secondary" data-i18n="wizard.export_json_btn">Download Diagnostic JSON</button>
+      </div>
+      <p id="wiz-export-msg" class="mono"></p>
+
       <div id="wiz-result" class="hidden" aria-live="polite"></div>
+    </section>
+
+    <!-- Deterministic Financial What-If (NO general-purpose chatbot, NO LLM) -->
+    <section class="card hidden" data-view="whatif" aria-labelledby="whatif-heading">
+      <h2 id="whatif-heading" data-i18n="whatif.heading">Deterministic Financial What-If</h2>
+      <div class="advice-banner" role="note" data-i18n="whatif.disclaimer">Suggestion only, not professional advice</div>
+      <p data-i18n="whatif.intro">Compare exact FY 2025-26 draft calculations with extra hypothetical Section 80C or 80CCD(1B) NPS contributions using the deterministic rule engine (no general-purpose chatbot, no LLM). Uses your current Quick Calculator income values. Statutory caps (80C Rs 1.5L, 80CCD(1B) Rs 50k) are enforced by the rule engine.</p>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="wi-extra-80c" data-i18n="whatif.extra_80c">Extra Section 80C to simulate (Rs)</label>
+          <select id="wi-extra-80c">
+            <option value="0.00">Rs 0.00 (no change)</option>
+            <option value="50000.00">Rs 50,000.00</option>
+            <option value="100000.00">Rs 1,00,000.00</option>
+            <option value="150000.00" selected>Rs 1,50,000.00 (cap checked by engine)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wi-extra-nps" data-i18n="whatif.extra_nps">Extra Section 80CCD(1B) NPS to simulate (Rs)</label>
+          <select id="wi-extra-nps">
+            <option value="0.00">Rs 0.00 (no change)</option>
+            <option value="25000.00">Rs 25,000.00</option>
+            <option value="50000.00" selected>Rs 50,000.00</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="wi-run-btn" type="button" class="btn" data-i18n="whatif.run_btn">Run Deterministic What-If Comparison</button>
+      </div>
+      <div id="wi-result" class="hidden" aria-live="polite"></div>
     </section>
 
     <!-- SC03: Account Sign In / Register -->
@@ -194,24 +338,46 @@
 
       <div class="grid-2">
         <form id="auth-reg-form" class="sub-item">
-          <h3>Create Personal Account</h3>
+          <h3 data-i18n="account.reg_title">Create Personal Account</h3>
           <div class="field"><label for="reg-name">Display Name</label><input id="reg-name" type="text" value="Resident Preparer"></div>
           <div class="field"><label for="reg-email">Email (synthetic @example.invalid)</label><input id="reg-email" type="email" value="user1@example.invalid"></div>
           <div class="field"><label for="reg-password">Passphrase (12+ chars)</label><input id="reg-password" type="password"></div>
           <label class="checkbox-label"><input id="reg-consent-check" type="checkbox" checked> Grant ACCOUNT_AND_TAX_PREPARATION consent (Notice 2026-12-v1)</label>
-          <div class="btn-row"><button id="reg-submit-btn" type="submit" class="btn">Create Account</button></div>
+          <div class="btn-row"><button id="reg-submit-btn" type="submit" class="btn" data-i18n="account.reg_btn">Create Account</button></div>
         </form>
 
         <form id="auth-login-form" class="sub-item">
-          <h3>Sign In</h3>
+          <h3 data-i18n="account.login_title">Sign In</h3>
           <div class="field"><label for="login-email">Email</label><input id="login-email" type="email"></div>
           <div class="field"><label for="login-password">Passphrase</label><input id="login-password" type="password"></div>
           <div class="field"><label for="login-totp">TOTP Code (if enabled)</label><input id="login-totp" type="text"></div>
           <div class="btn-row">
-            <button id="login-submit-btn" type="submit" class="btn">Sign In</button>
-            <button id="auth-logout-btn" type="button" class="btn btn-secondary">Sign Out</button>
+            <button id="login-submit-btn" type="submit" class="btn" data-i18n="account.login_btn">Sign In</button>
+            <button id="auth-logout-btn" type="button" class="btn btn-secondary" data-i18n="account.logout_btn">Sign Out</button>
           </div>
         </form>
+      </div>
+
+      <div class="sub-item">
+        <h3 data-i18n="account.security_heading">Account Security: TOTP 2FA &amp; Password Change</h3>
+        <div class="grid-2">
+          <div>
+            <div class="btn-row">
+              <button id="totp-enroll-btn" type="button" class="btn btn-secondary" data-i18n="account.totp_enroll_btn">Enroll TOTP 2FA</button>
+            </div>
+            <p id="totp-secret-msg" class="mono"></p>
+            <div class="field"><label for="totp-verify-code">6-digit TOTP Code</label><input id="totp-verify-code" type="text" maxlength="6"></div>
+            <div class="btn-row">
+              <button id="totp-verify-btn" type="button" class="btn btn-secondary" data-i18n="account.totp_verify_btn">Verify &amp; Enable TOTP</button>
+            </div>
+          </div>
+          <form id="pw-change-form">
+            <div class="field"><label for="pw-cur">Current Passphrase</label><input id="pw-cur" type="password"></div>
+            <div class="field"><label for="pw-new">New Passphrase (12+ chars)</label><input id="pw-new" type="password"></div>
+            <div class="btn-row"><button id="pw-change-btn" type="submit" class="btn btn-secondary" data-i18n="account.pw_change_btn">Change Password</button></div>
+          </form>
+        </div>
+        <p id="sec-action-msg" class="mono"></p>
       </div>
     </section>
 
@@ -220,10 +386,16 @@
       <h2 id="priv-heading" data-i18n="privacy.heading">SC08: DPDP Privacy &amp; Consent Centre</h2>
       <div id="privacy-status">Loading privacy status...</div>
       <div class="btn-row">
-        <button id="priv-grant-btn" type="button" class="btn btn-secondary">Grant Analytics Consent</button>
-        <button id="priv-withdraw-btn" type="button" class="btn btn-secondary">Withdraw Analytics Consent</button>
-        <button id="priv-export-btn" type="button" class="btn">Request DPDP Data Export</button>
-        <button id="priv-erasure-btn" type="button" class="btn btn-secondary">Request Account Erasure (7-day Cooling Off)</button>
+        <button id="priv-grant-btn" type="button" class="btn btn-secondary" data-i18n="privacy.grant_btn">Grant Analytics Consent</button>
+        <button id="priv-withdraw-btn" type="button" class="btn btn-secondary" data-i18n="privacy.withdraw_btn">Withdraw Analytics Consent</button>
+        <button id="priv-export-btn" type="button" class="btn" data-i18n="privacy.export_btn">Request DPDP Data Export</button>
+        <button id="priv-erasure-btn" type="button" class="btn btn-secondary" data-i18n="privacy.erasure_btn">Request Account Erasure (7-day Cooling Off)</button>
+      </div>
+      <div class="sub-item">
+        <div class="field"><label for="priv-cancel-id">Erasure Request ID (drq_...)</label><input id="priv-cancel-id" type="text" placeholder="drq_..."></div>
+        <div class="btn-row">
+          <button id="priv-cancel-erasure-btn" type="button" class="btn btn-secondary" data-i18n="privacy.cancel_erasure_btn">Cancel Erasure Request</button>
+        </div>
       </div>
       <p id="priv-action-msg" class="mono"></p>
     </section>
@@ -233,22 +405,80 @@
       <h2 id="price-heading" data-i18n="pricing.heading">SC04: Transparent Plan Summary (Draft)</h2>
       <div class="grid-2">
         <div class="sub-item">
-          <h3>Anonymous Draft Calculator</h3>
+          <h3 data-i18n="pricing.anon_title">Anonymous Draft Calculator</h3>
           <p class="money">Rs 0.00</p>
-          <p>Stateless FY 2025-26 NEW vs OLD comparison, R16 belated safety guard, and step-by-step rulepack workings. No login stored.</p>
+          <p data-i18n="pricing.anon_body">Stateless FY 2025-26 NEW vs OLD comparison, R16 belated safety guard, and step-by-step rulepack workings. No login stored.</p>
         </div>
         <div class="sub-item">
-          <h3>Saved Draft &amp; CA Review Handoff</h3>
-          <p class="money">TBD (Price disclosed before paid work)</p>
-          <p>Versioned return storage, multi-employer / HP schedules, immutable compute runs, and human CA inspection packet. Nothing here is filed automatically.</p>
+          <h3 data-i18n="pricing.ca_title">CA Assist (Optional Escalation Only)</h3>
+          <p id="ca-fee-summary" class="money">CA fee + platform fee - eligible credit</p>
+          <p data-i18n="pricing.ca_note">No separate AI-agent fee (Rs 0.00). Declining CA Assist costs Rs 0.00. Live payments are NOT released; quotes below are synthetic local records only.</p>
+          <div class="btn-row">
+            <button id="ca-accept-btn" type="button" class="btn" data-i18n="pricing.ca_accept_btn">Get Synthetic CA Assist Quote</button>
+            <button id="ca-decline-btn" type="button" class="btn btn-secondary" data-i18n="pricing.ca_decline_btn">Decline CA Assist (Rs 0.00)</button>
+          </div>
+          <p id="ca-quote-msg" class="mono"></p>
         </div>
       </div>
-      <p class="mono">Honest Status: DRAFT_UNAPPROVED. 0/30 golden cases and 0/12 ITR-form cases have independent CA sign-off.</p>
+
+      <div id="ca-quotes-host" class="sub-item">
+        <h3>My Credit Balance &amp; Immutable Quote History</h3>
+        <p class="mono">Sign in under Sign In &amp; Account to view credits and save CA Assist quotes. Historical quotes never change when admin updates pricing versions.</p>
+      </div>
+
+      <div class="warn-panel">
+        <h3 data-i18n="pricing.terms_heading">Terms &amp; Conditions &amp; Complaint Contact (DRAFT_NOT_LAUNCHED)</h3>
+        <p data-i18n="pricing.terms_body">Draft synthetic-data pilot terms pending legal counsel sign-off. Not a live public tax-filing service; no government return is submitted and no real payment is collected.</p>
+        <p><strong>Complaint / Grievance email (placeholder):</strong> <span class="mono">grievance-placeholder@example.invalid</span> (named officer appointment pending before launch).</p>
+      </div>
+
+      <p class="mono" data-i18n="pricing.honest_note">Honest Status: DRAFT_UNAPPROVED. 0/30 golden cases and 0/12 ITR-form cases have independent CA sign-off.</p>
+    </section>
+
+    <!-- Admin Ops Dashboard (PLATFORM_OPS only; real backend metrics + versioned pricing) -->
+    <section class="card hidden" data-view="admin" aria-labelledby="admin-heading">
+      <h2 id="admin-heading" data-i18n="admin.heading">Admin Ops Dashboard &amp; Versioned Pricing</h2>
+      <p id="admin-status" class="badge">Sign in as a PLATFORM_OPS operator to access live metrics and pricing controls.</p>
+      <div class="btn-row">
+        <button id="admin-refresh-btn" type="button" class="btn btn-secondary" data-i18n="admin.refresh_btn">Refresh Live Metrics</button>
+      </div>
+      <div id="admin-metrics-host"></div>
+
+      <div class="grid-2">
+        <form id="admin-pricing-form" class="sub-item">
+          <h3 data-i18n="admin.pv_title">Publish New Pricing Version (Non-Retroactive)</h3>
+          <p class="mono">Creates an immutable new version. AI-agent fee is strictly locked at Rs 0.00. Past quotes never change.</p>
+          <div class="field"><label for="adm-ca-fee">CA Fee (Rs, e.g. 499.00)</label><input id="adm-ca-fee" type="text" value="599.00"></div>
+          <div class="field"><label for="adm-plat-fee">Platform Fee (Rs, e.g. 99.00)</label><input id="adm-plat-fee" type="text" value="99.00"></div>
+          <div class="field"><label for="adm-pv-note">Note</label><input id="adm-pv-note" type="text" value="Synthetic draft revision"></div>
+          <div class="btn-row"><button id="adm-pv-submit" type="submit" class="btn" data-i18n="admin.pv_btn">Publish Pricing Version</button></div>
+        </form>
+
+        <div class="sub-item">
+          <form id="admin-credit-form">
+            <h3 data-i18n="admin.credit_title">Grant Synthetic Credit</h3>
+            <div class="field"><label for="adm-cr-uid">Target User ID (usr_...)</label><input id="adm-cr-uid" type="text"></div>
+            <div class="field"><label for="adm-cr-amt">Amount (Rs)</label><input id="adm-cr-amt" type="text" value="100.00"></div>
+            <div class="field"><label for="adm-cr-rsn">Reason</label><input id="adm-cr-rsn" type="text" value="Synthetic goodwill credit"></div>
+            <div class="btn-row"><button id="adm-cr-submit" type="submit" class="btn" data-i18n="admin.credit_btn">Grant Credit</button></div>
+          </form>
+
+          <form id="admin-refund-form">
+            <h3 data-i18n="admin.refund_title">Record Synthetic Refund</h3>
+            <div class="field"><label for="adm-rf-qid">Quote ID (quo_...)</label><input id="adm-rf-qid" type="text"></div>
+            <div class="field"><label for="adm-rf-amt">Refund Amount (Rs)</label><input id="adm-rf-amt" type="text" value="50.00"></div>
+            <div class="field"><label for="adm-rf-rsn">Reason</label><input id="adm-rf-rsn" type="text" value="Partial synthetic refund"></div>
+            <div class="btn-row"><button id="adm-rf-submit" type="submit" class="btn btn-secondary" data-i18n="admin.refund_btn">Record Refund</button></div>
+          </form>
+        </div>
+      </div>
+      <p id="admin-action-msg" class="mono"></p>
+      <div id="admin-history-host"></div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>TaxDesk Open Preparation Project (FY 2025-26 / AY 2026-27) — Synthetic placeholders only; strict same-origin CSP; zero third-party requests.</p>
+    <p data-i18n="footer.text">TaxDesk Open Preparation Project (FY 2025-26 / AY 2026-27) — Synthetic placeholders only; strict same-origin CSP; zero third-party requests. Draft Terms (DRAFT_NOT_LAUNCHED) | Complaint placeholder: grievance-placeholder@example.invalid.</p>
   </footer>
 
   <script type="module" src="/src/main.js"></script>

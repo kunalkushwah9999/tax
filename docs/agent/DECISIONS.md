@@ -1,0 +1,254 @@
+# TaxDesk Architecture & Deep-Thinking Decision Records (`docs/agent/DECISIONS.md`)
+
+Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, authorization, storage, concurrency, and schema changes.
+
+---
+
+## DR-001: Preserve Sealed `taxdesk/` (`5.5.0` Java) & Implement Slice 1 Improvements in Active `integration/platform/` + `web/`
+
+- **A. Problem statement:** The repo contains BOTH a sealed Java `5.5.0` release snapshot (`taxdesk/`, 739 files hashed in `checksums.sha256`, git tree `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`) and the active writable Slice 1 HTTP/UI implementation (`integration/platform/` + `web/` + `rulepacks/`). Editing `taxdesk/` would break its seal checksums; doing nothing leaves Slice 1 Master Prompt gaps (`test_authz_matrix.py`, ops user counts, non-retroactive pricing/credits, `Haan / Nahi / Pata nahi` intake, what-if disclaimer, CA Assist card, Terms/complaint email).
+- **B. Facts from source files:**
+  - `taxdesk/manage.py doctor` verifies `files_verified: 739`, `integrity_ok: true`, `application_version: "5.5.0"`.
+  - `integration/run_all_tests.py` runs `16` suites including `integration/platform`, `rulepacks/*`, and `web/tests` (all `16/16` PASS in current session).
+  - `integration/platform/router.py` (1,204 lines) serves `web/` directly and exposes all OpenAPI v1 routes (`app/api/openapi.json` 52 ops + `T5` `/export`).
+- **C. Official source facts:** Not a tax-rate rule decision; repository integrity & honest verification require preserving sealed artifacts and golden blanks (`0/30`).
+- **D. Assumptions:** Active development for Slice 1 targets `integration/platform/` and `web/` without altering `taxdesk/`, `legacy/`, `qa/`, `team/`, `app/`, or frozen `rulepacks/_contracts/ICI_0_1/`.
+- **E. Verification plan:** Check `git rev-parse HEAD:taxdesk == d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` and `taxdesk/manage.py doctor` after every phase; verify `integration/make_manifest.py` and `web/make_manifest.py`.
+- **F. Invariants:** `taxdesk/` remains byte-identical; `app/` remains byte-identical; zero fake CA approvals (`claims.*` always `false`).
+- **G. Alternatives considered:**
+  1. Edit `taxdesk/` Java source directly and re-hash `checksums.sha256` (breaks sealed auditability and rebuilds JAR).
+  2. Build a second Spring Boot repo (explicitly forbidden without user approval).
+  3. Extend active `integration/platform/` + `web/` while verifying sealed `taxdesk/` `8788` separately.
+- **H. Trade-offs:** Option 3 keeps `taxdesk/` untouched and verifiable while delivering Slice 1 changes on the already-tested active platform; the Java `5.5.0` binary on `8788` will not automatically show new `web/` features until a future authorized release port.
+- **I. Selected design:** Option 3.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Accidental edit inside `taxdesk/` -> Guard: `git rev-parse HEAD:taxdesk` assertion + `manage.py doctor`.
+  2. Confusing users about `8788` vs `8790` -> Guard: report exact port & codebase tested for every browser check.
+  3. Breaking `web/tests/check_mutations.py` target strings -> Guard: run `web/tests/check_mutations.py` after edits.
+  4. Breaking `integration/MANIFEST.sha256` or `web/MANIFEST.sha256` -> Guard: regenerate & verify `--check`.
+  5. Bypassing existing result gates -> Guard: assert `claims == {approved:false, filing_ready:false, ca_reviewed:false, production_ready:false}`.
+- **K. Failure analysis:** Pure scoping decision; rollback is `git revert` on non-sealed paths only.
+
+---
+
+## DR-002: Automated Authorization Matrix (`test_authz_matrix.py`), `LIKE` Wildcard Escaping & CSV Formula Guard
+
+- **A. Problem statement:** Master Prompt Section 13 mandates a `Route × Role × Own Resource / Other User / Anonymous` matrix where any route missing from the matrix fails verification. Code inspection also caught two concrete input-security flaws: unescaped SQL `LIKE` wildcards (`store.py:1044`) and unguarded CSV formula-injection cells (`store.py:1110-1155`).
+- **B. Facts from source files:**
+  - `integration/platform/router.py:592-1204` routes requests via `_dispatch` using `self._require_permission(...)` and `app/api/permissions.json` (`roles`: `ANON`, `INDIVIDUAL`, `FIRM_OWNER`, `FIRM_ADMIN`, `STAFF`, `PLATFORM_OPS`).
+  - `integration/platform/store.py:1044`: `sql += " AND LOWER(c.display_name) LIKE ?"` with `params.append(q.lower() + "%")`.
+  - `integration/platform/store.py:1119-1126`: `import_clients_csv` checks `display_name` length and `pan` regex, NOT leading `=`, `+`, `-`, `@`, `\t`, `\r`.
+- **C. Official source facts:** OWASP ASVS / WSTG / API Security Top 10 (BOLA/BFLA, injection, CSV formula injection).
+- **D. Assumptions:** Prefix search on client `display_name` should match literal characters (so `%` searches for literal `%`, not all rows). CSV cells starting with spreadsheet formula characters in `display_name` or `external_ref` are hostile/invalid in client imports.
+- **E. Verification plan:** Write `integration/platform/test_authz_matrix.py` extracting every route literal from `router.py` AST/source, failing if any route is unregistered, and firing HTTP requests as all 6 roles across own/other/assigned/unassigned resources. Add RED→GREEN regression tests for `q=%`/`q=_` and CSV `=cmd|...` / `@SUM(1+1)`.
+- **F. Invariants:**
+  - Every route in `router.py` appears in the matrix.
+  - Cross-tenant and unassigned-staff access returns `404 NOT_FOUND` (never `403` oracle).
+  - Denied role access returns `403 FORBIDDEN` (and logs `DENY` audit event).
+  - Unauthenticated access to non-public routes returns `401 UNAUTHENTICATED`.
+- **G. Alternatives considered:**
+  1. Static check of `openapi.json` only (misses `/export` and new Slice 1 routes).
+  2. Manual spot-checks in `test_rest_attacks.py` (misses newly added routes).
+  3. Static route extractor on `router.py` + live matrix test runner covering all 6 roles and resource ownership states.
+- **H. Trade-offs:** Option 3 is slightly more code but enforces completeness mechanically in CI/local test runs.
+- **I. Selected design:** Option 3 + literal `LIKE ... ESCAPE '\'` + rejecting leading `=`, `+`, `-`, `@`, `\t`, `\r` in `import_clients_csv`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Regex route extractor misses a new `path.startswith(...)` branch -> Guard: test cross-checks BOTH `openapi.json` paths AND `router.py` `_dispatch` AST string literals containing `"/api/v1/"`, `"/health"`, `"/ready"`.
+  2. Matrix test skips `PUT`/`PATCH`/`DELETE` or `If-Match` -> Guard: test specifies exact method tuples and asserts status code `401/403/404` vs `2xx/4xx-validation`.
+  3. Escaping `\` wrong breaks normal client search -> Guard: test literal `"Alpha"`, `"100%_test"`, and `"a\\b"`.
+  4. Rejecting `-` breaks legitimate names? Wait: client `display_name` rarely starts with `-` (phone/number formulas start with `+`/`-`/`=`, e.g., `-1+1`), and `external_ref` starting with `-` is unlikely, whereas rejecting `=`, `+`, `-`, `@`, `\t`, `\r` prevents Excel formula evaluation -> Guard: explicitly test normal names (`"Mehta & Co"`, `"A-Z Traders"`, `"+91..."` rejected with clear `INVALID_FORMULA_PREFIX` code). Wait: keep mid-string `-` allowed (only leading char!).
+  5. Test accidentally weakens auth error checks -> Guard: assert exact HTTP status AND RFC 9457 `code`.
+- **K. Failure analysis:** Duplicate/concurrent requests unchanged; failed CSV dry-run/commit makes zero DB writes; wrong user gets `404`/`403` cleanly.
+
+---
+
+## DR-003: Versioned Non-Retroactive Admin Pricing / Credits / Refunds, CA Assist Formula & Ops User Metrics
+
+- **A. Problem statement:** Master Prompt Section 3 requires:
+  - CA Assist formula: `CA fee + platform fee - eligible credit`, no separate AI-agent fee, declining CA Assist costs `Rs 0.00`.
+  - Admin controls for prices, credits, and refunds — ALL versioned; NO change may retroactively alter historical transactions/quotes.
+  - Admin dashboard visibility: application health, registered users count, active users count, registered-but-never-used users count.
+  - NO live payments released (quote/ledger simulation on synthetic data only; `live_payments_released: false`).
+- **B. Facts from source files:**
+  - `integration/platform/store.py:2040-2054` (`get_ops_metrics`) returns only `uptime_s, requests_total, errors_5xx_total, compute_queue_depth, engine_workers_alive, db_pool_in_use, tenants_total`.
+  - No `pricing_versions`, `credit_ledger`, `refund_records`, or `ca_assist_quotes` tables exist yet.
+- **C. Official source facts:** Product policy rules from Master Prompt Section 3 (NOT statutory tax rules).
+- **D. Assumptions:**
+  - Definition of "active user": a user with `status != 'ERASED'` who has at least one row in `tax_returns` (created via their tenant), `compute_runs` (`created_by = user_id`), OR `audit_events` action in `('returns.create','inputs.write','compute.return')`. Users registered in `users` (`status != 'ERASED'`) without any of those activity rows count as `registered_never_used_total`. Invariant: `registered_users_total == active_users_total + registered_never_used_total`!
+  - All money stored as **integer paise** (`INTEGER` columns, never `REAL`/`FLOAT`, serialized as `"1234.56"` strings via exact `Decimal`/integer formatting!).
+  - Credits eligible for a quote = `min(available_balance_paise, ca_fee_paise + platform_fee_paise)` so net payable is NEVER negative (`>= 0`).
+  - `ai_agent_fee_paise` is strictly hardcoded/enforced `0` (cannot be set non-zero!).
+  - Historical `ca_assist_quotes` store snapshot columns (`pricing_version`, `ca_fee_paise`, `platform_fee_paise`, `ai_agent_fee_paise=0`, `eligible_credit_paise`, `net_payable_paise`) at quote creation time — subsequent `pricing_versions` rows NEVER touch existing quotes!
+  - Refund records are append-only against a `quote_id` and cannot exceed `net_payable_paise - already_refunded_paise` (enforced inside `BEGIN IMMEDIATE` transaction!).
+- **E. Verification plan:** RED→GREEN tests verifying:
+  - `registered == active + never_used` across 3 synthetic users (1 never-used, 1 created return, 1 ran compute).
+  - Exact integer-paise arithmetic (`ca_fee + platform_fee - eligible_credit`), `ai_agent_fee == "0.00"`, decline records `net_payable == "0.00"` and consumes `0` credits.
+  - Creating pricing v2 after quote v1 leaves quote v1 completely unchanged (`pricing_version=1`, original amounts).
+  - Attempting refund > paid net payable raises `409 CONFLICT` / `422`.
+  - Concurrent duplicate refund / quote calls guarded by `Idempotency-Key` + `BEGIN IMMEDIATE` + atomic balance check.
+  - `PLATFORM_OPS` only for admin pricing/credits/refunds writes (`ANON → 401`, `INDIVIDUAL/FIRM_OWNER/FIRM_ADMIN/STAFF → 403`).
+- **F. Invariants:**
+  - `net_payable_paise == max(0, ca_fee_paise + platform_fee_paise - eligible_credit_paise)`
+  - `ai_agent_fee_paise == 0`
+  - `DECLINED` quotes have `net_payable_paise == 0`, `eligible_credit_paise == 0`, and emit `0` credit debit.
+  - Historical `pricing_versions` rows are immutable (append-only `version = prev + 1`).
+  - `total_refunded_paise <= quote.net_payable_paise` (for accepted synthetic quotes).
+  - `registered_users_total == active_users_total + registered_never_used_total` (aggregate integers only, zero PII).
+  - `live_payments_released` always `false`.
+- **G. Alternatives considered:**
+  1. Mutable `UPDATE pricing SET fee=?` (violates non-retroactivity and loses audit history).
+  2. Float rupees in JSON/SQLite (violates money arithmetic rule).
+  3. Append-only versioned integer-paise tables with snapshotted quotes & idempotent mutations (selected).
+- **H. Trade-offs:** Slightly more SQL schema (4 small additive tables via `CREATE TABLE IF NOT EXISTS`, zero destructive migration), massively stronger auditability and safety.
+- **I. Selected design:** Option 3 in `integration/platform/store.py` + `router.py`, reusing `ops:metrics` and `EXTENDED_PERM_MATRIX` (`ops:pricing_manage`, `ops:credits_manage`, `ops:refunds_manage` = `DDDDDG`; `ca_assist:quote` = `DSSSSS` / public fee schedule preview `GET /api/v1/pricing/current` = `PPPPPP`).
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Non-admin sets pricing or mints credits -> Guard: `EXTENDED_PERM_MATRIX` + `test_authz_matrix.py` asserts `403` for all non-`PLATFORM_OPS`.
+  2. Double-refund drains more than quote net payable -> Guard: `BEGIN IMMEDIATE` sum check inside `record_refund` + concurrent test.
+  3. Updating pricing v2 mutates v1 quote -> Guard: snapshot columns + test asserts byte-identical v1 quote before/after v2.
+  4. User declines CA Assist and gets charged or loses credit -> Guard: `DECLINED` branch forces `0` debit & `0.00` payable + test.
+  5. `ops/metrics` leaks user emails/IDs -> Guard: assert keys strictly numeric aggregates with no emails/IDs.
+- **K. Failure analysis:**
+  - Runs twice? `Idempotency-Key` returns cached replay (`Idempotent-Replay: true`).
+  - Concurrent? `self._lock` + `BEGIN IMMEDIATE` serializes credit debits/refunds and pricing version increment (`UNIQUE(version)`).
+  - Process dies mid-write? SQLite WAL transaction rolls back atomically.
+  - DB unavailable? Raises `500` Problem JSON cleanly; never fakes success.
+  - Wrong user? Cross-user quote lookup returns `404`; non-ops admin call returns `403`.
+
+---
+
+## DR-004: Slice 1 `Haan / Nahi / Pata nahi` Intake, What-If Disclaimer, CA Assist Card & Draft Legal Disclosures (`web/`)
+
+- **A. Problem statement:** Master Prompt Section 3 specifies approachable PhonePe-style `Haan / Nahi / Pata nahi` choices, NO general-purpose chatbot, mandatory `"Suggestion only, not professional advice"` on financial what-if, transparent CA Assist disclosure, Terms & Conditions + complaint email placeholder, and Admin Ops visibility.
+- **B. Facts from source files:**
+  - `web/index.html` currently uses plain checkboxes for `deduction_inventory_complete`, `capital_gains`, and `company_director` (lines 176–180).
+  - `web/messages/en.json` and `web/messages/hi.json` must maintain exact key parity (`web/tests/test_web.py:114`).
+  - `web/tests/check_mutations.py` checks exact strings in `index.html`, `styles/main.css`, `src/{main,format,payload,render}.js`, `messages/hi.json`.
+  - `docs/privacy/PRIVACY_NOTICE.md` documents placeholder `grievance-placeholder@example.invalid`.
+- **C. Official source facts:** Master Prompt Section 3; no tax law change.
+- **D. Assumptions:**
+  - Three-state radio/button groups (`Haan`, `Nahi`, `Pata nahi`) govern:
+    1. Did you have any Capital Gains (shares/mutual funds/property)? -> `Haan` sets `screening.capital_gains=true` (blocks scope safely); `Pata nahi` sets `screening.capital_gains=true`? Wait — **important!** Under strict financial safety, `"Pata nahi"` MUST NOT silently assume `false` (no tax) OR silently fabricate `0`! It marks `completeness.income_completeness = "UNKNOWN"` (or `deduction_inventory_complete = false` for deductions) and shows an explicit warning explaining verification is needed! Let's check what `RETURN_INPUT_V1` allows for `completeness.income_completeness` and `fact_status` before coding!
+    2. Are you a Company Director?
+    3. Are all your eligible deductions (80C/80D/NPS) known & complete? -> `Nahi` or `Pata nahi` sets `deduction_inventory_complete = false` and `fact_status.deductions = "UNKNOWN"` (G30 provisional mode, never silently zeroed!).
+    4. Do you have any other income (business, foreign, house property, lottery/VDA)?
+  - Financial What-If helper runs 100% deterministically in-browser using `BigInt` paise OR calls existing `POST /api/v1/compute` with candidate 80C/80CCD(1B) values — zero LLM, zero general-purpose chatbot, and ALWAYS displays `"Suggestion only, not professional advice"`.
+  - Terms & Conditions + complaint email section explicitly marks `DRAFT_NOT_LAUNCHED` and `grievance-placeholder@example.invalid`.
+- **E. Verification plan:** Extend `web/tests/test_web.py` checks + run `web/tests/check_mutations.py` (`22/22` killed) + `integration/scan_repo.py` + live browser E2E test confirming button sizes (`>= 44px`), `Pata nahi` behavior, disclaimer visibility, CA Assist quote flow (`Accept` vs `Decline = Rs 0.00`), Terms/email, and `PLATFORM_OPS` admin panel.
+- **F. Invariants:** Strict CSP (`script-src 'self'; style-src 'self'`), zero inline scripts/styles/handlers, zero `innerHTML`, zero float money math (`parseFloat`/`toFixed`/`Number`), zero external URLs, EN/HI key parity, `DRAFT` banner intact.
+- **G. Alternatives considered:**
+  1. Replace `web/` with React/SPA framework (adds heavy deps & build step — forbidden).
+  2. Extend vanilla ES modules in `web/` (zero deps, instant load, strict CSP preserved — selected).
+- **H. Trade-offs:** Zero build tooling, clean accessibility, exact `check_mutations.py` compatibility.
+- **I. Selected design:** Option 2.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. `"Pata nahi"` accidentally sends `false` or `"0.00"` silently -> Guard: automated payload test checks `"Pata nahi"` maps to `UNKNOWN` / `deduction_inventory_complete: false` / `null` (not `"0.00"`).
+  2. Adding a JS money calc introduces `parseFloat`/`Number` -> Guard: `web/tests/test_web.py` forbids `parseFloat`/`toFixed`/`Number`! Use `POST /api/v1/compute` or `BigInt` paise only.
+  3. Hindi/English key mismatch -> Guard: `test_web.py` enforces `_collect_keys(en) == _collect_keys(hi)`.
+  4. External link or overclaim sneaks into Terms/CA Assist text -> Guard: `test_web.py` + `scan_repo.py` reject `https?://` and overclaims.
+  5. General chatbot wording appears -> Guard: deterministic form controls only, permanent `"Suggestion only, not professional advice"` banner.
+- **K. Failure analysis:** Network error on `/api/v1/pricing/current` or `/api/v1/ca-assist/quote` renders inline `error-panel` via `textContent`; never shows fake success or fake payment confirmation.
+
+---
+
+## DR-005: Phase 2 — Loopback Host DNS-Rebinding Guard (`421`), Safe Local Form-16/Interest Preview, Document Checklist & Export Wiring, Full EN/HI i18n
+
+- **A. Problem statement:** After Phase 1 (`0673b21`), three high-value local gaps remain inside Slice 1:
+  1. `integration/platform/server.py` has no `Host` header validation against DNS-rebinding attacks (`421 Misdirected Request`).
+  2. Existing backend APIs `/api/v1/returns/{ret_id}/documents` and `/api/v1/returns/{ret_id}/results/{run_id}/export?format=html|json` are not wired into `web/` (`SC05`/`SC06`), and taxpayers cannot preview a local structured Form 16 / Bank Interest CSV/JSON import with explicit human confirmation before applying.
+  3. `web/messages/hi.json` leaves `SC04`/`SC05`/`What-If`/`Admin`/footer copy untranslated, and there is no automated headless Chromium regression test for `web/`.
+- **B. Facts from source files:**
+  - `grep` confirmed zero `Host` allowlist check in `integration/platform/server.py` (only `router.py:545` compares `Origin` vs `Host` on cookie mutations).
+  - `integration/platform/router.py` already exposes `GET/POST /api/v1/returns/{id}/documents`, `PATCH/DELETE /api/v1/documents/{id}`, and `GET /api/v1/returns/{id}/results/{run_id}/export`.
+  - `selenium` + `/usr/bin/chromium` + `/usr/bin/chromedriver` are available in this environment.
+- **C. Official source facts:** OWASP ASVS (Host header / DNS-rebinding defense); Master Prompt Sections 3, 5, 10 (no unverified extracted values silently promoted!).
+- **D. Assumptions:**
+  - `TaxDeskHTTPServer` is strictly a loopback server (`127.0.0.1` / `localhost` / `[::1]`) unless explicitly configured with `allowed_hosts`.
+  - Local CSV/JSON Form 16 / Bank Interest preview runs strictly client-side in `web/src/importer.js` (`<= 64 KiB`, `BigInt`-safe money normalization, rejects BOM / formula prefixes `=+-@\t\r` / floats with `>2` decimals / negative values / unknown duplicate headers), NEVER auto-applies values — user must inspect `USER_IMPORT_UNVERIFIED` preview and click **`Confirm & Apply to Wizard`**.
+  - Export HTML uses `fetch` with `Authorization: Bearer <token>` and opens via `Blob` URL (`text/html`) or download link so bearer tokens are NEVER leaked in URL query strings! Wait: safer still — download HTML/JSON via temporary `Blob` + `<a download>` (never `innerHTML`, zero token in URL, zero iframe injection!).
+- **E. Verification plan:**
+  - RED→GREEN `test_slice1_edge_attacks.py` testing `Host: evil.attacker.invalid -> 421`, credit > fee partial deduction, `use_credit=False`, idempotency mismatch `422`, `SUSPENDED` tenant `403`, negative/float/zero money rejection, and backslash `LIKE` escape.
+  - `web/tests/browser_e2e_slice1.py` driving real headless Chromium across all tabs, Form 16 preview→confirm, Documents persistence, Export download trigger, CA Assist, `PLATFORM_OPS` `v2`, full EN/HI toggle, `390x844` `scrollWidth <= innerWidth`, and `0` console/CSP/external errors.
+- **F. Invariants:**
+  - Foreign `Host` headers rejected with `421` Problem JSON.
+  - No imported file value enters wizard fields until explicit user confirmation.
+  - Export never puts bearer token in query string or `localStorage`.
+  - `hi.json` keeps `meta.status == "DRAFT_TRANSLATION"` and exact key parity with `en.json`.
+  - Sealed `taxdesk/` (git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`), `app/`, and `ICI_0_1` remain byte-identical.
+- **G. Alternatives considered:**
+  1. Server-side PDF OCR upload with external APIs (violates zero-cost / no-paid-LLM policy).
+  2. Auto-apply CSV directly into wizard fields (violates human-confirmation rule!).
+  3. Client-side strict JSON/CSV preview with explicit confirm + existing `/documents` & `/export` API wiring (selected).
+- **H. Trade-offs:** Does not parse arbitrary scanned PDFs yet (tracked honestly in `BACKLOG.md` `FUTURE-09`); delivers 100% deterministic zero-dependency Form 16 / Interest preview, real document persistence, and printable export downloads.
+- **I. Selected design:** Option 3.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. IPv6 `[::1]:8790` host rejected mistakenly -> Guard: parse bracketed IPv6 host properly and unit-test `[::1]:8790`, `localhost:8790`, `127.0.0.1:8790`.
+  2. Imported CSV with formula `=1+1` slips past UI -> Guard: reject leading `=`, `+`, `-`, `@`, `\t`, `\r` before parsing in `importer.js`.
+  3. Imported file exceeds size / freezes tab -> Guard: cap `file.size <= 65536` bytes and reject immediately.
+  4. `export` link passes token in URL -> Guard: fetch with `Authorization` header and save via `Blob` + `URL.revokeObjectURL`.
+  5. `i18n` breaks static `check_mutations.py` target strings (e.g. `DRAFT - not reviewed by a CA - not for filing`) -> Guard: keep exact English defaults in `index.html` and run `check_mutations.py` after every edit.
+- **K. Failure analysis:** Corrupt JSON/CSV shows inline `error-panel` and leaves wizard fields untouched; `/documents` or `/export` failure shows inline error without fake success.
+
+---
+
+## DR-006: Phase 3 — Saved Returns Switcher/Reload Persistence, TOTP & Password Change UI, DPDP Erasure Cancel, and Re-Enrollment Guard
+
+- **A. Problem statement:** Existing verified backend routes (`GET /api/v1/returns`, `GET /api/v1/returns/{id}/income-inputs`, `GET /api/v1/returns/{id}/results`, `DELETE /api/v1/returns/{id}`, `POST /api/v1/auth/totp/enroll`, `POST /api/v1/auth/totp/verify`, `POST /api/v1/auth/password/change`, and `POST /api/v1/me/data-requests/{id}/cancel`) were NOT yet connected to `web/`, preventing users from reopening saved drafts after browser refresh, enrolling TOTP MFA, rotating credentials, or cancelling a cooling-off erasure request. Code inspection also caught a potential MFA downgrade bug in `store.py:enroll_totp` (overwrites an already-enabled `totp_secret` and resets `totp_enabled = 0` without disabling/re-verifying first).
+- **B. Facts from source files:**
+  - `integration/platform/store.py:824-841` (`enroll_totp`) runs `UPDATE users SET totp_secret = ?, totp_enabled = 0` unconditionally even when `totp_enabled == 1`.
+  - `integration/platform/router.py:727-758, 800-808, 950-1045` already implement all return history, TOTP, password change, and erasure-cancel APIs with RBAC + ETag + idempotency.
+- **C. Official source facts:** OWASP ASVS (MFA enrollment/re-enrollment downgrade resistance; session revocation on password change).
+- **D. Assumptions:** Re-enrolling TOTP when `totp_enabled == 1` must NOT silently turn off MFA (`409 CONFLICT` unless reset via an explicit operator/verified flow). Returning to a saved draft in `SC05` restores inputs AND `activeInputsVersion` so subsequent `PUT /income-inputs` uses the exact server ETag.
+- **E. Verification plan:**
+  - RED→GREEN test in `integration/platform/test_slice1_edge_attacks.py` asserting that calling `enroll_totp` a second time while `totp_enabled == 1` returns `409 CONFLICT` and preserves `totp_enabled == 1`!
+  - Extend `web/tests/browser_e2e_slice1.py` to test full `driver.refresh()` persistence (re-login -> Load Saved Returns -> Reopen -> verify `1450000.00` + `FORM_16 v2` survived reload -> archive/delete confirmation? Or keep test clean), `TOTP Enroll`, `Password Change` -> sign-in with new password, and `Erasure Request -> Cancel Erasure Request`!
+- **F. Invariants:**
+  - Existing active MFA (`totp_enabled == 1`) cannot be silently disabled by re-calling `/totp/enroll`.
+  - Reopened return never drops `UNKNOWN` / `PATA_NAHI` back to `CONFIRMED` / `HAAN`.
+  - Logout / account switch clears all saved-return list DOM, TOTP secret URI, and erasure ID from memory & DOM immediately (zero shared-device leak!).
+  - Zero `localStorage` / `sessionStorage` storage of bearer tokens or `otpauth://` secrets.
+- **G. Alternatives considered:**
+  1. Persist bearer token in `localStorage` (rejected: XSS persistence risk on shared devices).
+  2. Wire in-memory UI directly to existing backend endpoints + add `totp_enabled == 1` guard (selected).
+- **H. Trade-offs:** Users re-authenticate after full browser refresh (safer for shared-device Indian households!), then click **Load Saved Returns** to resume seamlessly.
+- **I. Selected design:** Option 2.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Reopening a draft with `deductions: {"80C": null}` silently populates `"0.00"` -> Guard: set `triState.ded_complete = "PATA_NAHI"` / `"NAHI"` when `completeness.deduction_inventory_complete === false` and leave input value intact or `"0.00"` with `UNKNOWN` flag preserved!
+  2. TOTP URI stays visible after user logs out -> Guard: clear `#totp-secret-msg` inside `clearUserScopedUi()`.
+  3. Attacker calls `/totp/enroll` once on hijacked session to strip victim's MFA -> Guard: `if int(row["totp_enabled"]) == 1: raise 409 CONFLICT` in `store.py:enroll_totp`.
+  4. Deleting a return without confirmation loses draft -> Guard: two-step explicit UI confirmation / `If-Match` version check on `DELETE /api/v1/returns/{id}`.
+  5. Reopening return misses `activeInputsVersion` -> Guard: fetch `/income-inputs` and sync `activeInputsVersion = inp.data.version`.
+- **K. Failure analysis:** Network error on reopening or cancelling erasure displays inline `error-panel`; `If-Match` stale version returns `412 PRECONDITION_FAILED` cleanly without overwriting concurrent edits.
+
+---
+
+## DR-007: Phase 4 — Return Archive/Delete (`If-Match` + 2-Step Confirm), Compute Run History Viewer, Dynamic HI `tri-hint` & PR #1 Merge
+
+- **A. Problem statement:** Slice 1 still lacked three UX/operational polish items:
+  1. Saved draft returns could be reopened, but not archived/deleted from `SC05` (`DELETE /api/v1/returns/{id}` with `If-Match`).
+  2. Users could only export the latest run (`activeRunId`), not browse/export older compute runs (`GET /api/v1/returns/{id}/results`).
+  3. Dynamic `tri-hint-*` helper texts stayed English when switching to `हिंदी (Draft)`.
+  4. User explicitly approved merging **`PR #1`** (`feat/autoca-v2` → `main`) after Phase 4 verification passes.
+- **B. Facts from source files:**
+  - `integration/platform/store.py:1730-1748` (`delete_return`) soft-deletes `tax_returns` using `expected_version` (`If-Match`), incrementing `version`; `store_compute_run` (`1806`) does NOT alter `tax_returns.version`.
+  - All child reads/writes (`_get_return_row_scoped`) enforce `deleted_at IS NULL`.
+- **C. Official source facts:** N/A (workflow/UX/safety decision).
+- **D. Assumptions:** `activeReturnVersion` is tracked strictly separately from `activeInputsVersion`. Deleting a return requires an explicit 2-step confirmation click (`Archive Return` → `Confirm Archive`) without browser `window.confirm()` popups (cleaner UX & deterministic automation!).
+- **E. Verification plan:**
+  - Test `test_delete_return_hides_all_child_resources` in `test_slice1_edge_attacks.py`.
+  - Extend `web/tests/browser_e2e_slice1.py` to test Compute Run History list (`>= 1` run, export from history button), `hi.json` dynamic `tri-hint`, and 2-step Archive/Delete of the return (confirming it disappears from `Load Saved Returns`!).
+  - Re-run all `16/16` suites, `22/22` mutants, `scan_repo`, manifests, `taxdesk/` seal, push Phase 4, then merge PR #1 cleanly with `gh pr merge 1`.
+- **F. Invariants:**
+  - Soft-deleted return and ALL its child endpoints (`income-inputs`, `results`, `export`, `documents`, `compute`) return `404`.
+  - `activeReturnVersion` never confuses `tax_returns.version` with `income_inputs.version`.
+  - `hi.json` keeps `DRAFT_TRANSLATION` and exact key parity with `en.json`.
+  - PR #1 merged only after green verification; `taxdesk/` seal remains `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`.
+- **G. Alternatives considered:** Single-click delete (risks accidental draft loss) vs 2-step inline Confirm button (selected).
+- **H. Trade-offs:** Zero modal popups, clear undo-prevention before deleting.
+- **I. Selected design:** Inline 2-step `Archive Return` + `Confirm Archive` + Compute Run History list + `tri_hints` keys in `en.json`/`hi.json`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Using `activeInputsVersion` for `DELETE /returns/{id}` causes `412` -> Guard: track `activeReturnVersion` independently.
+  2. Deleting return leaves stale `activeRunId` / export buttons visible -> Guard: reset `activeReturnId/activeRunId/export row/docs` on successful archive.
+  3. Switching language loses current `triState` warning wording -> Guard: re-render all 4 `tri-hint-*` texts inside `switchLang()`.
+  4. Deleting return orphans readable child run export -> Guard: `test_delete_return_hides_all_child_resources` asserts `404` on every child path.
+  5. Merging PR #1 before pushing Phase 4 leaves Phase 4 stranded on branch -> Guard: push first, confirm `headRefOid` matches remote commit, then run `gh pr merge 1`.
+- **K. Failure analysis:** Failed `DELETE` (e.g., `412`) preserves return UI and displays inline error; never removes row optimistically before `204`.

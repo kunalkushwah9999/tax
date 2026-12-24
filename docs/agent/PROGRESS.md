@@ -1,0 +1,69 @@
+# TaxDesk Engineering Progress (`docs/agent/PROGRESS.md`)
+
+Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
+
+## Current Phase
+- **Phase:** `phase-4-start` (git tag created at `b86f98b` on branch `feat/autoca-v2`)
+- **Active Scope:** **Slice 1 — Salaried Individual** end-to-end workbench (`integration/platform/` + `web/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
+- **Note on Prior Branch Work:** Commits `082a5e2..8bc4f31` added standalone `autoca/`; `0673b21` Phase 1; `1ebd642` Phase 2; `b86f98b` Phase 3. User explicitly approved merging **PR #1** (`feat/autoca-v2` -> `main`) after Phase 4 verification.
+
+## Verified Baseline (Current Session)
+| Command | Exit Code | Result |
+|---|---|---|
+| `git status` | `0` | Clean working tree on `feat/autoca-v2` (`8bc4f31`, tag `phase-1-start`) |
+| `git rev-parse HEAD:taxdesk` | `0` | `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` (intact) |
+| `python3 -I -B integration/run_all_tests.py` | `0` | `16/16` suites PASSED; `failed=[]` (`289` tests executed, `2` skipped in `integration/tests` — symlink/env guards) |
+| `cd taxdesk && python3 manage.py doctor` | `0` | `files_verified: 739`, `integrity_ok: true`, `python_version: "3.14.11"`, `java_major: 25`, `application_version: "5.5.0"`, `independent_approved_tax_outputs: 0`, `independent_approved_itr_form_cases: 0`, `mysql_evidence_current_for_this_jar: false`, `native_evidence_current_for_this_jar: false`, `ready_to_run_synthetic_app: true`, `production_ready: false` |
+| `python3 -I -B integration/make_manifest.py integration --check` | `0` | `manifest OK: 58 file(s)` |
+| `python3 -I -B web/make_manifest.py --check` | `0` | `manifest OK: 15 file(s)` |
+
+## Completed Tasks
+- [x] Verified live repository layout (`taxdesk/` sealed `5.5.0` Java app; `integration/platform/` + `web/` active Slice 1 HTTP/UI app; `app/` OpenAPI/permissions specs).
+- [x] Confirmed `docs/agent/` did not exist and `manage.py` lives at `taxdesk/manage.py` (not repo root).
+- [x] Audited `integration/platform/router.py` (1,204 lines -> 1,284 lines, 61 routes), `integration/platform/store.py`, `app/api/permissions.json`, `app/api/openapi.json`, `web/`.
+- [x] Verified sealed TaxDesk `5.5.0` Java server on `http://127.0.0.1:8788` (daemon `task-889`, browser subagent `2a34672b-b34a-4220-9231-a72687e8a67a`, host-verified `http://127.0.0.1:8788`, `blocked_origins: none`). Confirmed numeric result gating (`BLOCKED`, `RULE_NOT_EFFECTIVE`, `0` approved outputs), English Yes/No/Unsure intake, `0` console/CSP errors, and documented sealed `5.5.0` gaps vs Master Prompt Section 3.
+- [x] Created `docs/agent/{PROGRESS,BACKLOG,DECISIONS,TEST_CASES}.md` with A–K deep-thinking decisions (`DR-001`..`DR-004`).
+- [x] Added `integration/platform/test_authz_matrix.py` (RED -> GREEN): AST-extracts all routes/permissions from `router.py` & `openapi.json` (61 live routes) and exercises all 6 roles (`ANON`, `INDIVIDUAL`, `FIRM_OWNER`, `FIRM_ADMIN`, `STAFF` assigned/unassigned, `PLATFORM_OPS`).
+- [x] Fixed `store.py:list_clients` unescaped SQL `LIKE` wildcards (`ESCAPE '\\'`).
+- [x] Fixed `store.py:import_clients_csv` formula-injection prefixes (`=`, `+`, `-`, `@`, `\t`, `\r` including unstripped raw values) AND caught a real CR-newline `csv.Error` `500 INTERNAL` bug (`newline=""` + `try/except csv.Error -> 422`).
+- [x] Implemented `SL1-04` & `SL1-05` in `integration/platform/{store,router}.py` + `test_slice1_pricing_ops.py` (RED -> GREEN): aggregate `registered_users_total`, `active_users_total`, `registered_never_used_total` (zero PII), append-only integer-paise `pricing_versions`, `credit_ledger`, `ca_assist_quotes` (`CA fee + platform fee - eligible credit`, AI fee locked `0.00`, decline `0.00`, non-retroactive snapshot), and concurrency-safe `refund_records` (`[201, 409, 409, 409]` on 4-thread race).
+- [x] Upgraded `web/` (`SL1-06..08`): PhonePe-style 48px `Haan / Nahi / Pata nahi` intake buttons (`PATA_NAHI` preserves `UNKNOWN` / `deduction_inventory_complete=false`), deterministic Financial What-If (`"Suggestion only, not professional advice"`, exact `BigInt` paise diff), CA Assist quote UI (`ACCEPT`/`DECLINE`), `DRAFT_NOT_LAUNCHED` Terms & `grievance-placeholder@example.invalid`, and live `PLATFORM_OPS` Admin Ops Dashboard tab.
+- [x] Rebuilt manifests (`integration` 60 files, `web` 15 files); verified `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`, 0 findings), `integration/run_all_tests.py` (`16/16` suites PASSED, `failed=[]`, `integration/platform` `27/27`), `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`), `manage.py doctor` exit `0`.
+- [x] Live browser E2E on `http://127.0.0.1:8790` (subagent `5653cdfd-ecc7-4bea-aa91-156211a77e01`, host-verified `http://127.0.0.1:8790`, `blocked_origins: none`): verified `SC01..SC09`, `Haan/Nahi/Pata nahi`, What-If, Privacy/Audit, CA Assist `DECLINE=0.00` & `ACCEPT=598.00`, `PLATFORM_OPS` counts & `v2` non-retroactive publish, `0` console/CSP/external errors.
+- [x] Caught & fixed 3 real browser defects live on `8790`, then re-verified in browser:
+  1. `PLATFORM_OPS` header showed `"Session expired"` on `audit-events/verify` `403` -> handled cleanly (`not_permitted_for_PLATFORM_OPS`).
+  2. Stale `#ca-quote-msg` / user UI persisted across account switch -> added `clearUserScopedUi()` on login/register/logout.
+  3. Mobile `390x844` horizontal overflow (`1265px` header/nav) -> fixed `p.money` / `span.money` wrapping & `.grid-2 > * { min-width: 0; }` (`0` visible descendants exceeding `390px` across Quick Calc, Wizard, and Pricing).
+  - Also verified non-zero What-If calculation with `80C=0, 80CCD(1B)=0`: `NEW` unchanged (`Rs 1,03,740.00`), `OLD` dropped `Rs 2,58,960.00 -> Rs 1,96,560.00` (`-Rs 62,400.00`, exact `Rs 2,00,000 * 30% * 1.04`).
+
+## Real Gaps Remaining (Non-Local / External Gates)
+1. **MySQL 8 integration & `REPEATABLE READ` lost-update test (`BLOCKED`):** No MySQL 8 server in local sandbox; runtime uses SQLite WAL.
+2. **Independent human CA sign-off (`BLOCKED`):** `0/30` golden cases and `0/12` ITR-form cases approved.
+3. **Legal counsel review (`BLOCKED`):** Privacy Notice, Terms & Conditions (`DRAFT_NOT_LAUNCHED`), Grievance Officer appointment (`grievance-placeholder@example.invalid`), and Hindi statutory wording (`hi.json` `DRAFT_TRANSLATION`).
+4. **Minor UX polish items observed in sealed `taxdesk/` Java `5.5.0` (`http://127.0.0.1:8788`, untouched to preserve seal):** username pattern lacks tooltip hint; doc availability `<select>` locks siblings without in-flight indicator; duplicate hidden `<main>` landmark.
+5. **Client-side Form 16/Interest import scope:** Phase 2 supports strictly validated local CSV/JSON preview (`<= 64 KiB`, review-before-apply); scanned PDF OCR (`FUTURE-09`) awaits future approved milestone.
+
+## Phase 2 Completed Tasks (`phase-2-start`)
+- [x] Tagged `phase-2-start` at `0673b21` and wrote `DR-005` in `docs/agent/DECISIONS.md`.
+- [x] Fixed DNS-rebinding gap in `integration/platform/server.py` (loopback `Host` allowlist + duplicate `Host` rejection -> `421 MISDIRECTED_HOST` / `400 BAD_REQUEST`), verified RED -> GREEN with `integration/platform/test_slice1_edge_attacks.py` (`3/3` PASS, including credit > fee cap, `use_credit=False`, idempotency mismatch `422`, `SUSPENDED` tenant `403`, backslash `LIKE` escape).
+- [x] Added `web/src/importer.js` (`USER_IMPORT_UNVERIFIED` / `MANUAL_REVIEW_REQUIRED`, `<= 64 KiB`, rejects BOM / formula prefixes `=+-@\t\r` / floats / prototype keys, zero auto-apply) wired into `SC05` with explicit `Confirm & Apply to Wizard` + `Discard Preview`.
+- [x] Wired real M1 Document Checklist (`GET/POST/PATCH /api/v1/returns/{id}/documents` with ETag `If-Match`) and `Authorization`-header Blob **Result Export** (`HTML` A4 worksheet + `Diagnostic JSON`, zero token in URL) into `SC05`/`SC06`.
+- [x] Expanded `web/messages/{en,hi}.json` (`DRAFT_TRANSLATION`, exact key parity) across `SC04`, `SC05`, `Haan/Nahi/Pata nahi`, `What-If`, `Account`, `Privacy`, `Admin`, and `footer`.
+- [x] Built repeatable headless Chromium regression suite `web/tests/browser_e2e_slice1.py` (`1/1` OK in `11.253s`); caught & fixed noisy `403` console log on `PLATFORM_OPS` sign-in (`GET /api/v1/audit-events/verify` now called only for `INDIVIDUAL`/`FIRM_OWNER`/`FIRM_ADMIN`).
+- [x] Verified `integration/make_manifest.py` (`61` files), `web/make_manifest.py` (`17` files), `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED, `integration/platform` `30/30`, total `300` tests ran, `2` skipped), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
+## Phase 3 Completed Tasks (`phase-3-start`)
+- [x] Tagged `phase-3-start` at `1ebd642` and wrote `DR-006` in `docs/agent/DECISIONS.md`.
+- [x] Fixed real MFA downgrade bug in `integration/platform/store.py:enroll_totp` (rejects re-enroll with `409 CONFLICT` when `totp_enabled == 1` instead of silently resetting MFA), verified RED -> GREEN via `test_totp_enroll_blocks_silent_mfa_downgrade` (`4/4` OK in `test_slice1_edge_attacks.py`).
+- [x] Connected **Saved Returns Switcher / Reload Persistence** (`GET /api/v1/returns`, `/income-inputs`, `/results`), **TOTP 2FA Enroll & Verify + Password Change** (`SC03`), and **DPDP Cancel Erasure Request** (`SC08`) into `web/` with EN/HI parity.
+- [x] Caught & fixed real shared-device bug in Chromium E2E: `clearUserScopedUi()` now wipes `#login-email`, `#login-password`, `#login-totp`, `#reg-password`, `#pw-cur`, `#pw-new`, `#totp-verify-code`, `#priv-cancel-id`, and saved-returns DOM on logout/login/register.
+- [x] Verified `web/tests/browser_e2e_slice1.py` (`1/1` OK in `11.877s` with full `driver.refresh()` reload + new password login + reopen saved return + `FORM_16 v2` + `UNKNOWN` preserved + `0` console/external/mobile errors), `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED; `integration/platform` **`31/31`**, total `301` tests ran, `2` skipped), manifests (`61` / `17`), and `taxdesk/` seal intact.
+
+## Phase 4 Completed Tasks (`phase-4-start`)
+- [x] Tagged `phase-4-start` at `b86f98b` and wrote `DR-007` in `docs/agent/DECISIONS.md`.
+- [x] Caught & fixed **orphan document read bug** in `integration/platform/store.py:_get_doc_row_scoped` (JOIN `tax_returns` enforcing `tr.deleted_at IS NULL` so direct `GET /api/v1/documents/{doc_id}` returns `404` after parent return is soft-deleted), verified RED -> GREEN via `test_delete_return_hides_all_child_resources` (`5/5` OK in `test_slice1_edge_attacks.py`).
+- [x] Wired 2-step **Archive Return** (`DELETE /api/v1/returns/{id}` with independent `activeReturnVersion` `If-Match`), **Compute Run History viewer** (per-run `HTML`/`JSON` Blob exports), and **dynamic EN/HI `tri_hint_*`** strings across `web/`.
+- [x] Verified `web/tests/browser_e2e_slice1.py` (`1/1` OK in `14.392s`), `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED; `integration/platform` **`32/32`**, total `302` tests ran, `2` skipped), manifests (`61` / `17`), `taxdesk/` seal intact, and `manage.py doctor` exit `0`.
+
+## Next Task
+After merging PR #1 into `main`, public launch remains gated on external human/legal/MySQL tasks: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review of `DRAFT_NOT_LAUNCHED` Terms & Grievance Officer contact, and scanned PDF OCR (`FUTURE-09`).
