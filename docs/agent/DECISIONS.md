@@ -147,3 +147,43 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. External link or overclaim sneaks into Terms/CA Assist text -> Guard: `test_web.py` + `scan_repo.py` reject `https?://` and overclaims.
   5. General chatbot wording appears -> Guard: deterministic form controls only, permanent `"Suggestion only, not professional advice"` banner.
 - **K. Failure analysis:** Network error on `/api/v1/pricing/current` or `/api/v1/ca-assist/quote` renders inline `error-panel` via `textContent`; never shows fake success or fake payment confirmation.
+
+---
+
+## DR-005: Phase 2 — Loopback Host DNS-Rebinding Guard (`421`), Safe Local Form-16/Interest Preview, Document Checklist & Export Wiring, Full EN/HI i18n
+
+- **A. Problem statement:** After Phase 1 (`0673b21`), three high-value local gaps remain inside Slice 1:
+  1. `integration/platform/server.py` has no `Host` header validation against DNS-rebinding attacks (`421 Misdirected Request`).
+  2. Existing backend APIs `/api/v1/returns/{ret_id}/documents` and `/api/v1/returns/{ret_id}/results/{run_id}/export?format=html|json` are not wired into `web/` (`SC05`/`SC06`), and taxpayers cannot preview a local structured Form 16 / Bank Interest CSV/JSON import with explicit human confirmation before applying.
+  3. `web/messages/hi.json` leaves `SC04`/`SC05`/`What-If`/`Admin`/footer copy untranslated, and there is no automated headless Chromium regression test for `web/`.
+- **B. Facts from source files:**
+  - `grep` confirmed zero `Host` allowlist check in `integration/platform/server.py` (only `router.py:545` compares `Origin` vs `Host` on cookie mutations).
+  - `integration/platform/router.py` already exposes `GET/POST /api/v1/returns/{id}/documents`, `PATCH/DELETE /api/v1/documents/{id}`, and `GET /api/v1/returns/{id}/results/{run_id}/export`.
+  - `selenium` + `/usr/bin/chromium` + `/usr/bin/chromedriver` are available in this environment.
+- **C. Official source facts:** OWASP ASVS (Host header / DNS-rebinding defense); Master Prompt Sections 3, 5, 10 (no unverified extracted values silently promoted!).
+- **D. Assumptions:**
+  - `TaxDeskHTTPServer` is strictly a loopback server (`127.0.0.1` / `localhost` / `[::1]`) unless explicitly configured with `allowed_hosts`.
+  - Local CSV/JSON Form 16 / Bank Interest preview runs strictly client-side in `web/src/importer.js` (`<= 64 KiB`, `BigInt`-safe money normalization, rejects BOM / formula prefixes `=+-@\t\r` / floats with `>2` decimals / negative values / unknown duplicate headers), NEVER auto-applies values — user must inspect `USER_IMPORT_UNVERIFIED` preview and click **`Confirm & Apply to Wizard`**.
+  - Export HTML uses `fetch` with `Authorization: Bearer <token>` and opens via `Blob` URL (`text/html`) or download link so bearer tokens are NEVER leaked in URL query strings! Wait: safer still — download HTML/JSON via temporary `Blob` + `<a download>` (never `innerHTML`, zero token in URL, zero iframe injection!).
+- **E. Verification plan:**
+  - RED→GREEN `test_slice1_edge_attacks.py` testing `Host: evil.attacker.invalid -> 421`, credit > fee partial deduction, `use_credit=False`, idempotency mismatch `422`, `SUSPENDED` tenant `403`, negative/float/zero money rejection, and backslash `LIKE` escape.
+  - `web/tests/browser_e2e_slice1.py` driving real headless Chromium across all tabs, Form 16 preview→confirm, Documents persistence, Export download trigger, CA Assist, `PLATFORM_OPS` `v2`, full EN/HI toggle, `390x844` `scrollWidth <= innerWidth`, and `0` console/CSP/external errors.
+- **F. Invariants:**
+  - Foreign `Host` headers rejected with `421` Problem JSON.
+  - No imported file value enters wizard fields until explicit user confirmation.
+  - Export never puts bearer token in query string or `localStorage`.
+  - `hi.json` keeps `meta.status == "DRAFT_TRANSLATION"` and exact key parity with `en.json`.
+  - Sealed `taxdesk/` (git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`), `app/`, and `ICI_0_1` remain byte-identical.
+- **G. Alternatives considered:**
+  1. Server-side PDF OCR upload with external APIs (violates zero-cost / no-paid-LLM policy).
+  2. Auto-apply CSV directly into wizard fields (violates human-confirmation rule!).
+  3. Client-side strict JSON/CSV preview with explicit confirm + existing `/documents` & `/export` API wiring (selected).
+- **H. Trade-offs:** Does not parse arbitrary scanned PDFs yet (tracked honestly in `BACKLOG.md` `FUTURE-09`); delivers 100% deterministic zero-dependency Form 16 / Interest preview, real document persistence, and printable export downloads.
+- **I. Selected design:** Option 3.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. IPv6 `[::1]:8790` host rejected mistakenly -> Guard: parse bracketed IPv6 host properly and unit-test `[::1]:8790`, `localhost:8790`, `127.0.0.1:8790`.
+  2. Imported CSV with formula `=1+1` slips past UI -> Guard: reject leading `=`, `+`, `-`, `@`, `\t`, `\r` before parsing in `importer.js`.
+  3. Imported file exceeds size / freezes tab -> Guard: cap `file.size <= 65536` bytes and reject immediately.
+  4. `export` link passes token in URL -> Guard: fetch with `Authorization` header and save via `Blob` + `URL.revokeObjectURL`.
+  5. `i18n` breaks static `check_mutations.py` target strings (e.g. `DRAFT - not reviewed by a CA - not for filing`) -> Guard: keep exact English defaults in `index.html` and run `check_mutations.py` after every edit.
+- **K. Failure analysis:** Corrupt JSON/CSV shows inline `error-panel` and leaves wizard fields untouched; `/documents` or `/export` failure shows inline error without fake success.

@@ -58,4 +58,30 @@ export class ApiClient {
     }
     return { ok: true, status: resp.status, data, etag };
   }
+
+  async downloadBlob(path) {
+    const headers = {};
+    if (this.token) {
+      headers["Authorization"] = `Bearer ${this.token}`;
+    }
+    const resp = await fetch(path, {
+      method: "GET",
+      headers,
+      credentials: "same-origin",
+    });
+    if (!resp.ok) {
+      let detail = resp.statusText;
+      try {
+        const errData = await resp.json();
+        detail = `${errData?.code || "API_ERROR"}: ${errData?.detail || detail}`;
+      } catch {
+        // non-JSON error
+      }
+      const err = new Error(detail);
+      err.status = resp.status;
+      throw err;
+    }
+    const blob = await resp.blob();
+    return { ok: true, status: resp.status, blob, contentType: resp.headers.get("Content-Type") || "application/octet-stream" };
+  }
 }

@@ -10,11 +10,14 @@ import {
   extractAssemblerSummary,
   triStateToWizardFlags,
 } from "./payload.js";
+import { parseImportPreview } from "./importer.js";
 import {
   renderAdminHistory,
   renderAdminMetrics,
   renderComputeResult,
+  renderDocumentsList,
   renderErrorBox,
+  renderImportPreview,
   renderPrivacyStatus,
   renderQuotesList,
   renderWhatIfResult,
@@ -24,7 +27,10 @@ const api = new ApiClient();
 let msgBundle = null;
 let currentView = "calc";
 let activeReturnId = null;
+let activeRunId = null;
 let activeInputsVersion = 1;
+let pendingImportPreview = null;
+let docRowsByType = new Map();
 let refreshInFlight = null;
 const triState = {
   ded_complete: "HAAN",
@@ -365,10 +371,15 @@ async function saveAndRunWizard() {
         const putR = await api.request("PUT", `/api/v1/returns/${activeReturnId}/income-inputs`, { ifMatch: activeInputsVersion, body: { ici: ri } });
         activeInputsVersion = putR.data.version;
         const runR = await api.request("POST", `/api/v1/returns/${activeReturnId}/compute`, { idempotent: true, body: { include_workings: true } });
-        $("wiz-return-status").textContent = `Saved Return ${activeReturnId} (v${activeInputsVersion}) | Status: ${runR.data.status}`;
+        activeRunId = runR.data.id;
+        $("wiz-return-status").textContent = `Saved Return ${activeReturnId} (v${activeInputsVersion}) | Run ${activeRunId} | Status: ${runR.data.status}`;
+        $("wiz-export-row").classList.remove("hidden");
         const ex = extractAssemblerSummary(runR.data.result);
         renderComputeResult(outEl, ex.apiResult, ex.assembler, msgBundle, { showDetailed: true });
+        await refreshDocuments();
       } else {
+        activeRunId = null;
+        $("wiz-export-row").classList.add("hidden");
         const resp = await api.request("POST", "/api/v1/compute", { body: { ici: ri, include_workings: true } });
         $("wiz-return-status").textContent = "Computed in stateless draft mode (sign in to persist return history).";
         const ex = extractAssemblerSummary(resp.data);
@@ -383,12 +394,25 @@ async function saveAndRunWizard() {
 
 function clearUserScopedUi() {
   activeReturnId = null;
+  activeRunId = null;
   activeInputsVersion = 1;
-  const textResetIds = ["ca-quote-msg", "priv-action-msg", "admin-action-msg"];
+  pendingImportPreview = null;
+  docRowsByType = new Map();
+  const textResetIds = ["ca-quote-msg", "priv-action-msg", "admin-action-msg", "docs-msg", "wiz-export-msg"];
   for (const id of textResetIds) {
     const node = $(id);
     if (node) node.textContent = "";
   }
+  const expRow = $("wiz-export-row");
+  if (expRow) expRow.classList.add("hidden");
+  const docsHost = $("docs-list-host");
+  if (docsHost) docsHost.replaceChildren();
+  const impHost = $("imp-preview-host");
+  if (impHost) impHost.replaceChildren();
+  const cBtn = $("imp-confirm-btn");
+  if (cBtn) cBtn.classList.add("hidden");
+  const dBtn = $("imp-clear-btn");
+  if (dBtn) dBtn.classList.add("hidden");
   const metHost = $("admin-metrics-host");
   if (metHost) metHost.replaceChildren();
   const histHost = $("admin-history-host");
@@ -432,15 +456,19 @@ async function refreshAccountAndPrivacy() {
         $("wiz-return-status").textContent = "Signed in — inputs save as versioned returns when you run.";
       }
       let audData = null;
-      try {
-        const aud = await api.request("GET", "/api/v1/audit-events/verify");
-        audData = aud.data;
-      } catch (audErr) {
-        if (audErr.status === 403) {
-          audData = { ok: false, checked: 0, head_hash: `not_permitted_for_${me.data.tenant.role}` };
-        } else {
-          throw audErr;
+      if (["INDIVIDUAL", "FIRM_OWNER", "FIRM_ADMIN"].includes(me.data.tenant.role)) {
+        try {
+          const aud = await api.request("GET", "/api/v1/audit-events/verify");
+          audData = aud.data;
+        } catch (audErr) {
+          if (audErr.status === 403) {
+            audData = { ok: false, checked: 0, head_hash: `not_permitted_for_${me.data.tenant.role}` };
+          } else {
+            throw audErr;
+          }
         }
+      } else {
+        audData = { ok: false, checked: 0, head_hash: `not_permitted_for_${me.data.tenant.role}` };
       }
       renderPrivacyStatus(privOut, me.data, cons.data, audData);
     } catch (err) {
@@ -558,6 +586,139 @@ async function submitCaAssistQuote(action) {
       msgEl.textContent = err.message;
     }
   });
+}
+
+async function refreshDocuments() {
+  const host = $("docs-list-host");
+  if (!host || !api.token || !activeReturnId) return;
+  try {
+    const res = await api.request("GET", `/api/v1/returns/${activeReturnId}/documents`);
+    docRowsByType = new Map();
+    for (const d of res.data.items || []) {
+      docRowsByType.set(d.doc_type, d);
+    }
+    renderDocumentsList(host, res.data.items || []);
+  } catch (err) {
+    renderErrorBox(host, err.message);
+  }
+}
+
+async function saveDocumentChecklistItem() {
+  const msgEl = $("docs-msg");
+  if (!api.token) {
+    msgEl.textContent = "Sign in under Sign In & Account first to persist document checklist metadata.";
+    return;
+  }
+  await withBusy($("docs-save-btn"), "Saving...", async () => {
+    try {
+      if (!activeReturnId) {
+        const ret = await api.request("POST", "/api/v1/returns", { idempotent: true, body: { period: "AY2026-27", regime_pref: "COMPARE", label: "Wizard Return" } });
+        activeReturnId = ret.data.id;
+        activeInputsVersion = 1;
+      }
+      const docType = $("docs-type").value;
+      const status = $("docs-status").value;
+      const fname = $("docs-fname").value.trim();
+      const existing = docRowsByType.get(docType);
+      if (existing) {
+        const patch = { status };
+        if (fname) patch.file_name = fname;
+        await api.request("PATCH", `/api/v1/documents/${existing.id}`, { ifMatch: existing.version, body: patch });
+        msgEl.textContent = `Updated ${docType} -> ${status} (metadata only).`;
+      } else {
+        const body = { doc_type: docType, status };
+        if (fname) body.file_name = fname;
+        await api.request("POST", `/api/v1/returns/${activeReturnId}/documents`, { idempotent: true, body });
+        msgEl.textContent = `Recorded ${docType} -> ${status} (metadata only).`;
+      }
+      await refreshDocuments();
+    } catch (err) {
+      msgEl.textContent = err.message;
+    }
+  });
+}
+
+async function downloadResultExport(fmt) {
+  const msgEl = $("wiz-export-msg");
+  if (!api.token || !activeReturnId || !activeRunId) {
+    msgEl.textContent = "Sign in and run the Guided Wizard first to export a saved compute run.";
+    return;
+  }
+  const btn = fmt === "html" ? $("wiz-export-html-btn") : $("wiz-export-json-btn");
+  await withBusy(btn, "Exporting...", async () => {
+    try {
+      const path = `/api/v1/returns/${activeReturnId}/results/${activeRunId}/export?format=${fmt}`;
+      const dl = await api.downloadBlob(path);
+      const url = URL.createObjectURL(dl.blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `taxdesk_result_${activeRunId}.${fmt}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      msgEl.textContent = `Exported ${fmt.toUpperCase()} worksheet (${activeRunId}, DRAFT_UNAPPROVED).`;
+    } catch (err) {
+      msgEl.textContent = err.message;
+    }
+  });
+}
+
+function discardImportPreview() {
+  pendingImportPreview = null;
+  $("imp-preview-host").replaceChildren();
+  $("imp-confirm-btn").classList.add("hidden");
+  $("imp-clear-btn").classList.add("hidden");
+}
+
+function runImportPreview() {
+  const host = $("imp-preview-host");
+  try {
+    const raw = $("imp-text").value;
+    const fInput = $("imp-file");
+    const fname = fInput?.files?.[0]?.name || "pasted_input";
+    const preview = parseImportPreview(raw, fname);
+    pendingImportPreview = preview;
+    renderImportPreview(host, preview);
+    $("imp-confirm-btn").classList.remove("hidden");
+    $("imp-clear-btn").classList.remove("hidden");
+  } catch (err) {
+    pendingImportPreview = null;
+    $("imp-confirm-btn").classList.add("hidden");
+    $("imp-clear-btn").classList.add("hidden");
+    renderErrorBox(host, err.message);
+  }
+}
+
+function confirmApplyImportPreview() {
+  if (!pendingImportPreview) return;
+  const firstEmp = document.querySelector(".wiz-emp-row");
+  const empMap = {
+    gross_salary: ".emp-gross",
+    basic_plus_da: ".emp-basic",
+    hra_received: ".emp-hra",
+    rent_paid: ".emp-rent",
+    professional_tax: ".emp-pt",
+    employer_nps_80ccd2: ".emp-nps2",
+  };
+  const topMap = {
+    tds: "wiz-tds",
+    savings_interest: "wiz-savings",
+    fd_interest: "wiz-fd",
+  };
+  for (const f of pendingImportPreview.fields) {
+    if (empMap[f.key] && firstEmp) {
+      firstEmp.querySelector(empMap[f.key]).value = f.value;
+    } else if (topMap[f.key] && $(topMap[f.key])) {
+      $(topMap[f.key]).value = f.value;
+    }
+  }
+  const appliedCount = pendingImportPreview.fields.length;
+  discardImportPreview();
+  const note = document.createElement("p");
+  note.className = "mono";
+  note.textContent = `Applied ${appliedCount} reviewed field(s) to wizard inputs (still DRAFT — verify before running).`;
+  $("imp-preview-host").appendChild(note);
 }
 
 async function refreshAdminOps() {
@@ -687,6 +848,27 @@ async function init() {
     $("wiz-hps").appendChild(makeHpRow());
   });
   $("wiz-run-btn").addEventListener("click", saveAndRunWizard);
+  $("imp-file").addEventListener("change", (ev) => {
+    const f = ev.target?.files?.[0];
+    if (!f) return;
+    if (f.size > 65536) {
+      renderErrorBox($("imp-preview-host"), "Selected file exceeds 64 KiB safety limit.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      $("imp-text").value = String(reader.result || "");
+      runImportPreview();
+    };
+    reader.onerror = () => renderErrorBox($("imp-preview-host"), "Could not read selected file.");
+    reader.readAsText(f, "utf-8");
+  });
+  $("imp-preview-btn").addEventListener("click", runImportPreview);
+  $("imp-confirm-btn").addEventListener("click", confirmApplyImportPreview);
+  $("imp-clear-btn").addEventListener("click", discardImportPreview);
+  $("docs-save-btn").addEventListener("click", saveDocumentChecklistItem);
+  $("wiz-export-html-btn").addEventListener("click", () => downloadResultExport("html"));
+  $("wiz-export-json-btn").addEventListener("click", () => downloadResultExport("json"));
 
   $("auth-reg-form").addEventListener("submit", async (e) => {
     e.preventDefault();

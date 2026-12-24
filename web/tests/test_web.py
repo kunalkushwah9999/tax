@@ -107,6 +107,16 @@ def validate_web_static(web_root: Path = WEB_DIR) -> list[str]:
     main_js = (web_root / "src" / "main.js").read_text(encoding="utf-8")
     if "clearUserScopedUi" not in main_js or "audErr.status === 403" not in main_js:
         issues.append("main.js missing clearUserScopedUi or PLATFORM_OPS 403 audit-verify guard")
+    imp_p = web_root / "src" / "importer.js"
+    if not imp_p.is_file():
+        issues.append("missing web/src/importer.js preview parser")
+    else:
+        imp_js = imp_p.read_text(encoding="utf-8")
+        for req_tok in ("USER_IMPORT_UNVERIFIED", "MANUAL_REVIEW_REQUIRED", "FORMULA_PREFIXES", "BANNED_KEYS", "MAX_IMPORT_BYTES"):
+            if req_tok not in imp_js:
+                issues.append(f"importer.js missing safety guard {req_tok}")
+    if "downloadBlob" not in (web_root / "src" / "api.js").read_text(encoding="utf-8"):
+        issues.append("api.js missing Authorization-header Blob export downloader")
     ren_js = (web_root / "src" / "render.js").read_text(encoding="utf-8")
     if "SC09: Outside Starter Calculation Scope" not in ren_js or "Open Legal Questions (ADR-011:" not in ren_js or "SC06: Detailed Rulepack Workings" not in ren_js:
         issues.append("render.js missing SC06/SC09/ADR-011 panels")
@@ -143,6 +153,7 @@ class WebStaticAndHttpTests(unittest.TestCase):
                 ("/", "text/html"),
                 ("/styles/main.css", "text/css"),
                 ("/src/main.js", "text/javascript"),
+                ("/src/importer.js", "text/javascript"),
                 ("/src/format.js", "text/javascript"),
                 ("/messages/en.json", "application/json"),
                 ("/messages/hi.json", "application/json"),

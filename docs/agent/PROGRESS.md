@@ -3,9 +3,9 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-1-start` (git tag created at `8bc4f31` on branch `feat/autoca-v2`)
+- **Phase:** `phase-2-start` (git tag created at `0673b21` on branch `feat/autoca-v2`)
 - **Active Scope:** **Slice 1 — Salaried Individual** end-to-end workbench (`integration/platform/` + `web/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
-- **Note on Prior Branch Work:** Commits `082a5e2..8bc4f31` added the standalone `autoca/` module (PR #1 open on GitHub; NOT merged without explicit user confirmation). `docs/agent/` is newly initialized for Slice 1 governance.
+- **Note on Prior Branch Work:** Commits `082a5e2..8bc4f31` added the standalone `autoca/` module; `0673b21` completed Phase 1 Slice 1 (PR #1 open on GitHub; NOT merged without explicit user confirmation).
 
 ## Verified Baseline (Current Session)
 | Command | Exit Code | Result |
@@ -37,12 +37,20 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
   - Also verified non-zero What-If calculation with `80C=0, 80CCD(1B)=0`: `NEW` unchanged (`Rs 1,03,740.00`), `OLD` dropped `Rs 2,58,960.00 -> Rs 1,96,560.00` (`-Rs 62,400.00`, exact `Rs 2,00,000 * 30% * 1.04`).
 
 ## Real Gaps Remaining (Non-Local / External Gates)
-1. **Hindi partial translation inside hardcoded JS/HTML labels:** `web/messages/hi.json` (`DRAFT_TRANSLATION`) translates headers, nav tabs, SC01 labels/presets, SC05/SC04 headings, while SC05 field labels, SC04 card body text, SC09 outputs, top draft banner, and footer remain English pending legal Hindi terminology review.
-2. **MySQL 8 integration & `REPEATABLE READ` lost-update test (`BLOCKED`):** No MySQL 8 server in local sandbox; runtime uses SQLite WAL.
-3. **Independent human CA sign-off (`BLOCKED`):** `0/30` golden cases and `0/12` ITR-form cases approved.
-4. **Legal counsel review (`BLOCKED`):** Privacy Notice, Terms & Conditions (`DRAFT_NOT_LAUNCHED`), and Grievance Officer appointment (`grievance-placeholder@example.invalid`).
-5. **Minor UX polish items observed in sealed `taxdesk/` Java `5.5.0` (`http://127.0.0.1:8788`, untouched to preserve seal):** username pattern lacks tooltip hint; doc availability `<select>` locks siblings without in-flight indicator; duplicate hidden `<main>` landmark.
+1. **MySQL 8 integration & `REPEATABLE READ` lost-update test (`BLOCKED`):** No MySQL 8 server in local sandbox; runtime uses SQLite WAL.
+2. **Independent human CA sign-off (`BLOCKED`):** `0/30` golden cases and `0/12` ITR-form cases approved.
+3. **Legal counsel review (`BLOCKED`):** Privacy Notice, Terms & Conditions (`DRAFT_NOT_LAUNCHED`), Grievance Officer appointment (`grievance-placeholder@example.invalid`), and Hindi statutory wording (`hi.json` `DRAFT_TRANSLATION`).
+4. **Minor UX polish items observed in sealed `taxdesk/` Java `5.5.0` (`http://127.0.0.1:8788`, untouched to preserve seal):** username pattern lacks tooltip hint; doc availability `<select>` locks siblings without in-flight indicator; duplicate hidden `<main>` landmark.
+5. **Client-side Form 16/Interest import scope:** Phase 2 supports strictly validated local CSV/JSON preview (`<= 64 KiB`, review-before-apply); scanned PDF OCR (`FUTURE-09`) awaits future approved milestone.
+
+## Phase 2 Completed Tasks (`phase-2-start`)
+- [x] Tagged `phase-2-start` at `0673b21` and wrote `DR-005` in `docs/agent/DECISIONS.md`.
+- [x] Fixed DNS-rebinding gap in `integration/platform/server.py` (loopback `Host` allowlist + duplicate `Host` rejection -> `421 MISDIRECTED_HOST` / `400 BAD_REQUEST`), verified RED -> GREEN with `integration/platform/test_slice1_edge_attacks.py` (`3/3` PASS, including credit > fee cap, `use_credit=False`, idempotency mismatch `422`, `SUSPENDED` tenant `403`, backslash `LIKE` escape).
+- [x] Added `web/src/importer.js` (`USER_IMPORT_UNVERIFIED` / `MANUAL_REVIEW_REQUIRED`, `<= 64 KiB`, rejects BOM / formula prefixes `=+-@\t\r` / floats / prototype keys, zero auto-apply) wired into `SC05` with explicit `Confirm & Apply to Wizard` + `Discard Preview`.
+- [x] Wired real M1 Document Checklist (`GET/POST/PATCH /api/v1/returns/{id}/documents` with ETag `If-Match`) and `Authorization`-header Blob **Result Export** (`HTML` A4 worksheet + `Diagnostic JSON`, zero token in URL) into `SC05`/`SC06`.
+- [x] Expanded `web/messages/{en,hi}.json` (`DRAFT_TRANSLATION`, exact key parity) across `SC04`, `SC05`, `Haan/Nahi/Pata nahi`, `What-If`, `Account`, `Privacy`, `Admin`, and `footer`.
+- [x] Built repeatable headless Chromium regression suite `web/tests/browser_e2e_slice1.py` (`1/1` OK in `11.253s`); caught & fixed noisy `403` console log on `PLATFORM_OPS` sign-in (`GET /api/v1/audit-events/verify` now called only for `INDIVIDUAL`/`FIRM_OWNER`/`FIRM_ADMIN`).
+- [x] Verified `integration/make_manifest.py` (`61` files), `web/make_manifest.py` (`17` files), `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`), `integration/run_all_tests.py` (`16/16` suites PASSED, `integration/platform` `30/30`, total `300` tests ran, `2` skipped), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
 
 ## Next Task
-1. Commit & push Slice 1 updates on `feat/autoca-v2` (PR #1; do NOT merge to `main` without explicit confirmation).
-2. Next achievable local Slice 1 polish (`phase-2-start` candidate): expand `hi.json` coverage for remaining SC04/SC05/SC09 labels (still `DRAFT_TRANSLATION`), add binary PDF/CSV Form 16 document upload preview in `integration/platform/` + `web/` M2 prep, and add automated Selenium/Chromium regression test for `web/` `390x844` mobile overflow + `PLATFORM_OPS` sign-in flow.
+Next local `phase-3-start` candidate: add saved returns list/switcher UI inside `SC05` (calling existing `GET /api/v1/returns` & `GET /api/v1/returns/{id}/results` history!), add `TOTP` enroll/verify UI inside `SC03`, and expand `hi.json` to dynamic `tri-hint` / `<select>` option labels.

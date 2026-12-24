@@ -337,3 +337,53 @@ export function renderAdminHistory(container, pvs, refunds) {
   }
   container.appendChild(box);
 }
+
+/** Render unverified Form 16 / Interest preview table before user confirmation. */
+export function renderImportPreview(container, preview) {
+  clearNode(container);
+  const panel = el("div", "warn-panel");
+  panel.appendChild(el("strong", "", `Preview (${preview.format.toUpperCase()}) — ${preview.source} / ${preview.confidence}`));
+  panel.appendChild(el("p", "mono", `File: ${preview.fileName}. Wizard inputs are NOT changed until you click Confirm & Apply.`));
+  const tbl = el("table");
+  const thead = el("thead");
+  const hr = el("tr");
+  for (const h of ["Field", "Proposed Value", "Source", "Confidence"]) {
+    hr.appendChild(el("th", "", h));
+  }
+  thead.appendChild(hr);
+  tbl.appendChild(thead);
+  const tbody = el("tbody");
+  for (const f of preview.fields) {
+    const tr = el("tr");
+    tr.appendChild(el("td", "", f.label));
+    tr.appendChild(el("td", "money", formatInr(f.value)));
+    tr.appendChild(el("td", "mono", f.source));
+    tr.appendChild(el("td", "mono", f.confidence));
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  const sc = el("div", "table-scroll");
+  sc.appendChild(tbl);
+  panel.appendChild(sc);
+  container.appendChild(panel);
+}
+
+/** Render persisted M1 document metadata checklist rows for active return. */
+export function renderDocumentsList(container, items) {
+  clearNode(container);
+  if (!items || items.length === 0) {
+    container.appendChild(el("p", "mono", "No documents recorded on this return yet."));
+    return;
+  }
+  const ul = el("ul");
+  for (const d of items) {
+    ul.appendChild(
+      el(
+        "li",
+        "mono",
+        `${d.doc_type} | status=${d.status} | v${d.version}${d.file_name ? ` | file=${d.file_name}` : ""} | id=${d.id}`
+      )
+    );
+  }
+  container.appendChild(ul);
+}
