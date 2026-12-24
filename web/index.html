@@ -30,9 +30,11 @@
     <div class="nav-inner">
       <button type="button" class="nav-btn" data-nav="calc" aria-current="page" data-i18n="nav.calc">Quick Calculator</button>
       <button type="button" class="nav-btn" data-nav="wizard" data-i18n="nav.wizard">Full Guided Wizard</button>
+      <button type="button" class="nav-btn" data-nav="whatif" data-i18n="nav.whatif">Tax What-If</button>
       <button type="button" class="nav-btn" data-nav="account" data-i18n="nav.account">Sign In &amp; Account</button>
       <button type="button" class="nav-btn" data-nav="privacy" data-i18n="nav.privacy">Privacy Centre</button>
       <button type="button" class="nav-btn" data-nav="pricing" data-i18n="nav.pricing">Pricing &amp; Scope</button>
+      <button type="button" class="nav-btn" data-nav="admin" data-i18n="nav.admin">Admin Ops</button>
     </div>
   </nav>
 
@@ -174,10 +176,51 @@
         <div class="field"><label for="wiz-tds">TDS Paid</label><input id="wiz-tds" type="text" value="45000.00"></div>
       </div>
 
-      <div class="checkbox-row">
-        <label class="checkbox-label"><input id="wiz-ded-complete" type="checkbox" checked> Deduction inventory confirmed complete (uncheck for G30 provisional mode)</label>
-        <label class="checkbox-label"><input id="wiz-screen-cg" type="checkbox"> Capital gains / 112A (triggers M1 scope block)</label>
-        <label class="checkbox-label"><input id="wiz-screen-director" type="checkbox"> Company director (ITR-1 exclusion)</label>
+      <h3>Quick Check (Haan / Nahi / Pata nahi)</h3>
+      <div class="progress-strip" aria-label="Wizard progress">
+        <span class="progress-step progress-step-active">1. Salary &amp; Interest</span>
+        <span class="progress-step progress-step-active">2. Simple Haan / Nahi / Pata nahi</span>
+        <span class="progress-step">3. Draft Review &amp; Gate</span>
+      </div>
+
+      <div class="tri-group" data-tri="ded_complete">
+        <p class="tri-question">Kya aapki sabhi deductions (80C / 80D / NPS) poori aur pakki pata hain?</p>
+        <div class="tri-btn-row" role="group" aria-label="Deduction completeness">
+          <button type="button" class="tri-btn" data-tri-target="ded_complete" data-val="HAAN" aria-pressed="true">Haan</button>
+          <button type="button" class="tri-btn" data-tri-target="ded_complete" data-val="NAHI" aria-pressed="false">Nahi</button>
+          <button type="button" class="tri-btn" data-tri-target="ded_complete" data-val="PATA_NAHI" aria-pressed="false">Pata nahi</button>
+        </div>
+        <p id="tri-hint-ded_complete" class="tri-hint">Haan: entered amounts used as confirmed (never silently changed).</p>
+      </div>
+
+      <div class="tri-group" data-tri="capital_gains">
+        <p class="tri-question">Kya is saal shares, mutual fund ya property bechne se Capital Gains hua?</p>
+        <div class="tri-btn-row" role="group" aria-label="Capital gains check">
+          <button type="button" class="tri-btn" data-tri-target="capital_gains" data-val="HAAN" aria-pressed="false">Haan</button>
+          <button type="button" class="tri-btn" data-tri-target="capital_gains" data-val="NAHI" aria-pressed="true">Nahi</button>
+          <button type="button" class="tri-btn" data-tri-target="capital_gains" data-val="PATA_NAHI" aria-pressed="false">Pata nahi</button>
+        </div>
+        <p id="tri-hint-capital_gains" class="tri-hint">Nahi: treated as no capital gains reported for starter draft.</p>
+      </div>
+
+      <div class="tri-group" data-tri="company_director">
+        <p class="tri-question">Kya aap kisi company ke Director hain?</p>
+        <div class="tri-btn-row" role="group" aria-label="Company director check">
+          <button type="button" class="tri-btn" data-tri-target="company_director" data-val="HAAN" aria-pressed="false">Haan</button>
+          <button type="button" class="tri-btn" data-tri-target="company_director" data-val="NAHI" aria-pressed="true">Nahi</button>
+          <button type="button" class="tri-btn" data-tri-target="company_director" data-val="PATA_NAHI" aria-pressed="false">Pata nahi</button>
+        </div>
+        <p id="tri-hint-company_director" class="tri-hint">Nahi: ITR-1 director exclusion not triggered.</p>
+      </div>
+
+      <div class="tri-group" data-tri="other_unmodelled">
+        <p class="tri-question">Kya business, foreign assets, lottery ya crypto/VDA income hai?</p>
+        <div class="tri-btn-row" role="group" aria-label="Other unmodelled income check">
+          <button type="button" class="tri-btn" data-tri-target="other_unmodelled" data-val="HAAN" aria-pressed="false">Haan</button>
+          <button type="button" class="tri-btn" data-tri-target="other_unmodelled" data-val="NAHI" aria-pressed="true">Nahi</button>
+          <button type="button" class="tri-btn" data-tri-target="other_unmodelled" data-val="PATA_NAHI" aria-pressed="false">Pata nahi</button>
+        </div>
+        <p id="tri-hint-other_unmodelled" class="tri-hint">Pata nahi marks income completeness as UNKNOWN (never silently zeroed).</p>
       </div>
 
       <div class="btn-row">
@@ -185,6 +228,38 @@
       </div>
 
       <div id="wiz-result" class="hidden" aria-live="polite"></div>
+    </section>
+
+    <!-- Deterministic Financial What-If (NO general-purpose chatbot, NO LLM) -->
+    <section class="card hidden" data-view="whatif" aria-labelledby="whatif-heading">
+      <h2 id="whatif-heading" data-i18n="whatif.heading">Deterministic Financial What-If</h2>
+      <div class="advice-banner" role="note" data-i18n="whatif.disclaimer">Suggestion only, not professional advice</div>
+      <p>Compare exact FY 2025-26 draft calculations with extra hypothetical Section 80C or 80CCD(1B) NPS contributions using the deterministic rule engine (no general-purpose chatbot, no LLM). Uses your current Quick Calculator income values. Statutory caps (80C Rs 1.5L, 80CCD(1B) Rs 50k) are enforced by the rule engine.</p>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="wi-extra-80c">Extra Section 80C to simulate (Rs)</label>
+          <select id="wi-extra-80c">
+            <option value="0.00">Rs 0.00 (no change)</option>
+            <option value="50000.00">Rs 50,000.00</option>
+            <option value="100000.00">Rs 1,00,000.00</option>
+            <option value="150000.00" selected>Rs 1,50,000.00 (cap checked by engine)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wi-extra-nps">Extra Section 80CCD(1B) NPS to simulate (Rs)</label>
+          <select id="wi-extra-nps">
+            <option value="0.00">Rs 0.00 (no change)</option>
+            <option value="25000.00">Rs 25,000.00</option>
+            <option value="50000.00" selected>Rs 50,000.00</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="wi-run-btn" type="button" class="btn">Run Deterministic What-If Comparison</button>
+      </div>
+      <div id="wi-result" class="hidden" aria-live="polite"></div>
     </section>
 
     <!-- SC03: Account Sign In / Register -->
@@ -238,17 +313,75 @@
           <p>Stateless FY 2025-26 NEW vs OLD comparison, R16 belated safety guard, and step-by-step rulepack workings. No login stored.</p>
         </div>
         <div class="sub-item">
-          <h3>Saved Draft &amp; CA Review Handoff</h3>
-          <p class="money">TBD (Price disclosed before paid work)</p>
-          <p>Versioned return storage, multi-employer / HP schedules, immutable compute runs, and human CA inspection packet. Nothing here is filed automatically.</p>
+          <h3>CA Assist (Optional Escalation Only)</h3>
+          <p id="ca-fee-summary" class="money">CA fee + platform fee - eligible credit</p>
+          <p>No separate AI-agent fee (Rs 0.00). Declining CA Assist costs <strong>Rs 0.00</strong>. Live payments are NOT released; quotes below are synthetic local records only.</p>
+          <div class="btn-row">
+            <button id="ca-accept-btn" type="button" class="btn">Get Synthetic CA Assist Quote</button>
+            <button id="ca-decline-btn" type="button" class="btn btn-secondary">Decline CA Assist (Rs 0.00)</button>
+          </div>
+          <p id="ca-quote-msg" class="mono"></p>
         </div>
       </div>
+
+      <div id="ca-quotes-host" class="sub-item">
+        <h3>My Credit Balance &amp; Immutable Quote History</h3>
+        <p class="mono">Sign in under Sign In &amp; Account to view credits and save CA Assist quotes. Historical quotes never change when admin updates pricing versions.</p>
+      </div>
+
+      <div class="warn-panel">
+        <h3>Terms &amp; Conditions &amp; Complaint Contact (DRAFT_NOT_LAUNCHED)</h3>
+        <p><strong>Terms status:</strong> Draft synthetic-data pilot terms pending legal counsel sign-off. Not a live public tax-filing service; no government return is submitted and no real payment is collected.</p>
+        <p><strong>Complaint / Grievance email (placeholder):</strong> <span class="mono">grievance-placeholder@example.invalid</span> (named officer appointment pending before launch).</p>
+      </div>
+
       <p class="mono">Honest Status: DRAFT_UNAPPROVED. 0/30 golden cases and 0/12 ITR-form cases have independent CA sign-off.</p>
+    </section>
+
+    <!-- Admin Ops Dashboard (PLATFORM_OPS only; real backend metrics + versioned pricing) -->
+    <section class="card hidden" data-view="admin" aria-labelledby="admin-heading">
+      <h2 id="admin-heading" data-i18n="admin.heading">Admin Ops Dashboard &amp; Versioned Pricing</h2>
+      <p id="admin-status" class="badge">Sign in as a PLATFORM_OPS operator to access live metrics and pricing controls.</p>
+      <div class="btn-row">
+        <button id="admin-refresh-btn" type="button" class="btn btn-secondary">Refresh Live Metrics</button>
+      </div>
+      <div id="admin-metrics-host"></div>
+
+      <div class="grid-2">
+        <form id="admin-pricing-form" class="sub-item">
+          <h3>Publish New Pricing Version (Non-Retroactive)</h3>
+          <p class="mono">Creates an immutable new version. AI-agent fee is strictly locked at Rs 0.00. Past quotes never change.</p>
+          <div class="field"><label for="adm-ca-fee">CA Fee (Rs, e.g. 499.00)</label><input id="adm-ca-fee" type="text" value="599.00"></div>
+          <div class="field"><label for="adm-plat-fee">Platform Fee (Rs, e.g. 99.00)</label><input id="adm-plat-fee" type="text" value="99.00"></div>
+          <div class="field"><label for="adm-pv-note">Note</label><input id="adm-pv-note" type="text" value="Synthetic draft revision"></div>
+          <div class="btn-row"><button id="adm-pv-submit" type="submit" class="btn">Publish Pricing Version</button></div>
+        </form>
+
+        <div class="sub-item">
+          <form id="admin-credit-form">
+            <h3>Grant Synthetic Credit</h3>
+            <div class="field"><label for="adm-cr-uid">Target User ID (usr_...)</label><input id="adm-cr-uid" type="text"></div>
+            <div class="field"><label for="adm-cr-amt">Amount (Rs)</label><input id="adm-cr-amt" type="text" value="100.00"></div>
+            <div class="field"><label for="adm-cr-rsn">Reason</label><input id="adm-cr-rsn" type="text" value="Synthetic goodwill credit"></div>
+            <div class="btn-row"><button id="adm-cr-submit" type="submit" class="btn">Grant Credit</button></div>
+          </form>
+
+          <form id="admin-refund-form">
+            <h3>Record Synthetic Refund</h3>
+            <div class="field"><label for="adm-rf-qid">Quote ID (quo_...)</label><input id="adm-rf-qid" type="text"></div>
+            <div class="field"><label for="adm-rf-amt">Refund Amount (Rs)</label><input id="adm-rf-amt" type="text" value="50.00"></div>
+            <div class="field"><label for="adm-rf-rsn">Reason</label><input id="adm-rf-rsn" type="text" value="Partial synthetic refund"></div>
+            <div class="btn-row"><button id="adm-rf-submit" type="submit" class="btn btn-secondary">Record Refund</button></div>
+          </form>
+        </div>
+      </div>
+      <p id="admin-action-msg" class="mono"></p>
+      <div id="admin-history-host"></div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>TaxDesk Open Preparation Project (FY 2025-26 / AY 2026-27) — Synthetic placeholders only; strict same-origin CSP; zero third-party requests.</p>
+    <p>TaxDesk Open Preparation Project (FY 2025-26 / AY 2026-27) — Synthetic placeholders only; strict same-origin CSP; zero third-party requests. Draft Terms (`DRAFT_NOT_LAUNCHED`) | Complaint placeholder: grievance-placeholder@example.invalid.</p>
   </footer>
 
   <script type="module" src="/src/main.js"></script>

@@ -13,9 +13,11 @@
   "nav": {
     "calc": "Quick Calculator",
     "wizard": "Full Guided Wizard",
+    "whatif": "Tax What-If",
     "account": "Sign In & Account",
     "privacy": "Privacy Centre",
-    "pricing": "Pricing & Scope"
+    "pricing": "Pricing & Scope",
+    "admin": "Admin Ops"
   },
   "calc": {
     "heading": "SC01: Anonymous Draft Tax Calculator",
@@ -48,6 +50,13 @@
   },
   "pricing": {
     "heading": "SC04: Transparent Plan Summary (Draft)"
+  },
+  "whatif": {
+    "heading": "Deterministic Financial What-If",
+    "disclaimer": "Suggestion only, not professional advice"
+  },
+  "admin": {
+    "heading": "Admin Ops Dashboard & Versioned Pricing"
   },
   "account": {
     "heading": "SC03: Account Sign-In, Registration & Consent"

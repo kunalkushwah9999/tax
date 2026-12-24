@@ -124,6 +124,57 @@ export function buildQuickCalcPayload(form) {
   };
 }
 
+/** Exact BigInt paise addition for normalized non-negative 2-decimal rupee strings (zero floats). */
+export function addMoneyStringsBigInt(a, b) {
+  const toPaise = (raw) => {
+    const norm = normalizeMoneyInput(raw);
+    if (norm === null) return null;
+    const [w, f] = norm.split(".");
+    return BigInt(w) * 100n + BigInt(f);
+  };
+  const pa = toPaise(a);
+  const pb = toPaise(b);
+  if (pa === null || pb === null) {
+    throw new Error("Invalid money amount for BigInt addition.");
+  }
+  const sum = pa + pb;
+  return `${(sum / 100n).toString()}.${(sum % 100n).toString().padStart(2, "0")}`;
+}
+
+/** Exact BigInt paise subtraction (a - b) for 2-decimal rupee strings (zero floats). */
+export function diffMoneyStringsBigInt(a, b) {
+  const toPaise = (raw) => {
+    const [w, f] = String(raw).split(".");
+    return BigInt(w) * 100n + BigInt(f);
+  };
+  const d = toPaise(a) - toPaise(b);
+  const neg = d < 0n;
+  const ad = neg ? -d : d;
+  return `${neg ? "-" : ""}${(ad / 100n).toString()}.${(ad % 100n).toString().padStart(2, "0")}`;
+}
+
+/** Map PhonePe-style Haan / Nahi / Pata nahi answers safely without silently zeroing uncertain facts. */
+export function triStateToWizardFlags(answers) {
+  const dedAns = answers?.ded_complete || "HAAN";
+  const cgAns = answers?.capital_gains || "NAHI";
+  const dirAns = answers?.company_director || "NAHI";
+  const othAns = answers?.other_unmodelled || "NAHI";
+
+  const deductionInventoryComplete = dedAns === "HAAN";
+  const deductionsFactStatus = dedAns === "HAAN" ? "CONFIRMED" : "UNKNOWN";
+  const anyIncomeUnknown = cgAns === "PATA_NAHI" || dirAns === "PATA_NAHI" || othAns === "PATA_NAHI";
+
+  return {
+    deductionInventoryComplete,
+    deductionsFactStatus,
+    incomeCompleteness: anyIncomeUnknown ? "UNKNOWN" : "CONFIRMED",
+    capitalGains: cgAns === "HAAN",
+    companyDirector: dirAns === "HAAN",
+    otherUnmodelled: othAns === "HAAN",
+    anyIncomeUnknown,
+  };
+}
+
 /** Check client-side R16 guard: filter any banned comparison wording if BELATED. */
 export function sanitizeSummaryLineForTimeliness(line, filingTimeliness) {
   if (filingTimeliness !== "BELATED") {

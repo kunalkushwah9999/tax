@@ -225,7 +225,78 @@ CREATE TABLE IF NOT EXISTS audit_events (
   hash TEXT NOT NULL,
   PRIMARY KEY (tenant_id, seq)
 );
+
+CREATE TABLE IF NOT EXISTS pricing_versions (
+  version INTEGER PRIMARY KEY,
+  ca_fee_paise INTEGER NOT NULL CHECK (ca_fee_paise >= 0),
+  platform_fee_paise INTEGER NOT NULL CHECK (platform_fee_paise >= 0),
+  ai_agent_fee_paise INTEGER NOT NULL DEFAULT 0 CHECK (ai_agent_fee_paise = 0),
+  currency TEXT NOT NULL CHECK (currency = 'INR'),
+  note TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS credit_ledger (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  delta_paise INTEGER NOT NULL CHECK (delta_paise != 0),
+  reason TEXT NOT NULL,
+  quote_id TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS ca_assist_quotes (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  return_id TEXT,
+  action TEXT NOT NULL CHECK (action IN ('ACCEPT','DECLINE')),
+  pricing_version INTEGER NOT NULL,
+  ca_fee_paise INTEGER NOT NULL CHECK (ca_fee_paise >= 0),
+  platform_fee_paise INTEGER NOT NULL CHECK (platform_fee_paise >= 0),
+  ai_agent_fee_paise INTEGER NOT NULL DEFAULT 0 CHECK (ai_agent_fee_paise = 0),
+  eligible_credit_paise INTEGER NOT NULL CHECK (eligible_credit_paise >= 0),
+  net_payable_paise INTEGER NOT NULL CHECK (net_payable_paise >= 0),
+  live_payment_released INTEGER NOT NULL DEFAULT 0 CHECK (live_payment_released = 0),
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (pricing_version) REFERENCES pricing_versions(version)
+);
+
+CREATE TABLE IF NOT EXISTS refund_records (
+  id TEXT PRIMARY KEY,
+  quote_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+  reason TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (quote_id) REFERENCES ca_assist_quotes(id)
+);
 """
+
+_RE_NONNEG_MONEY = re.compile(r"^(0|[1-9][0-9]{0,9})\.([0-9]{2})\Z")
+COMPLAINT_EMAIL_PLACEHOLDER = "grievance-placeholder@example.invalid"
+
+
+def _paise_to_str(paise: int) -> str:
+    sign = "-" if paise < 0 else ""
+    ap = abs(int(paise))
+    return f"{sign}{ap // 100}.{ap % 100:02d}"
+
+
+def _parse_nonneg_paise(raw: Any, field: str, *, require_positive: bool = False) -> int:
+    if not isinstance(raw, str):
+        raise RequestEdgeError(422, "VALIDATION_FAILED", f"{field} must be a 2-decimal rupee string", [{"pointer": f"/{field}", "code": "WRONG_TYPE"}])
+    m = _RE_NONNEG_MONEY.fullmatch(raw)
+    if m is None:
+        raise RequestEdgeError(422, "VALIDATION_FAILED", f"{field} must match non-negative 0.00 format", [{"pointer": f"/{field}", "code": "BAD_FORMAT"}])
+    paise = int(m.group(1)) * 100 + int(m.group(2))
+    if require_positive and paise <= 0:
+        raise RequestEdgeError(422, "VALIDATION_FAILED", f"{field} must be greater than 0.00", [{"pointer": f"/{field}", "code": "MIN_VALUE"}])
+    return paise
 
 
 def _utc_iso(ms: int) -> str:
@@ -333,6 +404,12 @@ class TaxDeskStore:
         self._rate_buckets: dict[str, list[int]] = {}
         self._ops_metrics = {"started_ms": self._clock(), "requests_total": 0, "errors_5xx_total": 0}
         self._dummy_hash = hash_password("DummyTimingSafe#123456", self.pbkdf2_iterations)
+        self._conn.execute(
+            """INSERT OR IGNORE INTO pricing_versions
+               (version, ca_fee_paise, platform_fee_paise, ai_agent_fee_paise, currency, note, created_by, created_at)
+               VALUES (1, 49900, 9900, 0, 'INR', 'DRAFT_SYNTHETIC_DEFAULT_NOT_LIVE_PRICING', 'system', ?)""",
+            (_utc_iso(self.now_ms()),),
+        )
 
     def close(self) -> None:
         with self._lock:
@@ -1290,8 +1367,9 @@ class TaxDeskStore:
             sql += " AND c.status = ?"
             params.append(status)
         if q is not None:
-            sql += " AND LOWER(c.display_name) LIKE ?"
-            params.append(q.lower() + "%")
+            escaped_q = q.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            sql += " AND LOWER(c.display_name) LIKE ? ESCAPE '\\'"
+            params.append(escaped_q + "%")
         if after_id is not None:
             sql += " AND c.id < ?"
             params.append(after_id)
@@ -1389,16 +1467,28 @@ class TaxDeskStore:
 
     def import_clients_csv(self, *, ctx: dict[str, Any], csv_text: str, dry_run: bool, request_id: str, ip: str) -> dict[str, Any]:
         max_rows = int(PARAMS["clients.import.max_rows"])
-        reader = csv.DictReader(io.StringIO(csv_text))
-        rows = list(reader)
+        reader = csv.DictReader(io.StringIO(csv_text, newline=""))
+        try:
+            rows = list(reader)
+        except csv.Error as exc:
+            raise RequestEdgeError(422, "VALIDATION_FAILED", f"Malformed CSV: {exc}", [{"pointer": "/csv", "code": "MALFORMED_CSV"}]) from exc
         if len(rows) > max_rows:
             raise RequestEdgeError(422, "VALIDATION_FAILED", f"CSV exceeds max {max_rows} rows", [{"pointer": "/csv", "code": "TOO_MANY_ROWS"}])
         errors: list[dict[str, Any]] = []
         valid_rows: list[tuple[str, str | None, str | None]] = []
+        formula_prefixes = ("=", "+", "-", "@", "\t", "\r")
         for idx, row in enumerate(rows, 1):
-            dn = (row.get("display_name") or "").strip()
-            ext = (row.get("external_ref") or "").strip() or None
+            raw_dn = row.get("display_name") or ""
+            raw_ext = row.get("external_ref") or ""
+            dn = raw_dn.strip()
+            ext = raw_ext.strip() or None
             pan = (row.get("pan") or "").strip() or None
+            if raw_dn.startswith(formula_prefixes) or dn.startswith(formula_prefixes):
+                errors.append({"row": idx, "code": "INVALID_FORMULA_PREFIX", "field": "display_name"})
+                continue
+            if raw_ext.startswith(formula_prefixes) or (ext is not None and ext.startswith(formula_prefixes)):
+                errors.append({"row": idx, "code": "INVALID_FORMULA_PREFIX", "field": "external_ref"})
+                continue
             if not dn or len(dn) > 200:
                 errors.append({"row": idx, "code": "INVALID_DISPLAY_NAME", "field": "display_name"})
                 continue
@@ -2037,9 +2127,270 @@ class TaxDeskStore:
             except Exception:
                 self._rollback()
 
+    def _pricing_row_to_dto(self, r: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "version": int(r["version"]),
+            "ca_fee": _paise_to_str(int(r["ca_fee_paise"])),
+            "platform_fee": _paise_to_str(int(r["platform_fee_paise"])),
+            "ai_agent_fee": "0.00",
+            "decline_cost": "0.00",
+            "currency": str(r["currency"]),
+            "formula": "CA fee + platform fee - eligible credit (no AI-agent fee; declining costs Rs 0.00)",
+            "note": r["note"],
+            "created_by": r["created_by"],
+            "created_at": r["created_at"],
+            "live_payments_released": False,
+            "terms_status": "DRAFT_NOT_LAUNCHED",
+            "complaint_email": COMPLAINT_EMAIL_PLACEHOLDER,
+        }
+
+    def get_current_pricing(self) -> dict[str, Any]:
+        with self._lock:
+            r = self._conn.execute("SELECT * FROM pricing_versions ORDER BY version DESC LIMIT 1").fetchone()
+            assert r is not None
+            return self._pricing_row_to_dto(r)
+
+    def list_pricing_versions(self) -> dict[str, Any]:
+        with self._lock:
+            rows = self._conn.execute("SELECT * FROM pricing_versions ORDER BY version DESC").fetchall()
+        return {"items": [self._pricing_row_to_dto(r) for r in rows]}
+
+    def create_pricing_version(self, *, ctx: dict[str, Any], ca_fee_raw: Any, platform_fee_raw: Any, note: str | None, request_id: str, ip: str) -> dict[str, Any]:
+        ca_p = _parse_nonneg_paise(ca_fee_raw, "ca_fee")
+        plat_p = _parse_nonneg_paise(platform_fee_raw, "platform_fee")
+        now = self.now_ms()
+        ts = _utc_iso(now)
+        with self._lock:
+            self._begin()
+            try:
+                cur_max = int(self._conn.execute("SELECT COALESCE(MAX(version), 0) FROM pricing_versions").fetchone()[0])
+                nv = cur_max + 1
+                self._conn.execute(
+                    """INSERT INTO pricing_versions
+                       (version, ca_fee_paise, platform_fee_paise, ai_agent_fee_paise, currency, note, created_by, created_at)
+                       VALUES (?, ?, ?, 0, 'INR', ?, ?, ?)""",
+                    (nv, ca_p, plat_p, note, ctx["user_id"], ts),
+                )
+                self._append_audit(
+                    tenant_id=ctx["tenant_id"], actor_user_id=ctx["user_id"], actor_role=ctx["role"],
+                    action="ops.pricing_version_create", resource_type="pricing_version", resource_id=str(nv),
+                    outcome="ALLOW", request_id=request_id, ip=ip, detail={"version": nv, "ai_agent_fee": "0.00"}, ts_ms=now,
+                )
+                row = self._conn.execute("SELECT * FROM pricing_versions WHERE version = ?", (nv,)).fetchone()
+                self._commit()
+                assert row is not None
+                return self._pricing_row_to_dto(row)
+            except Exception:
+                self._rollback()
+                raise
+
+    def _credit_balance_paise(self, user_id: str) -> int:
+        row = self._conn.execute("SELECT COALESCE(SUM(delta_paise), 0) FROM credit_ledger WHERE user_id = ?", (user_id,)).fetchone()
+        return max(0, int(row[0]))
+
+    def grant_credit(self, *, ctx: dict[str, Any], target_user_id: str, amount_raw: Any, reason: str, request_id: str, ip: str) -> dict[str, Any]:
+        if not is_valid_id(target_user_id, "usr"):
+            raise RequestEdgeError(404, "NOT_FOUND", "User not found")
+        amt_p = _parse_nonneg_paise(amount_raw, "amount", require_positive=True)
+        now = self.now_ms()
+        ts = _utc_iso(now)
+        ev_id = new_id("drq", now)
+        with self._lock:
+            u = self._conn.execute("SELECT id, status FROM users WHERE id = ?", (target_user_id,)).fetchone()
+            if u is None or u["status"] == "ERASED":
+                raise RequestEdgeError(404, "NOT_FOUND", "User not found")
+            self._begin()
+            try:
+                self._conn.execute(
+                    "INSERT INTO credit_ledger (id, user_id, delta_paise, reason, quote_id, created_by, created_at) VALUES (?, ?, ?, ?, NULL, ?, ?)",
+                    (ev_id, target_user_id, amt_p, reason, ctx["user_id"], ts),
+                )
+                bal = self._credit_balance_paise(target_user_id)
+                self._append_audit(
+                    tenant_id=ctx["tenant_id"], actor_user_id=ctx["user_id"], actor_role=ctx["role"],
+                    action="ops.credit_grant", resource_type="credit", resource_id=ev_id,
+                    outcome="ALLOW", request_id=request_id, ip=ip, detail={"amount_paise": amt_p}, ts_ms=now,
+                )
+                self._commit()
+            except Exception:
+                self._rollback()
+                raise
+        return {
+            "id": ev_id,
+            "user_id": target_user_id,
+            "amount": _paise_to_str(amt_p),
+            "balance": _paise_to_str(bal),
+            "reason": reason,
+            "created_at": ts,
+        }
+
+    def _quote_row_to_dto(self, r: sqlite3.Row, refunded_paise: int = 0) -> dict[str, Any]:
+        return {
+            "id": r["id"],
+            "return_id": r["return_id"],
+            "action": r["action"],
+            "pricing_version": int(r["pricing_version"]),
+            "ca_fee": _paise_to_str(int(r["ca_fee_paise"])),
+            "platform_fee": _paise_to_str(int(r["platform_fee_paise"])),
+            "ai_agent_fee": "0.00",
+            "eligible_credit": _paise_to_str(int(r["eligible_credit_paise"])),
+            "net_payable": _paise_to_str(int(r["net_payable_paise"])),
+            "refunded_total": _paise_to_str(refunded_paise),
+            "live_payment_released": False,
+            "created_at": r["created_at"],
+        }
+
+    def list_ca_assist_quotes(self, *, ctx: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM ca_assist_quotes WHERE tenant_id = ? AND user_id = ? ORDER BY created_at DESC, id DESC LIMIT 100",
+                (ctx["tenant_id"], ctx["user_id"]),
+            ).fetchall()
+            bal = self._credit_balance_paise(ctx["user_id"])
+            items = []
+            for r in rows:
+                ref_p = int(self._conn.execute("SELECT COALESCE(SUM(amount_paise), 0) FROM refund_records WHERE quote_id = ?", (r["id"],)).fetchone()[0])
+                items.append(self._quote_row_to_dto(r, ref_p))
+        return {"credit_balance": _paise_to_str(bal), "items": items, "live_payments_released": False}
+
+    def create_ca_assist_quote(self, *, ctx: dict[str, Any], action: str, return_id: str | None, use_credit: bool, request_id: str, ip: str) -> dict[str, Any]:
+        now = self.now_ms()
+        ts = _utc_iso(now)
+        q_id = "quo_" + new_id("run", now)[4:]
+        with self._lock:
+            if return_id is not None:
+                self._get_return_row_scoped(ctx=ctx, ret_id=return_id)
+            self._begin()
+            try:
+                pv = self._conn.execute("SELECT * FROM pricing_versions ORDER BY version DESC LIMIT 1").fetchone()
+                assert pv is not None
+                ca_p = int(pv["ca_fee_paise"])
+                plat_p = int(pv["platform_fee_paise"])
+                if action == "DECLINE":
+                    elig_p = 0
+                    net_p = 0
+                else:
+                    bal_p = self._credit_balance_paise(ctx["user_id"]) if use_credit else 0
+                    elig_p = min(bal_p, ca_p + plat_p)
+                    net_p = ca_p + plat_p - elig_p
+                    if elig_p > 0:
+                        self._conn.execute(
+                            "INSERT INTO credit_ledger (id, user_id, delta_paise, reason, quote_id, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                            (new_id("drq", now + 1), ctx["user_id"], -elig_p, "CA_ASSIST_QUOTE_CREDIT", q_id, ctx["user_id"], ts),
+                        )
+                self._conn.execute(
+                    """INSERT INTO ca_assist_quotes
+                       (id, tenant_id, user_id, return_id, action, pricing_version, ca_fee_paise, platform_fee_paise, ai_agent_fee_paise, eligible_credit_paise, net_payable_paise, live_payment_released, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, ?)""",
+                    (q_id, ctx["tenant_id"], ctx["user_id"], return_id, action, int(pv["version"]), ca_p, plat_p, elig_p, net_p, ts),
+                )
+                self._append_audit(
+                    tenant_id=ctx["tenant_id"], actor_user_id=ctx["user_id"], actor_role=ctx["role"],
+                    action="ca_assist.quote", resource_type="ca_assist_quote", resource_id=q_id,
+                    outcome="ALLOW", request_id=request_id, ip=ip, detail={"action": action, "pricing_version": int(pv["version"])}, ts_ms=now,
+                )
+                row = self._conn.execute("SELECT * FROM ca_assist_quotes WHERE id = ?", (q_id,)).fetchone()
+                self._commit()
+                assert row is not None
+                return self._quote_row_to_dto(row, 0)
+            except Exception:
+                self._rollback()
+                raise
+
+    def list_refunds(self) -> dict[str, Any]:
+        with self._lock:
+            rows = self._conn.execute("SELECT * FROM refund_records ORDER BY created_at DESC, id DESC LIMIT 100").fetchall()
+        return {
+            "items": [
+                {
+                    "id": r["id"],
+                    "quote_id": r["quote_id"],
+                    "amount": _paise_to_str(int(r["amount_paise"])),
+                    "reason": r["reason"],
+                    "created_by": r["created_by"],
+                    "created_at": r["created_at"],
+                }
+                for r in rows
+            ],
+            "live_payments_released": False,
+        }
+
+    def record_refund(self, *, ctx: dict[str, Any], quote_id: str, amount_raw: Any, reason: str, request_id: str, ip: str) -> dict[str, Any]:
+        amt_p = _parse_nonneg_paise(amount_raw, "amount", require_positive=True)
+        now = self.now_ms()
+        ts = _utc_iso(now)
+        ref_id = "ref_" + new_id("run", now)[4:]
+        with self._lock:
+            self._begin()
+            try:
+                q = self._conn.execute("SELECT * FROM ca_assist_quotes WHERE id = ?", (quote_id,)).fetchone()
+                if q is None:
+                    self._rollback()
+                    raise RequestEdgeError(404, "NOT_FOUND", "Quote not found")
+                if str(q["action"]) != "ACCEPT":
+                    self._rollback()
+                    raise RequestEdgeError(409, "CONFLICT", "Declined CA Assist quotes cost Rs 0.00 and cannot be refunded")
+                already = int(self._conn.execute("SELECT COALESCE(SUM(amount_paise), 0) FROM refund_records WHERE quote_id = ?", (quote_id,)).fetchone()[0])
+                net_p = int(q["net_payable_paise"])
+                if already + amt_p > net_p:
+                    self._rollback()
+                    raise RequestEdgeError(409, "CONFLICT", "Refund exceeds remaining refundable net payable amount")
+                self._conn.execute(
+                    "INSERT INTO refund_records (id, quote_id, user_id, amount_paise, reason, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (ref_id, quote_id, q["user_id"], amt_p, reason, ctx["user_id"], ts),
+                )
+                self._append_audit(
+                    tenant_id=ctx["tenant_id"], actor_user_id=ctx["user_id"], actor_role=ctx["role"],
+                    action="ops.refund_record", resource_type="refund", resource_id=ref_id,
+                    outcome="ALLOW", request_id=request_id, ip=ip, detail={"amount_paise": amt_p}, ts_ms=now,
+                )
+                self._commit()
+            except RequestEdgeError:
+                raise
+            except Exception:
+                self._rollback()
+                raise
+        return {
+            "id": ref_id,
+            "quote_id": quote_id,
+            "amount": _paise_to_str(amt_p),
+            "remaining_refundable": _paise_to_str(net_p - (already + amt_p)),
+            "reason": reason,
+            "live_payments_released": False,
+            "created_at": ts,
+        }
+
     def get_ops_metrics(self, *, engine_workers_alive: int) -> dict[str, Any]:
         with self._lock:
             tenants_total = int(self._conn.execute("SELECT COUNT(*) FROM tenants").fetchone()[0])
+            registered_users = int(
+                self._conn.execute(
+                    """SELECT COUNT(*) FROM users u
+                       WHERE u.status != 'ERASED'
+                         AND NOT EXISTS (
+                           SELECT 1 FROM memberships m WHERE m.user_id = u.id AND m.role = 'PLATFORM_OPS' AND m.status = 'ACTIVE'
+                         )"""
+                ).fetchone()[0]
+            )
+            active_users = int(
+                self._conn.execute(
+                    """SELECT COUNT(*) FROM users u
+                       WHERE u.status != 'ERASED'
+                         AND NOT EXISTS (
+                           SELECT 1 FROM memberships m WHERE m.user_id = u.id AND m.role = 'PLATFORM_OPS' AND m.status = 'ACTIVE'
+                         )
+                         AND (
+                           EXISTS (SELECT 1 FROM compute_runs cr WHERE cr.created_by = u.id)
+                           OR EXISTS (SELECT 1 FROM ca_assist_quotes q WHERE q.user_id = u.id)
+                           OR EXISTS (SELECT 1 FROM audit_events ae WHERE ae.actor_user_id = u.id AND ae.action IN ('returns.create','inputs.write','compute.return'))
+                         )"""
+                ).fetchone()[0]
+            )
+            pv_cnt = int(self._conn.execute("SELECT COUNT(*) FROM pricing_versions").fetchone()[0])
+            cur_pv = int(self._conn.execute("SELECT COALESCE(MAX(version), 1) FROM pricing_versions").fetchone()[0])
+            q_acc = int(self._conn.execute("SELECT COUNT(*) FROM ca_assist_quotes WHERE action = 'ACCEPT'").fetchone()[0])
+            q_dec = int(self._conn.execute("SELECT COUNT(*) FROM ca_assist_quotes WHERE action = 'DECLINE'").fetchone()[0])
+            ref_cnt = int(self._conn.execute("SELECT COUNT(*) FROM refund_records").fetchone()[0])
             up_s = max(0, (self.now_ms() - int(self._ops_metrics["started_ms"])) // 1000)
             req_tot = int(self._ops_metrics["requests_total"])
             err_5 = int(self._ops_metrics["errors_5xx_total"])
@@ -2051,6 +2402,15 @@ class TaxDeskStore:
             "engine_workers_alive": engine_workers_alive,
             "db_pool_in_use": 1,
             "tenants_total": tenants_total,
+            "registered_users_total": registered_users,
+            "active_users_total": active_users,
+            "registered_never_used_total": max(0, registered_users - active_users),
+            "pricing_versions_total": pv_cnt,
+            "current_pricing_version": cur_pv,
+            "quotes_accepted_total": q_acc,
+            "quotes_declined_total": q_dec,
+            "refunds_total": ref_cnt,
+            "live_payments_released": False,
         }
 
     def suspend_tenant(self, *, ctx: dict[str, Any], target_tenant_id: str, reason: str, request_id: str, ip: str) -> dict[str, Any]:

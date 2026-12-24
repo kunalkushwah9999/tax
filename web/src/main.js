@@ -3,8 +3,22 @@
 import { ApiClient } from "./api.js";
 import { normalizeMoneyInput } from "./format.js";
 import { applyTranslations, getLang, loadMessages } from "./i18n.js";
-import { BASE_SCREENING_KEYS, buildQuickCalcPayload, extractAssemblerSummary } from "./payload.js";
-import { renderComputeResult, renderErrorBox, renderPrivacyStatus } from "./render.js";
+import {
+  BASE_SCREENING_KEYS,
+  addMoneyStringsBigInt,
+  buildQuickCalcPayload,
+  extractAssemblerSummary,
+  triStateToWizardFlags,
+} from "./payload.js";
+import {
+  renderAdminHistory,
+  renderAdminMetrics,
+  renderComputeResult,
+  renderErrorBox,
+  renderPrivacyStatus,
+  renderQuotesList,
+  renderWhatIfResult,
+} from "./render.js";
 
 const api = new ApiClient();
 let msgBundle = null;
@@ -12,6 +26,12 @@ let currentView = "calc";
 let activeReturnId = null;
 let activeInputsVersion = 1;
 let refreshInFlight = null;
+const triState = {
+  ded_complete: "HAAN",
+  capital_gains: "NAHI",
+  company_director: "NAHI",
+  other_unmodelled: "NAHI",
+};
 
 const $ = (id) => document.getElementById(id);
 
@@ -277,15 +297,17 @@ function buildWizardPayload() {
     throw new Error("Invalid money value in wizard inputs.");
   }
 
-  const dedComplete = $("wiz-ded-complete").checked;
+  const tri = triStateToWizardFlags(triState);
+  const dedComplete = tri.deductionInventoryComplete;
   const screening = {};
   for (const k of BASE_SCREENING_KEYS) screening[k] = false;
   screening.house_property_income = hpRows.length > 0;
   screening.family_pension = fp !== "0.00";
   screening.salary_exemptions_or_professional_tax = hasSalEx;
   screening.employer_nps_deduction = hasNps2;
-  if ($("wiz-screen-cg").checked) screening.capital_gains = true;
-  if ($("wiz-screen-director").checked) screening.company_director = true;
+  screening.capital_gains = tri.capitalGains;
+  screening.company_director = tri.companyDirector;
+  screening.other_unmodelled_income_or_deduction = tri.otherUnmodelled;
 
   return {
     return_input_version: "1.0",
@@ -317,11 +339,11 @@ function buildWizardPayload() {
       interest: "CONFIRMED",
       house_property: "CONFIRMED",
       other_sources: "CONFIRMED",
-      deductions: dedComplete ? "CONFIRMED" : "UNKNOWN",
+      deductions: tri.deductionsFactStatus,
       credits: "CONFIRMED",
     },
     completeness: {
-      income_completeness: "CONFIRMED",
+      income_completeness: tri.incomeCompleteness,
       deduction_inventory_complete: dedComplete,
     },
     screening,
@@ -359,6 +381,32 @@ async function saveAndRunWizard() {
   });
 }
 
+function clearUserScopedUi() {
+  activeReturnId = null;
+  activeInputsVersion = 1;
+  const textResetIds = ["ca-quote-msg", "priv-action-msg", "admin-action-msg"];
+  for (const id of textResetIds) {
+    const node = $(id);
+    if (node) node.textContent = "";
+  }
+  const metHost = $("admin-metrics-host");
+  if (metHost) metHost.replaceChildren();
+  const histHost = $("admin-history-host");
+  if (histHost) histHost.replaceChildren();
+  const admStatus = $("admin-status");
+  if (admStatus) admStatus.textContent = "Sign in as a PLATFORM_OPS operator to access live metrics and pricing controls.";
+  const qHost = $("ca-quotes-host");
+  if (qHost) {
+    qHost.replaceChildren();
+    const h = document.createElement("h3");
+    h.textContent = "My Credit Balance & Immutable Quote History";
+    const p = document.createElement("p");
+    p.className = "mono";
+    p.textContent = "Sign in under Sign In & Account to view credits and save CA Assist quotes. Historical quotes never change when admin updates pricing versions.";
+    qHost.append(h, p);
+  }
+}
+
 async function refreshAccountAndPrivacy() {
   if (refreshInFlight) {
     return refreshInFlight;
@@ -375,16 +423,26 @@ async function refreshAccountAndPrivacy() {
   }
   refreshInFlight = (async () => {
     try {
-      const [me, cons, aud] = await Promise.all([
+      const [me, cons] = await Promise.all([
         api.request("GET", "/api/v1/me"),
         api.request("GET", "/api/v1/consents"),
-        api.request("GET", "/api/v1/audit-events/verify"),
       ]);
       pill.textContent = `Signed in: ${me.data.email} (${me.data.tenant.role})`;
       if (!activeReturnId) {
         $("wiz-return-status").textContent = "Signed in — inputs save as versioned returns when you run.";
       }
-      renderPrivacyStatus(privOut, me.data, cons.data, aud.data);
+      let audData = null;
+      try {
+        const aud = await api.request("GET", "/api/v1/audit-events/verify");
+        audData = aud.data;
+      } catch (audErr) {
+        if (audErr.status === 403) {
+          audData = { ok: false, checked: 0, head_hash: `not_permitted_for_${me.data.tenant.role}` };
+        } else {
+          throw audErr;
+        }
+      }
+      renderPrivacyStatus(privOut, me.data, cons.data, audData);
     } catch (err) {
       pill.textContent = "Session expired";
       renderErrorBox(privOut, err.message);
@@ -395,17 +453,222 @@ async function refreshAccountAndPrivacy() {
   return refreshInFlight;
 }
 
+function setTriChoice(targetKey, val) {
+  triState[targetKey] = val;
+  for (const btn of document.querySelectorAll(`.tri-btn[data-tri-target="${targetKey}"]`)) {
+    btn.setAttribute("aria-pressed", btn.getAttribute("data-val") === val ? "true" : "false");
+  }
+  const hintEl = $(`tri-hint-${targetKey}`);
+  if (!hintEl) return;
+  hintEl.classList.toggle("tri-hint-warn", val === "PATA_NAHI" || (targetKey === "ded_complete" && val === "NAHI"));
+  if (targetKey === "ded_complete") {
+    hintEl.textContent = val === "HAAN"
+      ? "Haan: entered amounts used as confirmed (never silently changed)."
+      : `${val === "NAHI" ? "Nahi" : "Pata nahi"}: deduction_inventory_complete=false & fact_status.deductions=UNKNOWN (never silently zeroed).`;
+  } else {
+    hintEl.textContent = val === "HAAN"
+      ? "Haan: flagged true — engine will apply scope block if outside starter ITR-1 draft."
+      : val === "NAHI"
+        ? "Nahi: not reported for starter draft."
+        : "Pata nahi: income_completeness marked UNKNOWN — please verify AIS / 26AS before finalizing.";
+  }
+}
+
+async function runWhatIf() {
+  const outEl = $("wi-result");
+  const btn = $("wi-run-btn");
+  await withBusy(btn, "Simulating...", async () => {
+    try {
+      const baseRi = buildQuickCalcPayload({
+        dob: $("qc-dob").value,
+        residency: $("qc-residency").value,
+        regime: $("qc-regime").value,
+        timeliness: $("qc-timeliness").value,
+        salary: $("qc-salary").value,
+        savings: $("qc-savings").value,
+        fd: $("qc-fd").value,
+        ded80c: $("qc-80c").value,
+        ded80d: $("qc-80d").value,
+        ded80ccd1b: $("qc-80ccd1b").value,
+        taxes_paid: $("qc-paid").value,
+      });
+      const candRi = buildQuickCalcPayload({
+        dob: $("qc-dob").value,
+        residency: $("qc-residency").value,
+        regime: $("qc-regime").value,
+        timeliness: $("qc-timeliness").value,
+        salary: $("qc-salary").value,
+        savings: $("qc-savings").value,
+        fd: $("qc-fd").value,
+        ded80c: addMoneyStringsBigInt($("qc-80c").value, $("wi-extra-80c").value),
+        ded80d: $("qc-80d").value,
+        ded80ccd1b: addMoneyStringsBigInt($("qc-80ccd1b").value, $("wi-extra-nps").value),
+        taxes_paid: $("qc-paid").value,
+      });
+      const [baseResp, candResp] = await Promise.all([
+        api.request("POST", "/api/v1/compute", { body: { ici: baseRi, include_workings: false } }),
+        api.request("POST", "/api/v1/compute", { body: { ici: candRi, include_workings: false } }),
+      ]);
+      const baseEx = extractAssemblerSummary(baseResp.data);
+      const candEx = extractAssemblerSummary(candResp.data);
+      renderWhatIfResult(outEl, baseEx?.assembler, candEx?.assembler, $("qc-timeliness").value);
+    } catch (err) {
+      renderErrorBox(outEl, err.message);
+    }
+  });
+}
+
+async function refreshPricingAndQuotes() {
+  const feeEl = $("ca-fee-summary");
+  try {
+    const pr = await api.request("GET", "/api/v1/pricing/current");
+    const d = pr.data;
+    if (feeEl) {
+      feeEl.textContent = `v${d.version}: CA Rs ${d.ca_fee} + Platform Rs ${d.platform_fee} - eligible credit (AI fee: Rs ${d.ai_agent_fee})`;
+    }
+  } catch {
+    if (feeEl) feeEl.textContent = "CA fee + platform fee - eligible credit (live pricing unavailable)";
+  }
+  const host = $("ca-quotes-host");
+  if (!host) return;
+  if (!api.token) return;
+  try {
+    const qr = await api.request("GET", "/api/v1/ca-assist/quotes");
+    renderQuotesList(host, qr.data);
+  } catch (err) {
+    renderErrorBox(host, err.message);
+  }
+}
+
+async function submitCaAssistQuote(action) {
+  const msgEl = $("ca-quote-msg");
+  if (!api.token) {
+    msgEl.textContent = "Sign in under Sign In & Account to save a CA Assist quote (declining always costs Rs 0.00).";
+    return;
+  }
+  const btn = action === "ACCEPT" ? $("ca-accept-btn") : $("ca-decline-btn");
+  await withBusy(btn, "Saving...", async () => {
+    try {
+      const body = activeReturnId ? { action, return_id: activeReturnId } : { action };
+      const r = await api.request("POST", "/api/v1/ca-assist/quotes", { idempotent: true, body });
+      const q = r.data;
+      msgEl.textContent = `Saved quote ${q.id} (${q.action}): net_payable=Rs ${q.net_payable}, ai_agent_fee=Rs ${q.ai_agent_fee}, live_payment=${String(q.live_payment_released)}.`;
+      await refreshPricingAndQuotes();
+    } catch (err) {
+      msgEl.textContent = err.message;
+    }
+  });
+}
+
+async function refreshAdminOps() {
+  const statusEl = $("admin-status");
+  const metHost = $("admin-metrics-host");
+  const histHost = $("admin-history-host");
+  if (!api.token) {
+    statusEl.textContent = "Sign in as a PLATFORM_OPS operator to access live metrics and pricing controls.";
+    return;
+  }
+  try {
+    const [m, pvs, refs] = await Promise.all([
+      api.request("GET", "/api/v1/ops/metrics"),
+      api.request("GET", "/api/v1/ops/pricing-versions"),
+      api.request("GET", "/api/v1/ops/refunds"),
+    ]);
+    statusEl.textContent = "PLATFORM_OPS connected — live aggregate metrics loaded (zero PII).";
+    renderAdminMetrics(metHost, m.data);
+    renderAdminHistory(histHost, pvs.data, refs.data);
+  } catch (err) {
+    statusEl.textContent = "Operator access required (PLATFORM_OPS).";
+    renderErrorBox(metHost, err.message);
+  }
+}
+
 async function init() {
   await switchLang("en");
 
   for (const btn of document.querySelectorAll("[data-nav]")) {
     btn.addEventListener("click", () => {
-      showSection(btn.getAttribute("data-nav"));
-      if (btn.getAttribute("data-nav") === "privacy") {
+      const nav = btn.getAttribute("data-nav");
+      showSection(nav);
+      if (nav === "privacy") {
         refreshAccountAndPrivacy();
+      } else if (nav === "pricing") {
+        refreshPricingAndQuotes();
+      } else if (nav === "admin") {
+        refreshAdminOps();
       }
     });
   }
+
+  for (const tbtn of document.querySelectorAll(".tri-btn")) {
+    tbtn.addEventListener("click", () => {
+      setTriChoice(tbtn.getAttribute("data-tri-target"), tbtn.getAttribute("data-val"));
+    });
+  }
+
+  $("wi-run-btn").addEventListener("click", runWhatIf);
+  $("ca-accept-btn").addEventListener("click", () => submitCaAssistQuote("ACCEPT"));
+  $("ca-decline-btn").addEventListener("click", () => submitCaAssistQuote("DECLINE"));
+  $("admin-refresh-btn").addEventListener("click", refreshAdminOps);
+  $("admin-pricing-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("admin-action-msg");
+    await withBusy($("adm-pv-submit"), "Publishing...", async () => {
+      try {
+        const res = await api.request("POST", "/api/v1/ops/pricing-versions", {
+          idempotent: true,
+          body: {
+            ca_fee: $("adm-ca-fee").value.trim(),
+            platform_fee: $("adm-plat-fee").value.trim(),
+            note: $("adm-pv-note").value.trim() || "Revision",
+          },
+        });
+        msg.textContent = `Published pricing v${res.data.version} (AI fee locked Rs 0.00).`;
+        await refreshAdminOps();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    });
+  });
+  $("admin-credit-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("admin-action-msg");
+    await withBusy($("adm-cr-submit"), "Granting...", async () => {
+      try {
+        const res = await api.request("POST", "/api/v1/ops/credits", {
+          idempotent: true,
+          body: {
+            user_id: $("adm-cr-uid").value.trim(),
+            amount: $("adm-cr-amt").value.trim(),
+            reason: $("adm-cr-rsn").value.trim(),
+          },
+        });
+        msg.textContent = `Granted Rs ${res.data.amount}; new balance Rs ${res.data.balance}.`;
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    });
+  });
+  $("admin-refund-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("admin-action-msg");
+    await withBusy($("adm-rf-submit"), "Recording...", async () => {
+      try {
+        const res = await api.request("POST", "/api/v1/ops/refunds", {
+          idempotent: true,
+          body: {
+            quote_id: $("adm-rf-qid").value.trim(),
+            amount: $("adm-rf-amt").value.trim(),
+            reason: $("adm-rf-rsn").value.trim(),
+          },
+        });
+        msg.textContent = `Refund ${res.data.id} recorded (Rs ${res.data.amount}; remaining Rs ${res.data.remaining_refundable}).`;
+        await refreshAdminOps();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    });
+  });
 
   $("lang-toggle-btn").addEventListener("click", () => {
     switchLang(getLang() === "en" ? "hi" : "en");
@@ -442,7 +705,7 @@ async function init() {
           },
         });
         api.setToken(res.data.access_token);
-        activeReturnId = null;
+        clearUserScopedUi();
         msg.textContent = `Registered and signed into workspace ${res.data.tenant.id}.`;
         await refreshAccountAndPrivacy();
       } catch (err) {
@@ -461,7 +724,7 @@ async function init() {
         if (totp) body.totp_code = totp;
         const res = await api.request("POST", "/api/v1/auth/login", { body });
         api.setToken(res.data.access_token);
-        activeReturnId = null;
+        clearUserScopedUi();
         msg.textContent = `Signed into workspace ${res.data.tenant.id}.`;
         await refreshAccountAndPrivacy();
       } catch (err) {
@@ -476,7 +739,7 @@ async function init() {
       await api.request("POST", "/api/v1/auth/logout");
     } finally {
       api.setToken(null);
-      activeReturnId = null;
+      clearUserScopedUi();
       $("auth-msg").textContent = "Signed out.";
       await refreshAccountAndPrivacy();
     }
@@ -546,6 +809,7 @@ async function init() {
   });
 
   fillQuickPreset("dual");
+  refreshPricingAndQuotes();
   showSection("calc");
 }
 

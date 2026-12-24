@@ -1,0 +1,48 @@
+# TaxDesk Engineering Progress (`docs/agent/PROGRESS.md`)
+
+Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
+
+## Current Phase
+- **Phase:** `phase-1-start` (git tag created at `8bc4f31` on branch `feat/autoca-v2`)
+- **Active Scope:** **Slice 1 — Salaried Individual** end-to-end workbench (`integration/platform/` + `web/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
+- **Note on Prior Branch Work:** Commits `082a5e2..8bc4f31` added the standalone `autoca/` module (PR #1 open on GitHub; NOT merged without explicit user confirmation). `docs/agent/` is newly initialized for Slice 1 governance.
+
+## Verified Baseline (Current Session)
+| Command | Exit Code | Result |
+|---|---|---|
+| `git status` | `0` | Clean working tree on `feat/autoca-v2` (`8bc4f31`, tag `phase-1-start`) |
+| `git rev-parse HEAD:taxdesk` | `0` | `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` (intact) |
+| `python3 -I -B integration/run_all_tests.py` | `0` | `16/16` suites PASSED; `failed=[]` (`289` tests executed, `2` skipped in `integration/tests` — symlink/env guards) |
+| `cd taxdesk && python3 manage.py doctor` | `0` | `files_verified: 739`, `integrity_ok: true`, `python_version: "3.14.11"`, `java_major: 25`, `application_version: "5.5.0"`, `independent_approved_tax_outputs: 0`, `independent_approved_itr_form_cases: 0`, `mysql_evidence_current_for_this_jar: false`, `native_evidence_current_for_this_jar: false`, `ready_to_run_synthetic_app: true`, `production_ready: false` |
+| `python3 -I -B integration/make_manifest.py integration --check` | `0` | `manifest OK: 58 file(s)` |
+| `python3 -I -B web/make_manifest.py --check` | `0` | `manifest OK: 15 file(s)` |
+
+## Completed Tasks
+- [x] Verified live repository layout (`taxdesk/` sealed `5.5.0` Java app; `integration/platform/` + `web/` active Slice 1 HTTP/UI app; `app/` OpenAPI/permissions specs).
+- [x] Confirmed `docs/agent/` did not exist and `manage.py` lives at `taxdesk/manage.py` (not repo root).
+- [x] Audited `integration/platform/router.py` (1,204 lines -> 1,284 lines, 61 routes), `integration/platform/store.py`, `app/api/permissions.json`, `app/api/openapi.json`, `web/`.
+- [x] Verified sealed TaxDesk `5.5.0` Java server on `http://127.0.0.1:8788` (daemon `task-889`, browser subagent `2a34672b-b34a-4220-9231-a72687e8a67a`, host-verified `http://127.0.0.1:8788`, `blocked_origins: none`). Confirmed numeric result gating (`BLOCKED`, `RULE_NOT_EFFECTIVE`, `0` approved outputs), English Yes/No/Unsure intake, `0` console/CSP errors, and documented sealed `5.5.0` gaps vs Master Prompt Section 3.
+- [x] Created `docs/agent/{PROGRESS,BACKLOG,DECISIONS,TEST_CASES}.md` with A–K deep-thinking decisions (`DR-001`..`DR-004`).
+- [x] Added `integration/platform/test_authz_matrix.py` (RED -> GREEN): AST-extracts all routes/permissions from `router.py` & `openapi.json` (61 live routes) and exercises all 6 roles (`ANON`, `INDIVIDUAL`, `FIRM_OWNER`, `FIRM_ADMIN`, `STAFF` assigned/unassigned, `PLATFORM_OPS`).
+- [x] Fixed `store.py:list_clients` unescaped SQL `LIKE` wildcards (`ESCAPE '\\'`).
+- [x] Fixed `store.py:import_clients_csv` formula-injection prefixes (`=`, `+`, `-`, `@`, `\t`, `\r` including unstripped raw values) AND caught a real CR-newline `csv.Error` `500 INTERNAL` bug (`newline=""` + `try/except csv.Error -> 422`).
+- [x] Implemented `SL1-04` & `SL1-05` in `integration/platform/{store,router}.py` + `test_slice1_pricing_ops.py` (RED -> GREEN): aggregate `registered_users_total`, `active_users_total`, `registered_never_used_total` (zero PII), append-only integer-paise `pricing_versions`, `credit_ledger`, `ca_assist_quotes` (`CA fee + platform fee - eligible credit`, AI fee locked `0.00`, decline `0.00`, non-retroactive snapshot), and concurrency-safe `refund_records` (`[201, 409, 409, 409]` on 4-thread race).
+- [x] Upgraded `web/` (`SL1-06..08`): PhonePe-style 48px `Haan / Nahi / Pata nahi` intake buttons (`PATA_NAHI` preserves `UNKNOWN` / `deduction_inventory_complete=false`), deterministic Financial What-If (`"Suggestion only, not professional advice"`, exact `BigInt` paise diff), CA Assist quote UI (`ACCEPT`/`DECLINE`), `DRAFT_NOT_LAUNCHED` Terms & `grievance-placeholder@example.invalid`, and live `PLATFORM_OPS` Admin Ops Dashboard tab.
+- [x] Rebuilt manifests (`integration` 60 files, `web` 15 files); verified `web/tests/check_mutations.py` (`22/22` killed), `integration/scan_repo.py` (`CLEAN`, 0 findings), `integration/run_all_tests.py` (`16/16` suites PASSED, `failed=[]`, `integration/platform` `27/27`), `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`), `manage.py doctor` exit `0`.
+- [x] Live browser E2E on `http://127.0.0.1:8790` (subagent `5653cdfd-ecc7-4bea-aa91-156211a77e01`, host-verified `http://127.0.0.1:8790`, `blocked_origins: none`): verified `SC01..SC09`, `Haan/Nahi/Pata nahi`, What-If, Privacy/Audit, CA Assist `DECLINE=0.00` & `ACCEPT=598.00`, `PLATFORM_OPS` counts & `v2` non-retroactive publish, `0` console/CSP/external errors.
+- [x] Caught & fixed 3 real browser defects live on `8790`, then re-verified in browser:
+  1. `PLATFORM_OPS` header showed `"Session expired"` on `audit-events/verify` `403` -> handled cleanly (`not_permitted_for_PLATFORM_OPS`).
+  2. Stale `#ca-quote-msg` / user UI persisted across account switch -> added `clearUserScopedUi()` on login/register/logout.
+  3. Mobile `390x844` horizontal overflow (`1265px` header/nav) -> fixed `p.money` / `span.money` wrapping & `.grid-2 > * { min-width: 0; }` (`0` visible descendants exceeding `390px` across Quick Calc, Wizard, and Pricing).
+  - Also verified non-zero What-If calculation with `80C=0, 80CCD(1B)=0`: `NEW` unchanged (`Rs 1,03,740.00`), `OLD` dropped `Rs 2,58,960.00 -> Rs 1,96,560.00` (`-Rs 62,400.00`, exact `Rs 2,00,000 * 30% * 1.04`).
+
+## Real Gaps Remaining (Non-Local / External Gates)
+1. **Hindi partial translation inside hardcoded JS/HTML labels:** `web/messages/hi.json` (`DRAFT_TRANSLATION`) translates headers, nav tabs, SC01 labels/presets, SC05/SC04 headings, while SC05 field labels, SC04 card body text, SC09 outputs, top draft banner, and footer remain English pending legal Hindi terminology review.
+2. **MySQL 8 integration & `REPEATABLE READ` lost-update test (`BLOCKED`):** No MySQL 8 server in local sandbox; runtime uses SQLite WAL.
+3. **Independent human CA sign-off (`BLOCKED`):** `0/30` golden cases and `0/12` ITR-form cases approved.
+4. **Legal counsel review (`BLOCKED`):** Privacy Notice, Terms & Conditions (`DRAFT_NOT_LAUNCHED`), and Grievance Officer appointment (`grievance-placeholder@example.invalid`).
+5. **Minor UX polish items observed in sealed `taxdesk/` Java `5.5.0` (`http://127.0.0.1:8788`, untouched to preserve seal):** username pattern lacks tooltip hint; doc availability `<select>` locks siblings without in-flight indicator; duplicate hidden `<main>` landmark.
+
+## Next Task
+1. Commit & push Slice 1 updates on `feat/autoca-v2` (PR #1; do NOT merge to `main` without explicit confirmation).
+2. Next achievable local Slice 1 polish (`phase-2-start` candidate): expand `hi.json` coverage for remaining SC04/SC05/SC09 labels (still `DRAFT_TRANSLATION`), add binary PDF/CSV Form 16 document upload preview in `integration/platform/` + `web/` M2 prep, and add automated Selenium/Chromium regression test for `web/` `390x844` mobile overflow + `PLATFORM_OPS` sign-in flow.
