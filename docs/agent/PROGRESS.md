@@ -3,7 +3,7 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-7-start` (PR #1 merged into `main` at commit `a63aee6`; Phases 5–7 pushed on branch `feat/platform-hardening-p5`)
+- **Phase:** `phase-8-start` (PR #1 merged into `main` at `a63aee6`, PR #2 merged into `main` at `8ad0d10`; Phase 8 pushed on branch `feat/phase8-ops-polish`)
 - **Active Scope:** Complete repo-wide audit (`integration/`, `web/`, `rulepacks/`, `ops/`, `autoca/`, `docs/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
 
 ## Verified Baseline (Current Session)
@@ -82,6 +82,17 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Tagged `phase-7-start` at `336971c` and wrote `DR-010` in `docs/agent/DECISIONS.md`.
 - [x] Executed final **8** unrun contract & rulepack mutation suites (`TOTAL_FAILED=0`): `COMPUTE_RESULT_V1` (**`32/32`**), `ENGINE_PROTOCOL_V1` (**`26/26`**), `ICI_0_1_1` (**`28/28`**), `ICI_0_1` (`rc=0`, `M28 KILLED`), `PACK_MANIFEST_V1` (**`26/26`**), `RETURN_INPUT_V1` (**`29/29`**), `DEDVIA_FY2526` (**`115/115`**), `SALPERQ_FY2526` (**`25/25`**). **Combined across Phases 5–7: `27/27` mutation suites exit `0` with zero survivors!**
 - [x] Tightened `ops/loadtest/load_runner.py:111,165` to `.isascii() and .isdigit()` (zero unguarded `.isdigit()` sites left in `integration/`, `autoca/`, or `ops/`). Verified `ops/make_manifest.py --check` (`22` files), `ops/tests` (`3/3`), `DEDVIA_FY2526` (`235/235`), `SALPERQ_FY2526` (`9/9`), and `scan_repo.py` (`CLEAN`).
+- [x] Merged **PR #2** (`feat/platform-hardening-p5` -> `main`, merge commit `8ad0d10`).
+
+## Phase 8 Completed Tasks (`phase-8-start`)
+- [x] Tagged `phase-8-start` at `f8e399f` and wrote `DR-011` in `docs/agent/DECISIONS.md`.
+- [x] Added `_reject_formula_prefix()` in `integration/platform/store.py` for single-client `create_client()` / `update_client()` (`=+-@\t\r` -> `422`; `"A-Z Traders"` allowed).
+- [x] Added `prune_expired_auth_rows(db_path, *, now_ms=None)` in `integration/platform/sqlite_ops.py` (`BEGIN IMMEDIATE`) and `backup.py prune --db <path> [--now-ms <int>]` CLI subcommand.
+- [x] Added `integration/platform/test_phase8_polish.py` (`2/2` OK) covering formula-prefix API rejection and `backup.py prune`.
+- [x] Added `@media print` stylesheet (keeps `.draft-banner` visible; hides nav/controls/buttons/forms/footer) in `web/styles/main.css` and `Escape` key cancel handler for `#wiz-archive-confirm-btn` in `web/src/main.js`.
+- [x] Rebuilt & verified manifests: `integration` (`63`), `web` (`17`), `ops/loadtest` (`10`).
+- [x] Verified `ops/loadtest/test_loadtest.py` (`11/11` OK in `15.300s`) and `ops/loadtest/check_mutations.py` (`24/24` killed) — **combined `28/28` mutation suites exit `0` across repo (`integration/platform` re-verified `32/32` killed after `store.py` change!)**.
+- [x] Verified `integration/platform/check_sqlite_ops_mutations.py` (`22/22`), `web/tests/check_mutations.py` (`22/22`), `web/tests/browser_e2e_slice1.py` (`1/1` OK in `17.450s`), `integration/run_all_tests.py` (`16/16` suites PASSED, `failed=[]`, `integration/platform` `36/36`, total `306` tests, `2` skipped), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
 
 ## Next Task
-All **27/27** writable-repo mutation suites, offline test suites, security doc checks, and Slice 1 browser E2E suites are green. Remaining items are strictly external human/infra gates: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer appointment), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`). Open/merge a PR for `feat/platform-hardening-p5` when ready.
+Phase 8 pushed on `feat/phase8-ops-polish`. Proceed with next local verification/polish audit or open/merge PR when explicitly approved by user. External blockers remain: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).

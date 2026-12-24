@@ -329,3 +329,28 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. `load_runner.py` breaks `/proc` parsing -> Guard: `ops/tests` (`3/3` OK).
   5. Overclaiming exact kill count when script printed only last line -> Guard: report `rc=0` / exact printed string only.
 - **K. Failure analysis:** Pure test-verification + ASCII-digit tightening; rollback is `git revert` on `ops/loadtest/load_runner.py` and `ops/MANIFEST.sha256`.
+
+---
+
+## DR-011: Phase 8 — Single-Client Formula Guard, `backup.py prune` CLI, `ops/loadtest` Manifest Sync, Print CSS & Escape Cancel
+
+- **A. Problem statement:** After merging PR #2 (`8ad0d10`), four targeted gaps were discovered:
+  1. `ops/loadtest/MANIFEST.sha256` became stale after Phase 7 tightened `ops/loadtest/load_runner.py`.
+  2. `create_client` and `update_client` did not share `import_clients_csv`'s formula-injection prefix guard (`=`, `+`, `-`, `@`, `\t`, `\r`).
+  3. `prune_expired_records()` existed only as an in-process store method, with no ops CLI (`backup.py prune --db <path>`).
+  4. `web/` lacked `@media print` styling for clean `SC02`/`SC06` printing and an `Escape` shortcut to cancel the 2-step `Archive Return` confirmation.
+- **B. Facts from source files:** Verified directly via repo-wide `MANIFEST.sha256` scan, `store.py:1364,1458`, `backup.py`, and `web/styles/main.css`.
+- **C. Official source facts:** OWASP CSV Formula Injection defense; operational DB retention hygiene.
+- **D. Assumptions:** `prune` only deletes rows where `expires_ms <= now_ms` (`idempotency_keys`) or `revoked_ms IS NOT NULL OR absolute_expires_ms <= now_ms` (`sessions`).
+- **E. Verification plan:** RED→GREEN `test_phase8_polish.py`, `ops/loadtest` tests & mutations, `web/tests/check_mutations.py`, `web/tests/browser_e2e_slice1.py`, `integration/run_all_tests.py`, `autoca/tests`, and `scan_repo.py`.
+- **F. Invariants:** Valid names like `"A-Z Traders"` allowed; formula-prefixed single-client names/refs rejected `422`; `@media print` keeps permanent `DRAFT` banner visible.
+- **G. Alternatives considered:** Only fix `ops/loadtest` manifest vs bundle all 4 crisp items in Phase 8 (selected).
+- **H. Trade-offs:** Minimal additive surface, zero breaking API changes.
+- **I. Selected design:** `_reject_formula_prefix` in `store.py`, `prune_expired_auth_rows` in `sqlite_ops.py` + `backup.py prune`, `@media print` in `main.css`, `Escape` handler in `main.js`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. `backup.py prune` runs on missing DB -> Guard: raise `SQLiteOpsError` exit `2`.
+  2. `create_client` rejects `"A-Z Traders"` -> Guard: check leading character only; test `"A-Z Traders"` returns `201`.
+  3. `@media print` hides `.draft-banner` -> Guard: explicitly keep `.draft-banner` visible in `@media print`.
+  4. `check_mutations.py` mutant targets shifted -> Guard: run `web/tests/check_mutations.py` (`22/22`) and `integration/platform/check_mutations.py` (`32/32`).
+  5. `ops/loadtest` manifest still stale -> Guard: run `ops/loadtest/make_manifest.py --check`.
+- **K. Failure analysis:** `prune_expired_auth_rows` uses `BEGIN IMMEDIATE` and rolls back on error.
