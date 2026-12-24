@@ -4,7 +4,7 @@ Exact Decimal paise arithmetic (zero floats). Strictly marked PREPARATION_DRAFT_
 """
 from __future__ import annotations
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
 from typing import Any
 
@@ -33,10 +33,20 @@ ENTITY_TYPES = {
 
 
 def _d(v: Any) -> Decimal:
-    try:
-        return Decimal(str(v if v not in (None, "") else "0.00")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    except Exception:
+    if v is None or v == "":
         return ZERO
+    if isinstance(v, bool):
+        raise ValueError(f"Boolean is not a valid monetary value: {v!r}")
+    s = str(v).strip()
+    if s == "":
+        return ZERO
+    try:
+        dec = Decimal(s)
+    except (InvalidOperation, ValueError) as exc:
+        raise ValueError(f"Invalid decimal amount: {v!r}") from exc
+    if not dec.is_finite():
+        raise ValueError(f"Non-finite decimal amount rejected: {v!r}")
+    return dec.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _m(v: Decimal) -> str:

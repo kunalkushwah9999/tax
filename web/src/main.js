@@ -992,6 +992,14 @@ async function init() {
     $("wiz-archive-confirm-btn").classList.remove("hidden");
   });
   $("wiz-archive-confirm-btn").addEventListener("click", archiveActiveReturn);
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      const conf = $("wiz-archive-confirm-btn");
+      if (conf && !conf.classList.contains("hidden")) {
+        conf.classList.add("hidden");
+      }
+    }
+  });
   $("totp-enroll-btn").addEventListener("click", async () => {
     const secMsg = $("sec-action-msg");
     const uriEl = $("totp-secret-msg");

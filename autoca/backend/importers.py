@@ -16,7 +16,7 @@ import csv
 import re
 import calendar
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import io
 import json
 from typing import Any
@@ -27,10 +27,18 @@ MAX_ROWS = 20_000
 
 
 def _d(raw: Any) -> Decimal:
+    if isinstance(raw, bool):
+        raise ValueError(f"Boolean is not a valid monetary value: {raw!r}")
     s = str(raw if raw is not None else "").strip().replace(",", "").replace("₹", "").replace("Rs.", "").replace("Rs", "").strip()
     if s in ("", "-", "N/A", "null", "None"):
         return ZERO
-    return Decimal(s)
+    try:
+        dec = Decimal(s)
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid decimal amount: {raw!r}") from exc
+    if not dec.is_finite():
+        raise ValueError(f"Non-finite decimal amount rejected: {raw!r}")
+    return dec
 
 
 def _m(val: Decimal) -> str:
@@ -119,14 +127,21 @@ def _parse_strict_json_obj(text: str, label: str) -> dict[str, Any]:
 def _read_csv_rows(csv_text: str) -> list[dict[str, str]]:
     if len(csv_text.encode("utf-8")) > 2_000_000:
         raise ValueError("CSV exceeds 2 MB limit")
+    if "\x00" in csv_text:
+        raise ValueError("Malformed CSV: NUL byte not allowed")
+    if "\r" in csv_text.replace("\r\n", ""):
+        raise ValueError("Malformed CSV: bare CR character not allowed")
     if csv_text.startswith("\ufeff"):
         csv_text = csv_text[1:]
-    reader = csv.DictReader(io.StringIO(csv_text))
-    rows: list[dict[str, str]] = []
-    for i, r in enumerate(reader):
-        if i >= MAX_ROWS:
-            raise ValueError(f"CSV exceeds {MAX_ROWS} row limit")
-        rows.append(_norm_headers(r))
+    try:
+        reader = csv.DictReader(io.StringIO(csv_text, newline=""))
+        rows: list[dict[str, str]] = []
+        for i, r in enumerate(reader):
+            if i >= MAX_ROWS:
+                raise ValueError(f"CSV exceeds {MAX_ROWS} row limit")
+            rows.append(_norm_headers(r))
+    except csv.Error as exc:
+        raise ValueError(f"Malformed CSV: {exc}") from exc
     return rows
 
 

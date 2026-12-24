@@ -167,7 +167,9 @@ def estimate_itru_140b(
     is_reducing_liability_or_refund: bool = False,
 ) -> dict[str, Any]:
     """Estimate Updated Return (ITR-U u/s 139(8A) / s.140B, Finance Act 2025 48-month window)."""
-    if is_reducing_liability_or_refund:
+    if not additional_tax_payable.is_finite() or not additional_interest.is_finite():
+        raise ValueError("ITR-U additional tax and interest must be finite decimal amounts")
+    if is_reducing_liability_or_refund or additional_tax_payable < ZERO or additional_interest < ZERO:
         return {
             "eligible": False,
             "reason": "ITR-U cannot be filed to reduce tax liability, claim/increase a refund, or report a net loss u/s 139(8A).",

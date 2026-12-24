@@ -51,7 +51,10 @@ def _etm_decrypt(key: bytes, token: str, aad: bytes) -> bytes:
     """Decrypt stdlib ETM1 envelope; verify HMAC-SHA256 tag in constant time BEFORE decrypting."""
     if not token.startswith("ETM1:"):
         raise ValueError("Unsupported ciphertext envelope")
-    raw = base64.b64decode(token[5:].encode("ascii"))
+    try:
+        raw = base64.b64decode(token[5:].encode("ascii"), validate=True)
+    except (ValueError, UnicodeEncodeError) as exc:
+        raise ValueError("Malformed base64 in ciphertext envelope") from exc
     if len(raw) < 48:
         raise ValueError("Truncated ciphertext envelope")
     nonce, tag, ct = raw[:16], raw[16:48], raw[48:]
@@ -518,6 +521,14 @@ class AutoCAStoreV3:
                 return True
             return False
 
+    @staticmethod
+    def _reject_formula_prefix(value: str | None, field: str) -> None:
+        if not value:
+            return
+        for cand in (value, value.lstrip()):
+            if cand and cand[0] in ("=", "+", "-", "@", "\t", "\r"):
+                raise ValueError(f"Formula-injection prefix rejected in {field}")
+
     # --- CA Firm Client Management ---
     def create_client(
         self,
@@ -532,6 +543,8 @@ class AutoCAStoreV3:
         idem_key: str | None = None,
         request_sha256: str = "",
     ) -> dict[str, Any]:
+        self._reject_formula_prefix(display_name, "display_name")
+        self._reject_formula_prefix(notes, "notes")
         cid = f"cli_{secrets.token_hex(6)}"
         cat = category.upper() if category.upper() in ("SALARIED", "INVESTOR", "FREELANCER", "BUSINESS", "HNI") else "SALARIED"
         st = status.upper() if status.upper() in VALID_CLIENT_STATUSES else "INTAKE"

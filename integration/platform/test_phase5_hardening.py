@@ -119,6 +119,25 @@ class Phase5HardeningTests(unittest.TestCase):
         finally:
             st.close()
 
+    def test_verify_cursor_rejects_noncanonical_base64url(self) -> None:
+        from integration.platform.ids import sign_cursor, verify_cursor
+
+        key = b"k" * 32
+        cur = sign_cursor(key, {"t": "ten_1", "r": "/api/v1/clients", "f": {"q": ""}})
+        self.assertIsNotNone(verify_cursor(key, cur, "ten_1", "/api/v1/clients", {"q": ""}))
+        self.assertIsNone(verify_cursor(key, cur + "!!!", "ten_1", "/api/v1/clients", {"q": ""}))
+        b_raw, b_sig = cur.split(".", 1)
+        self.assertIsNone(verify_cursor(key, f"{b_raw}!.{b_sig}", "ten_1", "/api/v1/clients", {"q": ""}))
+        self.assertIsNone(verify_cursor(key, f"{b_raw}.{b_sig}=", "ten_1", "/api/v1/clients", {"q": ""}))
+
+        # Also ensure scan_repo Verhoeff rejects Devanagari digits (starts with 1, non-Aadhaar range)
+        from integration.scan_repo import verhoeff_ok
+
+        ascii_ver = "100000000004"
+        dev_num = ascii_ver.translate(str.maketrans("0123456789", "\u0966\u0967\u0968\u0969\u096a\u096b\u096c\u096d\u096e\u096f"))
+        self.assertTrue(verhoeff_ok(ascii_ver))
+        self.assertFalse(verhoeff_ok(dev_num))
+
 
 if __name__ == "__main__":
     unittest.main()

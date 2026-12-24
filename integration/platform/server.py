@@ -90,12 +90,18 @@ def _extract_hostname(host_hdr: str) -> str | None:
         if end <= 1:
             return None
         rest = s[end + 1 :]
-        if rest and (not rest.startswith(":") or not rest[1:].isascii() or not rest[1:].isdigit()):
-            return None
+        if rest:
+            port_s = rest[1:]
+            if not rest.startswith(":") or not port_s.isascii() or not port_s.isdigit():
+                return None
+            if not (1 <= int(port_s) <= 65535):
+                return None
         return s[1:end]
     if ":" in s:
         h, _, p = s.rpartition(":")
         if not h or not p.isascii() or not p.isdigit() or ":" in h:
+            return None
+        if not (1 <= int(p) <= 65535):
             return None
         return h
     return s

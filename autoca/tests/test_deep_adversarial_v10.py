@@ -289,6 +289,245 @@ class DeepAdversarialV10Tests(unittest.TestCase):
         with self.assertRaises(KmsError):
             kms.unwrap_dek("KMS1:\u0967:abc", "t1")
 
+    def test_host_port_duplicate_csv_cr_and_formula_guard(self) -> None:
+        import secrets
+        import socket
+
+        # 1. Malformed Host headers with loopback prefix must return 421
+        from autoca.backend.server import _host_allowed
+
+        self.assertFalse(_host_allowed("127.0.0.1:\u0967\u0966"))
+        for bad_host in (
+            "127.0.0.1:evil",
+            "127.0.0.1:80@evil.invalid",
+            "[::1]evil",
+            "127.0.0.1:99999",
+            "127.0.0.1:0",
+        ):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.putrequest("GET", "/health", skip_host=True)
+            conn.putheader("Host", bad_host)
+            conn.endheaders()
+            st = conn.getresponse().status
+            conn.close()
+            self.assertEqual(st, 421, msg=f"Host {bad_host!r} returned {st}")
+
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+            sock.sendall(
+                "GET /health HTTP/1.1\r\nHost: 127.0.0.1:\u0967\u0966\r\nConnection: close\r\n\r\n".encode("utf-8")
+            )
+            raw_uni = sock.recv(1024)
+        self.assertTrue(raw_uni.startswith(b"HTTP/1.1 400 ") or raw_uni.startswith(b"HTTP/1.1 421 "), msg=raw_uni[:120])
+
+        # 2. Duplicate Host header must return 400
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+            sock.sendall(
+                f"GET /health HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\nHost: evil.invalid\r\nConnection: close\r\n\r\n".encode("ascii")
+            )
+            raw = b""
+            while True:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                raw += chunk
+        self.assertTrue(raw.startswith(b"HTTP/1.1 400 "), msg=raw[:120])
+
+        # 3. Bodyless Content-Length: 00 or +0 must return 400
+        for bad_cl in ("00", "+0"):
+            with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+                sock.sendall(
+                    f"GET /health HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\nContent-Length: {bad_cl}\r\nConnection: close\r\n\r\n".encode("ascii")
+                )
+                raw = sock.recv(1024)
+            self.assertTrue(raw.startswith(b"HTTP/1.1 400 "), msg=f"CL {bad_cl!r}: {raw[:120]}")
+
+        # 4. CR newline & NUL byte CSV imports return 422 (NOT 500 INTERNAL)
+        for bad_csv in ("symbol,qty\nINFY,\r=1+1\n", "symbol,qty\nINFY,\x001\n"):
+            body = json.dumps({"csv_text": bad_csv}).encode("utf-8")
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.request("POST", "/api/v2/import/broker-csv", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+            resp = conn.getresponse()
+            self.assertEqual(resp.status, 422, msg=f"CSV {bad_csv!r} returned {resp.status}: {resp.read()[:120]}")
+            conn.close()
+
+        # 5. Single-client formula-prefix guard in store_v3.create_client
+        st_db = AutoCAStoreV3(":memory:", pbkdf2_iterations=100)
+        try:
+            reg = st_db.register("p9@example.invalid", "P9#" + secrets.token_hex(6), "Owner", account_kind="CA_FIRM", workspace_name="P9 Firm")
+            tid = reg["user"]["tenant_id"]
+            uid = reg["user"]["id"]
+            for bad_dn in ("=SUM(1+1)", "+1+1", "-1+1", "@cmd", "\t=1+1"):
+                with self.assertRaises(ValueError, msg=bad_dn):
+                    st_db.create_client(tid, uid, bad_dn, None, "SALARIED")
+            ok_c = st_db.create_client(tid, uid, "A-Z Traders", None, "SALARIED", notes="Clean note")
+            self.assertEqual(ok_c["display_name"], "A-Z Traders")
+            with self.assertRaises(ValueError):
+                st_db.create_client(tid, uid, "Safe Name", None, "SALARIED", notes="=HYPERLINK('http://x')")
+        finally:
+            st_db.close()
+
+    def test_phase12_pdf_b64_gst_decimal_and_restore_cleanup(self) -> None:
+        from pathlib import Path
+        import tempfile
+        from unittest import mock
+        from autoca.backend import ops_v4
+
+        # 1. Corrupted base64 PDF smuggling chars must return 422 VALIDATION_FAILED (not silent decode!)
+        for bad_b64 in ("JVBERi0xLjQK!@#$", 123):
+            body = json.dumps({"doc_kind": "FORM16", "pdf_base64": bad_b64}).encode("utf-8")
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.request("POST", "/api/v2/import/document-pdf", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+            resp = conn.getresponse()
+            data = resp.read().decode("utf-8")
+            conn.close()
+            self.assertEqual(resp.status, 422, msg=f"b64 {bad_b64!r}: {resp.status} {data}")
+            self.assertIn("VALIDATION_FAILED", data)
+
+        # 2. Invalid/non-finite GST monetary strings must fail closed with 422 (NEVER silent 0.00!)
+        for bad_amt in ("NaN", "Infinity", "abc"):
+            body = json.dumps({
+                "supplier_gstin": DEMO_SUPPLIER_GSTIN,
+                "outward_invoices": [{"invoice_no": "INV-1", "taxable_value": bad_amt, "gst_rate_pct": "18"}],
+            }).encode("utf-8")
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.request("POST", "/api/v2/gst/prepare-and-reconcile", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+            resp = conn.getresponse()
+            data = resp.read().decode("utf-8")
+            conn.close()
+            self.assertEqual(resp.status, 422, msg=f"GST {bad_amt!r}: {resp.status} {data}")
+
+        # 3. Failed staged restore verification must unlink temp .restore file
+        with tempfile.TemporaryDirectory(prefix="td_p12_res_") as td:
+            bak = Path(td) / "bak.db"
+            tgt = Path(td) / "tgt.db"
+            st = AutoCAStoreV3(str(bak), pbkdf2_iterations=100)
+            st.close()
+            calls = [0]
+            real_verify = ops_v4.verify_sqlite_and_audit
+
+            def _fail_second(p: Path):
+                calls[0] += 1
+                if calls[0] == 2:
+                    raise RuntimeError("injected stage verify failure")
+                return real_verify(p)
+
+            with mock.patch.object(ops_v4, "verify_sqlite_and_audit", side_effect=_fail_second):
+                with self.assertRaises(RuntimeError):
+                    ops_v4.verified_restore(bak, tgt)
+            leftovers = [p.name for p in Path(td).iterdir() if ".restore" in p.name]
+            self.assertEqual(leftovers, [], msg=f"Leaked restore temp files: {leftovers}")
+            self.assertFalse(tgt.exists())
+
+    def test_phase13_nan_csv_eri_form10e_bypass_and_itru_negative(self) -> None:
+        from autoca.backend.eri_adapter import validate_itr_preflight
+        from autoca.backend.planners import estimate_itru_140b
+
+        # 1. NaN / Infinity / garbage in broker CSV must raise ValueError (422), NEVER emit 'NaN'
+        for bad_csv in (
+            "symbol,buy_value,sell_value\nINFY,100,NaN\n",
+            "symbol,buy_value,sell_value\nINFY,100,Infinity\n",
+            "symbol,buy_value,sell_value\nINFY,100,sNaN\n",
+        ):
+            with self.assertRaises(ValueError, msg=bad_csv):
+                parse_broker_pnl_csv(bad_csv)
+            body = json.dumps({"csv_text": bad_csv}).encode("utf-8")
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.request("POST", "/api/v2/import/broker-csv", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+            self.assertEqual(conn.getresponse().status, 422)
+            conn.close()
+
+        # 2. ERI pre-flight must NEVER silently zero corrupted/comma credits & bypass Form 10E / Form 67
+        bundle = {"engine_result": {"comparison": {"cheaper_regime": "NEW"}, "by_regime": {"NEW": {"total_income_rounded": "1000000.00", "total_tax": "50000.00"}}}}
+        meta = {"pan": "AAAAA0000A", "aadhaar_linked": True, "bank_ifsc": "SBIN0001234", "bank_account": "123456789012"}
+        for bad_cr in ({"relief_89_1": "10,000.00"}, {"relief_89_1": "NaN"}, {"ftc_form67": "abc"}):
+            res = validate_itr_preflight({"credits": bad_cr}, bundle, meta, allow_synthetic_pan=True)
+            self.assertIn("INVALID_CREDIT_VALUE", [b["code"] for b in res["blockers"]], msg=f"{bad_cr}: {res['blockers']}")
+
+        ok_10e = validate_itr_preflight({"credits": {"relief_89_1": "10000.00"}}, bundle, {**meta, "form_10e_filed": True}, allow_synthetic_pan=True)
+        self.assertNotIn("INVALID_CREDIT_VALUE", [b["code"] for b in ok_10e["blockers"]])
+        self.assertNotIn("FORM_10E_MISSING", [b["code"] for b in ok_10e["blockers"]])
+
+        # 3. ITR-U rejects negative tax/interest (cannot reduce liability u/s 139(8A)) & non-finite Decimal
+        self.assertFalse(estimate_itru_140b(Decimal("-5000"), Decimal("0"), 6)["eligible"])
+        self.assertFalse(estimate_itru_140b(Decimal("0"), Decimal("-100"), 6)["eligible"])
+        with self.assertRaises(ValueError):
+            estimate_itru_140b(Decimal("NaN"), Decimal("0"), 6)
+
+    def test_phase14_kms_and_etm_strict_base64(self) -> None:
+        import os
+        from unittest import mock
+        from autoca.backend.kms_envelope import KmsError, LocalEnvKekProvider
+        from autoca.backend.store_v3 import _etm_decrypt, _etm_encrypt
+
+        kms = LocalEnvKekProvider({1: b"\x22" * 32})
+        wrapped = kms.wrap_dek(b"\x33" * 32, "ten_ok")
+        self.assertEqual(kms.unwrap_dek(wrapped, "ten_ok"), b"\x33" * 32)
+        for bad_wrap in ("KMS1:1:!!!", "KMS1:1:\u0967\u0968", wrapped + "!!!"):
+            with self.assertRaises(KmsError, msg=bad_wrap):
+                kms.unwrap_dek(bad_wrap, "ten_ok")
+
+        with mock.patch.dict(os.environ, {"AUTOCA_MASTER_KEK_B64": "AAAA", "AUTOCA_MASTER_KEK_VERSION": "\u0967"}):
+            with self.assertRaises(KmsError):
+                LocalEnvKekProvider.from_env()
+
+        enc = _etm_encrypt(b"\x44" * 32, b'{"ok":true}', b"aad")
+        self.assertEqual(_etm_decrypt(b"\x44" * 32, enc, b"aad"), b'{"ok":true}')
+        with self.assertRaises(ValueError):
+            _etm_decrypt(b"\x44" * 32, enc + "!!!", b"aad")
+        with self.assertRaises(ValueError):
+            _etm_decrypt(b"\x44" * 32, "ETM1:\u0967\u0968", b"aad")
+
+    def test_phase16_notice_escalation_pdftotext_cap_and_worker_reset(self) -> None:
+        from unittest import mock
+        from autoca.backend import doc_parser
+        from autoca.backend.engine_pool import EngineError, _CppWorker
+        from autoca.backend.intelligence import build_notice_reply_draft, triage_notice
+
+        # 1. Indian-grouped ₹5,00,000 u/s 156 MUST trigger MANDATORY_CA & CA_HANDOFF_BRIEF!
+        tr = triage_notice({"notice_type": "156", "demand_amount": "5,00,000.00"})
+        self.assertTrue(tr["ca_required"])
+        self.assertEqual(tr["severity"], "MANDATORY_CA")
+        self.assertEqual(tr["demand_amount"], "500000.00")
+        dr = build_notice_reply_draft({"notice_type": "156", "demand_amount": "5,00,000.00"})
+        self.assertEqual(dr["mode"], "CA_HANDOFF_BRIEF")
+
+        # 2. Invalid/non-finite/negative/bool demand_amount must raise ValueError (422 over HTTP)
+        for bad_amt in ("NaN", "Infinity", "abc", "-100.00", True):
+            with self.assertRaises(ValueError, msg=repr(bad_amt)):
+                triage_notice({"notice_type": "156", "demand_amount": bad_amt})
+            body = json.dumps({"notice_type": "156", "demand_amount": bad_amt}).encode("utf-8")
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            conn.request("POST", "/api/v2/notice/triage", body=body, headers={"Content-Type": "application/json", "Content-Length": str(len(body))})
+            self.assertEqual(conn.getresponse().status, 422, msg=repr(bad_amt))
+            conn.close()
+
+        # 3. Real capped subprocess stdout killer trips PDF_DECOMPRESSION_BOMB without hanging
+        _, _, _, bombed, timed_out = doc_parser._run_pdftotext_capped(
+            [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'x' * 200000)"],
+            b"%PDF-1.4\n",
+            max_out_bytes=65536,
+            timeout_s=5.0,  # not money
+        )
+        self.assertTrue(bombed)
+        self.assertFalse(timed_out)
+        with mock.patch.object(doc_parser.shutil, "which", return_value="/usr/bin/pdftotext"), \
+             mock.patch.object(doc_parser, "_run_pdftotext_capped", return_value=(-1, b"", b"", True, False)):
+            ext = doc_parser.extract_text_from_pdf_bytes(b"%PDF-1.4\n%%EOF")
+        self.assertFalse(ext["ok"])
+        self.assertEqual(ext["code"], "PDF_DECOMPRESSION_BOMB")
+
+        # 4. Corrupt JSON from C++ worker closes worker cleanly before raising EngineError
+        import io
+        w = _CppWorker(Path("/nonexistent"), Path("/nonexistent"))
+        w._proc = mock.Mock()
+        w._proc.poll.return_value = None
+        w._proc.stdin = io.BytesIO()
+        w._proc.stdout = io.BytesIO(b"{not-json\n")
+        with mock.patch.object(w, "close", wraps=w.close) as spy_close:
+            with self.assertRaises(EngineError):
+                w.exchange(b'{"op":"PING"}')
+            self.assertTrue(spy_close.called)
+
 
 if __name__ == "__main__":
     unittest.main()

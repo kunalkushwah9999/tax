@@ -69,7 +69,15 @@ class Slice1EdgeAttacksTests(unittest.TestCase):
                 resp = raw_get(ok_host)
                 self.assertTrue(resp.startswith("HTTP/1.1 200 "), msg=f"Host {ok_host} failed: {resp[:80]}")
 
-            for bad_host in ("evil.attacker.invalid", "evil.attacker.invalid:8790", "127.0.0.1.evil.invalid", "10.0.0.1:8790"):
+            for bad_host in (
+                "evil.attacker.invalid",
+                "evil.attacker.invalid:8790",
+                "127.0.0.1.evil.invalid",
+                "10.0.0.1:8790",
+                "127.0.0.1:99999",
+                "127.0.0.1:0",
+                "[::1]evil",
+            ):
                 resp = raw_get(bad_host)
                 self.assertTrue(resp.startswith("HTTP/1.1 421 "), msg=f"Host {bad_host} should be 421, got: {resp[:120]}")
                 self.assertIn("MISDIRECTED_HOST", resp)

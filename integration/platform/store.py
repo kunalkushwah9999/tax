@@ -1361,7 +1361,22 @@ class TaxDeskStore:
             out["pan_masked"] = r["pan_masked"]
         return out
 
+    @staticmethod
+    def _reject_formula_prefix(value: str | None, field: str) -> None:
+        if value is None:
+            return
+        prefixes = ("=", "+", "-", "@", "\t", "\r")
+        if value.startswith(prefixes) or value.strip().startswith(prefixes):
+            raise RequestEdgeError(
+                422,
+                "VALIDATION_FAILED",
+                f"{field} cannot start with a spreadsheet formula character",
+                [{"pointer": f"/{field}", "code": "INVALID_FORMULA_PREFIX"}],
+            )
+
     def create_client(self, *, ctx: dict[str, Any], display_name: str, external_ref: str | None, pan: str | None, request_id: str, ip: str) -> dict[str, Any]:
+        self._reject_formula_prefix(display_name, "display_name")
+        self._reject_formula_prefix(external_ref, "external_ref")
         now = self.now_ms()
         ts = _utc_iso(now)
         cli_id = new_id("cli", now)
@@ -1464,6 +1479,10 @@ class TaxDeskStore:
                 raise RequestEdgeError(412, "PRECONDITION_FAILED", "ETag version mismatch")
             dn = patch.get("display_name", r["display_name"])
             er = patch.get("external_ref", r["external_ref"])
+            if "display_name" in patch:
+                self._reject_formula_prefix(dn, "display_name")
+            if "external_ref" in patch:
+                self._reject_formula_prefix(er, "external_ref")
             pm = _mask_pan(patch["pan"]) if "pan" in patch else r["pan_masked"]
             st = patch.get("status", r["status"])
             nv = expected_version + 1

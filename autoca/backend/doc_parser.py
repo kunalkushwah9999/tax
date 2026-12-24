@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import os
 import re
+import select
 import shutil
 import subprocess
+import threading
+import time
 from typing import Any
 import zlib
 
@@ -75,6 +79,80 @@ def _extract_pdf_flate_stdlib(pdf_bytes: bytes) -> tuple[str, bool]:
     return "\n".join(chunks), False
 
 
+def _run_pdftotext_capped(cmd: list[str], pdf_bytes: bytes, *, max_out_bytes: int = MAX_TOTAL_OUT_BYTES, timeout_s: float = 5.0) -> tuple[int, bytes, bytes, bool, bool]:  # not money
+    """Run pdftotext with bounded stdout/stderr, stdin feeder thread, and hard timeout (zero temp files)."""
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
+
+    def _feed() -> None:
+        try:
+            proc.stdin.write(pdf_bytes)
+        except (BrokenPipeError, OSError):
+            pass
+        finally:
+            try:
+                proc.stdin.close()
+            except OSError:
+                pass
+
+    feeder = threading.Thread(target=_feed, daemon=True)
+    feeder.start()
+    out_chunks: list[bytes] = []
+    err_chunks: list[bytes] = []
+    out_len = 0
+    err_len = 0
+    bombed = False
+    timed_out = False
+    deadline = time.monotonic() + timeout_s
+    open_fds: dict[int, str] = {proc.stdout.fileno(): "out", proc.stderr.fileno(): "err"}
+    try:
+        while open_fds:
+            rem = deadline - time.monotonic()
+            if rem <= 0:
+                timed_out = True
+                break
+            ready, _, _ = select.select(list(open_fds.keys()), [], [], rem)
+            if not ready:
+                timed_out = True
+                break
+            for fd in ready:
+                chunk = os.read(fd, 65536)
+                if not chunk:
+                    open_fds.pop(fd, None)
+                    continue
+                if open_fds[fd] == "out":
+                    out_len += len(chunk)
+                    if out_len > max_out_bytes:
+                        bombed = True
+                        break
+                    out_chunks.append(chunk)
+                else:
+                    if err_len < 65536:
+                        err_chunks.append(chunk[: 65536 - err_len])
+                        err_len += len(chunk)
+            if bombed:
+                break
+        if bombed or timed_out:
+            proc.kill()
+            proc.wait(timeout=1.0)  # not money
+            return -1, b"", b"".join(err_chunks), bombed, timed_out
+        rem = max(0.1, deadline - time.monotonic())  # not money
+        try:
+            rc = proc.wait(timeout=rem)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=1.0)  # not money
+            return -1, b"", b"".join(err_chunks), False, True
+        return rc, b"".join(out_chunks), b"".join(err_chunks), False, False
+    finally:
+        for stream in (proc.stdout, proc.stderr):
+            try:
+                stream.close()
+            except OSError:
+                pass
+        feeder.join(timeout=0.5)  # not money
+
+
 def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> dict[str, Any]:
     """Extract text locally from a PDF using pdftotext (stdin, no temp files) or pure-stdlib fallback."""
     if not pdf_bytes.startswith(b"%PDF-"):
@@ -93,21 +171,21 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> dict[str, Any]:
     method = "stdlib_flate"
     pdftotext = shutil.which("pdftotext")
     if pdftotext:
-        try:
-            proc = subprocess.run(
-                [pdftotext, "-layout", "-nopgbrk", "-", "-"],
-                input=pdf_bytes,
-                capture_output=True,
-                timeout=5,  # not money
-                check=False,
-            )
-            if proc.returncode == 0:
-                text = proc.stdout.decode("utf-8", errors="ignore").strip()
-                method = "pdftotext_local"
-            elif b"Incorrect password" in proc.stderr or b"Encrypted" in proc.stderr:
-                return {"ok": False, "code": "PDF_ENCRYPTED_DECRYPT_REQUIRED", "message": "Encrypted PDF requires local decryption.", "text": ""}
-        except subprocess.TimeoutExpired:
+        rc, out_b, err_b, bombed, timed_out = _run_pdftotext_capped(
+            [pdftotext, "-layout", "-nopgbrk", "-", "-"],
+            pdf_bytes,
+            max_out_bytes=MAX_TOTAL_OUT_BYTES,
+            timeout_s=5.0,  # not money
+        )
+        if timed_out:
             return {"ok": False, "code": "PDF_TIMEOUT", "message": "Local PDF extraction timed out.", "text": ""}
+        if bombed:
+            return {"ok": False, "code": "PDF_DECOMPRESSION_BOMB", "message": "PDF extracted output exceeds safe memory cap.", "text": ""}
+        if rc == 0:
+            text = out_b.decode("utf-8", errors="ignore").strip()
+            method = "pdftotext_local"
+        elif b"Incorrect password" in err_b or b"Encrypted" in err_b:
+            return {"ok": False, "code": "PDF_ENCRYPTED_DECRYPT_REQUIRED", "message": "Encrypted PDF requires local decryption.", "text": ""}
 
     if not text:
         text, bombed = _extract_pdf_flate_stdlib(pdf_bytes)

@@ -329,3 +329,221 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. `load_runner.py` breaks `/proc` parsing -> Guard: `ops/tests` (`3/3` OK).
   5. Overclaiming exact kill count when script printed only last line -> Guard: report `rc=0` / exact printed string only.
 - **K. Failure analysis:** Pure test-verification + ASCII-digit tightening; rollback is `git revert` on `ops/loadtest/load_runner.py` and `ops/MANIFEST.sha256`.
+
+---
+
+## DR-011: Phase 8 — Single-Client Formula Guard, `backup.py prune` CLI, `ops/loadtest` Manifest Sync, Print CSS & Escape Cancel
+
+- **A. Problem statement:** After merging PR #2 (`8ad0d10`), four targeted gaps were discovered:
+  1. `ops/loadtest/MANIFEST.sha256` became stale after Phase 7 tightened `ops/loadtest/load_runner.py`.
+  2. `create_client` and `update_client` did not share `import_clients_csv`'s formula-injection prefix guard (`=`, `+`, `-`, `@`, `\t`, `\r`).
+  3. `prune_expired_records()` existed only as an in-process store method, with no ops CLI (`backup.py prune --db <path>`).
+  4. `web/` lacked `@media print` styling for clean `SC02`/`SC06` printing and an `Escape` shortcut to cancel the 2-step `Archive Return` confirmation.
+- **B. Facts from source files:** Verified directly via repo-wide `MANIFEST.sha256` scan, `store.py:1364,1458`, `backup.py`, and `web/styles/main.css`.
+- **C. Official source facts:** OWASP CSV Formula Injection defense; operational DB retention hygiene.
+- **D. Assumptions:** `prune` only deletes rows where `expires_ms <= now_ms` (`idempotency_keys`) or `revoked_ms IS NOT NULL OR absolute_expires_ms <= now_ms` (`sessions`).
+- **E. Verification plan:** RED→GREEN `test_phase8_polish.py`, `ops/loadtest` tests & mutations, `web/tests/check_mutations.py`, `web/tests/browser_e2e_slice1.py`, `integration/run_all_tests.py`, `autoca/tests`, and `scan_repo.py`.
+- **F. Invariants:** Valid names like `"A-Z Traders"` allowed; formula-prefixed single-client names/refs rejected `422`; `@media print` keeps permanent `DRAFT` banner visible.
+- **G. Alternatives considered:** Only fix `ops/loadtest` manifest vs bundle all 4 crisp items in Phase 8 (selected).
+- **H. Trade-offs:** Minimal additive surface, zero breaking API changes.
+- **I. Selected design:** `_reject_formula_prefix` in `store.py`, `prune_expired_auth_rows` in `sqlite_ops.py` + `backup.py prune`, `@media print` in `main.css`, `Escape` handler in `main.js`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. `backup.py prune` runs on missing DB -> Guard: raise `SQLiteOpsError` exit `2`.
+  2. `create_client` rejects `"A-Z Traders"` -> Guard: check leading character only; test `"A-Z Traders"` returns `201`.
+  3. `@media print` hides `.draft-banner` -> Guard: explicitly keep `.draft-banner` visible in `@media print`.
+  4. `check_mutations.py` mutant targets shifted -> Guard: run `web/tests/check_mutations.py` (`22/22`) and `integration/platform/check_mutations.py` (`32/32`).
+  5. `ops/loadtest` manifest still stale -> Guard: run `ops/loadtest/make_manifest.py --check`.
+- **K. Failure analysis:** `prune_expired_auth_rows` uses `BEGIN IMMEDIATE` and rolls back on error.
+
+---
+
+## DR-012: Phase 9 — Strict Loopback `Host` & Port Bounds, `autoca` CSV `422` Guard, Single-Client Formula Check & `ops/MANIFEST.sha256` Sync
+
+- **A. Problem statement:** Post-Phase 8 audit discovered 4 concrete integrity & security defects:
+  1. `ops/MANIFEST.sha256` failed `--check` (`sha256 mismatch: loadtest/MANIFEST.sha256`) after Phase 8 updated `ops/loadtest/MANIFEST.sha256`.
+  2. `autoca/backend/server.py:97-106` (`_host_allowed`) accepted malformed loopback `Host` headers (`127.0.0.1:evil`, `127.0.0.1:80@evil.invalid`, `[::1]evil`, `127.0.0.1:99999`, `127.0.0.1:१०`) and did not reject duplicate `Host` headers; `integration/platform/server.py:_extract_hostname` also did not bound port numbers to `1..65535`.
+  3. `autoca/backend/importers.py:124` (`_read_csv_rows`) passed `io.StringIO(csv_text)` without `newline=""`, did not reject NUL bytes, and let `csv.Error` escape past `except ValueError` in `server.py:917` as `500 INTERNAL` instead of `422 VALIDATION_FAILED`.
+  4. `autoca/backend/store_v3.py:522` (`create_client`) did not guard against spreadsheet formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`) on `display_name`/`notes`, and `server.py:338` allowed non-canonical `Content-Length` values on bodyless methods only via string equality `!= "0"`.
+- **B. Facts from source files:** Directly reproduced in current session (`_host_allowed('127.0.0.1:evil') == True`, `_host_allowed('[::1]evil') == True`, `_read_csv_rows('a,b\n1,\r=1+1\n')` raised `csv.Error` which is not a `ValueError`, `ops/make_manifest.py --check` returned exit `1`).
+- **C. Official source facts:** RFC 9110 (Host header syntax, duplicate Host rejection), OWASP CSV Injection & Fail-Closed Input Validation.
+- **D. Assumptions:** `1 <= port <= 65535` covers all valid TCP HTTP ports; `AUTOCA_ALLOWED_HOSTS` env override retains exact hostname allowlist matching without bypassing port/syntax validation.
+- **E. Verification plan:** RED->GREEN regression tests in `autoca/tests/test_deep_adversarial_v10.py` and `integration/platform/test_slice1_edge_attacks.py`; rebuild `ops`, `autoca`, and `integration` manifests; run `autoca/tests` (all files + `check_mutations_autoca.py`), `integration/run_all_tests.py`, `integration/platform/check_mutations.py`, `ops/tests`, `scan_repo.py`, and restart/verify `8795`? (note: keep `taxdesk/` untouched!).
+- **F. Invariants:** Valid `127.0.0.1:8795`, `[::1]:8795`, `localhost:8795`, and `"A-Z Traders"` continue to succeed; malformed/duplicate `Host` -> `421`/`400`; malformed CSV -> `422`; `ops/MANIFEST.sha256` matches all files.
+- **G. Alternatives considered:** Ignore `autoca` since Slice 1 is primary (leaves real `500` crash & `Host` bypass open) vs surgical defense-in-depth fix (selected).
+- **H. Trade-offs:** Minimal diff, zero extra dependencies, zero API breaking changes for valid inputs.
+- **I. Selected design:** Strict `_host_allowed` + duplicate `Host` `400` in `autoca/backend/server.py`, port bounds `1..65535` in `integration/platform/server.py`, `newline=""` + NUL guard + `except csv.Error -> ValueError` in `autoca/backend/importers.py`, leading formula-prefix guard in `store_v3.py:create_client`, regenerate `ops/MANIFEST.sha256`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid IPv6 `[::1]:8795` rejected -> Guard: explicitly test `[::1]:8795` returns `True`/`200`.
+  2. `AUTOCA_ALLOWED_HOSTS` breaks proxy host -> Guard: preserve env allowlist after syntax + port validation.
+  3. Valid CSV with quoted multiline fields breaks -> Guard: `newline=""` is the official Python `csv` requirement for quoted newlines!
+  4. Valid client notes starting with `"- "` rejected by `store_v3` -> Guard: audit existing `autoca/tests/` first; reject formula chars `=+-@\t\r` on `display_name` (and `notes` if no test violates).
+  5. `ops/MANIFEST.sha256` / `autoca/MANIFEST.sha256` / `integration/MANIFEST.sha256` stale -> Guard: regenerate & `--check` all three.
+- **K. Failure analysis:** Fail-closed HTTP `400`/`421`/`422`; zero data mutation on rejected requests.
+
+---
+
+## DR-013: Phase 10 — AutoCA `STAFF` BFLA Hardening, Strict JSON Bool/Int/String Guards & Complete Route×Role AuthZ Matrix
+
+- **A. Problem statement:** Deep audit of `autoca/backend/server.py` discovered:
+  1. `DELETE /api/v2/clients/{cid}` (`826`) and `DELETE /api/v2/returns/{rid}` (`740`) lacked `STAFF` least-privilege checks (`STAFF` could permanently delete clients, cascade-delete returns/tasks, or DPDP-delete saved returns!).
+  2. `server.py` had NO AST/regex-enforced `Route × Role × Own/Other/Anon` authorization matrix test (unlike `integration/platform/test_authz_matrix.py`).
+  3. Non-string `client_id` (`dict`/`list`) passed to `save_return`/`create_task` crashes SQLite (`InterfaceError` -> `500`), JSON bool `True` coerced silently to `1` on `expected_version`/`months_*`/`days_*`, and `limit`/`offset` query params accepted Unicode digits via `int(...)`.
+- **B. Facts from source files:** Verified directly by reading `autoca/backend/server.py:585-930`, `autoca/backend/store_v3.py:475-525, 672-765`, and `autoca/tests/test_autoca_v9.py:95-100`.
+- **C. Official source facts:** OWASP API Security Top 10 (API5:2023 Broken Function Level Authorization, API1:2023 BOLA) and ASVS Input Validation.
+- **D. Assumptions:** `STAFF` keeps read/create/status-update access on clients, returns, and tasks inside their firm workspace (matching `test_autoca_v9.py`), while permanent destructive deletes (`clients`, `returns`, `me/erase`), tenant export (`me/export`), and staff invites (`firm/staff`) require non-`STAFF` (`FIRM_OWNER` / `INDIVIDUAL`).
+- **E. Verification plan:** RED->GREEN `autoca/tests/test_authz_matrix_autoca.py` parsing EVERY `/api/v2/*` route literal from `autoca/backend/server.py` and exercising `ANON`, `INDIVIDUAL` (own/other), `FIRM_OWNER` (own/other), and `STAFF` + bool/dict/Unicode-digit attack probes. Re-run `autoca/tests`, `check_mutations_autoca.py`, `browser_qa.py`, `scan_repo.py`, and `autoca/make_manifest.py --check`.
+- **F. Invariants:** Zero unregistered `/api/v2/*` routes; `STAFF` gets `403` on destructive deletes/export/erase/staff invite; cross-tenant access returns `404`; malformed `client_id`/`expected_version`/`limit`/`offset` return `422` (never `500`).
+- **G. Alternatives considered:** Restrict `STAFF` from `clients`/`tasks` entirely (breaks `test_autoca_v9.py`) vs deny permanent destructive actions (`DELETE /clients/{id}`, `DELETE /returns/{id}`) to `STAFF` (selected).
+- **H. Trade-offs:** Zero breaking change for valid `STAFF`, `FIRM_OWNER`, or `INDIVIDUAL` workflows; closes BFLA permanently.
+- **I. Selected design:** Explicit `STAFF` `403` guards on `DELETE /api/v2/clients/{cid}` & `DELETE /api/v2/returns/{rid}`, `_parse_strict_int` / `_parse_qs_ascii_int` / `_parse_opt_str_id` helpers in `server.py`, and `autoca/tests/test_authz_matrix_autoca.py`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. `ANON` local demo `DELETE /api/v2/returns/{rid}` broken -> Guard: guard only when `u is not None and u["role"] == "STAFF"`, keeping `ten_local_demo` unchanged.
+  2. Valid `expected_version: 1` rejected -> Guard: test `1` succeeds, `True` rejected `422`.
+  3. Valid `client_id: null` or `""` rejected -> Guard: treat `None`/empty string as `None`, reject non-`str` types (`dict`/`list`/`int`/`bool`) with `422`.
+  4. Route added in `server.py` later skips AuthZ test -> Guard: AST/regex extraction asserts exact set equality against `AUTHZ_ROUTES`.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: run `autoca/make_manifest.py` & `--check`.
+- **K. Failure analysis:** All rejected calls fail closed (`401`/`403`/`404`/`422`) before any DB mutation.
+
+---
+
+## DR-014: Phase 11 — Eliminate Non-Scalar JSON `500 INTERNAL` Crash Vectors Across `autoca/backend/server.py`
+
+- **A. Problem statement:** Auditing `autoca/backend/server.py` after Phase 10 uncovered 4 non-scalar JSON type-confusion bugs that trigger `500 INTERNAL` instead of `422 VALIDATION_FAILED`:
+  1. `POST /api/v2/clients/bulk-status` calls `list(body.get("client_ids") or [])` (`TypeError` on `int`/`bool`, char-splitting on `str`).
+  2. `POST /api/v2/clients` passes raw `body.get("pan")` into `_mask_pan()` (`AttributeError: 'dict' object has no attribute 'strip'`).
+  3. `POST /api/v2/auth/register` passes raw `body.get("workspace_name")` into `workspace_name[:100]` (`TypeError: 'int' object is not subscriptable`).
+  4. `POST /api/v2/firm/bulk-recompute` coerces non-string `dedup_key` via `str(...)` instead of rejecting with `422`.
+- **B. Facts from source files:** Verified directly in `autoca/backend/server.py:498-503, 825-845, 916-922` and `autoca/backend/store_v3.py:88-96, 310`.
+- **C. Official source facts:** OWASP API8:2023 Security Misconfiguration / ASVS V5 Input Validation (fail closed with `4xx`, never `500`).
+- **D. Assumptions:** Valid `pan`, `workspace_name`, and `dedup_key` are JSON strings or `null`/omitted; valid `client_ids` is a JSON array of strings.
+- **E. Verification plan:** RED->GREEN `AutoCAAuthZMatrixTests.test_03_fuzz_non_scalar_fields_never_500` testing `int`/`bool`/`dict`/`str` on all 4 endpoints plus `POST /api/v2/gst/prepare-and-reconcile` (`[123]` invoice element), verifying zero `500` responses (`422` expected).
+- **F. Invariants:** None of the tested endpoints ever return `5xx` on malformed JSON types; valid string/list requests continue unchanged.
+- **G. Alternatives considered:** Catch `TypeError`/`AttributeError` globally as `422` (masks real internal bugs!) vs explicit field-level validation (selected).
+- **H. Trade-offs:** Zero masking of real server bugs, minimal diff using existing `_parse_opt_str_id` helper.
+- **I. Selected design:** Explicit `_parse_opt_str_id` on `pan`/`workspace_name`/`dedup_key`, `isinstance(raw_ids, list) and all(isinstance(x, str) for x in raw_ids)` on `client_ids`, and `isinstance(inv, dict)` checks in `gst_engine` caller.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid `pan: null` rejected -> Guard: `_parse_opt_str_id` maps `None` -> `None`.
+  2. Valid `client_ids: []` crashes -> Guard: allow empty list returning `updated: 0`.
+  3. Valid `workspace_name: ""` rejected -> Guard: `_parse_opt_str_id` maps `""` -> `None` (falls back to `display_name`).
+  4. Non-dict `outward_invoices: [123]` still `500` -> Guard: validate every invoice array element is a `dict`.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict `422 VALIDATION_FAILED` prior to DB write; zero state mutation.
+
+---
+
+## DR-015: Phase 12 — Strict Base64 PDF Decoding, Non-Silent GST Decimal Errors & `ops_v4.verified_restore` Temp Cleanup
+
+- **A. Problem statement:** Auditing `autoca/backend/` (`server.py`, `ops_v4.py`, `gst_engine.py`, `doc_parser.py`, `ca_signoff.py`) uncovered 3 concrete reliability/integrity bugs:
+  1. `autoca/backend/server.py:616` decoded `pdf_base64` with `base64.b64decode(...)` without `validate=True`, silently stripping invalid characters (`!@#$%`) instead of returning `422`.
+  2. `autoca/backend/gst_engine.py:35-40` (`_d`) caught all exceptions and silently coerced invalid/non-finite strings (`"NaN"`, `"Infinity"`, `"abc"`) to `Decimal("0.00")`, violating Section 9 ("never silently convert invalid financial data to zero").
+  3. `autoca/backend/ops_v4.py:105-116` (`verified_restore`) did not clean up the staged `.restore` temp file if `verify_sqlite_and_audit(stage)` or `os.replace` failed (unlike `online_backup`), and compared SHA-256 digests with `!=` instead of `hmac.compare_digest`.
+- **B. Facts from source files:** Directly verified in `autoca/backend/server.py:616`, `autoca/backend/gst_engine.py:35-40`, and `autoca/backend/ops_v4.py:98-117`.
+- **C. Official source facts:** OWASP File Upload / Input Validation & Master Prompt Section 9 financial arithmetic integrity.
+- **D. Assumptions:** Missing/empty optional GST fields (`None`, `""`) remain `0.00`; whitespace inside MIME-wrapped base64 PDFs (`\r`, `\n`, ` `) is stripped before strict `validate=True` decoding.
+- **E. Verification plan:** RED->GREEN test `test_phase12_pdf_b64_gst_decimal_and_restore_cleanup` in `autoca/tests/test_deep_adversarial_v10.py` verifying corrupted base64 PDF -> `422`, `"NaN"`/`"Infinity"`/`"abc"` GST invoice tax -> `422` (not silent `0.00`), and corrupted backup restore leaves zero `.restore` temp files behind. Re-run `autoca/tests`, `check_mutations_autoca.py`, `browser_qa.py`, `scan_repo.py`, and `autoca/make_manifest.py --check`.
+- **F. Invariants:** Valid wrapped base64 PDFs still decode cleanly; empty optional GST fields default cleanly to `0.00`; failed restores never leak `.restore` temp files or overwrite `target_db`.
+- **G. Alternatives considered:** Leave silent `0.00` in `gst_engine._d` (risks understated GSTR-1/3B tax liability!) vs fail closed `ValueError` (`422`) (selected).
+- **H. Trade-offs:** Callers passing corrupted invoice strings now get explicit `422` instead of silently wrong tax totals.
+- **I. Selected design:** Strip ASCII whitespace + `validate=True` in `server.py:616`, strict finite `Decimal` in `gst_engine.py:_d`, `try/except BaseException` stage cleanup + `hmac.compare_digest` in `ops_v4.py:verified_restore`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid multi-line MIME base64 PDF rejected -> Guard: strip `\r\n\t ` before `validate=True`; test multi-line base64 PDF returns `200`/`NOT_A_PDF` cleanly.
+  2. Valid optional GST field `""` or `None` rejected -> Guard: keep `None`/empty string -> `ZERO`.
+  3. Existing `target_db` overwritten on corrupt restore -> Guard: `verify_sqlite_and_audit(stage)` runs before `os.replace`, and `except BaseException` unlinks `stage`.
+  4. Non-string `pdf_base64: 123` crashes `500` -> Guard: check `isinstance(raw_b64, str)` (returns `422`).
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict fail-closed errors (`422` / `RuntimeError`) with zero corrupted state or leaked temp files.
+
+---
+
+## DR-016: Phase 13 — Block `NaN` in Broker CSV, Close ERI Form 10E/67 Bypass & Reject Negative ITR-U Tax
+
+- **A. Problem statement:** Direct auditing of `importers.py`, `eri_adapter.py`, and `planners.py` reproduced 3 real financial-correctness bugs:
+  1. `autoca/backend/importers.py:29-33` (`_d`) accepted `NaN`/`Infinity`, allowing `parse_broker_pnl_csv` to emit `'stcg_111a': 'NaN'` and `'gain': 'NaN'` with `200 OK`.
+  2. `autoca/backend/eri_adapter.py:86-90` (`validate_itr_preflight`) used forgiving `_d()` for `relief_89_1` and `ftc_form67`, so `"10,000.00"` or `"NaN"` silently became `0.00` and **bypassed mandatory `FORM_10E_MISSING` / `FORM_67_MISSING` blockers** (`blockers: []`).
+  3. `autoca/backend/planners.py:162` (`estimate_itru_140b`) silently clamped negative `additional_tax_payable` / `additional_interest` (e.g., `-5000`) to `0.00` and returned `eligible: True`, even though s.139(8A) forbids ITR-U from reducing tax liability or claiming refunds.
+- **B. Facts from source files:** Directly reproduced via `python3 -I -B` in current session (`NAN_CSV` returned `'stcg_111a': 'NaN'`; `ERI_COMMA_10E` returned `[]`; `ITRU_NEG_TAX` returned `'eligible': True`).
+- **C. Official source facts:** Income-tax Act, 1961 s.139(8A)/s.140B (Finance Act 2025 48-month window, no liability reduction/refund), Rule 21AA (Form 10E for s.89(1)), Rule 128 (Form 67 for FTC), and Master Prompt Section 9.
+- **D. Assumptions:** Empty/null/`"-"`/`"N/A"` cells inside broker/AIS CSV statements remain `0.00`; non-empty unparseable/non-finite numeric values fail closed with `ValueError` (`422`) or ERI pre-flight blockers.
+- **E. Verification plan:** RED->GREEN `test_phase13_nan_csv_eri_form10e_bypass_and_itru_negative` in `autoca/tests/test_deep_adversarial_v10.py`, followed by full `autoca/tests`, `check_mutations_autoca.py`, `browser_qa.py`, `scan_repo.py`, and `autoca/make_manifest.py --check`.
+- **F. Invariants:** Broker CSV never outputs `NaN`/`Infinity`; ERI pre-flight never silently skips `FORM_10E_MISSING`/`FORM_67_MISSING` on non-canonical or corrupted credit strings; ITR-U rejects negative tax/interest (`eligible: False`) and non-finite Decimals (`ValueError`).
+- **G. Alternatives considered:** Silently strip commas in `eri_adapter` only (still hides `"NaN"`/`"abc"`!) vs fail closed with explicit `INVALID_CREDIT_VALUE` blocker when unparseable/non-finite (selected; comma-formatted `"10,000.00"` also triggers `INVALID_CREDIT_VALUE` instead of silently bypassing Form 10E!).
+- **H. Trade-offs:** Zero silent compliance bypasses; clean `422`/blocker feedback.
+- **I. Selected design:** Finite `Decimal` guard in `importers.py:_d` (plus `bool` check + `InvalidOperation -> ValueError`), `_d_strict` + explicit `INVALID_CREDIT_VALUE` blocker in `eri_adapter.py`, finite + non-negative check in `planners.py:estimate_itru_140b`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid broker CSV with `"-"` or `"N/A"` breaks -> Guard: preserve `("", "-", "N/A", "null", "None")` -> `ZERO`.
+  2. Valid ERI payload with `credits: {}` or `relief_89_1: ""` wrongly blocked -> Guard: `_d_strict` treats `None`/`""` as `None` (no blocker).
+  3. Valid ERI payload with `relief_89_1: "10000.00"` and `form_10e_filed: true` blocked -> Guard: test valid case passes.
+  4. Valid ITR-U `additional_tax_payable: 0, additional_interest: 500` rejected -> Guard: only `< ZERO` triggers `eligible: False`.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict fail-closed validation prior to output/transmission; zero mutation.
+
+---
+
+## DR-017: Phase 14 — Strict Base64 & Version Validation in KMS Envelope and ETM1 Decrypt
+
+- **A. Problem statement:** Final audit of `autoca/backend/kms_envelope.py`, `autoca/backend/store_v3.py`, `autoca/backend/export_html.py`, and `autoca/web/` found zero XSS/external-URL sinks across both frontends, and 2 subtle crypto-boundary gaps:
+  1. `kms_envelope.py:_etm_unwrap` lacked `validate=True` and threw `UnicodeEncodeError` (instead of `KmsError`) on non-ASCII wrapped DEKs (`KMS1:1:१२`); `from_env()` lacked `.isascii() and .isdigit()` on `AUTOCA_MASTER_KEK_VERSION` and `validate=True` on `AUTOCA_MASTER_KEK_B64`.
+  2. `store_v3.py:_etm_decrypt` lacked `validate=True` on `ETM1:` base64 payloads, silently stripping garbage characters instead of failing cleanly before HMAC verification.
+- **B. Facts from source files:** Directly reproduced `KMS1:1:१२` raising `UnicodeEncodeError` instead of `KmsError`; verified `autoca/web/` and `web/src/` have zero `innerHTML`/`outerHTML`/`eval`/`http(s)://` sinks.
+- **C. Official source facts:** OWASP Cryptographic Storage Cheat Sheet (fail closed with domain error on malformed envelopes; strict canonical base64).
+- **D. Assumptions:** Standard RFC 4648 base64 emitted by `_etm_wrap` and `_etm_encrypt` always satisfies `validate=True`.
+- **E. Verification plan:** RED->GREEN `test_phase14_kms_and_etm_strict_base64` in `autoca/tests/test_deep_adversarial_v10.py`, followed by `autoca/tests` (`66/66`), `check_mutations_autoca.py` (`20/20`), `scan_repo.py`, `autoca/make_manifest.py --check`, and `taxdesk/` seal check.
+- **F. Invariants:** Valid `KMS1:` and `ETM1:` round-trips continue unchanged; corrupted/non-ASCII envelopes always raise `KmsError` / `ValueError`.
+- **G. Alternatives considered:** Leave permissive `b64decode` (allows non-canonical malleable ciphertext text strings!) vs `validate=True` with clean domain error (selected).
+- **H. Trade-offs:** Zero extra deps, zero compatibility impact on valid envelopes.
+- **I. Selected design:** `validate=True` + `(ValueError, UnicodeEncodeError)` wrapping in `kms_envelope.py` (`_etm_unwrap`, `from_env`) and `store_v3.py` (`_etm_decrypt`).
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid wrapped DEK rejected -> Guard: round-trip wrap/unwrap tested in `test_autoca_v7.py` + `test_phase14`.
+  2. Valid `ETM1:` encrypted return rejected -> Guard: `test_autoca_v3..v10` + `browser_qa.py`.
+  3. `AUTOCA_MASTER_KEK_VERSION="१"` slips past `int()` -> Guard: strict `.isascii() and .isdigit()` raising `KmsError`.
+  4. Non-canonical `ETM1:!!!` silently passes decoding -> Guard: assert `ValueError("Malformed base64")` immediately.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Fail closed prior to key material or HMAC processing; zero plaintext leakage.
+
+---
+
+## DR-018: Phase 15 — Canonical `verify_cursor` Base64url, `prepush` Manifest Path-Traversal & ASCII Size Guard, and `scan_repo` Verhoeff ASCII Digits
+
+- **A. Problem statement:** Final deep scan of `integration/` found 3 concrete hardening gaps:
+  1. `integration/platform/ids.py:115-116` (`verify_cursor`) decoded `b_raw`/`b_sig` via `base64.urlsafe_b64decode` without validating the URL-safe base64 alphabet, allowing `valid_cursor + "!!!"` to verify as authentic.
+  2. `integration/prepush.py:131-135` (`verify_manifest_fallback`) allowed `../secret.txt` path traversal outside `target_dir` (2-column) / `repo_root` (3-column) and used unguarded `tokens[1].isdigit()`.
+  3. `integration/scan_repo.py:226` (`verhoeff_ok`) used unguarded `number.isdigit()`, returning `True` for Devanagari digits (`100000000004` translated to Devanagari).
+- **B. Facts from source files:** Directly reproduced in current session (`TAMPERED B64 CURSOR` returned `{'f': {}, 'r': '/x', 't': 't1'}`; `PREPUSH TRAVERSAL` returned `(True, 'manifest verified (1 entry/ies)')`; `DEVANAGARI verhoeff_ok` returned `True`).
+- **C. Official source facts:** RFC 4648 base64url canonicalization, OWASP Path Traversal, and UIDAI ASCII 12-digit Aadhaar format.
+- **D. Assumptions:** Legitimate 2-column manifests list files strictly inside `target_dir`; legitimate 3-column manifests list files strictly inside `repo_root`.
+- **E. Verification plan:** RED->GREEN tests in `integration/platform/test_phase5_hardening.py` (`verify_cursor`), `integration/tests/test_prepush.py` (traversal + Devanagari size), and `integration/tests/test_scan_repo.py` (Devanagari `verhoeff_ok`). Re-run `integration/run_all_tests.py` (`16/16`), `integration/tests/check_mutations.py` (`32/32`), `integration/tests/check_prepush_mutations.py` (`22/22`), `integration/platform/check_mutations.py` (`32/32`), `integration/make_manifest.py integration --check`, and `scan_repo.py`.
+- **F. Invariants:** Valid signed cursors & legitimate 2-col/3-col manifests continue passing; tampered base64url cursors return `None`; escaping manifest paths and non-ASCII sizes fail closed (`False`); `check_mutations.py` (`32/32`) and `check_prepush_mutations.py` (`22/22`) anchors stay intact.
+- **G. Alternatives considered:** Only check `"!"` (incomplete) vs strict `^[A-Za-z0-9_-]+$` + canonical round-trip check (selected).
+- **H. Trade-offs:** Zero extra deps, zero API change for valid tokens/manifests.
+- **I. Selected design:** `_RE_B64URL` + re-encode canonical check in `ids.py:verify_cursor`, `relative_to` containment + `.isascii() and .isdigit()` in `prepush.py:verify_manifest_fallback`, `.isascii() and .isdigit()` in `scan_repo.py:verhoeff_ok`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid signed cursor rejected due to stripped `=` padding -> Guard: check `sign_cursor` output round-trips `base64.urlsafe_b64encode(...).rstrip(b"=")` exactly.
+  2. Legitimate 3-col repo-relative manifest rejected -> Guard: bound 3-col entries to `repo_root.resolve()`, not `target_dir.resolve()`.
+  3. Existing `check_prepush_mutations.py` anchor broken -> Guard: preserve lines `if not fpath.is_file():` etc. verbatim; run `22/22`.
+  4. Existing `check_mutations.py` (`M16`) broken -> Guard: preserve `if verhoeff_ok(digits):` verbatim; run `32/32`.
+  5. `integration/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Pure fail-closed validation; zero silent acceptance of tampered cursors or escaped paths.
+
+---
+
+## DR-019: Phase 16 — Close `triage_notice` ₹5L Comma/NaN Escalation Bypass, Cap `pdftotext` Output & Reset Desynced Engine Worker
+
+- **A. Problem statement:** Deep audit of `intelligence.py`, `doc_parser.py`, and `engine_pool.py` reproduced 3 real defects:
+  1. `autoca/backend/intelligence.py:451` (`triage_notice`) used forgiving `_d()`, so `demand_amount: "5,00,000.00"` silently zeroed to `0.00` and **bypassed the ₹2,00,000 `MANDATORY_CA` gate** (emitting `SELF_RESOLVABLE_DRAFT_REPLY`!), while `"NaN"` crashed with `decimal.InvalidOperation` (`500 INTERNAL`).
+  2. `autoca/backend/doc_parser.py:100-108` (`extract_text_from_pdf_bytes`) invoked `pdftotext` with unbounded `capture_output=True`, risking excessive memory usage on crafted PDFs with huge layout whitespace.
+  3. `autoca/backend/engine_pool.py:138` (`_CppWorker.exchange`) did not call `self.close(force=True)` if `raw.decode`/`json.loads` failed, risking reuse of a desynced daemon worker.
+- **B. Facts from source files:** Directly reproduced via `python3 -I -B` in current session (`'5,00,000.00'` -> `demand= 0.00 ca_required= False mode= SELF_RESOLVABLE_DRAFT_REPLY`; `'NaN'` -> `InvalidOperation`).
+- **C. Official source facts:** Master Prompt Section 9 & Section 10 (fail closed on corrupted financial amounts, bounded local document processing).
+- **D. Assumptions:** Empty/missing `demand_amount` (`None`, `""`) defaults to `0.00`; valid Indian-grouped amounts (`"5,00,000.00"`) parse accurately so high demands escalate to `MANDATORY_CA`.
+- **E. Verification plan:** RED->GREEN `test_phase16_notice_escalation_pdftotext_cap_and_worker_reset` in `autoca/tests/test_deep_adversarial_v10.py`, followed by `autoca/tests` (`67/67`), `check_mutations_autoca.py` (`20/20`), `browser_qa.py` (`31/31`), `autoca/make_manifest.py --check`, `scan_repo.py`, and restart `8795`.
+- **F. Invariants:** `"5,00,000.00"` u/s 156 triggers `ca_required=True` + `CA_HANDOFF_BRIEF`; `"NaN"`/`"Infinity"`/`"abc"`/`"-100"`/`True` return `422` (`ValueError`); `pdftotext` output > `MAX_TOTAL_OUT_BYTES` returns `PDF_DECOMPRESSION_BOMB`; corrupt IPC JSON kills desynced worker before raising `EngineError`.
+- **G. Alternatives considered:** Silently zero invalid `demand_amount` (bypasses CA escalation!) vs strict finite non-negative parser returning `ValueError` (`422`) (selected).
+- **H. Trade-offs:** Zero breaking changes for valid inputs; malformed demand inputs now fail closed with `422`.
+- **I. Selected design:** `_d_notice` in `intelligence.py:triage_notice`, `Popen` capped reader in `doc_parser.py`, `try/except (UnicodeDecodeError, json.JSONDecodeError)` calling `self.close(force=True)` in `engine_pool.py`.
+- **J. Pre-mortem (5 incident modes + guards):**
+  1. Valid `demand_amount: ""` or omitted fails -> Guard: keep `None`/`""` -> `ZERO`.
+  2. Valid `"5,00,000.00"` rejected -> Guard: strip `,`/`₹`/`Rs.` before `Decimal`.
+  3. `pdftotext` deadlocks on stderr full while reading stdout -> Guard: `stderr=subprocess.DEVNULL` or `communicate`/bounded timeout; actually wait — `stderr=subprocess.PIPE` can deadlock if unread, so read via small `communicate` or `tempfile`? Even cleaner: redirect stderr to a bounded temp file OR drain via `stdout=PIPE, stderr=PIPE` with a small background thread/selector! Actually `select` / `stderr=subprocess.PIPE` isn't needed if we pass `stderr=subprocess.PIPE` and `selectors` OR write stderr to `tempfile.TemporaryFile()`. Using `stdout=PIPE, stderr=TemporaryFile` avoids ANY deadlock AND checks `"Encrypted"` in stderr cleanly! Wait: zero temp file comment in `doc_parser.py:80` ("stdin, no temp files") — let's use `select.select` on `[stdout, stderr]` (POSIX Linux) with fallback to `capture_output` + length check! Zero temp files, zero deadlock!
+  4. `_CppWorker` leaves zombie process on `json.JSONDecodeError` -> Guard: `self.close(force=True)` calls `kill()` + `wait(timeout=1.0)`.
+  5. `autoca/MANIFEST.sha256` goes stale -> Guard: rebuild & `--check`.
+- **K. Failure analysis:** Strict fail-closed errors (`422`, `PDF_DECOMPRESSION_BOMB`, `EngineError`); zero silent CA escalation bypass or leaked worker state.

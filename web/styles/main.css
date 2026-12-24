@@ -499,3 +499,29 @@ span.money {
     grid-template-columns: 1fr;
   }
 }
+
+@media print {
+  .nav-bar,
+  .header-controls,
+  .btn-row,
+  .skip-link,
+  .site-footer,
+  form,
+  input,
+  select,
+  textarea {
+    display: none;
+  }
+
+  .draft-banner {
+    display: block;
+    border: 2px solid #000;
+  }
+
+  body,
+  .card {
+    background: #ffffff;
+    border-color: #999;
+    padding: 0.4rem;
+  }
+}

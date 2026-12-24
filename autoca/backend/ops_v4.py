@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -95,7 +96,7 @@ def online_backup(src_db: Path, dst_db: Path, *, overwrite: bool = False) -> dic
 
 def verified_restore(backup_db: Path, target_db: Path, *, expected_sha256: str | None = None) -> dict[str, Any]:
     meta = verify_sqlite_and_audit(backup_db)
-    if expected_sha256 and meta["sha256"] != expected_sha256.lower():
+    if expected_sha256 and not hmac.compare_digest(meta["sha256"], expected_sha256.lower()):
         raise RuntimeError("Backup SHA-256 mismatch")
     for suf in ("-wal", "-shm"):
         sidecar = Path(f"{target_db}{suf}")
@@ -112,10 +113,15 @@ def verified_restore(backup_db: Path, target_db: Path, *, expected_sha256: str |
     finally:
         dconn.close()
         sconn.close()
-    rmeta = verify_sqlite_and_audit(stage)
-    os.replace(stage, target_db)
-    rmeta["path"] = str(target_db)
-    return rmeta
+    try:
+        rmeta = verify_sqlite_and_audit(stage)
+        os.replace(stage, target_db)
+        rmeta["path"] = str(target_db)
+        return rmeta
+    except BaseException:
+        if stage.exists():
+            stage.unlink()
+        raise
 
 
 def main(argv: list[str] | None = None) -> int:

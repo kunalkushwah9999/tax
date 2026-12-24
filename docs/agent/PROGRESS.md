@@ -3,7 +3,7 @@
 Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30` golden tax outputs and `0/12` ITR-form cases independently CA approved; `production_ready: false`).
 
 ## Current Phase
-- **Phase:** `phase-7-start` (PR #1 merged into `main` at commit `a63aee6`; Phases 5–7 pushed on branch `feat/platform-hardening-p5`)
+- **Phase:** `phase-16-start` (PR #1 merged at `a63aee6`, PR #2 merged at `8ad0d10`; Phases 8–13 pushed on `feat/phase8-ops-polish`; Phases 14–16 committed locally awaiting GitHub plugin re-auth)
 - **Active Scope:** Complete repo-wide audit (`integration/`, `web/`, `rulepacks/`, `ops/`, `autoca/`, `docs/`), while keeping sealed `taxdesk/` (Java `5.5.0`, git tree SHA-1 `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`, 739 files) byte-identical.
 
 ## Verified Baseline (Current Session)
@@ -82,6 +82,73 @@ Status: **IN_PROGRESS** (`DRAFT_UNAPPROVED` — synthetic-data pilot only; `0/30
 - [x] Tagged `phase-7-start` at `336971c` and wrote `DR-010` in `docs/agent/DECISIONS.md`.
 - [x] Executed final **8** unrun contract & rulepack mutation suites (`TOTAL_FAILED=0`): `COMPUTE_RESULT_V1` (**`32/32`**), `ENGINE_PROTOCOL_V1` (**`26/26`**), `ICI_0_1_1` (**`28/28`**), `ICI_0_1` (`rc=0`, `M28 KILLED`), `PACK_MANIFEST_V1` (**`26/26`**), `RETURN_INPUT_V1` (**`29/29`**), `DEDVIA_FY2526` (**`115/115`**), `SALPERQ_FY2526` (**`25/25`**). **Combined across Phases 5–7: `27/27` mutation suites exit `0` with zero survivors!**
 - [x] Tightened `ops/loadtest/load_runner.py:111,165` to `.isascii() and .isdigit()` (zero unguarded `.isdigit()` sites left in `integration/`, `autoca/`, or `ops/`). Verified `ops/make_manifest.py --check` (`22` files), `ops/tests` (`3/3`), `DEDVIA_FY2526` (`235/235`), `SALPERQ_FY2526` (`9/9`), and `scan_repo.py` (`CLEAN`).
+- [x] Merged **PR #2** (`feat/platform-hardening-p5` -> `main`, merge commit `8ad0d10`).
+
+## Phase 8 Completed Tasks (`phase-8-start`)
+- [x] Tagged `phase-8-start` at `f8e399f` and wrote `DR-011` in `docs/agent/DECISIONS.md`.
+- [x] Added `_reject_formula_prefix()` in `integration/platform/store.py` for single-client `create_client()` / `update_client()` (`=+-@\t\r` -> `422`; `"A-Z Traders"` allowed).
+- [x] Added `prune_expired_auth_rows(db_path, *, now_ms=None)` in `integration/platform/sqlite_ops.py` (`BEGIN IMMEDIATE`) and `backup.py prune --db <path> [--now-ms <int>]` CLI subcommand.
+- [x] Added `integration/platform/test_phase8_polish.py` (`2/2` OK) covering formula-prefix API rejection and `backup.py prune`.
+- [x] Added `@media print` stylesheet (keeps `.draft-banner` visible; hides nav/controls/buttons/forms/footer) in `web/styles/main.css` and `Escape` key cancel handler for `#wiz-archive-confirm-btn` in `web/src/main.js`.
+- [x] Rebuilt & verified manifests: `integration` (`63`), `web` (`17`), `ops/loadtest` (`10`).
+- [x] Verified `ops/loadtest/test_loadtest.py` (`11/11` OK in `15.300s`) and `ops/loadtest/check_mutations.py` (`24/24` killed) — **combined `28/28` mutation suites exit `0` across repo (`integration/platform` re-verified `32/32` killed after `store.py` change!)**.
+- [x] Verified `integration/platform/check_sqlite_ops_mutations.py` (`22/22`), `web/tests/check_mutations.py` (`22/22`), `web/tests/browser_e2e_slice1.py` (`1/1` OK in `17.450s`), `integration/run_all_tests.py` (`16/16` suites PASSED, `failed=[]`, `integration/platform` `36/36`, total `306` tests, `2` skipped), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
+## Phase 9 Completed Tasks (`phase-9-start`)
+- [x] Tagged `phase-9-start` at `478c08f` and wrote `DR-012` in `docs/agent/DECISIONS.md`.
+- [x] Fixed `autoca/backend/server.py` (`_host_allowed` strict hostname + ASCII port `1..65535` rejecting `127.0.0.1:evil`, `127.0.0.1:80@evil.invalid`, `[::1]evil`, `127.0.0.1:99999`, `127.0.0.1:0`, Devanagari port; duplicate `Host` -> `400`).
+- [x] Fixed `integration/platform/server.py` (`_extract_hostname` port bounds `1..65535`) and expanded `test_slice1_edge_attacks.py`.
+- [x] Fixed `autoca/backend/importers.py` (`newline=""`, NUL byte & bare-CR rejection, `except csv.Error -> ValueError` so malformed CSV returns `422` instead of `500`) and added `_reject_formula_prefix` in `autoca/backend/store_v3.py:create_client` (`display_name` & `notes`).
+- [x] Regenerated stale `ops/MANIFEST.sha256` (`22 file(s)`) plus `autoca` (`52`), `integration` (`63`); all 5 active manifests (`ops`, `ops/loadtest`, `autoca`, `integration`, `web`) pass `--check`.
+- [x] Verified `autoca/tests` (`60/60` OK in `5.946s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/browser_qa.py` (`31/31` checks OK in `12s`, `0` console/CSP/external errors, `390px` mobile clean), `integration/run_all_tests.py` (`16/16` suites PASSED, `failed=[]`, `integration/platform` `36/36`, `ops/tests` `3/3`, total `306` tests, `2` skipped), `scan_repo.py` (`CLEAN`), `manage.py doctor` (`739` files verified, `integrity_ok: true`, `production_ready: false`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
+## Phase 10 Completed Tasks (`phase-10-start`)
+- [x] Tagged `phase-10-start` at `764c851` and wrote `DR-013` in `docs/agent/DECISIONS.md`.
+- [x] Fixed critical **BFLA** vulnerability in `autoca/backend/server.py`: `STAFF` previously received `204` on `DELETE /api/v2/clients/{cid}` and could delete saved returns; now returns `403 FORBIDDEN` (preserving `ANON` local demo `DELETE /returns/{rid}`).
+- [x] Added strict `_parse_strict_int`, `_parse_qs_ascii_int`, and `_parse_opt_str_id` guards in `autoca/backend/server.py` (JSON `bool` rejected on `expected_version`/`months_*`/`days_*`, non-string `client_id` rejected `422` instead of `500`, Devanagari query `limit`/`offset` rejected `422`).
+- [x] Added `autoca/tests/test_authz_matrix_autoca.py` enforcing exact set equality across all **43** `/api/v2/` route literals in `server.py` plus `ANON`/`STAFF`/cross-tenant/CSRF/type-confusion probes (`RED -> GREEN`).
+- [x] Verified `autoca/tests` (`62/62` OK in `6.974s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/fuzz_asan.py` (`asan_ubsan: CLEAN`, `325` inputs × `2` periods), `autoca/tests/browser_qa.py` (`31/31` OK in `12s`, `0` console/CSP/external errors), `web/tests/browser_e2e_slice1.py` (`1/1` OK in `16.626s` post-Phase 9), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
+## Phase 11 Completed Tasks (`phase-11-start`)
+- [x] Tagged `phase-11-start` at `59c237c` and wrote `DR-014` in `docs/agent/DECISIONS.md`.
+- [x] Eliminated non-scalar JSON **`500 INTERNAL`** crash vectors in `autoca/backend/server.py` (`workspace_name: 123`, `pan: {"x":1}` / `12345`, `client_ids: 123` / `"cli_1"` / `[123]`, `dedup_key: {"a":1}`, and `outward_invoices: [123]`). All now fail closed with `422 VALIDATION_FAILED`.
+- [x] Extended `autoca/tests/test_authz_matrix_autoca.py` with `test_03_fuzz_non_scalar_fields_never_500` (`RED` reproduced exact `500 != 422` on `workspace_name: 123` -> `GREEN`).
+- [x] Verified `autoca/tests` (`63/63` OK in `6.702s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN` after switching GSTIN literal to `DEMO_SUPPLIER_GSTIN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
+## Phase 12 Completed Tasks (`phase-12-start`)
+- [x] Tagged `phase-12-start` at `8a98e9f` and wrote `DR-015` in `docs/agent/DECISIONS.md`.
+- [x] Fixed `autoca/backend/server.py` (`POST /api/v2/import/document-pdf`): validates `pdf_base64` is a `str`, strips MIME whitespace, and uses `base64.b64decode(..., validate=True)` (`422` on corrupted chars like `!@#$`).
+- [x] Fixed `autoca/backend/gst_engine.py` (`_d`): rejects `NaN`/`Infinity`/`"abc"`/`bool` with `ValueError` (`422`) instead of silently coercing invalid monetary values to `0.00` (`None`/`""` remain `0.00`).
+- [x] Fixed `autoca/backend/ops_v4.py` (`verified_restore`): cleans up staged `.restore` temp files on verification/replace failure and compares SHA-256 digests with `hmac.compare_digest`.
+- [x] Verified `autoca/tests` (`64/64` OK in `6.759s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/browser_qa.py` (`31/31` OK in `12s`, `0` console/CSP/external errors), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
+## Phase 13 Completed Tasks (`phase-13-start`)
+- [x] Tagged `phase-13-start` at `327e88d` and wrote `DR-016` in `docs/agent/DECISIONS.md`.
+- [x] Fixed `autoca/backend/importers.py` (`_d`): rejects `bool`, `InvalidOperation`, and non-finite `Decimal` (`NaN`/`sNaN`/`Infinity`) with `ValueError` (`422`) instead of emitting `'stcg_111a': 'NaN'` on broker CSVs.
+- [x] Fixed `autoca/backend/eri_adapter.py` (`validate_itr_preflight`): uses `_d_strict` on `relief_89_1` and `ftc_form67`, emitting `INVALID_CREDIT_VALUE` blocker on comma-formatted/corrupted strings (`"10,000.00"`, `"NaN"`, `"abc"`) instead of silently bypassing `FORM_10E_MISSING` / `FORM_67_MISSING`.
+- [x] Fixed `autoca/backend/planners.py` (`estimate_itru_140b`): rejects non-finite `Decimal` (`ValueError`) and marks negative `additional_tax_payable`/`additional_interest` as `eligible: False` per s.139(8A).
+- [x] Verified `autoca/tests` (`65/65` OK in `6.819s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/browser_qa.py` (`31/31` OK in `12s`, `0` console/CSP/external errors), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
+## Phase 14 Completed Tasks (`phase-14-start`)
+- [x] Tagged `phase-14-start` at `cfce893` and wrote `DR-017` in `docs/agent/DECISIONS.md`.
+- [x] Audited `autoca/web/` and `web/src/` + HTML files: zero `innerHTML`/`outerHTML`/`eval`/inline `onclick=`/`javascript:`/external URL sinks (only W3C SVG XML namespace `SVG_NS`).
+- [x] Fixed `autoca/backend/kms_envelope.py` (`_etm_unwrap` `validate=True` + `(ValueError, UnicodeEncodeError) -> KmsError`; `from_env()` strict `.isascii() and .isdigit()` version & `validate=True` KEK base64).
+- [x] Fixed `autoca/backend/store_v3.py` (`_etm_decrypt` `validate=True` + clean `ValueError`).
+- [x] Verified `autoca/tests` (`66/66` OK in `7.282s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/browser_qa.py` (`31/31` OK in `13s`, `0` console/CSP/external errors), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
+## Phase 15 Completed Tasks (`phase-15-start`)
+- [x] Tagged `phase-15-start` at `17c0420` and wrote `DR-018` in `docs/agent/DECISIONS.md`.
+- [x] Fixed `integration/platform/ids.py:verify_cursor` to enforce strict URL-safe base64url alphabet & canonical re-encode equality (rejected `cur + "!!!"`, `b_raw!`, and `=` padding).
+- [x] Fixed `integration/prepush.py:verify_manifest_fallback` to enforce `relative_to` containment (blocking `../secret.txt` traversal outside `target_dir`/`repo_root`) and strict `.isascii() and .isdigit()` on 3-column byte sizes.
+- [x] Fixed `integration/scan_repo.py:verhoeff_ok` to enforce `.isascii() and .isdigit()` (rejected Devanagari `100000000004`).
+- [x] Verified `integration/run_all_tests.py` (`16/16` suites PASSED, `failed=[]`, `integration/platform` `37/37`, `integration/tests` `27` w/ `skipped=2`, total `308` tests), `integration/tests/check_mutations.py` (`32/32`), `integration/tests/check_prepush_mutations.py` (`22/22`), `integration/platform/check_mutations.py` (`32/32`), `web/tests/browser_e2e_slice1.py` (`1/1` OK in `17.231s`), all 5 active manifests (`63`, `17`, `53`, `22`, `10`), `scan_repo.py` (`CLEAN`), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
+
+## Phase 16 Completed Tasks (`phase-16-start`)
+- [x] Tagged `phase-16-start` at `4e5b7a9` and wrote `DR-019` in `docs/agent/DECISIONS.md`.
+- [x] Fixed `autoca/backend/intelligence.py:triage_notice` (`_d_notice`): parses Indian-grouped `"5,00,000.00"` so `>= Rs 2,00,000` triggers `MANDATORY_CA` + `CA_HANDOFF_BRIEF` instead of silently bypassing escalation, and rejects `"NaN"`/`"Infinity"`/`"abc"`/`"-100.00"`/`bool` with `ValueError` (`422`) instead of `InvalidOperation` (`500`).
+- [x] Fixed `autoca/backend/doc_parser.py` (`_run_pdftotext_capped`): streams `pdftotext` via `Popen` + daemon stdin feeder + `select` loop capped at `MAX_TOTAL_OUT_BYTES` (`PDF_DECOMPRESSION_BOMB`) with zero temp files.
+- [x] Fixed `autoca/backend/engine_pool.py` (`_CppWorker.exchange`): closes desynced worker (`close(force=True)`) on `UnicodeDecodeError`/`json.JSONDecodeError` before raising `EngineError`.
+- [x] Verified `autoca/tests` (`67/67` OK in `6.793s`), `check_mutations_autoca.py` (`20/20` killed, `survived=[]`, `patch_errors=[]`), `autoca/tests/browser_qa.py` (`31/31` OK in `11s`, `0` console/CSP/external errors), `autoca/make_manifest.py --check` (`53` files), `scan_repo.py` (`CLEAN` after `# not money` annotation), and `taxdesk/` seal intact (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`).
 
 ## Next Task
-All **27/27** writable-repo mutation suites, offline test suites, security doc checks, and Slice 1 browser E2E suites are green. Remaining items are strictly external human/infra gates: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ` testing, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer appointment), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`). Open/merge a PR for `feat/platform-hardening-p5` when ready.
+Reconnect GitHub plugin auth to push Phases 14–16 (`feat/phase8-ops-polish`), then open & merge PR #3 to `main` (already approved). External launch blockers remain: practicing CA sign-off (`0/30` golden & `0/12` ITR), MySQL 8 `REPEATABLE READ`, legal review (`DRAFT_NOT_LAUNCHED` Terms & Grievance Officer), Hindi statutory wording review (`hi.json` `DRAFT_TRANSLATION`), and scanned PDF OCR (`FUTURE-09`).

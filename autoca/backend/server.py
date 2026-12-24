@@ -94,14 +94,70 @@ def _parse_strict_bool(v: Any, default: bool = False) -> bool:
     raise ValueError("Boolean field must be JSON true or false")
 
 
+def _parse_strict_int(v: Any, field: str, default: int = 0) -> int:
+    if v is None or v == "":
+        return default
+    if isinstance(v, bool):
+        raise ValueError(f"Integer field {field} cannot be boolean")
+    if isinstance(v, int):
+        return v
+    if isinstance(v, str):
+        s = v.strip()
+        if s.startswith("-"):
+            digits = s[1:]
+            if digits.isascii() and digits.isdigit():
+                return int(s)
+        elif s.isascii() and s.isdigit():
+            return int(s)
+    raise ValueError(f"Invalid integer for {field}")
+
+
+def _parse_qs_ascii_int(qs: dict[str, list[str]], key: str, default: int) -> int:
+    vals = qs.get(key)
+    if not vals or vals[0].strip() == "":
+        return default
+    s = vals[0].strip()
+    if not (s.isascii() and s.isdigit()):
+        raise ValueError(f"Query parameter {key} must be non-negative ASCII digits")
+    return int(s)
+
+
+def _parse_opt_str_id(v: Any, field: str) -> str | None:
+    if v is None:
+        return None
+    if not isinstance(v, str):
+        raise ValueError(f"Identifier field {field} must be a string")
+    s = v.strip()
+    return s or None
+
+
 def _host_allowed(raw_host: str | None) -> bool:
-    if not raw_host:
+    if raw_host is None or raw_host == "":
         return True
-    h = raw_host.strip().lower()
-    if h.startswith("["):
-        hostname = h.split("]", 1)[0] + "]"
+    s = raw_host.strip().lower()
+    if not s or any(ch in s for ch in " \t/@\\"):
+        return False
+    if s.startswith("["):
+        end = s.find("]")
+        if end <= 1:
+            return False
+        rest = s[end + 1 :]
+        if rest:
+            port_s = rest[1:]
+            if not rest.startswith(":") or not port_s.isascii() or not port_s.isdigit():
+                return False
+            if not (1 <= int(port_s) <= 65535):
+                return False
+        hostname = s[: end + 1]
+    elif ":" in s:
+        h, _, port_s = s.rpartition(":")
+        if not h or ":" in h or not port_s.isascii() or not port_s.isdigit():
+            return False
+        if not (1 <= int(port_s) <= 65535):
+            return False
+        hostname = h
     else:
-        hostname = h.rsplit(":", 1)[0] if h.count(":") == 1 else h
+        hostname = s
     extra = {x.strip().lower() for x in os.environ.get("AUTOCA_ALLOWED_HOSTS", "").split(",") if x.strip()}
     return hostname in ALLOWED_LOCAL_HOSTNAMES or hostname in extra
 
@@ -408,7 +464,11 @@ class _Handler(BaseHTTPRequestHandler):
         }
 
     def _route(self) -> None:
-        if not _host_allowed(self._hdr("Host")):
+        host_hdrs = self.headers.get_all("Host") or []
+        if len(host_hdrs) > 1:
+            self._err(400, "BAD_REQUEST", "Duplicate Host header rejected")
+            return
+        if not _host_allowed(host_hdrs[0] if host_hdrs else None):
             self._err(421, "MISDIRECTED_REQUEST", "Disallowed Host header (DNS rebinding guard)")
             return
         parsed = urlparse(self.path)
@@ -477,7 +537,7 @@ class _Handler(BaseHTTPRequestHandler):
                     password=str(body.get("password") or ""),
                     display_name=str(body.get("display_name") or "Taxpayer"),
                     account_kind=str(body.get("account_kind") or "INDIVIDUAL"),
-                    workspace_name=body.get("workspace_name"),
+                    workspace_name=_parse_opt_str_id(body.get("workspace_name"), "workspace_name"),
                 )
                 self._json(201, {"ok": True, **res}, {"Set-Cookie": self._set_cookie(res["access_token"])})
                 return
@@ -550,10 +610,20 @@ class _Handler(BaseHTTPRequestHandler):
                 raw_text = str(body.get("raw_text") or "").strip()
                 method = "direct_text"
                 if not raw_text:
-                    b64 = str(body.get("pdf_base64") or "").strip()
+                    raw_b64 = body.get("pdf_base64")
+                    if raw_b64 is None:
+                        b64 = ""
+                    elif isinstance(raw_b64, str):
+                        b64 = raw_b64.strip()
+                    else:
+                        raise ValueError("pdf_base64 must be a base64 string")
                     if "," in b64 and b64.startswith("data:"):
                         b64 = b64.split(",", 1)[1]
-                    pdf_bytes = base64.b64decode(b64.encode("ascii")) if b64 else b""
+                    b64_clean = "".join(ch for ch in b64 if ch not in "\r\n\t ")
+                    try:
+                        pdf_bytes = base64.b64decode(b64_clean.encode("ascii"), validate=True) if b64_clean else b""
+                    except (ValueError, UnicodeEncodeError) as exc:
+                        raise ValueError("Invalid base64 encoding in pdf_base64") from exc
                     ext = extract_text_from_pdf_bytes(pdf_bytes)
                     if not ext["ok"]:
                         self._json(422, {"ok": False, "error": ext["code"], "message": ext["message"]})
@@ -615,6 +685,12 @@ class _Handler(BaseHTTPRequestHandler):
                 g2b_invs = body.get("gstr2b_invoices") if body.get("gstr2b_invoices") is not None else []
                 if not (isinstance(out_invs, list) and isinstance(pb_invs, list) and isinstance(g2b_invs, list)):
                     raise ValueError("Invoice collections must be JSON arrays")
+                if not (
+                    all(isinstance(x, dict) for x in out_invs)
+                    and all(isinstance(x, dict) for x in pb_invs)
+                    and all(isinstance(x, dict) for x in g2b_invs)
+                ):
+                    raise ValueError("Each invoice entry must be a JSON object")
                 g1 = prepare_gstr1(sup_gstin, out_invs)
                 tol = _parse_money_strict(body.get("tolerance_inr") or "10.00", "tolerance_inr")
                 g3 = reconcile_gstr2b_and_3b(g1["totals"], pb_invs, g2b_invs, tolerance_inr=tol)
@@ -626,9 +702,9 @@ class _Handler(BaseHTTPRequestHandler):
                     str(body.get("section") or "194J_PROF"),
                     _parse_money_strict(body.get("amount"), "amount"),
                     pan_available=_parse_strict_bool(body.get("pan_available"), True),
-                    months_late_deduct=int(body.get("months_late_deduct") or 0),
-                    months_late_deposit=int(body.get("months_late_deposit") or 0),
-                    days_late_return_234e=int(body.get("days_late_return_234e") or 0),
+                    months_late_deduct=_parse_strict_int(body.get("months_late_deduct"), "months_late_deduct", 0),
+                    months_late_deposit=_parse_strict_int(body.get("months_late_deposit"), "months_late_deposit", 0),
+                    days_late_return_234e=_parse_strict_int(body.get("days_late_return_234e"), "days_late_return_234e", 0),
                 )
                 self._json(200, {"ok": True, "tds": res})
                 return
@@ -656,7 +732,7 @@ class _Handler(BaseHTTPRequestHandler):
                 body = parse_strict_json_bytes(raw)
                 addl_tax = _parse_money_strict(body.get("additional_tax_payable"), "additional_tax_payable")
                 addl_int = _parse_money_strict(body.get("additional_interest"), "additional_interest")
-                months = int(body.get("months_after_ay_end") if body.get("months_after_ay_end") is not None else 0)
+                months = _parse_strict_int(body.get("months_after_ay_end"), "months_after_ay_end", 0)
                 reducing = _parse_strict_bool(body.get("is_reducing_liability_or_refund"), False)
                 self._json(200, estimate_itru_140b(addl_tax, addl_int, months, is_reducing_liability_or_refund=reducing))
                 return
@@ -697,7 +773,7 @@ class _Handler(BaseHTTPRequestHandler):
                         self._json(422, bundle)
                         return
                     bundle["return_data"] = body.get("return_data") if isinstance(body.get("return_data"), dict) else {}
-                    meta = self.server.store.save_return(tid, uid, label, bundle, client_id=body.get("client_id"))
+                    meta = self.server.store.save_return(tid, uid, label, bundle, client_id=_parse_opt_str_id(body.get("client_id"), "client_id"))
                     self._json(201, {"ok": True, "saved": meta})
                     return
             if path.startswith("/api/v2/returns/"):
@@ -716,6 +792,8 @@ class _Handler(BaseHTTPRequestHandler):
                         self._json(200, rec)
                         return
                     if self.command == "DELETE":
+                        if u is not None and u["role"] == "STAFF":
+                            raise AuthError(403, "FORBIDDEN", "Only workspace owner can permanently delete saved returns")
                         if not self.server.store.delete_return(tid, uid, rid):
                             self._err(404, "NOT_FOUND", "Return not found")
                             return
@@ -749,8 +827,8 @@ class _Handler(BaseHTTPRequestHandler):
                         status=(qs.get("status") or [""])[0],
                         category=(qs.get("category") or [""])[0],
                         sort=(qs.get("sort") or ["updated_desc"])[0],
-                        limit=int((qs.get("limit") or ["50"])[0]),
-                        offset=int((qs.get("offset") or ["0"])[0]),
+                        limit=_parse_qs_ascii_int(qs, "limit", 50),
+                        offset=_parse_qs_ascii_int(qs, "offset", 0),
                     )
                     self._json(200, paged)
                     return
@@ -761,7 +839,7 @@ class _Handler(BaseHTTPRequestHandler):
                         tenant_id=u["tenant_id"],
                         actor_uid=u["id"],
                         display_name=str(body.get("display_name") or "New Client"),
-                        pan=body.get("pan"),
+                        pan=_parse_opt_str_id(body.get("pan"), "pan"),
                         category=str(body.get("category") or "SALARIED"),
                         status=str(body.get("status") or "INTAKE"),
                         notes=str(body.get("notes") or ""),
@@ -776,8 +854,13 @@ class _Handler(BaseHTTPRequestHandler):
                 assert u is not None
                 self._enforce_csrf(src)
                 body = parse_strict_json_bytes(raw)
+                raw_ids = body.get("client_ids")
+                if raw_ids is None:
+                    raw_ids = []
+                if not isinstance(raw_ids, list) or not all(isinstance(x, str) for x in raw_ids):
+                    raise ValueError("client_ids must be a JSON array of strings")
                 cnt = self.server.store.bulk_update_client_status(
-                    u["tenant_id"], u["id"], list(body.get("client_ids") or []), str(body.get("status") or "")
+                    u["tenant_id"], u["id"], raw_ids, str(body.get("status") or "")
                 )
                 self._json(200, {"ok": True, "updated": cnt})
                 return
@@ -796,7 +879,7 @@ class _Handler(BaseHTTPRequestHandler):
                             u["id"],
                             cid,
                             str(body.get("status") or ""),
-                            expected_version=int(exp_v) if exp_v is not None else None,
+                            expected_version=_parse_strict_int(exp_v, "expected_version") if exp_v is not None else None,
                         )
                         if upd is None:
                             self._err(404, "NOT_FOUND", "Client not found")
@@ -804,6 +887,8 @@ class _Handler(BaseHTTPRequestHandler):
                         self._json(200, {"ok": True, "client": upd})
                         return
                     if self.command == "DELETE":
+                        if u["role"] == "STAFF":
+                            raise AuthError(403, "FORBIDDEN", "Only workspace owner can permanently delete clients")
                         if not self.server.store.delete_client(u["tenant_id"], u["id"], cid):
                             self._err(404, "NOT_FOUND", "Client not found")
                             return
@@ -817,8 +902,8 @@ class _Handler(BaseHTTPRequestHandler):
                     self._json(200, self.server.store.list_tasks(
                         u["tenant_id"],
                         status=(qs.get("status") or [""])[0],
-                        limit=int((qs.get("limit") or ["100"])[0]),
-                        offset=int((qs.get("offset") or ["0"])[0]),
+                        limit=_parse_qs_ascii_int(qs, "limit", 100),
+                        offset=_parse_qs_ascii_int(qs, "offset", 0),
                     ))
                     return
                 if self.command == "POST":
@@ -827,7 +912,7 @@ class _Handler(BaseHTTPRequestHandler):
                         u["tenant_id"],
                         u["id"],
                         str(body.get("title") or ""),
-                        client_id=body.get("client_id"),
+                        client_id=_parse_opt_str_id(body.get("client_id"), "client_id"),
                         task_type=str(body.get("task_type") or "FILING"),
                         due_date=str(body.get("due_date") or ""),
                         priority=str(body.get("priority") or "MEDIUM"),
@@ -853,7 +938,7 @@ class _Handler(BaseHTTPRequestHandler):
                 assert u is not None
                 self._enforce_csrf(src)
                 body = parse_strict_json_bytes(raw) if raw else {}
-                dedup = str(body.get("dedup_key") or "").strip() or None
+                dedup = _parse_opt_str_id(body.get("dedup_key"), "dedup_key")
                 job = self.server.store.jobs.enqueue(u["tenant_id"], "BULK_PORTFOLIO_AUDIT", body, dedup_key=dedup)
                 self._json(202, {"ok": True, "job": job})
                 return
