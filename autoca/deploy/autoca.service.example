@@ -1,0 +1,25 @@
+[Unit]
+Description=AutoCA v4 Multi-Act Tax Engine & API Server (127.0.0.1 only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=autoca
+Group=autoca
+WorkingDirectory=/opt/autoca
+ExecStart=/usr/bin/python3 -I -B /opt/autoca/autoca/run.py --host 127.0.0.1 --port 8795 --db /var/lib/autoca/autoca.db --workers 4
+Restart=on-failure
+RestartSec=3
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/autoca
+MemoryMax=1G
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+cpp_engine/tax_engine
+cpp_engine/tax_engine_asan
+data/
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm

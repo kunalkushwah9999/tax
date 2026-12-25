@@ -39,7 +39,7 @@ MUTANTS = [
     ("21_break_indian_grouping", "src/format.js", "const last3 = intDigits.slice(-3);", "const last3 = intDigits.slice(-2);"),
     ("22_ca_overclaim", "index.html", "not reviewed by a CA", "CA" + "-approved result"),
     ("23_package_commonjs", "package.json", '"type": "module"', '"type": "commonjs"'),
-    ("24_drop_htmlfor_in_employer_label", "src/main.js", "    l.htmlFor = inputId;", "    // label association removed"),
+    ("24_drop_htmlfor_in_employer_label", "src/main.js", "    l.htmlFor = fid;", "    // label association removed"),
     ("25_drop_emp_remove_helper", "src/main.js", "function updateEmployerRemoveButtons()", "function updateEmployerRemoveButtonsBroken()"),
     ("26_add_localstorage", "src/main.js", "const api = new ApiClient();", "localStorage.setItem(\"x\", \"y\");\nconst api = new ApiClient();"),
     ("27_add_console_log", "src/main.js", "init().catch((err) => {", "console.log(\"boot\");\ninit().catch((err) => {"),

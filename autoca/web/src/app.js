@@ -1,0 +1,1717 @@
+/** AutoCA v6 main controller: Multi-Act, Job Switcher, BFLA, What-If Sim, AIS Auto-Fix, ITR-U, Notice Draft Sync & Vault Reload. */
+
+import { cleanMoney, formatInr, toPaiseBigInt } from "./format.js";
+import { getLangStrings, toggleLang } from "./i18n.js";
+import {
+  renderAisReport,
+  renderChartCard,
+  renderComplianceCard,
+  renderDetailSection,
+  renderError,
+  renderEscalationCard,
+  renderHeroCard,
+  renderNoticeReport,
+  renderOptimizer,
+  renderVaultList,
+} from "./render.js";
+import {
+  renderAdvanceTax,
+  renderBrokerImport,
+  renderChecklist,
+  renderCtcPlan,
+  renderFirmClients,
+  renderFirmKpis,
+} from "./render_v3.js";
+import {
+  renderComplianceCalendar,
+  renderGstinResult,
+  renderGstSuiteResult,
+  renderTasksList,
+  renderTdsResult,
+  renderVerifierMetrics,
+  renderVerifierResult,
+} from "./render_v8.js";
+
+const $ = (id) => document.getElementById(id);
+
+let presets = [];
+let activePreset = null;
+let currentUser = null;
+let demoCsvs = { broker_pnl_csv: "", fifo_tradebook_csv: "" };
+let lastBundle = null;
+let computeSeq = 0;
+let easyRole = "salaried";
+let isEasyMode = true;
+let isPrivacyHidden = false;
+
+function maskEmailDisplay(email) {
+  const s = String(email || "").trim();
+  const at = s.indexOf("@");
+  if (at <= 0) return "***";
+  const local = s.slice(0, at);
+  const dom = s.slice(at);
+  return `${local.slice(0, 1)}***${dom}`;
+}
+
+async function apiJson(method, url, body = null) {
+  const opts = {
+    method,
+    headers: { Accept: "application/json", "X-Requested-With": "AutoCA" },
+  };
+  if (body !== null) {
+    opts.headers["Content-Type"] = "application/json; charset=utf-8";
+    opts.body = JSON.stringify(body);
+  }
+  const resp = await fetch(url, opts);
+  const data = resp.status === 204 ? null : await resp.json();
+  if (!resp.ok) {
+    const msg = data?.message || data?.engine_result?.error_message || `HTTP ${resp.status}`;
+    throw new Error(msg);
+  }
+  return data;
+}
+
+function moneyField(id) {
+  const v = cleanMoney($(id).value);
+  if (v === null) throw new Error(`Invalid rupee amount in ${id}.`);
+  return v;
+}
+
+function activePeriod() {
+  return $("period-select").value || "FY2025-26";
+}
+
+function collectPayload() {
+  const gross = moneyField("in-sal-gross");
+  const emps = [];
+  if (gross !== "0.00" || moneyField("in-sal-perq") !== "0.00") {
+    emps.push({
+      gross_salary: gross,
+      perquisites: moneyField("in-sal-perq"),
+      basic_plus_da: moneyField("in-sal-basic"),
+      hra_received: moneyField("in-sal-hra"),
+      rent_paid: moneyField("in-sal-rent"),
+      metro_city: Boolean($("in-sal-metro").checked),
+      professional_tax: moneyField("in-sal-pt"),
+      employer_nps_80ccd2: moneyField("in-sal-nps2"),
+      employer_type: $("in-emp-type").value,
+    });
+  }
+  const gross2 = moneyField("in-sal2-gross");
+  if (gross2 !== "0.00" || moneyField("in-sal2-perq") !== "0.00") {
+    emps.push({
+      gross_salary: gross2,
+      perquisites: moneyField("in-sal2-perq"),
+      basic_plus_da: moneyField("in-sal2-basic"),
+      hra_received: moneyField("in-sal2-hra"),
+      rent_paid: moneyField("in-sal2-rent"),
+      metro_city: Boolean($("in-sal2-metro").checked),
+      professional_tax: moneyField("in-sal2-pt"),
+      employer_nps_80ccd2: moneyField("in-sal2-nps2"),
+      employer_type: $("in-sal2-emp-type").value,
+    });
+  }
+  const hps = [];
+  const hpType = $("in-hp-type").value;
+  if (hpType !== "NONE") {
+    hps.push({
+      type: hpType,
+      ownership_pct: 100,
+      annual_rent: moneyField("in-hp-rent"),
+      municipal_taxes: moneyField("in-hp-muntax"),
+      interest_paid: moneyField("in-hp-interest"),
+    });
+  }
+  const cg = {
+    stcg_normal: moneyField("in-cg-stcg-norm"),
+    stcg_111a: moneyField("in-cg-111a"),
+    ltcg_112a: moneyField("in-cg-112a"),
+    ltcg_112_no_index: moneyField("in-cg-112"),
+    vda_proceeds: moneyField("in-cg-vda-proc"),
+    vda_cost: moneyField("in-cg-vda-cost"),
+    buyback_proceeds: moneyField("in-cg-bb-proc"),
+    buyback_cost: moneyField("in-cg-bb-cost"),
+    buyback_is_ltcg: Boolean($("in-cg-bb-ltcg").checked),
+    exemption_54: moneyField("in-cg-ex54"),
+    exemption_54ec: moneyField("in-cg-ex54ec"),
+  };
+  const ps = moneyField("in-prop-sale");
+  const pc = moneyField("in-prop-cost");
+  if (ps !== "0.00" || pc !== "0.00") {
+    const rawYr = $("in-prop-year").value.trim();
+    if (!/^[0-9]{4}$/.test(rawYr)) throw new Error("Property purchase FY start must be a 4-digit year (e.g. 2010).");
+    const py = parseInt(rawYr, 10);
+    if (py < 2001 || py > 2024) throw new Error("Pre-2024 property purchase FY start must be between 2001 and 2024.");
+    cg.pre_2024_properties = [{ sale_price: ps, cost_actual: pc, purchase_fy_start: py, exemption_54_54ec: "0.00" }];
+  }
+  return {
+    taxpayer: { dob: $("in-dob").value.trim(), residency: $("in-residency").value },
+    regime: "BOTH",
+    filing: {
+      return_type: $("in-filing-type").value,
+      filing_date: $("in-filing-date").value.trim(),
+      due_date: $("in-due-date").value.trim(),
+    },
+    employers: emps,
+    house_properties: hps,
+    business: {
+      ad_digital_turnover: moneyField("in-biz-ad-dig"),
+      ad_cash_turnover: moneyField("in-biz-ad-cash"),
+      ada_gross_receipts: moneyField("in-biz-ada-gr"),
+      ada_cash_receipts: moneyField("in-biz-ada-cash"),
+      fno_net_profit: moneyField("in-biz-fno-prof"),
+      fno_turnover: moneyField("in-biz-fno-turn"),
+      speculative_net_profit: moneyField("in-biz-spec"),
+      regular_net_profit: moneyField("in-biz-reg"),
+    },
+    brought_forward_losses: {
+      hp_loss: moneyField("in-bf-hp"),
+      business_loss: moneyField("in-bf-biz"),
+      speculative_loss: moneyField("in-bf-spec"),
+      stcl: moneyField("in-bf-stcl"),
+      ltcl: moneyField("in-bf-ltcl"),
+      filed_within_due_date: Boolean($("in-bf-ontime").checked),
+    },
+    capital_gains: cg,
+    other_sources: {
+      interest_savings: moneyField("in-os-sav"),
+      interest_deposits: moneyField("in-os-fd"),
+      dividends: moneyField("in-os-div"),
+      family_pension: moneyField("in-os-fp"),
+      agricultural_income: moneyField("in-os-agri"),
+      winnings_115bb: moneyField("in-os-win"),
+    },
+    deductions: {
+      "80C": moneyField("in-ded-80c"),
+      "80D": moneyField("in-ded-80d"),
+      "80D_parents": moneyField("in-ded-80dp"),
+      parents_senior: Boolean($("in-ded-par-sen").checked),
+      "80CCD_1B": moneyField("in-ded-80ccd1b"),
+      "80E": moneyField("in-ded-80e"),
+      "80EEB": moneyField("in-ded-80eeb"),
+    },
+    credits: {
+      tds: moneyField("in-cr-tds"),
+      tcs: moneyField("in-cr-tcs"),
+      self_assessment_tax: moneyField("in-cr-sat"),
+      relief_89_1: moneyField("in-cr-rel89"),
+      ftc_form67: moneyField("in-cr-ftc"),
+      advance_q1: moneyField("in-cr-q1"),
+      advance_q2: moneyField("in-cr-q2"),
+      advance_q3: moneyField("in-cr-q3"),
+      advance_q4: moneyField("in-cr-q4"),
+    },
+    complexity: {
+      company_director: Boolean($("in-cx-dir").checked),
+      foreign_assets_or_income: Boolean($("in-cx-fa").checked),
+      search_or_reassessment_notice: Boolean($("in-cx-148").checked),
+      transfer_pricing_or_pe: Boolean($("in-cx-tp").checked),
+    },
+  };
+}
+
+function applyPreset(preset) {
+  activePreset = preset;
+  for (const btn of document.querySelectorAll(".preset-chip")) {
+    btn.classList.toggle("active", btn.getAttribute("data-preset") === preset.id);
+  }
+  applyPayloadToForm(preset.payload, preset.title);
+  syncEasyFromForm();
+  const fb = $("easy-feedback");
+  if (fb) {
+    fb.textContent = "";
+    fb.className = "muted";
+  }
+  if (preset.demo_ais) loadDemoAis();
+}
+
+function applyPayloadToForm(p, label) {
+  $("in-label").value = label || "Loaded Draft";
+  $("in-dob").value = p.taxpayer?.dob || "1995-06-15";
+  $("in-residency").value = p.taxpayer?.residency || "ROR";
+  $("in-filing-type").value = p.filing?.return_type || "ORIGINAL";
+  $("in-filing-date").value = p.filing?.filing_date || "2026-07-15";
+  $("in-due-date").value = p.filing?.due_date || "2026-07-31";
+  const e = (p.employers || [])[0] || {};
+  $("in-sal-gross").value = e.gross_salary || "0.00";
+  $("in-sal-basic").value = e.basic_plus_da || "0.00";
+  $("in-sal-perq").value = e.perquisites || "0.00";
+  $("in-sal-hra").value = e.hra_received || "0.00";
+  $("in-sal-rent").value = e.rent_paid || "0.00";
+  $("in-sal-pt").value = e.professional_tax || "0.00";
+  $("in-sal-nps2").value = e.employer_nps_80ccd2 || "0.00";
+  $("in-emp-type").value = e.employer_type || "PRIVATE";
+  $("in-sal-metro").checked = Boolean(e.metro_city);
+  const e2 = (p.employers || [])[1] || {};
+  $("in-sal2-gross").value = e2.gross_salary || "0.00";
+  $("in-sal2-basic").value = e2.basic_plus_da || "0.00";
+  $("in-sal2-perq").value = e2.perquisites || "0.00";
+  $("in-sal2-hra").value = e2.hra_received || "0.00";
+  $("in-sal2-rent").value = e2.rent_paid || "0.00";
+  $("in-sal2-pt").value = e2.professional_tax || "0.00";
+  $("in-sal2-nps2").value = e2.employer_nps_80ccd2 || "0.00";
+  $("in-sal2-emp-type").value = e2.employer_type || "PRIVATE";
+  $("in-sal2-metro").checked = Boolean(e2.metro_city);
+  const bf = p.brought_forward_losses || {};
+  $("in-bf-hp").value = bf.hp_loss || "0.00";
+  $("in-bf-biz").value = bf.business_loss || "0.00";
+  $("in-bf-spec").value = bf.speculative_loss || "0.00";
+  $("in-bf-stcl").value = bf.stcl || "0.00";
+  $("in-bf-ltcl").value = bf.ltcl || "0.00";
+  $("in-bf-ontime").checked = bf.filed_within_due_date !== false;
+  const hp = (p.house_properties || [])[0];
+  $("in-hp-type").value = hp ? hp.type : "NONE";
+  $("in-hp-rent").value = hp?.annual_rent || "0.00";
+  $("in-hp-muntax").value = hp?.municipal_taxes || "0.00";
+  $("in-hp-interest").value = hp?.interest_paid || "0.00";
+  const cg = p.capital_gains || {};
+  $("in-cg-stcg-norm").value = cg.stcg_normal || "0.00";
+  $("in-cg-111a").value = cg.stcg_111a || "0.00";
+  $("in-cg-112a").value = cg.ltcg_112a || "0.00";
+  $("in-cg-112").value = cg.ltcg_112_no_index || "0.00";
+  $("in-cg-vda-proc").value = cg.vda_proceeds || "0.00";
+  $("in-cg-vda-cost").value = cg.vda_cost || "0.00";
+  $("in-cg-bb-proc").value = cg.buyback_proceeds || "0.00";
+  $("in-cg-bb-cost").value = cg.buyback_cost || "0.00";
+  $("in-cg-bb-ltcg").checked = Boolean(cg.buyback_is_ltcg);
+  $("in-cg-ex54").value = cg.exemption_54 || "0.00";
+  $("in-cg-ex54ec").value = cg.exemption_54ec || "0.00";
+  const pr = (cg.pre_2024_properties || [])[0];
+  $("in-prop-sale").value = pr?.sale_price || "0.00";
+  $("in-prop-cost").value = pr?.cost_actual || "0.00";
+  $("in-prop-year").value = pr ? String(pr.purchase_fy_start) : "2010";
+  const b = p.business || {};
+  $("in-biz-ad-dig").value = b.ad_digital_turnover || "0.00";
+  $("in-biz-ad-cash").value = b.ad_cash_turnover || "0.00";
+  $("in-biz-ada-gr").value = b.ada_gross_receipts || "0.00";
+  $("in-biz-ada-cash").value = b.ada_cash_receipts || "0.00";
+  $("in-biz-fno-prof").value = b.fno_net_profit || "0.00";
+  $("in-biz-fno-turn").value = b.fno_turnover || "0.00";
+  $("in-biz-spec").value = b.speculative_net_profit || "0.00";
+  $("in-biz-reg").value = b.regular_net_profit || "0.00";
+  const os = p.other_sources || {};
+  $("in-os-sav").value = os.interest_savings || "0.00";
+  $("in-os-fd").value = os.interest_deposits || "0.00";
+  $("in-os-div").value = os.dividends || "0.00";
+  $("in-os-fp").value = os.family_pension || "0.00";
+  $("in-os-agri").value = os.agricultural_income || "0.00";
+  $("in-os-win").value = os.winnings_115bb || "0.00";
+  const d = p.deductions || {};
+  $("in-ded-80c").value = d["80C"] || "0.00";
+  $("in-ded-80d").value = d["80D"] || "0.00";
+  $("in-ded-80dp").value = d["80D_parents"] || "0.00";
+  $("in-ded-par-sen").checked = Boolean(d.parents_senior);
+  $("in-ded-80ccd1b").value = d["80CCD_1B"] || "0.00";
+  $("in-ded-80e").value = d["80E"] || "0.00";
+  $("in-ded-80eeb").value = d["80EEB"] || "0.00";
+  const cr = p.credits || {};
+  $("in-cr-tds").value = cr.tds || "0.00";
+  $("in-cr-tcs").value = cr.tcs || "0.00";
+  $("in-cr-sat").value = cr.self_assessment_tax || "0.00";
+  $("in-cr-rel89").value = cr.relief_89_1 || "0.00";
+  $("in-cr-ftc").value = cr.ftc_form67 || "0.00";
+  $("in-cr-q1").value = cr.advance_q1 || "0.00";
+  $("in-cr-q2").value = cr.advance_q2 || "0.00";
+  $("in-cr-q3").value = cr.advance_q3 || "0.00";
+  $("in-cr-q4").value = cr.advance_q4 || "0.00";
+  const cx = p.complexity || {};
+  $("in-cx-dir").checked = Boolean(cx.company_director);
+  $("in-cx-fa").checked = Boolean(cx.foreign_assets_or_income);
+  $("in-cx-148").checked = Boolean(cx.search_or_reassessment_notice);
+  $("in-cx-tp").checked = Boolean(cx.transfer_pricing_or_pe);
+}
+
+function loadDemoAis() {
+  const ais = activePreset?.demo_ais || presets[0]?.demo_ais;
+  if (!ais) return;
+  $("ais-salary").value = ais.salary || "0.00";
+  $("ais-sav").value = ais.interest_savings || "0.00";
+  $("ais-fd").value = ais.interest_deposits || "0.00";
+  $("ais-div").value = ais.dividends || "0.00";
+  $("ais-111a").value = ais.stcg_111a || "0.00";
+  $("ais-112a").value = ais.ltcg_112a || "0.00";
+  $("ais-vda").value = ais.vda_proceeds || "0.00";
+  $("ais-tds").value = ais.tds || "0.00";
+}
+
+function switchTab(name) {
+  for (const btn of document.querySelectorAll("[data-tab]")) {
+    btn.setAttribute("aria-current", btn.getAttribute("data-tab") === name ? "page" : "false");
+  }
+  for (const sec of document.querySelectorAll("[data-panel]")) {
+    sec.classList.toggle("hidden", sec.getAttribute("data-panel") !== name);
+  }
+  if (name === "vault") refreshVault();
+  if (name === "firm") refreshFirm();
+}
+
+async function runCompute() {
+  const seq = ++computeSeq;
+  const btn = $("btn-compute");
+  btn.disabled = true;
+  try {
+    const payload = collectPayload();
+    const bundle = await apiJson("POST", "/api/v2/compute", { period: activePeriod(), return_data: payload });
+    if (seq !== computeSeq) return; // Discard stale slower response
+    lastBundle = bundle;
+    renderHeroCard($("hero-card"), bundle);
+    const hc = $("hero-card");
+    if (hc) {
+      hc.classList.remove("hero-updated");
+      void hc.offsetWidth;
+      hc.classList.add("hero-updated");
+    }
+    renderChartCard($("chart-card"), bundle);
+    renderEscalationCard($("escalation-card"), bundle);
+    renderComplianceCard($("compliance-card"), bundle);
+    renderDetailSection($("detail-section"), bundle);
+    renderChecklist($("checklist-section"), bundle.document_checklist || []);
+    renderOptimizer($("optimizer-host"), bundle);
+    renderAdvanceTax($("adv-tax-host"), bundle.advance_tax_schedule);
+    $("engine-pill").textContent = `${bundle.engine_result.act} · ${bundle.engine_result.engine_compute_us ?? 0}µs`;
+  } catch (err) {
+    if (seq === computeSeq) renderError($("hero-card"), err.message);
+  } finally {
+    if (seq === computeSeq) btn.disabled = false;
+  }
+}
+
+function downloadBlob(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function runSave() {
+  try {
+    const payload = collectPayload();
+    await apiJson("POST", "/api/v2/returns", {
+      period: activePeriod(),
+      label: $("in-label").value.trim() || "Draft Return",
+      return_data: payload,
+    });
+    await refreshVault();
+    switchTab("vault");
+  } catch (err) {
+    renderError($("hero-card"), err.message);
+  }
+}
+
+async function downloadA4Preview() {
+  try {
+    const payload = collectPayload();
+    const resp = await fetch("/api/v2/export/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8", "X-Requested-With": "AutoCA" },
+      body: JSON.stringify({ period: activePeriod(), label: $("in-label").value.trim() || "Draft Return", return_data: payload }),
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    downloadBlob(await resp.text(), `autoca-${activePeriod().toLowerCase()}-a4.html`, "text/html;charset=utf-8");
+  } catch (err) {
+    renderError($("hero-card"), err.message);
+  }
+}
+
+async function downloadItrDraft() {
+  try {
+    const payload = collectPayload();
+    const data = await apiJson("POST", "/api/v2/export/itr-draft", { period: activePeriod(), return_data: payload });
+    downloadBlob(JSON.stringify(data, null, 2), `autoca-${activePeriod().toLowerCase()}-itr-draft.json`, "application/json");
+  } catch (err) {
+    renderError($("hero-card"), err.message);
+  }
+}
+
+async function runBrokerImport() {
+  try {
+    const res = await apiJson("POST", "/api/v2/import/broker-csv", { csv_text: $("imp-broker-text").value });
+    const imp = res.imported;
+    renderBrokerImport($("imp-broker-result"), imp);
+    $("in-cg-stcg-norm").value = imp.capital_gains.stcg_normal;
+    $("in-cg-111a").value = imp.capital_gains.stcg_111a;
+    $("in-cg-112a").value = imp.capital_gains.ltcg_112a;
+    $("in-cg-112").value = imp.capital_gains.ltcg_112_no_index;
+    $("in-cg-vda-proc").value = imp.capital_gains.vda_proceeds;
+    $("in-cg-vda-cost").value = imp.capital_gains.vda_cost;
+    $("in-biz-fno-prof").value = imp.business.fno_net_profit;
+    $("in-biz-fno-turn").value = imp.business.fno_turnover;
+    $("in-biz-spec").value = imp.business.speculative_net_profit;
+    await runCompute();
+  } catch (err) {
+    renderError($("imp-broker-result"), err.message);
+  }
+}
+
+async function runForm16Import() {
+  try {
+    const res = await apiJson("POST", "/api/v2/import/form16", { raw_text: $("imp-f16-text").value });
+    const imp = res.imported;
+    const e = imp.employer;
+    $("in-sal-gross").value = e.gross_salary;
+    $("in-sal-perq").value = e.perquisites;
+    $("in-sal-basic").value = e.basic_plus_da;
+    $("in-sal-hra").value = e.hra_received;
+    $("in-sal-rent").value = e.rent_paid;
+    $("in-sal-metro").checked = Boolean(e.metro_city);
+    $("in-sal-pt").value = e.professional_tax;
+    $("in-sal-nps2").value = e.employer_nps_80ccd2;
+    $("in-ded-80c").value = imp.deductions["80C"];
+    $("in-ded-80d").value = imp.deductions["80D"];
+    $("in-ded-80ccd1b").value = imp.deductions["80CCD_1B"];
+    $("in-cr-tds").value = imp.credits.tds;
+    $("imp-f16-result").textContent = "Form 16 imported and applied to Tax Studio!";
+    $("imp-f16-result").className = "alert alert-ok";
+    await runCompute();
+  } catch (err) {
+    renderError($("imp-f16-result"), err.message);
+  }
+}
+
+async function runBankImport() {
+  try {
+    const res = await apiJson("POST", "/api/v2/import/bank-interest", { csv_text: $("imp-bank-text").value });
+    const imp = res.imported;
+    $("in-os-sav").value = imp.interest_savings;
+    $("in-os-fd").value = imp.interest_deposits;
+    $("imp-bank-result").textContent = `Scanned ${imp.rows_scanned} row(s): Savings ₹${imp.interest_savings}, FD ₹${imp.interest_deposits}, TDS ₹${imp.tds_detected} applied!`;
+    $("imp-bank-result").className = "alert alert-ok";
+    await runCompute();
+  } catch (err) {
+    renderError($("imp-bank-result"), err.message);
+  }
+}
+
+async function runCtc() {
+  try {
+    const res = await apiJson("POST", "/api/v2/plan/ctc", {
+      period: activePeriod(),
+      gross_ctc: moneyField("ctc-gross"),
+      rent_paid_annual: moneyField("ctc-rent"),
+      metro_city: Boolean($("ctc-metro").checked),
+    });
+    renderCtcPlan($("ctc-result"), res);
+  } catch (err) {
+    renderError($("ctc-result"), err.message);
+  }
+}
+
+async function runAis() {
+  try {
+    const res = await apiJson("POST", "/api/v2/ais/reconcile", {
+      return_data: collectPayload(),
+      ais: {
+        salary: moneyField("ais-salary"),
+        interest_savings: moneyField("ais-sav"),
+        interest_deposits: moneyField("ais-fd"),
+        dividends: moneyField("ais-div"),
+        stcg_111a: moneyField("ais-111a"),
+        ltcg_112a: moneyField("ais-112a"),
+        vda_proceeds: moneyField("ais-vda"),
+        tds: moneyField("ais-tds"),
+      },
+    });
+    renderAisReport($("ais-result"), res.ais_report);
+  } catch (err) {
+    renderError($("ais-result"), err.message);
+  }
+}
+
+async function runNotice() {
+  try {
+    const res = await apiJson("POST", "/api/v2/notice/triage", {
+      notice_type: $("not-type").value,
+      demand_amount: moneyField("not-demand"),
+    });
+    renderNoticeReport($("notice-result"), res.notice_report);
+  } catch (err) {
+    renderError($("notice-result"), err.message);
+  }
+}
+
+function safeCsvCell(val) {
+  const s = String(val ?? "");
+  const clean = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+  return `"${clean.replaceAll('"', '""')}"`;
+}
+
+function downloadComparisonCsv() {
+  if (!lastBundle?.engine_result) {
+    renderError($("hero-card"), "Compute a return first before exporting CSV.");
+    return;
+  }
+  const eng = lastBundle.engine_result;
+  const rn = eng.by_regime?.NEW || {};
+  const ro = eng.by_regime?.OLD || {};
+  const keys = [
+    "gross_salary", "hra_exempt", "standard_deduction", "salary_net",
+    "hp_taxable", "biz_taxable", "cg_stcg_111a", "cg_ltcg_112a_taxable",
+    "cg_ltcg_112_no_index", "cg_ltcg_112_indexed", "cg_vda_115bbh",
+    "os_normal", "gross_total_income", "chapter_via_deductions",
+    "total_income_rounded", "slab_tax", "special_rate_tax", "rebate_87a",
+    "marginal_relief_87a", "surcharge", "cess", "total_tax",
+    "interest_234a", "interest_234b", "interest_234c", "fee_234f",
+    "taxes_paid", "net_tax_payable", "refund_due",
+  ];
+  const lines = [["Metric", `NEW (${eng.period})`, `OLD (${eng.period})`].map(safeCsvCell).join(",")];
+  for (const k of keys) {
+    lines.push([k, rn[k] || "0.00", ro[k] || "0.00"].map(safeCsvCell).join(","));
+  }
+  downloadBlob(lines.join("\n") + "\n", `autoca-${activePeriod().toLowerCase()}-comparison.csv`, "text/csv;charset=utf-8");
+}
+
+async function runWhatIfSim() {
+  try {
+    const base = lastBundle || await apiJson("POST", "/api/v2/compute", { period: activePeriod(), return_data: collectPayload() });
+    const sim = collectPayload();
+    sim.deductions["80C"] = moneyField("sim-80c");
+    sim.deductions["80D"] = moneyField("sim-80d");
+    sim.deductions["80CCD_1B"] = moneyField("sim-80ccd1b");
+    if (sim.employers.length > 0) sim.employers[0].employer_nps_80ccd2 = moneyField("sim-nps2");
+    const hpInt = moneyField("sim-hp-int");
+    if (hpInt !== "0.00") {
+      if (sim.house_properties.length === 0) {
+        sim.house_properties.push({ type: "SELF_OCCUPIED", ownership_pct: 100, annual_rent: "0.00", municipal_taxes: "0.00", interest_paid: hpInt });
+      } else {
+        sim.house_properties[0].interest_paid = hpInt;
+      }
+    }
+    const sRes = await apiJson("POST", "/api/v2/compute", { period: activePeriod(), return_data: sim });
+    const bestBase = toPaiseBigInt(base.engine_result.comparison?.cheaper_regime === "OLD" ? base.engine_result.by_regime.OLD.total_tax : base.engine_result.by_regime.NEW.total_tax);
+    const bestSimReg = sRes.engine_result.comparison?.cheaper_regime === "OLD" ? "OLD" : "NEW";
+    const bestSim = toPaiseBigInt(sRes.engine_result.by_regime[bestSimReg].total_tax);
+    const diff = bestBase - bestSim;
+    const fmtPaise = (p) => {
+      const neg = p < 0n;
+      const a = neg ? -p : p;
+      return `${neg ? "-" : ""}${(a / 100n).toString()}.${(a % 100n).toString().padStart(2, "0")}`;
+    };
+    const msg = diff >= 0n
+      ? `Simulated Tax: ${formatInr(fmtPaise(bestSim))} (${bestSimReg}) vs Current: ${formatInr(fmtPaise(bestBase))} → Extra Saving: ${formatInr(fmtPaise(diff))}`
+      : `Simulated Tax: ${formatInr(fmtPaise(bestSim))} (${bestSimReg}) vs Current: ${formatInr(fmtPaise(bestBase))} → Higher by ${formatInr(fmtPaise(-diff))}`;
+    $("sim-result").textContent = msg;
+    $("sim-result").className = diff >= 0n ? "alert alert-ok" : "alert alert-warn";
+  } catch (err) {
+    renderError($("sim-result"), err.message);
+  }
+}
+
+async function applyWhatIfSim() {
+  try {
+    $("in-ded-80c").value = moneyField("sim-80c");
+    $("in-ded-80d").value = moneyField("sim-80d");
+    $("in-ded-80ccd1b").value = moneyField("sim-80ccd1b");
+    $("in-sal-nps2").value = moneyField("sim-nps2");
+    const hpInt = moneyField("sim-hp-int");
+    if (hpInt !== "0.00") {
+      if ($("in-hp-type").value === "NONE") $("in-hp-type").value = "SELF_OCCUPIED";
+      $("in-hp-interest").value = hpInt;
+    }
+    await runCompute();
+    $("sim-result").textContent = "Applied to Tax Studio and recomputed!";
+    $("sim-result").className = "alert alert-ok";
+  } catch (err) {
+    renderError($("sim-result"), err.message);
+  }
+}
+
+async function autoFixAis() {
+  try {
+    const raiseIfLower = (studioId, aisId) => {
+      const a = toPaiseBigInt(moneyField(aisId));
+      const d = toPaiseBigInt(moneyField(studioId));
+      if (a > d) $(studioId).value = moneyField(aisId);
+    };
+    raiseIfLower("in-os-sav", "ais-sav");
+    raiseIfLower("in-os-fd", "ais-fd");
+    raiseIfLower("in-os-div", "ais-div");
+    raiseIfLower("in-cg-111a", "ais-111a");
+    raiseIfLower("in-cg-112a", "ais-112a");
+    raiseIfLower("in-cg-vda-proc", "ais-vda");
+    $("in-cr-tds").value = moneyField("ais-tds");
+    await runCompute();
+    await runAis();
+  } catch (err) {
+    renderError($("ais-result"), err.message);
+  }
+}
+
+async function runItru() {
+  try {
+    const rawM = $("itru-months").value.trim();
+    if (!/^[0-9]+$/.test(rawM)) throw new Error("Enter a valid non-negative integer for months after AY end.");
+    const months = parseInt(rawM, 10);
+    const res = await apiJson("POST", "/api/v2/plan/itru", {
+      additional_tax_payable: moneyField("itru-tax"),
+      additional_interest: moneyField("itru-int"),
+      months_after_ay_end: months,
+      is_reducing_liability_or_refund: Boolean($("itru-reduce").checked),
+    });
+    if (!res.eligible) {
+      $("itru-result").textContent = `Not eligible: ${res.reason}`;
+      $("itru-result").className = "alert alert-risk";
+    } else {
+      $("itru-result").textContent = `Eligible (${res.window_band}) · Additional Tax u/s 140B: ${res.additional_tax_pct}% (${formatInr(res.additional_tax_140b)}) · Total Payable Before Filing: ${formatInr(res.total_payable)}`;
+      $("itru-result").className = "alert alert-ok";
+    }
+  } catch (err) {
+    renderError($("itru-result"), err.message);
+  }
+}
+
+async function runNoticeDraftReply() {
+  try {
+    // Keep Action Plan header strictly synced with current dropdown & demand!
+    await runNotice();
+    const res = await apiJson("POST", "/api/v2/notice/draft-reply", {
+      notice_type: $("not-type").value,
+      demand_amount: moneyField("not-demand"),
+      din: $("not-din").value.trim(),
+      taxpayer_label: $("in-label").value.trim() || "Taxpayer",
+      period: activePeriod(),
+    });
+    const d = res.draft;
+    $("notice-draft-wrap").classList.remove("hidden");
+    $("notice-draft-preview").value = d.content_text;
+    downloadBlob(d.content_text, d.filename, "text/plain;charset=utf-8");
+  } catch (err) {
+    renderError($("notice-result"), err.message);
+  }
+}
+
+async function runAisImport() {
+  try {
+    const res = await apiJson("POST", "/api/v2/import/ais", { raw_text: $("imp-ais-text").value });
+    const a = res.ais || {};
+    if (a.salary !== undefined) $("ais-salary").value = a.salary;
+    if (a.interest_savings !== undefined) $("ais-sav").value = a.interest_savings;
+    if (a.interest_deposits !== undefined) $("ais-fd").value = a.interest_deposits;
+    if (a.dividends !== undefined) $("ais-div").value = a.dividends;
+    if (a.stcg_111a !== undefined) $("ais-111a").value = a.stcg_111a;
+    if (a.ltcg_112a !== undefined) $("ais-112a").value = a.ltcg_112a;
+    if (a.vda_proceeds !== undefined) $("ais-vda").value = a.vda_proceeds;
+    if (a.tds !== undefined) $("ais-tds").value = a.tds;
+    $("imp-ais-result").textContent = "AIS / 26AS statement parsed locally and reconciled above!";
+    $("imp-ais-result").className = "alert alert-ok";
+    await runAis();
+  } catch (err) {
+    renderError($("imp-ais-result"), err.message);
+  }
+}
+
+function bindLocalFileInput(fileId, textId, onLoaded) {
+  const el = $(fileId);
+  if (!el) return;
+  el.addEventListener("change", () => {
+    const f = el.files && el.files[0];
+    if (!f) return;
+    if (f.size > 1_048_576) {
+      renderError($(textId).parentElement, "File exceeds 1 MB client-side safety limit.");
+      el.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      $(textId).value = String(reader.result || "");
+      if (onLoaded) onLoaded();
+    };
+    reader.readAsText(f, "utf-8");
+  });
+}
+
+async function runPdfExtract() {
+  try {
+    const kind = $("pdf-kind").value;
+    const paste = $("pdf-text-paste").value.trim();
+    const fEl = $("file-pdf");
+    let payload = { doc_kind: kind };
+    if (paste) {
+      payload.raw_text = paste;
+    } else if (fEl.files && fEl.files[0]) {
+      const f = fEl.files[0];
+      if (f.size > 5_242_880) throw new Error("PDF exceeds 5 MB safety limit.");
+      const dataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ""));
+        r.onerror = () => reject(new Error("Could not read PDF file"));
+        r.readAsDataURL(f);
+      });
+      payload.pdf_base64 = dataUrl;
+    } else {
+      throw new Error("Choose a local PDF file or paste extracted Form 16 / CAS text.");
+    }
+    const res = await apiJson("POST", "/api/v2/import/document-pdf", payload);
+    const imp = res.imported;
+    if (kind === "FORM16") {
+      if (imp.employer.gross_salary != null && imp.employer.gross_salary !== "0.00") $("in-sal-gross").value = imp.employer.gross_salary;
+      if (imp.employer.basic_plus_da != null && imp.employer.basic_plus_da !== "0.00") $("in-sal-basic").value = imp.employer.basic_plus_da;
+      if (imp.employer.perquisites != null && imp.employer.perquisites !== "0.00") $("in-sal-perq").value = imp.employer.perquisites;
+      if (imp.employer.hra_received != null && imp.employer.hra_received !== "0.00") $("in-sal-hra").value = imp.employer.hra_received;
+      if (imp.employer.professional_tax != null && imp.employer.professional_tax !== "0.00") $("in-sal-pt").value = imp.employer.professional_tax;
+      if (imp.employer.employer_nps_80ccd2 != null && imp.employer.employer_nps_80ccd2 !== "0.00") $("in-sal-nps2").value = imp.employer.employer_nps_80ccd2;
+      if (imp.deductions["80C"] != null && imp.deductions["80C"] !== "0.00") $("in-ded-80c").value = imp.deductions["80C"];
+      if (imp.deductions["80D"] != null && imp.deductions["80D"] !== "0.00") $("in-ded-80d").value = imp.deductions["80D"];
+      if (imp.deductions["80CCD_1B"] != null && imp.deductions["80CCD_1B"] !== "0.00") $("in-ded-80ccd1b").value = imp.deductions["80CCD_1B"];
+      if (imp.credits.tds != null && imp.credits.tds !== "0.00") $("in-cr-tds").value = imp.credits.tds;
+      const gDisp = imp.employer.gross_salary != null ? `₹${imp.employer.gross_salary}` : "MISSING (confirm manually)";
+      const tDisp = imp.credits.tds != null ? `₹${imp.credits.tds}` : "MISSING (confirm manually)";
+      const mCnt = Array.isArray(imp.missing_fields) ? imp.missing_fields.length : 0;
+      $("pdf-result").textContent = `DRAFT Form 16 (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}, missing=${mCnt}): Gross ${gDisp}, TDS ${tDisp} — human confirmation required.`;
+    } else {
+      if (imp.capital_gains.stcg_111a != null && imp.capital_gains.stcg_111a !== "0.00") $("in-cg-111a").value = imp.capital_gains.stcg_111a;
+      if (imp.capital_gains.ltcg_112a != null && imp.capital_gains.ltcg_112a !== "0.00") $("in-cg-112a").value = imp.capital_gains.ltcg_112a;
+      if (imp.capital_gains.ltcg_112_no_index != null && imp.capital_gains.ltcg_112_no_index !== "0.00") $("in-cg-112").value = imp.capital_gains.ltcg_112_no_index;
+      if (imp.other_sources.dividends != null && imp.other_sources.dividends !== "0.00") $("in-os-div").value = imp.other_sources.dividends;
+      const sDisp = imp.capital_gains.stcg_111a != null ? `₹${imp.capital_gains.stcg_111a}` : "MISSING";
+      const lDisp = imp.capital_gains.ltcg_112a != null ? `₹${imp.capital_gains.ltcg_112a}` : "MISSING";
+      const dDisp = imp.other_sources.dividends != null ? `₹${imp.other_sources.dividends}` : "MISSING";
+      $("pdf-result").textContent = `DRAFT CAS (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}): STCG ${sDisp}, LTCG ${lDisp}, Div ${dDisp} — human confirmation required.`;
+    }
+    $("pdf-result").className = "alert alert-warn";
+  } catch (err) {
+    renderError($("pdf-result"), err.message);
+  }
+}
+
+async function runEriPreflight() {
+  try {
+    const res = await apiJson("POST", "/api/v2/eri/preflight", {
+      period: activePeriod(),
+      return_data: collectPayload(),
+      filing_meta: {
+        pan: $("pf-pan").value.trim().toUpperCase(),
+        bank_ifsc: $("pf-ifsc").value.trim().toUpperCase(),
+        bank_account: $("pf-acct").value.trim(),
+        aadhaar_linked: Boolean($("pf-aadhaar").checked),
+        form_10e_filed: Boolean($("pf-10e").checked),
+        form_67_filed: Boolean($("pf-67").checked),
+        form_3cd_filed: Boolean($("pf-3cd").checked),
+        form_10iea_filed: Boolean($("pf-10iea").checked),
+      },
+      sandbox_submit: true,
+    });
+    const pf = res.preflight;
+    const rc = res.sandbox_receipt;
+    if (pf.preflight_ok_for_sandbox) {
+      $("preflight-result").textContent = `PREFLIGHT_OK_FOR_SANDBOX (${pf.itr_form} · ${pf.regime_mapped}) · Receipt: ${rc.ack_ref} (SANDBOX_NOT_OFFICIAL_CBDT, official_filing=false)`;
+      $("preflight-result").className = "alert alert-ok mono";
+    } else {
+      const codes = (pf.blockers || []).map((b) => b.code).join(", ");
+      $("preflight-result").textContent = `PREFLIGHT_BLOCKED: ${codes}`;
+      $("preflight-result").className = "alert alert-risk";
+    }
+  } catch (err) {
+    renderError($("preflight-result"), err.message);
+  }
+}
+
+async function loadCaSignoffPacket() {
+  try {
+    const res = await apiJson("GET", `/api/v2/ca/signoff-packet?period=${encodeURIComponent(activePeriod())}`);
+    const pkt = res.packet;
+    const calcCnt = (pkt.cases || []).filter((c) => c.output_sha256).length;
+    $("signoff-result").textContent = `Status: ${pkt.status} · Total: ${pkt.total_cases} cases · Hashable: ${calcCnt} · CA Signed: ${pkt.ca_signed_off_count}/${pkt.total_cases} (ca_verified=${pkt.claims.ca_verified})`;
+    $("signoff-result").className = "alert alert-info mono";
+  } catch (err) {
+    renderError($("signoff-result"), err.message);
+  }
+}
+
+async function refreshAuth() {
+  const data = await apiJson("GET", "/api/v2/auth/me");
+  currentUser = data.authenticated ? data.user : null;
+  if (currentUser) {
+    $("auth-pill").textContent = `${currentUser.workspace_name} (${currentUser.role})`;
+    $("auth-pill").className = "pill pill-mint";
+    $("auth-msg").textContent = `Signed in as ${maskEmailDisplay(currentUser.email)} — Private tenant vault active.`;
+  } else {
+    $("auth-pill").textContent = "Demo Mode";
+    $("auth-pill").className = "pill pill-info";
+    $("auth-msg").textContent = "Anonymous free-preview mode active. Sign in for private tenant isolation.";
+  }
+}
+
+async function refreshVault() {
+  try {
+    const res = await apiJson("GET", "/api/v2/returns");
+    renderVaultList(
+      $("vault-list"),
+      res.items || [],
+      async (id) => {
+        await apiJson("DELETE", `/api/v2/returns/${encodeURIComponent(id)}`);
+        await refreshVault();
+      },
+      async (id) => {
+        const doc = await apiJson("GET", `/api/v2/returns/${encodeURIComponent(id)}`);
+        if (doc.period) $("period-select").value = doc.period;
+        if (doc.return_data && Object.keys(doc.return_data).length > 0) {
+          applyPayloadToForm(doc.return_data, doc.label);
+        }
+        switchTab("studio");
+        await runCompute();
+      },
+    );
+  } catch (err) {
+    renderError($("vault-list"), err.message);
+  }
+}
+
+async function runValidateGstin() {
+  try {
+    const res = await apiJson("POST", "/api/v2/gst/validate-gstin", { gstin: $("gst-in-val").value.trim().toUpperCase() });
+    renderGstinResult($("gstin-result"), res.result);
+  } catch (err) {
+    renderError($("gstin-result"), err.message);
+  }
+}
+
+async function loadDemoGst() {
+  try {
+    const res = await apiJson("GET", "/api/v2/gst/demo");
+    $("gst-in-val").value = res.demo.supplier_gstin;
+    $("gst-json-input").value = JSON.stringify(res.demo, null, 2);
+    await runValidateGstin();
+    await runGstSuite();
+  } catch (err) {
+    renderError($("gst-suite-result"), err.message);
+  }
+}
+
+async function runGstSuite() {
+  try {
+    const body = JSON.parse($("gst-json-input").value || "{}");
+    const res = await apiJson("POST", "/api/v2/gst/prepare-and-reconcile", body);
+    renderGstSuiteResult($("gst-suite-result"), res);
+  } catch (err) {
+    renderError($("gst-suite-result"), err.message);
+  }
+}
+
+async function withButtonLock(btnId, fn) {
+  const btn = btnId ? $(btnId) : null;
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
+  try {
+    await fn();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function runJsonTool(url, inputId, outId, summarize, btnId = "") {
+  await withButtonLock(btnId, async () => {
+    try {
+      const body = JSON.parse($(inputId).value || "{}");
+      const res = await apiJson("POST", url, body);
+      $(outId).textContent = summarize(res);
+      $(outId).className = "alert alert-ok mono";
+    } catch (err) {
+      renderError($(outId), err.message);
+    }
+  });
+}
+
+async function runAdvisorCheck() {
+  await withButtonLock("btn-run-advisor", async () => {
+    try {
+      const raw = $("advisor-json-input").value.trim();
+      if (!raw) throw new Error("Load Advisor Demo or paste advisor JSON.");
+      const r = await apiJson("POST", "/api/v2/advisor/critical-check", JSON.parse(raw));
+      const rf = r.red_flag_audit || {};
+      const hv = r.harvesting || {};
+      const pl = r.regime_3yr_plan || {};
+      const gf = r.gifts_56_2_x || {};
+      $("advisor-result").textContent = `Risk: ${rf.risk_score_0_100}/100 (${rf.risk_band}, ${rf.flag_count} flags) · 3yr Best: ${pl.recommended_path || "N/A"} (save ${formatInr(pl.estimated_3y_savings_vs_stay_new || "0.00")}) · 112A Free Harvest: ${formatInr(hv.tax_free_112a_gain_harvested || "0.00")} · Loss Harvest Save: ${formatInr(hv.estimated_tax_saved_loss_harvest || "0.00")} · Taxable Gifts: ${formatInr(gf.taxable_gift_income || "0.00")} · ai_llm_used=${r.claims.ai_llm_used} · approved=${r.claims.independent_ca_approved}`;
+      $("advisor-result").className = rf.risk_band === "CRITICAL" || rf.risk_band === "HIGH" ? "alert alert-warn mono" : "alert alert-ok mono";
+    } catch (err) {
+      renderError($("advisor-result"), err.message);
+    }
+  });
+}
+
+async function runComplexSolve() {
+  await withButtonLock("btn-run-complex", async () => {
+    try {
+      const raw = $("complex-json-input").value.trim();
+      if (!raw) throw new Error("Load the demo payload or paste a complex case JSON.");
+      const res = await apiJson("POST", "/api/v2/complex/solve", JSON.parse(raw));
+      const rel = res.draft_adjustments && res.draft_adjustments.relief_89_1_rule21a ? res.draft_adjustments.relief_89_1_rule21a.relief_89_1 : "0.00";
+      const ex = res.draft_adjustments && res.draft_adjustments.cg_exemptions ? res.draft_adjustments.cg_exemptions.total_exemption : "0.00";
+      const ll = res.dag_result && res.dag_result.loss_ledger_plan ? res.dag_result.loss_ledger_plan.total_utilized_preview : "0.00";
+      const regNew = (((res.dag_result || {}).engine_result || {}).by_regime || {}).NEW || {};
+      $("complex-result").textContent = `${res.resolution_tier} · Stages (${res.stages_executed.length}): ${res.stages_executed.join(", ")} · NEW Tax: ${formatInr(regNew.total_tax || "0.00")} · s.89(1) Relief: ${formatInr(rel)} · s.54/54EC Exemp: ${formatInr(ex)} · Loss Used: ${formatInr(ll)} · ca_required=${res.ca_required} · approved=${res.claims.independent_ca_approved}`;
+      $("complex-result").className = res.ca_required ? "alert alert-warn mono" : "alert alert-ok mono";
+    } catch (err) {
+      renderError($("complex-result"), err.message);
+    }
+  });
+}
+
+async function runTdsCalc() {
+  try {
+    const res = await apiJson("POST", "/api/v2/tds/compute", {
+      section: $("tds-sec").value,
+      amount: moneyField("tds-amt"),
+      pan_available: Boolean($("tds-pan-ok").checked),
+      months_late_deposit: parseInt($("tds-late-dep").value || "0", 10) || 0,
+      days_late_return_234e: parseInt($("tds-late-234e").value || "0", 10) || 0,
+    });
+    renderTdsResult($("tds-result"), res.tds);
+  } catch (err) {
+    renderError($("tds-result"), err.message);
+  }
+}
+
+async function refreshCalendar() {
+  try {
+    const res = await apiJson("GET", `/api/v2/compliance/calendar?period=${encodeURIComponent(activePeriod())}`);
+    renderComplianceCalendar($("compliance-calendar-host"), res.items);
+  } catch (err) {
+    renderError($("compliance-calendar-host"), err.message);
+  }
+}
+
+function clearTenantDom() {
+  for (const id of [
+    "firm-kpis", "firm-clients-list", "firm-tasks-list", "vault-list",
+    "loss-ledger-list", "audit-status", "bulk-job-status", "bulk-cli-msg",
+    "staff-status", "preflight-result", "signoff-result",
+  ]) {
+    const el = $(id);
+    if (el) {
+      el.replaceChildren();
+      if (["audit-status", "bulk-job-status", "bulk-cli-msg", "staff-status", "preflight-result", "signoff-result"].includes(id)) {
+        el.className = "mt-sm";
+      }
+    }
+  }
+  for (const tbtn of document.querySelectorAll("[data-reveal-for]")) {
+    const target = $(tbtn.getAttribute("data-reveal-for"));
+    if (target) target.type = "password";
+    tbtn.setAttribute("aria-pressed", "false");
+    tbtn.textContent = getLangStrings().secretShow;
+  }
+  for (const id of [
+    "log-email", "log-pass", "reg-pass", "staff-pass",
+    "cli-name", "cli-search", "bulk-cli-ids", "tsk-title", "staff-name", "staff-email",
+  ]) {
+    const el = $(id);
+    if (el) el.value = "";
+  }
+}
+
+async function refreshFirm() {
+  await refreshCalendar();
+  if (!currentUser) {
+    clearTenantDom();
+    $("firm-gate-msg").classList.remove("hidden");
+    $("firm-workspace").classList.add("hidden");
+    return;
+  }
+  $("firm-gate-msg").classList.add("hidden");
+  $("firm-workspace").classList.remove("hidden");
+  const q = encodeURIComponent(($("cli-search")?.value || "").trim());
+  const stf = encodeURIComponent(($("cli-filter-status")?.value || "").trim());
+  const [kpiR, cliR, tskR] = await Promise.all([
+    apiJson("GET", "/api/v2/firm/dashboard"),
+    apiJson("GET", `/api/v2/clients?q=${q}&status=${stf}&limit=50&offset=0`),
+    apiJson("GET", "/api/v2/tasks"),
+  ]);
+  renderFirmKpis($("firm-kpis"), kpiR.kpis);
+  renderFirmClients(
+    $("firm-clients-list"),
+    cliR.items,
+    async (cid, st) => {
+      await apiJson("PATCH", `/api/v2/clients/${encodeURIComponent(cid)}`, { status: st });
+      await refreshFirm();
+    },
+    async (cid) => {
+      await apiJson("DELETE", `/api/v2/clients/${encodeURIComponent(cid)}`);
+      await refreshFirm();
+    },
+  );
+  renderTasksList($("firm-tasks-list"), tskR.items, async (tid, st) => {
+    await apiJson("PATCH", `/api/v2/tasks/${encodeURIComponent(tid)}`, { status: st });
+    await refreshFirm();
+  });
+}
+
+function updateEasyRoleLabels(s) {
+  const incLbl = $("easy-income-label");
+  if (incLbl) {
+    incLbl.textContent = easyRole === "shop" ? s.easyIncomeShop : (easyRole === "freelancer" ? s.easyIncomeFree : s.easyIncomeSal);
+  }
+  const cashWrap = $("easy-cash-wrap");
+  if (cashWrap) cashWrap.classList.toggle("hidden", easyRole !== "shop");
+  const fg = $("easy-fields-grid");
+  if (fg) fg.classList.toggle("easy-fields-3", easyRole !== "shop");
+  for (const btn of document.querySelectorAll("[data-easy-role]")) {
+    btn.setAttribute("aria-pressed", btn.getAttribute("data-easy-role") === easyRole ? "true" : "false");
+  }
+}
+
+function setEasyRole(role) {
+  easyRole = ["salaried", "shop", "freelancer", "investor"].includes(role) ? role : "salaried";
+  updateEasyRoleLabels(getLangStrings());
+  const fb = $("easy-feedback");
+  if (fb) {
+    fb.textContent = "";
+    fb.className = "muted";
+  }
+}
+
+function clearActivePresetChips() {
+  activePreset = null;
+  for (const chip of document.querySelectorAll(".preset-chip")) {
+    chip.classList.remove("active");
+  }
+}
+
+function stripLeadingZerosMoney(raw) {
+  const s = String(raw ?? "").trim().replaceAll(",", "");
+  if (s === "") return "";
+  const neg = s.startsWith("-");
+  const body = neg ? s.slice(1) : s;
+  const parts = body.split(".");
+  if (parts.length > 2) return s;
+  const whole = (parts[0] || "0").replace(/^0+(?=[0-9])/, "");
+  return `${neg ? "-" : ""}${whole}${parts.length === 2 ? "." + parts[1] : ""}`;
+}
+
+function formatIndianUnitHint(raw) {
+  const clean = cleanMoney(stripLeadingZerosMoney(raw));
+  if (clean === null) return "Invalid amount";
+  const p = toPaiseBigInt(clean);
+  if (p <= 0n) return "";
+  const s = getLangStrings();
+  const rupees = p / 100n;
+  if (rupees >= 10000000n) {
+    const crHund = (p + 5000000n) / 10000000n; // rounded to 2 dec Crore (BigInt only)
+    const crTxt = `${(crHund / 100n).toString()}.${(crHund % 100n).toString().padStart(2, "0")}`;
+    return `${formatInr(clean)} · ${crTxt} ${s.unitCrore}`;
+  }
+  if (rupees >= 100000n) {
+    const lHund = (p + 50000n) / 100000n; // rounded to 2 dec Lakh (BigInt only)
+    const lTxt = `${(lHund / 100n).toString()}.${(lHund % 100n).toString().padStart(2, "0")}`;
+    return `${formatInr(clean)} · ${lTxt} ${s.unitLakh}`;
+  }
+  return formatInr(clean);
+}
+
+function updateAllEasyHints() {
+  for (const [inpId, hintId] of [
+    ["easy-income", "easy-income-hint"],
+    ["easy-cash-income", "easy-cash-hint"],
+    ["easy-invest", "easy-invest-hint"],
+    ["easy-tds", "easy-tds-hint"],
+  ]) {
+    const inp = $(inpId);
+    const hint = $(hintId);
+    if (inp && hint) hint.textContent = formatIndianUnitHint(inp.value);
+  }
+}
+
+function formatEasyInputOnBlur(inp) {
+  if (inp.value.trim() === "") {
+    updateAllEasyHints();
+    return;
+  }
+  const clean = cleanMoney(stripLeadingZerosMoney(inp.value));
+  if (clean === null) return;
+  const formatted = formatInr(clean).replace(/^₹/, "").replace(/\.00$/, "");
+  inp.value = formatted;
+  updateAllEasyHints();
+}
+
+function syncEasyFromForm() {
+  const adDig = toPaiseBigInt($("in-biz-ad-dig").value);
+  const adCash = toPaiseBigInt($("in-biz-ad-cash").value);
+  const adaGr = toPaiseBigInt($("in-biz-ada-gr").value);
+  const salGr = toPaiseBigInt($("in-sal-gross").value);
+  const cgAny = toPaiseBigInt($("in-cg-111a").value) + toPaiseBigInt($("in-cg-112a").value) + toPaiseBigInt($("in-cg-vda-proc").value);
+  if (adDig + adCash > 0n && salGr === 0n) {
+    setEasyRole("shop");
+    $("easy-income").value = $("in-biz-ad-dig").value || "0.00";
+    $("easy-cash-income").value = $("in-biz-ad-cash").value || "0.00";
+  } else if (adaGr > 0n && salGr === 0n) {
+    setEasyRole("freelancer");
+    $("easy-income").value = $("in-biz-ada-gr").value || "0.00";
+    $("easy-cash-income").value = "0.00";
+  } else if (cgAny > 0n) {
+    setEasyRole("investor");
+    $("easy-income").value = $("in-sal-gross").value || "0.00";
+    $("easy-cash-income").value = "0.00";
+  } else {
+    setEasyRole("salaried");
+    $("easy-income").value = $("in-sal-gross").value || "0.00";
+    $("easy-cash-income").value = "0.00";
+  }
+  $("easy-invest").value = $("in-ded-80c").value || "0.00";
+  $("easy-tds").value = $("in-cr-tds").value || "0.00";
+  for (const id of ["easy-income", "easy-cash-income", "easy-invest", "easy-tds"]) {
+    const inp = $(id);
+    if (inp) formatEasyInputOnBlur(inp);
+  }
+  updateAllEasyHints();
+}
+
+function setPrivacyMode(hidden) {
+  isPrivacyHidden = Boolean(hidden);
+  document.body.classList.toggle("privacy-hidden", isPrivacyHidden);
+  const btn = $("privacy-btn");
+  const lbl = $("privacy-btn-lbl");
+  const s = getLangStrings();
+  if (btn) btn.setAttribute("aria-pressed", isPrivacyHidden ? "true" : "false");
+  if (lbl) lbl.textContent = isPrivacyHidden ? s.privacyShow : s.privacyHide;
+}
+
+function setComplexityMode(easy) {
+  isEasyMode = Boolean(easy);
+  document.body.classList.toggle("easy-mode", isEasyMode);
+  $("mode-simple-btn").setAttribute("aria-pressed", isEasyMode ? "true" : "false");
+  $("mode-pro-btn").setAttribute("aria-pressed", isEasyMode ? "false" : "true");
+  const s = getLangStrings();
+  $("brand-sub").textContent = isEasyMode ? s.brandSub : s.brandSubPro;
+}
+
+async function applyEasyAndCompute() {
+  const btn = $("easy-calc-btn");
+  const fb = $("easy-feedback");
+  btn.disabled = true;
+  fb.className = "muted";
+  fb.textContent = "Calculating in background…";
+  try {
+    const normEasy = (id) => {
+      const v = cleanMoney(stripLeadingZerosMoney($(id).value));
+      if (v === null) throw new Error(`Invalid rupee amount in ${id}.`);
+      return v;
+    };
+    const inc = normEasy("easy-income");
+    const cash = easyRole === "shop" ? normEasy("easy-cash-income") : "0.00";
+    const inv = normEasy("easy-invest");
+    const tds = normEasy("easy-tds");
+    // Reset conflicting heads cleanly so switching from Salaried -> Dukaandaar never double-counts
+    clearActivePresetChips();
+    for (const id of [
+      "in-sal-gross", "in-sal-basic", "in-sal-perq", "in-sal-hra", "in-sal-rent", "in-sal-pt", "in-sal-nps2",
+      "in-sal2-gross", "in-sal2-basic", "in-sal2-perq", "in-sal2-hra", "in-sal2-rent", "in-sal2-pt", "in-sal2-nps2",
+      "in-biz-ad-dig", "in-biz-ad-cash", "in-biz-ada-gr", "in-biz-ada-cash",
+    ]) {
+      $(id).value = "0.00";
+    }
+    if (easyRole === "shop") {
+      $("in-biz-ad-dig").value = inc;
+      $("in-biz-ad-cash").value = cash;
+      $("in-label").value = "Shopkeeper / Dukaandaar (44AD)";
+    } else if (easyRole === "freelancer") {
+      $("in-biz-ada-gr").value = inc;
+      $("in-label").value = "Freelancer / Consultant (44ADA)";
+    } else {
+      $("in-sal-gross").value = inc;
+      const halfPaise = toPaiseBigInt(inc) / 2n;
+      $("in-sal-basic").value = `${(halfPaise / 100n).toString()}.${(halfPaise % 100n).toString().padStart(2, "0")}`;
+      $("in-label").value = easyRole === "investor" ? "Salaried Investor" : "Quick Tax Check (Salaried)";
+    }
+    $("in-ded-80c").value = inv;
+    $("in-cr-tds").value = tds;
+    await runCompute();
+    const cmp = lastBundle?.engine_result?.comparison || {};
+    const best = cmp.cheaper_regime || "NEW";
+    const s = getLangStrings();
+    fb.className = "muted";
+    fb.textContent = easyRole === "shop"
+      ? `${s.easyDoneShop} ${best}.`
+      : (easyRole === "freelancer"
+        ? `${s.easyDoneFree} ${best}.`
+        : `${s.easyDoneSal} ${best}.`);
+    if (window.matchMedia && window.matchMedia("(max-width: 960px)").matches) {
+      $("hero-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  } catch (err) {
+    fb.className = "alert alert-risk";
+    fb.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function applyLang(s) {
+  $("lang-btn").textContent = s.langBtn;
+  $("brand-sub").textContent = isEasyMode ? s.brandSub : s.brandSubPro;
+  $("draft-banner-text").textContent = s.draftBanner;
+  $("tab-lbl-studio").textContent = s.tabStudio;
+  $("tab-lbl-import").textContent = s.tabImport;
+  $("tab-lbl-optimizer").textContent = s.tabOptimizer;
+  $("tab-lbl-planners").textContent = s.tabPlanners;
+  $("tab-lbl-ais").textContent = s.tabAis;
+  $("tab-lbl-notice").textContent = s.tabNotice;
+  $("tab-lbl-gst").textContent = s.tabGst;
+  $("tab-lbl-firm").textContent = s.tabFirm;
+  $("tab-lbl-vault").textContent = s.tabVault;
+  $("preset-strip-label").textContent = s.presetLabel;
+  if ($("privacy-btn-lbl")) $("privacy-btn-lbl").textContent = isPrivacyHidden ? s.privacyShow : s.privacyHide;
+  for (const tbtn of document.querySelectorAll("[data-reveal-for]")) {
+    const shown = tbtn.getAttribute("aria-pressed") === "true";
+    tbtn.textContent = shown ? s.secretHide : s.secretShow;
+  }
+  if ($("mode-simple-btn")) $("mode-simple-btn").textContent = s.modeSimple;
+  if ($("mode-pro-btn")) $("mode-pro-btn").textContent = s.modePro;
+  if ($("easy-title")) $("easy-title").textContent = s.easyTitle;
+  if ($("easy-sub")) $("easy-sub").textContent = s.easySub;
+  if ($("easy-badge")) $("easy-badge").textContent = s.easyBadge;
+  if ($("easy-local-badge")) $("easy-local-badge").textContent = s.easyLocalBadge;
+  if ($("easy-role-sal-name")) $("easy-role-sal-name").textContent = s.easyRoleSalaried;
+  if ($("easy-role-sal-desc")) $("easy-role-sal-desc").textContent = s.easyRoleSalariedDesc;
+  if ($("easy-role-shop-name")) $("easy-role-shop-name").textContent = s.easyRoleShop;
+  if ($("easy-role-shop-desc")) $("easy-role-shop-desc").textContent = s.easyRoleShopDesc;
+  if ($("easy-role-free-name")) $("easy-role-free-name").textContent = s.easyRoleFreelancer;
+  if ($("easy-role-free-desc")) $("easy-role-free-desc").textContent = s.easyRoleFreelancerDesc;
+  if ($("easy-role-inv-name")) $("easy-role-inv-name").textContent = s.easyRoleInvestor;
+  if ($("easy-role-inv-desc")) $("easy-role-inv-desc").textContent = s.easyRoleInvestorDesc;
+  if ($("easy-cash-label")) $("easy-cash-label").textContent = s.easyCashLabel;
+  if ($("easy-invest-label")) $("easy-invest-label").textContent = s.easyInvestLabel;
+  if ($("easy-tds-label")) $("easy-tds-label").textContent = s.easyTdsLabel;
+  if ($("easy-calc-btn")) $("easy-calc-btn").textContent = s.easyCalcBtn;
+  if ($("easy-trust-1")) $("easy-trust-1").textContent = s.easyTrust1;
+  if ($("easy-trust-2")) $("easy-trust-2").textContent = s.easyTrust2;
+  if ($("easy-trust-3")) $("easy-trust-3").textContent = s.easyTrust3;
+  if ($("easy-divider")) $("easy-divider").textContent = s.easyDivider;
+  const fb = $("easy-feedback");
+  if (fb) {
+    fb.textContent = "";
+    fb.className = "muted";
+  }
+  updateEasyRoleLabels(s);
+  updateAllEasyHints();
+  if ($("verifier-title") && s.verifierTitle) $("verifier-title").textContent = s.verifierTitle;
+  if ($("btn-dual-verify") && s.verifierBtn) $("btn-dual-verify").textContent = s.verifierBtn;
+  if ($("btn-refresh-verifier") && s.verifierRefresh) $("btn-refresh-verifier").textContent = s.verifierRefresh;
+}
+
+async function refreshVerifierMetrics() {
+  try {
+    const m = await apiJson("GET", "/api/v2/verifier/metrics");
+    renderVerifierMetrics($("verifier-metrics-host"), m);
+  } catch (err) {
+    renderError($("verifier-metrics-host"), err.message);
+  }
+}
+
+async function runDualEngineCheck() {
+  const btn = $("btn-dual-verify");
+  btn.disabled = true;
+  try {
+    const payload = collectPayload();
+    const res = await apiJson("POST", "/api/v2/compute/verified", { period: activePeriod(), return_data: payload });
+    renderVerifierResult($("verifier-result"), $("verifier-state-pill"), res);
+    await refreshVerifierMetrics();
+  } catch (err) {
+    renderError($("verifier-result"), err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function runDagTrace() {
+  const btn = $("btn-run-dag");
+  btn.disabled = true;
+  try {
+    const res = await apiJson("POST", "/api/v2/dag/execute", { period: activePeriod(), return_data: collectPayload() });
+    const host = $("dag-rules-host");
+    const st = res.dag_stats || {};
+    const names = (res.node_trace || []).map((n) => `${n.node_id}:${n.status}`).join(", ");
+    host.className = "alert alert-info mono mt-sm";
+    host.textContent = `DAG ${res.case_state} · ${st.nodes_total ?? (res.node_trace || []).length} nodes · Hits: ${st.cache_hits ?? 0} · Misses: ${st.cache_misses ?? 0} · Skipped: ${st.skipped_optional ?? 0} · ${res.elapsed_us ?? 0}µs · Ruleset: ${String(res.ruleset?.ruleset_sha256 || "").slice(0, 12)}… · [${names}]`;
+  } catch (err) {
+    renderError($("dag-rules-host"), err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function runTcsCalc() {
+  try {
+    const res = await apiJson("POST", "/api/v2/tcs/compute", {
+      section: $("tcs-sec").value,
+      amount: $("tcs-amt").value.trim(),
+      period: activePeriod(),
+      pan_available: $("tcs-pan-ok").checked,
+    });
+    const t = res.tcs;
+    const host = $("tcs-result");
+    host.className = "alert alert-info mono";
+    host.textContent = `${t.section} (${t.period}) · Applicable: ${t.applicable} · Abolished: ${Boolean(t.abolished)} · Threshold: ₹${t.threshold} · Rate: ${t.effective_rate_pct}% · TCS Payable: ₹${t.tcs_payable} · ${t.rule_note} (traces_filed=false)`;
+  } catch (err) {
+    renderError($("tcs-result"), err.message);
+  }
+}
+
+async function refreshLosses() {
+  try {
+    const res = await apiJson("GET", "/api/v2/losses");
+    const host = $("loss-ledger-list");
+    const items = res.items || [];
+    host.textContent = "";
+    if (!items.length) {
+      host.className = "muted";
+      host.textContent = "No carried-forward loss lots recorded yet.";
+      return;
+    }
+    host.className = "";
+    for (const it of items) {
+      const row = document.createElement("div");
+      row.className = "alert alert-info mono mt-sm";
+      const expTxt = (it.expiry_fy === "INDEFINITE" || Number(it.expiry_fy_start) >= 9999)
+        ? "INDEFINITE"
+        : `FY${it.expiry_fy_start}-${String(it.expiry_fy_start + 1).slice(-2)}`;
+      row.textContent = `${it.lot_id} · ${it.loss_type} (${it.origin_fy} -> exp ${expTxt}) · Orig ₹${it.original} · Rem ₹${it.remaining} · ${it.rule_section} · OnTime=${it.filed_within_due_date}`;
+      host.appendChild(row);
+    }
+  } catch (err) {
+    renderError($("loss-ledger-list"), err.message);
+  }
+}
+
+async function addLossLot() {
+  try {
+    await apiJson("POST", "/api/v2/losses", {
+      origin_fy: $("loss-fy").value.trim(),
+      loss_type: $("loss-type").value,
+      amount: $("loss-amt").value.trim(),
+      filed_within_due_date: $("loss-ontime").checked,
+    });
+    await refreshLosses();
+  } catch (err) {
+    renderError($("loss-ledger-list"), err.message);
+  }
+}
+
+async function runBulkClientStatus() {
+  try {
+    const ids = $("bulk-cli-ids").value.split(",").map((s) => s.trim()).filter(Boolean);
+    const res = await apiJson("POST", "/api/v2/clients/bulk-status", {
+      client_ids: ids,
+      status: $("bulk-cli-status").value,
+    });
+    const host = $("bulk-cli-msg");
+    host.className = "alert alert-ok mono";
+    host.textContent = `Updated ${res.updated ?? 0} client(s) to ${$("bulk-cli-status").value}.`;
+    await refreshFirm();
+  } catch (err) {
+    renderError($("bulk-cli-msg"), err.message);
+  }
+}
+
+async function loadRuleCatalog() {
+  const btn = $("btn-load-rules");
+  btn.disabled = true;
+  try {
+    const per = activePeriod();
+    const res = await apiJson("GET", `/api/v2/rules/catalog?period=${encodeURIComponent(per)}`);
+    const host = $("dag-rules-host");
+    const rs = (res.rulesets || {})[per] || {};
+    host.className = "alert alert-info mono mt-sm";
+    host.textContent = `RuleCatalog ${per} (${rs.act || "N/A"}) · Period rules: ${rs.rule_count ?? 0} · Total rules: ${res.total_rules ?? 0} · Production-eligible: ${res.production_eligible_rules ?? 0} · SHA-256: ${String(rs.ruleset_sha256 || "").slice(0, 16)}… (0/30 CA sign-offs pending)`;
+  } catch (err) {
+    renderError($("dag-rules-host"), err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function init() {
+  for (const btn of document.querySelectorAll("[data-tab]")) {
+    btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+  }
+  $("mode-simple-btn").addEventListener("click", () => setComplexityMode(true));
+  $("mode-pro-btn").addEventListener("click", () => setComplexityMode(false));
+  if ($("privacy-btn")) {
+    $("privacy-btn").addEventListener("click", () => setPrivacyMode(!isPrivacyHidden));
+  }
+  for (const tbtn of document.querySelectorAll("[data-reveal-for]")) {
+    tbtn.addEventListener("click", () => {
+      const target = $(tbtn.getAttribute("data-reveal-for"));
+      if (!target) return;
+      const reveal = target.type === "password";
+      target.type = reveal ? "text" : "password";
+      tbtn.setAttribute("aria-pressed", reveal ? "true" : "false");
+      const s = getLangStrings();
+      tbtn.textContent = reveal ? s.secretHide : s.secretShow;
+    });
+  }
+  for (const btn of document.querySelectorAll("[data-easy-role]")) {
+    btn.addEventListener("click", () => {
+      clearActivePresetChips();
+      setEasyRole(btn.getAttribute("data-easy-role"));
+    });
+  }
+  $("easy-calc-btn").addEventListener("click", applyEasyAndCompute);
+  for (const id of ["easy-income", "easy-cash-income", "easy-invest", "easy-tds"]) {
+    const el = $(id);
+    if (!el) continue;
+    el.addEventListener("input", updateAllEasyHints);
+    el.addEventListener("blur", () => formatEasyInputOnBlur(el));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyEasyAndCompute();
+      }
+    });
+  }
+  updateAllEasyHints();
+  $("lang-btn").addEventListener("click", () => applyLang(toggleLang()));
+  $("period-select").addEventListener("change", () => { runCompute(); runCtc(); });
+  $("tax-form").addEventListener("submit", (e) => { e.preventDefault(); runCompute(); });
+  $("btn-dual-verify").addEventListener("click", runDualEngineCheck);
+  $("btn-run-dag").addEventListener("click", runDagTrace);
+  $("btn-load-rules").addEventListener("click", loadRuleCatalog);
+  $("btn-refresh-verifier").addEventListener("click", refreshVerifierMetrics);
+  $("btn-save").addEventListener("click", runSave);
+  $("btn-export-preview").addEventListener("click", downloadA4Preview);
+  $("btn-export-itr").addEventListener("click", downloadItrDraft);
+  $("btn-export-csv").addEventListener("click", downloadComparisonCsv);
+  $("btn-run-sim").addEventListener("click", runWhatIfSim);
+  $("btn-apply-sim").addEventListener("click", applyWhatIfSim);
+  $("btn-autofix-ais").addEventListener("click", autoFixAis);
+  $("btn-run-itru").addEventListener("click", runItru);
+  $("btn-demo-pnl").addEventListener("click", () => {
+    $("imp-broker-text").value = demoCsvs.broker_pnl_csv;
+    const res = $("imp-broker-result");
+    if (res) {
+      res.className = "alert alert-info mt-md";
+      res.textContent = "Demo P&L CSV loaded — click 'Parse & Apply to Tax Studio' to import.";
+    }
+  });
+  $("btn-demo-fifo").addEventListener("click", () => {
+    $("imp-broker-text").value = demoCsvs.fifo_tradebook_csv;
+    const res = $("imp-broker-result");
+    if (res) {
+      res.className = "alert alert-info mt-md";
+      res.textContent = "Demo FIFO Tradebook loaded — click 'Parse & Apply to Tax Studio' to import.";
+    }
+  });
+  $("btn-parse-broker").addEventListener("click", runBrokerImport);
+  $("btn-parse-f16").addEventListener("click", runForm16Import);
+  $("btn-parse-bank").addEventListener("click", runBankImport);
+  $("btn-run-ctc").addEventListener("click", runCtc);
+  $("btn-load-demo-ais").addEventListener("click", () => { loadDemoAis(); runAis(); });
+  $("btn-run-ais").addEventListener("click", runAis);
+  $("not-type").addEventListener("change", runNotice);
+  $("not-demand").addEventListener("change", runNotice);
+  $("btn-run-notice").addEventListener("click", runNotice);
+  $("btn-draft-reply").addEventListener("click", runNoticeDraftReply);
+  $("btn-import-ais").addEventListener("click", runAisImport);
+  $("btn-extract-pdf").addEventListener("click", runPdfExtract);
+  $("btn-run-preflight").addEventListener("click", runEriPreflight);
+  $("btn-load-signoff").addEventListener("click", loadCaSignoffPacket);
+  $("btn-val-gstin").addEventListener("click", runValidateGstin);
+  $("btn-load-demo-gst").addEventListener("click", loadDemoGst);
+  $("btn-run-gst").addEventListener("click", runGstSuite);
+  $("btn-run-tds").addEventListener("click", runTdsCalc);
+  $("btn-run-tcs").addEventListener("click", runTcsCalc);
+  $("btn-filter-clients").addEventListener("click", refreshFirm);
+  $("btn-bulk-status").addEventListener("click", runBulkClientStatus);
+  $("btn-add-loss").addEventListener("click", addLossLot);
+  $("btn-refresh-losses").addEventListener("click", refreshLosses);
+  $("btn-complex-demo").addEventListener("click", async () => {
+    try {
+      const r = await apiJson("GET", "/api/v2/complex/demo");
+      $("complex-json-input").value = JSON.stringify(r.demo, null, 2);
+      await runComplexSolve();
+    } catch (err) {
+      renderError($("complex-result"), err.message);
+    }
+  });
+  $("btn-run-complex").addEventListener("click", runComplexSolve);
+  $("btn-run-corp-act").addEventListener("click", () => runJsonTool("/api/v2/import/corporate-actions", "corp-act-input", "corp-act-result", (r) => `Lots: ${r.result.lot_count} · Adjusted Cost: ${formatInr(r.result.total_adjusted_cost)} · approved=${r.result.claims.approved}`, "btn-run-corp-act"));
+  $("btn-run-rsu-ttbr").addEventListener("click", () => runJsonTool("/api/v2/import/foreign-rsu-ttbr", "rsu-ttbr-input", "rsu-ttbr-result", (r) => `Perq: ${formatInr(r.result.totals_inr.salary_perquisite_inr)} · Div: ${formatInr(r.result.totals_inr.dividend_inr)} · Form 67: ${r.result.form_67_required_for_ftc} · live_fx=${r.result.claims.fx_rate_fetched_live}`, "btn-run-rsu-ttbr"));
+  $("btn-run-gstr9").addEventListener("click", () => runJsonTool("/api/v2/gst/gstr9-draft", "gstr9-input", "gstr9-result", (r) => `Table 4 Taxable: ${formatInr(r.summary.table4_outward_gstr1.taxable_value)} · Mismatch: ${r.summary.table9_tax_declared_diff_gstr1_minus_3b.reconciliation_mismatch} · gstn_filed=${r.summary.claims.gstn_filed}`, "btn-run-gstr9"));
+  $("btn-run-einvoice").addEventListener("click", () => runJsonTool("/api/v2/gst/einvoice-validate", "einvoice-input", "einvoice-result", (r) => `Valid: ${r.validation.valid} · Errors: ${r.validation.errors.length} · irp_signed=${r.validation.claims.irp_signed}`, "btn-run-einvoice"));
+  $("btn-run-fvu").addEventListener("click", () => runJsonTool("/api/v2/tds/fvu-precheck", "fvu-input", "fvu-result", (r) => `Valid: ${r.precheck.valid} · Challan: ${formatInr(r.precheck.total_challan_deposited)} · Deductee: ${formatInr(r.precheck.total_deductee_tax)} · Warnings: ${r.precheck.warnings.length} · fvu_validated=${r.precheck.claims.fvu_validated}`, "btn-run-fvu"));
+  $("btn-advisor-demo").addEventListener("click", async () => {
+    try {
+      const r = await apiJson("GET", "/api/v2/advisor/demo");
+      $("advisor-json-input").value = JSON.stringify(r.demo, null, 2);
+      await runAdvisorCheck();
+    } catch (err) {
+      renderError($("advisor-result"), err.message);
+    }
+  });
+  $("btn-run-advisor").addEventListener("click", runAdvisorCheck);
+  $("btn-add-task").addEventListener("click", async () => {
+    try {
+      await apiJson("POST", "/api/v2/tasks", {
+        title: $("tsk-title").value.trim(),
+        task_type: $("tsk-type").value,
+        due_date: $("tsk-due").value.trim(),
+        priority: "HIGH",
+      });
+      $("tsk-title").value = "";
+      await refreshFirm();
+    } catch (err) {
+      renderError($("firm-tasks-list"), err.message);
+    }
+  });
+  $("btn-add-staff").addEventListener("click", async () => {
+    try {
+      const r = await apiJson("POST", "/api/v2/firm/staff", {
+        display_name: $("staff-name").value.trim(),
+        email: $("staff-email").value.trim(),
+        password: $("staff-pass").value,
+      });
+      $("staff-name").value = "";
+      $("staff-email").value = "";
+      $("staff-pass").value = "";
+      $("staff-status").textContent = `STAFF account created: ${r.staff.email} (cannot export/erase full firm tenant).`;
+      $("staff-status").className = "alert alert-ok";
+    } catch (err) {
+      renderError($("staff-status"), err.message);
+    }
+  });
+  $("btn-bulk-recompute").addEventListener("click", async () => {
+    try {
+      const enq = await apiJson("POST", "/api/v2/firm/bulk-recompute", {});
+      const jid = enq.job.id;
+      $("bulk-job-status").textContent = `Queued background job ${jid} (${enq.job.status})...`;
+      $("bulk-job-status").className = "alert alert-info mono";
+      setTimeout(async () => {
+        try {
+          const st = await apiJson("GET", `/api/v2/jobs/${encodeURIComponent(jid)}`);
+          const j = st.job;
+          $("bulk-job-status").textContent = `Job ${j.id}: ${j.status} · attempts=${j.attempts} · result=${JSON.stringify(j.result || {})}`;
+          $("bulk-job-status").className = j.status === "SUCCEEDED" ? "alert alert-ok mono" : "alert alert-warn mono";
+        } catch (err) {
+          renderError($("bulk-job-status"), err.message);
+        }
+      }, 400);
+    } catch (err) {
+      renderError($("bulk-job-status"), err.message);
+    }
+  });
+  bindLocalFileInput("file-broker-csv", "imp-broker-text", runBrokerImport);
+  bindLocalFileInput("file-f16", "imp-f16-text", runForm16Import);
+  bindLocalFileInput("file-bank-csv", "imp-bank-text", runBankImport);
+  bindLocalFileInput("file-ais", "imp-ais-text", runAisImport);
+  $("btn-refresh-vault").addEventListener("click", refreshVault);
+
+  $("auth-reg-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await apiJson("POST", "/api/v2/auth/register", {
+        display_name: $("reg-name").value.trim(),
+        email: $("reg-email").value.trim(),
+        password: $("reg-pass").value,
+        account_kind: $("reg-kind").value,
+      });
+      await refreshAuth();
+      if ($("reg-pass")) $("reg-pass").value = "";
+      await refreshVault();
+      await refreshFirm();
+    } catch (err) {
+      $("auth-msg").textContent = err.message;
+    }
+  });
+  $("auth-login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await apiJson("POST", "/api/v2/auth/login", { email: $("log-email").value.trim(), password: $("log-pass").value });
+      await refreshAuth();
+      if ($("log-pass")) $("log-pass").value = "";
+      await refreshVault();
+      await refreshFirm();
+    } catch (err) {
+      $("auth-msg").textContent = err.message;
+    }
+  });
+  $("btn-logout").addEventListener("click", async () => {
+    try {
+      await apiJson("POST", "/api/v2/auth/logout", {});
+    } finally {
+      clearTenantDom();
+      await refreshAuth();
+      await refreshVault();
+      await refreshFirm();
+    }
+  });
+  $("btn-dpdp-export").addEventListener("click", async () => {
+    try {
+      const data = await apiJson("GET", "/api/v2/me/export");
+      downloadBlob(JSON.stringify(data, null, 2), "autoca-dpdp-export.json", "application/json");
+    } catch (err) {
+      $("auth-msg").textContent = err.message;
+    }
+  });
+  $("btn-dpdp-erase").addEventListener("click", async () => {
+    try {
+      await apiJson("DELETE", "/api/v2/me/erase");
+      clearTenantDom();
+      await refreshAuth();
+      await refreshVault();
+      await refreshFirm();
+      $("auth-msg").textContent = "Account and all tenant data permanently erased.";
+    } catch (err) {
+      $("auth-msg").textContent = err.message;
+    }
+  });
+  $("btn-add-client").addEventListener("click", async () => {
+    try {
+      await apiJson("POST", "/api/v2/clients", {
+        display_name: $("cli-name").value.trim() || "New Synthetic Client",
+        pan: $("cli-pan").value.trim(),
+        category: $("cli-cat").value,
+      });
+      $("cli-name").value = "";
+      await refreshFirm();
+    } catch (err) {
+      $("audit-status").textContent = err.message;
+    }
+  });
+  $("btn-verify-audit").addEventListener("click", async () => {
+    try {
+      const r = await apiJson("GET", "/api/v2/audit/verify");
+      $("audit-status").textContent = `Audit hash chain OK=${r.audit.ok} · events=${r.audit.checked} · head=${String(r.audit.head_hash || "").slice(0, 16)}...`;
+      $("audit-status").className = "alert alert-ok mono";
+    } catch (err) {
+      renderError($("audit-status"), err.message);
+    }
+  });
+
+  const [pData, dData] = await Promise.all([apiJson("GET", "/api/v2/presets"), apiJson("GET", "/api/v2/import/demos")]);
+  demoCsvs = dData;
+  presets = pData.presets || [];
+  const host = $("preset-buttons");
+  for (const pr of presets) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "preset-chip";
+    chip.setAttribute("data-preset", pr.id);
+    chip.appendChild(document.createTextNode(pr.title + " "));
+    const tag = document.createElement("span");
+    tag.className = "chip-tag";
+    tag.textContent = pr.badge;
+    chip.appendChild(tag);
+    chip.addEventListener("click", () => {
+      applyPreset(pr);
+      switchTab("studio");
+      runCompute();
+    });
+    host.appendChild(chip);
+  }
+  if (presets.length > 0) applyPreset(presets[0]);
+  await refreshAuth();
+  await runCompute();
+  await runCtc();
+  await runItru();
+  await runAis();
+  await runNotice();
+  await runTdsCalc();
+  await refreshCalendar();
+  await refreshVerifierMetrics();
+}
+
+init().catch((err) => renderError($("hero-card"), err.message));

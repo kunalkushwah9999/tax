@@ -109,11 +109,23 @@ def verify_cursor(key: bytes, token: str, expected_tenant: str, expected_route: 
     if not isinstance(token, str) or "." not in token or len(token) > 512:
         return None
     try:
-        b_raw, b_sig = token.split(".", 1)
+        parts = token.split(".")
+        if len(parts) != 2:
+            return None
+        b_raw, b_sig = parts
+        if not b_raw or not b_sig:
+            return None
+        b64url_chars = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
+        if not all(ch in b64url_chars for ch in b_raw) or not all(ch in b64url_chars for ch in b_sig):
+            return None
         pad_raw = b_raw + ("=" * ((4 - len(b_raw) % 4) % 4))
         pad_sig = b_sig + ("=" * ((4 - len(b_sig) % 4) % 4))
         raw = base64.urlsafe_b64decode(pad_raw.encode("ascii"))
         sig = base64.urlsafe_b64decode(pad_sig.encode("ascii"))
+        if base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=") != b_raw:
+            return None
+        if base64.urlsafe_b64encode(sig).decode("ascii").rstrip("=") != b_sig:
+            return None
         exp_sig = hmac.new(key, raw, hashlib.sha256).digest()
         if not hmac.compare_digest(sig, exp_sig):
             return None
@@ -142,7 +154,7 @@ def totp_code_at(secret_b32: str, counter: int) -> str:
 
 def verify_totp_code(secret_b32: str, code: str, now_s: int | None = None, window: int = 1) -> bool:
     """Verify 6-digit TOTP within +-window (30s steps) cleanly."""
-    if not isinstance(code, str) or len(code) != 6 or not code.isdigit():
+    if not isinstance(code, str) or len(code) != 6 or not code.isascii() or not code.isdigit():
         return False
     t = int(time.time()) if now_s is None else int(now_s)
     counter = t // 30

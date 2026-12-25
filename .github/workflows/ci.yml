@@ -1,0 +1,129 @@
+name: TaxDesk Local CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Build AutoCA C++20 engine
+        run: make -C autoca/cpp_engine
+
+      - name: Verify sealed taxdesk baseline integrity
+        run: |
+          python3 -I -B taxdesk/manage.py doctor
+          test "$(git rev-parse HEAD:taxdesk)" = "d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8"
+
+      - name: Syntax-check deployment scripts
+        run: |
+          bash -n autoca/deploy/backup.sh
+          bash -n autoca/deploy/restore.sh
+          bash -n autoca/deploy/healthcheck.sh
+
+      - name: Report DPDP & launch gate status (informational while pre-launch)
+        run: python3 -I -B integration/platform/launch_gate_check.py || true
+
+      - name: Run AutoCA tests
+        run: python3 -I -B -m unittest discover -s autoca/tests -p "test_*.py"
+
+      - name: Run integration platform tests
+        run: python3 -I -B -m unittest discover -s integration/platform -p "test_*.py"
+
+      - name: Run integration manifest tests
+        run: python3 -I -B -m unittest discover -s integration/tests -p "test_*.py"
+
+      - name: Run Slice 1 web unit tests
+        run: python3 -I -B -m unittest discover -s web/tests -p "test_*.py"
+
+      - name: Run ops tests
+        run: python3 -I -B -m unittest discover -s ops/tests -p "test_*.py"
+
+      - name: Run CA review verifier tests
+        run: python3 -I -B -m unittest discover -s docs/ca_review -p "test_*.py"
+
+      - name: Run defensive security test suite
+        run: python3 -I -B docs/security/tests/run_all.py
+
+      - name: Run static repo safety scan on active directories
+        run: |
+          python3 -I -B integration/scan_repo.py autoca/backend
+          python3 -I -B integration/scan_repo.py autoca/tests
+          python3 -I -B integration/scan_repo.py autoca/web
+          python3 -I -B integration/scan_repo.py integration/platform
+          python3 -I -B integration/scan_repo.py docs/agent
+          python3 -I -B integration/scan_repo.py docs/release
+
+  mysql-84-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci_ephemeral_only_not_prod
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci_ephemeral_only_not_prod"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyMySQL
+        run: pip install --no-cache-dir PyMySQL==1.1.1 cryptography
+      - name: Run InnoDB REPEATABLE READ concurrency suite against real MySQL 8.4
+        env:
+          TAXDESK_TEST_MYSQL_HOST: 127.0.0.1
+          TAXDESK_TEST_MYSQL_PORT: "3306"
+          TAXDESK_TEST_MYSQL_USER: root
+          TAXDESK_TEST_MYSQL_PASSWORD: ci_ephemeral_only_not_prod
+        run: |
+          python3 -I -B -m unittest discover -s integration/platform -p "test_mariadb_innodb_concurrency.py" -v
+
+  container-build-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build multi-stage AutoCA container image
+        run: docker build -f autoca/deploy/Dockerfile -t autoca:ci .
+      - name: Smoke-test non-root container health and readiness
+        run: |
+          docker run --rm --entrypoint id autoca:ci -u | grep -qv '^0$'
+          docker run -d --name autoca_ci --network host autoca:ci
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then docker logs autoca_ci 2>&1 || true; fi; docker rm -f autoca_ci >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8795/ready >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8795/health
+          curl -fsS http://127.0.0.1:8795/ready

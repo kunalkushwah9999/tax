@@ -67,10 +67,44 @@ class TaxDeskHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 128
 
-    def __init__(self, server_address: tuple[str, int], app: TaxDeskApp, *, trust_proxy: bool = False) -> None:
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        app: TaxDeskApp,
+        *,
+        trust_proxy: bool = False,
+        allowed_hosts: frozenset[str] | None = None,
+    ) -> None:
         self.tax_app = app
         self.trust_proxy = trust_proxy
+        self.allowed_hosts = allowed_hosts if allowed_hosts is not None else frozenset({"127.0.0.1", "localhost", "::1"})
         super().__init__(server_address, _RequestHandler)
+
+
+def _extract_hostname(host_hdr: str) -> str | None:
+    s = host_hdr.strip().lower()
+    if not s or any(ch in s for ch in " \t/@\\"):
+        return None
+    if s.startswith("["):
+        end = s.find("]")
+        if end <= 1:
+            return None
+        rest = s[end + 1 :]
+        if rest:
+            port_s = rest[1:]
+            if not rest.startswith(":") or not port_s.isascii() or not port_s.isdigit():
+                return None
+            if not (1 <= int(port_s) <= 65535):
+                return None
+        return s[1:end]
+    if ":" in s:
+        h, _, p = s.rpartition(":")
+        if not h or not p.isascii() or not p.isdigit() or ":" in h:
+            return None
+        if not (1 <= int(p) <= 65535):
+            return None
+        return h
+    return s
 
 
 class _RequestHandler(BaseHTTPRequestHandler):
@@ -133,6 +167,16 @@ class _RequestHandler(BaseHTTPRequestHandler):
             return
 
     def _handle_method(self, method: str) -> None:
+        # Reject duplicate Host headers and foreign DNS-rebinding Host headers
+        host_list = self.headers.get_all("Host") or []
+        if len(host_list) > 1:
+            self._send(_edge_problem(400, "BAD_REQUEST", "Bad Request", "Multiple Host headers not allowed"))
+            return
+        if host_list:
+            hostname = _extract_hostname(host_list[0])
+            if hostname is None or hostname not in self.server.allowed_hosts:
+                self._send(_edge_problem(421, "MISDIRECTED_HOST", "Misdirected Request", "Host header not permitted on loopback server"))
+                return
         # Reject ANY Transfer-Encoding and duplicate Content-Length BEFORE reading socket
         if self.headers.get_all("Transfer-Encoding"):
             self._send(_edge_problem(400, "BAD_REQUEST", "Bad Request", "Transfer-Encoding header not allowed"))
@@ -147,11 +191,11 @@ class _RequestHandler(BaseHTTPRequestHandler):
         if method in ("GET", "HEAD", "DELETE"):
             if cl_list:
                 raw_cl = cl_list[0].strip()
-                if not raw_cl.isdigit() or int(raw_cl) != 0:
+                if not raw_cl.isascii() or not raw_cl.isdigit() or int(raw_cl) != 0:
                     self._send(_edge_problem(400, "BAD_REQUEST", "Bad Request", "Unexpected Content-Length on bodyless method"))
                     return
         elif method in ("POST", "PUT", "PATCH"):
-            if not cl_list or not cl_list[0].strip().isdigit():
+            if not cl_list or not cl_list[0].strip().isascii() or not cl_list[0].strip().isdigit():
                 self._send(_edge_problem(400, "BAD_REQUEST", "Bad Request", "Valid Content-Length required"))
                 return
             cl = int(cl_list[0].strip())

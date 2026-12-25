@@ -323,7 +323,7 @@ def _check_js_css(web_root: Path, issues: list[str]) -> None:
         "src/format.js": ["BigInt(", "slice(-3)", "normalizeMoneyInput", "sumMoneyStrings", "MONEY_INPUT_RE", "INDIAN_GROUPED_MONEY_RE"],
         "src/payload.js": ["return_input_version", "sanitizeSummaryLineForTimeliness", "if (filingTimeliness !== \"BELATED\") {", "emptyScreening", "extractAssemblerSummary"],
         "src/render.js": ["SC09: Outside Starter Calculation Scope", "Open Legal Questions (ADR-011:", "SC06: Detailed Rulepack Workings", "recommendation_suppressed", DRAFT_DISCLAIMER, "textContent"],
-        "src/main.js": ["showSection", "withBusy", "nextControlId", "function updateEmployerRemoveButtons()", "btn.disabled = disabled", "htmlFor"],
+        "src/main.js": ["showSection", "withBusy", "dynRowSeq", "function updateEmployerRemoveButtons()", "btn.disabled = disabled", "htmlFor"],
         "src/api.js": ["SAFE_STATUS_MESSAGES", "API_BAD_RESPONSE", "JSON.parse", "credentials: \"same-origin\"", "Idempotency-Key"],
         "src/i18n.js": ["data-i18n", "textContent", "document.documentElement.lang", "DRAFT_TRANSLATION"],
         "styles/main.css": [":focus-visible", "minmax(0, 1fr)", "overflow-wrap: anywhere", "@media (prefers-reduced-motion: reduce)"],
@@ -339,9 +339,9 @@ def _check_js_css(web_root: Path, issues: list[str]) -> None:
                 issues.append(f"missing required marker in {rel}: {marker}")
 
     main_js = _read_text(web_root / "src" / "main.js")
-    if main_js.count("l.htmlFor = inputId") < 2 or "tl.htmlFor = selectId" not in main_js:
+    if main_js.count("l.htmlFor = fid") < 2 or "tl.htmlFor = tid" not in main_js:
         issues.append("dynamic employer and house-property labels must all set htmlFor")
-    if main_js.count("nextControlId(") < 4:
+    if main_js.count("++dynRowSeq") < 2:
         issues.append("dynamic controls must receive stable generated ids")
 
     fmt = _read_text(web_root / "src" / "format.js")
@@ -394,6 +394,28 @@ def _check_package(web_root: Path, issues: list[str]) -> None:
         issues.append("web/package.json must not add product or test dependencies")
 
 
+SECTION3_MARKERS = (
+    "Haan",
+    "Nahi",
+    "Pata nahi",
+    "Suggestion only, not professional advice",
+    "CA fee + platform fee - eligible credit",
+    "grievance-placeholder@example.invalid",
+    "DRAFT_NOT_LAUNCHED",
+)
+
+
+def _check_section3(web_root: Path, issues: list[str]) -> None:
+    """Disclosure and tri-state intake markers that must stay visible in index.html."""
+    html_path = web_root / "index.html"
+    if not html_path.is_file():
+        return
+    text = _read_text(html_path)
+    for marker in SECTION3_MARKERS:
+        if marker not in text:
+            issues.append(f"missing Section 3 disclosure/control marker: {marker!r}")
+
+
 def run_checks(web_root: Path | str) -> list[str]:
     """Return all static issues found in web_root; empty list means pass."""
     root = Path(web_root)
@@ -402,6 +424,7 @@ def run_checks(web_root: Path | str) -> list[str]:
     _check_js_css(root, issues)
     _check_messages(root, issues)
     _check_package(root, issues)
+    _check_section3(root, issues)
     return sorted(set(issues))
 
 

@@ -1,0 +1,1327 @@
+"""AutoCA v3 hardened stdlib HTTP server (127.0.0.1 only, multi-act C++20, Auth, CA Firm, Importers, DPDP)."""
+from __future__ import annotations
+
+import argparse
+import base64
+from decimal import Decimal, InvalidOperation
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import socket
+import sys
+import threading
+from typing import Any
+from urllib.parse import parse_qs, unquote, urlparse
+
+BACKEND_DIR = Path(__file__).resolve().parent
+AUTOCA_DIR = BACKEND_DIR.parent
+REPO_ROOT = AUTOCA_DIR.parent
+WEB_DIR = AUTOCA_DIR / "web"
+
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from autoca.backend.ca_signoff import build_ca_review_packet, compute_expected_case_sha256, verify_signoff_record  # noqa: E402
+from autoca.backend.advanced_tax_ai import DEMO_ADVISOR_PAYLOAD, run_critical_advisor  # noqa: E402
+from autoca.backend.complex_solver import DEMO_COMPLEX_PAYLOAD, solve_complex_tax_case  # noqa: E402
+from autoca.backend.dag_orchestrator import TaxDagOrchestrator  # noqa: E402
+from autoca.backend.rule_registry import RuleRegistry  # noqa: E402
+from autoca.backend.doc_parser import extract_text_from_pdf_bytes, parse_cas_text, parse_form16_text  # noqa: E402
+from autoca.backend.engine_pool import CppEngineRegistry, EngineError  # noqa: E402
+from autoca.backend.eri_adapter import MockEriSandbox, validate_itr_preflight  # noqa: E402
+from autoca.backend.export_html import EXPORT_CSP, render_a4_report  # noqa: E402
+from autoca.backend.gst_engine import (  # noqa: E402
+    DEMO_GST_PAYLOAD,
+    build_gstr9_annual_summary,
+    build_quarterly_tds_summary,
+    compute_tcs_compliance,
+    compute_tds_compliance,
+    prepare_gstr1,
+    reconcile_gstr2b_and_3b,
+    validate_einvoice_inv01_draft,
+    validate_gstin,
+    validate_tds_fvu_draft_lines,
+)
+from autoca.backend.importers import (  # noqa: E402
+    DEMO_BROKER_CSV,
+    DEMO_FIFO_TRADEBOOK_CSV,
+    apply_corporate_actions_to_lots,
+    compute_foreign_rsu_ttbr,
+    parse_ais_statement,
+    parse_bank_interest_csv,
+    parse_broker_pnl_csv,
+    parse_form16_payload,
+)
+from autoca.backend.intelligence import (  # noqa: E402
+    build_notice_reply_draft,
+    optimize_return,
+    parse_strict_json_bytes,
+    reconcile_ais,
+    route_ca_escalation,
+    triage_notice,
+)
+from autoca.backend.planners import (  # noqa: E402
+    build_advance_tax_schedule,
+    build_draft_itr_schedule_json,
+    estimate_itru_140b,
+    generate_document_checklist,
+    optimize_ctc_structure,
+)
+from autoca.backend.practice_v8 import SlidingWindowRateLimiter, build_compliance_calendar  # noqa: E402
+from autoca.backend.presets import list_presets  # noqa: E402
+from autoca.backend.store_v3 import AuthError, AutoCAStoreV3  # noqa: E402
+from autoca.backend.verifier import EscalationLedger, cross_verify_return  # noqa: E402
+
+MAX_HEADER_BYTES = 16384
+MAX_BODY_BYTES = 8_388_608  # 8 MB for base64 PDFs & broker CSV imports
+SESSION_COOKIE = "ac_sid"
+
+RE_ASCII_DIGITS = re.compile(r"^[0-9]+$")
+RE_STRICT_MONEY = re.compile(r"^-?(?:0|[1-9][0-9]{0,16})(?:\.[0-9]{1,2})?$")
+ALLOWED_LOCAL_HOSTNAMES = {"127.0.0.1", "localhost", "[::1]", "::1"}
+
+
+def _parse_money_strict(raw: Any, field: str) -> Decimal:
+    s = str("0.00" if raw in (None, "") else raw).strip()
+    if not RE_STRICT_MONEY.fullmatch(s):
+        raise ValueError(f"Invalid decimal amount for {field}")
+    try:
+        d = Decimal(s)
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid decimal amount for {field}") from exc
+    if not d.is_finite():
+        raise ValueError(f"Non-finite amount rejected for {field}")
+    return d
+
+
+def _parse_strict_bool(v: Any, default: bool = False) -> bool:
+    if v is None:
+        return default
+    if isinstance(v, bool):
+        return v
+    raise ValueError("Boolean field must be JSON true or false")
+
+
+def _parse_strict_int(v: Any, field: str, default: int = 0) -> int:
+    if v is None or v == "":
+        return default
+    if isinstance(v, bool):
+        raise ValueError(f"Integer field {field} cannot be boolean")
+    if isinstance(v, int):
+        return v
+    if isinstance(v, str):
+        s = v.strip()
+        if s.startswith("-"):
+            digits = s[1:]
+            if digits.isascii() and digits.isdigit():
+                return int(s)
+        elif s.isascii() and s.isdigit():
+            return int(s)
+    raise ValueError(f"Invalid integer for {field}")
+
+
+def _parse_qs_ascii_int(qs: dict[str, list[str]], key: str, default: int) -> int:
+    vals = qs.get(key)
+    if not vals or vals[0].strip() == "":
+        return default
+    s = vals[0].strip()
+    if not (s.isascii() and s.isdigit()):
+        raise ValueError(f"Query parameter {key} must be non-negative ASCII digits")
+    return int(s)
+
+
+def _parse_opt_str_id(v: Any, field: str) -> str | None:
+    if v is None:
+        return None
+    if not isinstance(v, str):
+        raise ValueError(f"Identifier field {field} must be a string")
+    s = v.strip()
+    return s or None
+
+
+def _host_allowed(raw_host: str | None) -> bool:
+    if raw_host is None or raw_host == "":
+        return True
+    s = raw_host.strip().lower()
+    if not s or any(ch in s for ch in " \t/@\\"):
+        return False
+    if s.startswith("["):
+        end = s.find("]")
+        if end <= 1:
+            return False
+        rest = s[end + 1 :]
+        if rest:
+            port_s = rest[1:]
+            if not rest.startswith(":") or not port_s.isascii() or not port_s.isdigit():
+                return False
+            if not (1 <= int(port_s) <= 65535):
+                return False
+        hostname = s[: end + 1]
+    elif ":" in s:
+        h, _, port_s = s.rpartition(":")
+        if not h or ":" in h or not port_s.isascii() or not port_s.isdigit():
+            return False
+        if not (1 <= int(port_s) <= 65535):
+            return False
+        hostname = h
+    else:
+        hostname = s
+    extra = {x.strip().lower() for x in os.environ.get("AUTOCA_ALLOWED_HOSTS", "").split(",") if x.strip()}
+    return hostname in ALLOWED_LOCAL_HOSTNAMES or hostname in extra
+
+API_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-origin",
+}
+
+UI_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; "
+    "img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; "
+    "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+)
+
+MIME_MAP = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
+    ".xml": "application/xml; charset=utf-8",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+}
+
+
+class _HeaderOverflow(Exception):
+    pass
+
+
+class _BoundedReader:
+    def __init__(self, rfile: Any, remaining: int) -> None:
+        self._rfile = rfile
+        self._remaining = remaining
+
+    def readline(self, size: int = -1) -> bytes:
+        cap = self._remaining + 1 if size < 0 else min(size, self._remaining + 1)
+        data = self._rfile.readline(cap)
+        self._remaining -= len(data)
+        if self._remaining < 0:
+            raise _HeaderOverflow()
+        return data
+
+    def read(self, size: int = -1) -> bytes:
+        cap = self._remaining + 1 if size < 0 else min(size, self._remaining + 1)
+        data = self._rfile.read(cap)
+        self._remaining -= len(data)
+        if self._remaining < 0:
+            raise _HeaderOverflow()
+        return data
+
+
+class AutoCAHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = 128
+
+    def __init__(self, addr: tuple[str, int], registry: CppEngineRegistry, store: AutoCAStoreV3, web_dir: Path = WEB_DIR) -> None:
+        self.registry = registry
+        self.pool = registry  # backwards-compatible close handle
+        self.store = store
+        self.web_dir = web_dir
+        self.req_total = 0
+        self.err_total = 0
+        self._stats_lock = threading.Lock()
+        self.eri_sandbox = MockEriSandbox()
+        self.verifier_ledger = EscalationLedger()
+        self.rule_registry = RuleRegistry()
+        self.dag_orchestrator = TaxDagOrchestrator(self.registry, rule_registry=self.rule_registry)
+        self.rate_limiter = SlidingWindowRateLimiter(max_requests=600, window_s=60.0)  # not money
+        # Register durable background jobs & start daemon worker ONLY after socket bind succeeds!
+        super().__init__(addr, _Handler)
+        self.store.jobs.register("BULK_PORTFOLIO_AUDIT", self._job_bulk_portfolio_audit)
+        self.store.jobs.start()
+
+    def _job_bulk_portfolio_audit(self, tenant_id: str, _payload: dict[str, Any]) -> dict[str, Any]:
+        kpis = self.store.firm_dashboard_kpis(tenant_id)
+        audit = self.store.verify_audit_chain(tenant_id)
+        tasks = self.store.list_tasks(tenant_id, limit=200)
+        return {
+            "total_clients": kpis.get("total_clients", 0),
+            "total_returns": kpis.get("total_returns", 0),
+            "auto_solved_pct": kpis.get("auto_solved_pct", "100%"),
+            "open_tasks": sum(1 for t in tasks["items"] if t["status"] != "DONE"),
+            "audit_chain_ok": audit.get("ok", False),
+        }
+
+
+class _Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    server_version = "AutoCA"
+    sys_version = ""
+
+    def log_message(self, format: str, *args: Any) -> None:
+        return
+
+    def setup(self) -> None:
+        super().setup()
+        self.request.settimeout(10.0)  # not money
+        try:
+            self.request.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        except OSError:
+            pass
+
+    def _hdr(self, name: str) -> str | None:
+        low = name.lower()
+        for k, v in self.headers.items():
+            if k.lower() == low:
+                return v
+        return None
+
+    def _extract_cookie(self, name: str) -> str | None:
+        raw = self._hdr("Cookie")
+        if not raw:
+            return None
+        for part in raw.split(";"):
+            k, sep, v = part.strip().partition("=")
+            if sep and k.strip() == name and v.strip():
+                return v.strip()
+        return None
+
+    def _auth_user(self, *, require: bool = False) -> tuple[dict[str, Any] | None, str | None, str | None]:
+        auth = self._hdr("Authorization")
+        if auth:
+            parts = auth.split(" ", 1)
+            if len(parts) == 2 and parts[0].lower() == "bearer" and parts[1].strip():
+                tok = parts[1].strip()
+                u = self.server.store.authenticate(tok)
+                if u is None:
+                    # NEVER silently downgrade an invalid/expired bearer token to demo tenant!
+                    raise AuthError(401, "UNAUTHENTICATED", "Invalid or expired session token")
+                return u, tok, "bearer"
+            raise AuthError(401, "UNAUTHENTICATED", "Malformed Authorization header")
+        ck = self._extract_cookie(SESSION_COOKIE)
+        if ck:
+            u = self.server.store.authenticate(ck)
+            if u is None:
+                raise AuthError(401, "UNAUTHENTICATED", "Session expired — please sign in again")
+            return u, ck, "cookie"
+        if require:
+            raise AuthError(401, "UNAUTHENTICATED", "Sign in required for this endpoint")
+        return None, None, None
+
+    def _enforce_csrf(self, src: str | None) -> None:
+        if src == "cookie" and self.command in ("POST", "PUT", "PATCH", "DELETE"):
+            if not (self._hdr("X-Requested-With") or self._hdr("X-CSRF-Token")):
+                raise AuthError(403, "CSRF_REQUIRED", "Custom CSRF header required on cookie-authenticated mutations")
+
+    def _set_cookie(self, tok: str, clear: bool = False) -> str:
+        if clear:
+            return f"{SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict"
+        return f"{SESSION_COOKIE}={tok}; Path=/; HttpOnly; SameSite=Strict"
+
+    def _send(self, status: int, body: bytes, ctype: str, extra: dict[str, str] | None = None, *, is_api: bool = True) -> None:
+        try:
+            self.send_response(status)
+            hdrs = dict(API_HEADERS) if is_api else {
+                "Content-Security-Policy": UI_CSP,
+                "X-Content-Type-Options": "nosniff",
+                "X-Frame-Options": "DENY",
+                "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+                "Referrer-Policy": "no-referrer",
+                "Cross-Origin-Resource-Policy": "same-origin",
+                "Cache-Control": "no-store",
+            }
+            hdrs["Content-Type"] = ctype
+            if extra:
+                hdrs.update(extra)
+            for k, v in hdrs.items():
+                self.send_header(k, v)
+            req_conn = (self.headers.get("Connection") or "").lower() if self.headers else ""
+            conn_tokens = {t.strip() for t in req_conn.split(",") if t.strip()}
+            if "close" in conn_tokens or hdrs.get("Connection") == "close":
+                self.close_connection = True
+                if "Connection" not in hdrs:
+                    self.send_header("Connection", "close")
+            else:
+                self.send_header("Keep-Alive", "timeout=5, max=100")
+            if status != 204:
+                self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            if body and status != 204 and self.command != "HEAD":
+                self.wfile.write(body)
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            self.close_connection = True
+
+    def _json(self, status: int, obj: Any, extra: dict[str, str] | None = None) -> None:
+        self._send(status, json.dumps(obj, separators=(",", ":"), ensure_ascii=True).encode("utf-8"), "application/json; charset=utf-8", extra)
+
+    def _err(self, status: int, code: str, message: str) -> None:
+        self._send(
+            status,
+            json.dumps({"ok": False, "code": code, "message": message[:400]}, separators=(",", ":")).encode("utf-8"),
+            "application/problem+json; charset=utf-8",
+            {"Connection": "close"} if status in (400, 408, 413, 431) else None,
+        )
+
+    def handle_one_request(self) -> None:
+        try:
+            self.raw_requestline = self.rfile.readline(MAX_HEADER_BYTES + 1)
+            if len(self.raw_requestline) > MAX_HEADER_BYTES:
+                self.close_connection = True
+                self.requestline = self.request_version = self.command = ""
+                self._err(431, "HEADER_TOO_LARGE", "Request line exceeds limit")
+                return
+            if not self.raw_requestline:
+                self.close_connection = True
+                return
+            orig = self.rfile
+            self.rfile = _BoundedReader(orig, MAX_HEADER_BYTES - len(self.raw_requestline))
+            try:
+                ok = self.parse_request()
+            except _HeaderOverflow:
+                self.headers = None
+                self.close_connection = True
+                self._err(431, "HEADER_TOO_LARGE", "Headers exceed limit")
+                return
+            finally:
+                self.rfile = orig
+            if not ok:
+                return
+            self._route()
+        except TimeoutError:
+            self.close_connection = True
+            self._err(408, "REQUEST_TIMEOUT", "Client timed out")
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            self.close_connection = True
+
+    def _read_body(self) -> bytes | None:
+        if self.headers.get_all("Transfer-Encoding"):
+            self._err(400, "BAD_REQUEST", "Transfer-Encoding not allowed")
+            return None
+        cls = self.headers.get_all("Content-Length") or []
+        if len(cls) > 1:
+            self._err(400, "BAD_REQUEST", "Duplicate Content-Length rejected")
+            return None
+        if self.command in ("GET", "HEAD", "DELETE"):
+            if cls and cls[0].strip() != "0":
+                self._err(400, "BAD_REQUEST", "Unexpected body on bodyless method")
+                return None
+            return b""
+        if not cls or not RE_ASCII_DIGITS.fullmatch(cls[0].strip()):
+            self._err(400, "BAD_REQUEST", "Valid Content-Length required")
+            return None
+        cl = int(cls[0].strip())
+        if cl > MAX_BODY_BYTES:
+            self._err(413, "BODY_TOO_LARGE", "Body exceeds 8 MB limit")
+            return None
+        data = self.rfile.read(cl) if cl > 0 else b""
+        if len(data) != cl:
+            self._err(400, "BAD_REQUEST", "Incomplete request body")
+            return None
+        return data
+
+    def _serve_static(self, path: str) -> bool:
+        if path.startswith("/api/") or path in ("/health", "/ready", "/metrics"):
+            return False
+        if self.command not in ("GET", "HEAD"):
+            self._err(405, "METHOD_NOT_ALLOWED", "GET only")
+            return True
+        if path == "/favicon.ico":
+            svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#0b4f4a"/><text x="4" y="12" font-size="11" font-family="sans-serif" font-weight="bold" fill="#fff">A</text></svg>'
+            self._send(200, svg, "image/svg+xml", is_api=False)
+            return True
+        rel = "index.html" if path in ("/", "/index.html") else unquote(path.lstrip("/"))
+        if ".." in rel or "\\" in rel or "\x00" in rel:
+            self._err(404, "NOT_FOUND", "Not found")
+            return True
+        target = (self.server.web_dir / rel).resolve()
+        try:
+            target.relative_to(self.server.web_dir.resolve())
+        except ValueError:
+            self._err(404, "NOT_FOUND", "Not found")
+            return True
+        if not target.is_file():
+            self._err(404, "NOT_FOUND", "Not found")
+            return True
+        self._send(200, target.read_bytes(), MIME_MAP.get(target.suffix.lower(), "application/octet-stream"), is_api=False)
+        return True
+
+    @staticmethod
+    def _assert_non_neg_money(val: Any, field: str) -> None:
+        if val in (None, ""):
+            return
+        if isinstance(val, bool) or isinstance(val, float):
+            raise ValueError(f"{field} must be a non-negative decimal string")
+        try:
+            d = Decimal(str(val).strip())
+        except (InvalidOperation, ValueError) as exc:
+            raise ValueError(f"Invalid {field}: {val!r}") from exc
+        if not d.is_finite() or d < 0:
+            raise ValueError(f"{field} must be finite and >= 0")
+
+    @classmethod
+    def _validate_non_negative_salary(cls, payload: dict[str, Any]) -> None:
+        tp = payload.get("taxpayer")
+        if tp is not None:
+            if not isinstance(tp, dict):
+                raise ValueError("taxpayer must be a JSON object")
+            res = tp.get("residency")
+            if res not in (None, ""):
+                if not isinstance(res, str) or res.strip().upper() not in ("ROR", "RNOR", "NR", "NON_RESIDENT"):
+                    raise ValueError(f"Invalid taxpayer.residency {res!r} (expected ROR, RNOR, NR, or NON_RESIDENT)")
+            age_cat = tp.get("age_category")
+            if age_cat not in (None, ""):
+                if not isinstance(age_cat, str) or age_cat.strip().upper() not in ("NORMAL", "SENIOR", "SUPER_SENIOR"):
+                    raise ValueError(f"Invalid taxpayer.age_category {age_cat!r} (expected NORMAL, SENIOR, or SUPER_SENIOR)")
+        emps = payload.get("employers")
+        if emps is not None:
+            if not isinstance(emps, list):
+                raise ValueError("employers must be a JSON array")
+            for emp in emps:
+                if not isinstance(emp, dict):
+                    raise ValueError("Each employer entry must be a JSON object")
+                for k in ("gross_salary", "perquisites", "basic_plus_da", "hra_received", "rent_paid", "professional_tax", "employer_nps_80ccd2"):
+                    cls._assert_non_neg_money(emp.get(k), f"employers[].{k}")
+        os_obj = payload.get("other_sources")
+        if isinstance(os_obj, dict):
+            for k in ("interest_savings", "interest_deposits", "dividends", "family_pension", "winnings_115bb", "online_games_115bbj"):
+                cls._assert_non_neg_money(os_obj.get(k), f"other_sources.{k}")
+        ded_obj = payload.get("deductions")
+        if isinstance(ded_obj, dict):
+            ded_bool_keys = {"parents_senior", "severe_disability", "ddb_senior", "is_govt_employer"}
+            for dk, dv in ded_obj.items():
+                if dk in ded_bool_keys:
+                    if dv is not None and not isinstance(dv, bool):
+                        raise ValueError(f"deductions.{dk} must be a boolean")
+                    continue
+                if not isinstance(dv, (dict, list)):
+                    cls._assert_non_neg_money(dv, f"deductions.{dk}")
+        cr_obj = payload.get("credits")
+        if isinstance(cr_obj, dict):
+            for k in ("tds", "tcs", "advance_q1", "advance_q2", "advance_q3", "advance_q4", "advance_tax", "self_assessment", "relief_89_1", "ftc_form67"):
+                cls._assert_non_neg_money(cr_obj.get(k), f"credits.{k}")
+        cg_obj = payload.get("capital_gains")
+        if isinstance(cg_obj, dict):
+            for k in ("vda_proceeds", "vda_cost", "buyback_proceeds", "buyback_cost"):
+                cls._assert_non_neg_money(cg_obj.get(k), f"capital_gains.{k}")
+        biz_obj = payload.get("business")
+        if isinstance(biz_obj, dict):
+            for k in ("ad_digital_turnover", "ad_cash_turnover", "ada_gross_receipts", "ada_cash_receipts", "regular_turnover", "regular_digital_receipts", "fno_turnover"):
+                cls._assert_non_neg_money(biz_obj.get(k), f"business.{k}")
+
+    def _compute_bundle(self, body: dict[str, Any]) -> dict[str, Any]:
+        period = str(body.get("period") or "FY2025-26")
+        payload = body.get("return_data") if "return_data" in body else body
+        if not isinstance(payload, dict):
+            raise ValueError("return_data must be a JSON object")
+        self._validate_non_negative_salary(payload)
+        if "period" not in body and isinstance(payload.get("period"), str):
+            period = payload["period"]
+        pool = self.server.registry.get(period)
+        eng_res = pool.compute(payload)
+        if not eng_res.get("ok"):
+            return {"ok": False, "engine_result": eng_res}
+        opt = optimize_return(payload, eng_res, pool)
+        ais_rep = reconcile_ais(payload, body["ais"]) if isinstance(body.get("ais"), dict) else None
+        not_rep = triage_notice(body["notice"]) if isinstance(body.get("notice"), dict) else None
+        esc = route_ca_escalation(payload, eng_res, ais_report=ais_rep, notice_report=not_rep)
+        adv = build_advance_tax_schedule(payload, eng_res)
+        chk = generate_document_checklist(payload, eng_res)
+        return {
+            "ok": True,
+            "engine_result": eng_res,
+            "optimizer": opt,
+            "ca_escalation": esc,
+            "advance_tax_schedule": adv,
+            "document_checklist": chk,
+            "ais_report": ais_rep,
+            "notice_report": not_rep,
+        }
+
+    def _route(self) -> None:
+        host_hdrs = self.headers.get_all("Host") or []
+        if len(host_hdrs) > 1:
+            self._err(400, "BAD_REQUEST", "Duplicate Host header rejected")
+            return
+        if not _host_allowed(host_hdrs[0] if host_hdrs else None):
+            self._err(421, "MISDIRECTED_REQUEST", "Disallowed Host header (DNS rebinding guard)")
+            return
+        parsed = urlparse(self.path)
+        path = parsed.path or "/"
+        qs = parse_qs(parsed.query)
+        raw = self._read_body()
+        if raw is None:
+            return
+        if self._serve_static(path):
+            return
+        try:
+            # --- Public Health, Metrics & Meta ---
+            with self.server._stats_lock:
+                self.server.req_total += 1
+            if path == "/health" and self.command == "GET":
+                kms_info = self.server.store.kms.describe() if self.server.store.kms is not None else {"provider": "LOCAL_SQLITE_RAW_DEK", "cloud_kms_configured": False}
+                self._json(200, {"status": "ok", "service": "autoca-v9", "kms": kms_info})
+                return
+            if path == "/ready" and self.command == "GET":
+                ok = self.server.registry.ping_all()
+                self._json(200 if ok else 503, {"status": "ready" if ok else "degraded", "cpp_engine": "up" if ok else "down", "periods": list(self.server.registry.pools.keys())})
+                return
+            if path == "/metrics" and self.command == "GET":
+                mc = self.server.store.metrics_counts()
+                est = self.server.registry.stats()
+                tot_eng = sum(int(v.get("total_calls", 0)) for v in est.values())
+                lines = [
+                    "# TYPE autoca_requests_total counter",
+                    f"autoca_requests_total {self.server.req_total}",
+                    "# TYPE autoca_errors_total counter",
+                    f"autoca_errors_total {self.server.err_total}",
+                    "# TYPE autoca_engine_calls_total counter",
+                    f"autoca_engine_calls_total {tot_eng}",
+                    "# TYPE autoca_tenants_total gauge",
+                    f"autoca_tenants_total {mc['tenants']}",
+                    "# TYPE autoca_clients_total gauge",
+                    f"autoca_clients_total {mc['clients']}",
+                    "# TYPE autoca_saved_returns_total gauge",
+                    f"autoca_saved_returns_total {mc['saved_returns']}",
+                    "# TYPE autoca_active_deks_total gauge",
+                    f"autoca_active_deks_total {mc['active_deks']}",
+                ]
+                for per, st in est.items():
+                    lines.append(f'autoca_engine_avg_ipc_us{{period="{per}"}} {st.get("avg_ipc_us", 0)}')
+                self._send(200, ("\n".join(lines) + "\n").encode("utf-8"), "text/plain; version=0.0.4; charset=utf-8")
+                return
+            # Per-client sliding window rate limit on API routes (skip health/ready/metrics)
+            ip = str(self.client_address[0]) if self.client_address else "local"
+            ok_rl, retry_s = self.server.rate_limiter.allow(ip)
+            if not ok_rl:
+                self._json(429, {"error": "RATE_LIMITED", "message": f"Too many requests; retry in {retry_s}s"}, {"Retry-After": str(retry_s)})
+                return
+
+            if path == "/api/v2/stats" and self.command == "GET":
+                self._json(200, {"status": "NOT_REPRESENTATIVE", "claims": {"approved": False, "filing_ready": False}, "engines": self.server.registry.stats()})
+                return
+            if path == "/api/v2/presets" and self.command == "GET":
+                self._json(200, {"presets": list_presets()})
+                return
+
+            # --- Auth ---
+            if path == "/api/v2/auth/register" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                res = self.server.store.register(
+                    email=str(body.get("email") or ""),
+                    password=str(body.get("password") or ""),
+                    display_name=str(body.get("display_name") or "Taxpayer"),
+                    account_kind=str(body.get("account_kind") or "INDIVIDUAL"),
+                    workspace_name=_parse_opt_str_id(body.get("workspace_name"), "workspace_name"),
+                )
+                self._json(201, {"ok": True, **res}, {"Set-Cookie": self._set_cookie(res["access_token"])})
+                return
+            if path == "/api/v2/auth/login" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                res = self.server.store.login(str(body.get("email") or ""), str(body.get("password") or ""))
+                self._json(200, {"ok": True, **res}, {"Set-Cookie": self._set_cookie(res["access_token"])})
+                return
+            if path == "/api/v2/auth/logout" and self.command == "POST":
+                _u, tok, src = self._auth_user(require=False)
+                self._enforce_csrf(src)
+                self.server.store.logout(tok)
+                self._json(200, {"ok": True}, {"Set-Cookie": self._set_cookie("", clear=True)})
+                return
+            if path == "/api/v2/auth/me" and self.command == "GET":
+                u, _tok, _src = self._auth_user(require=False)
+                if u is None:
+                    self._json(200, {"authenticated": False, "user": None})
+                else:
+                    self._json(200, {"authenticated": True, "user": {k: v for k, v in u.items() if k != "token_hash"}})
+                return
+
+            # --- Public Core Engine, Optimizer, Importers, Planners & Notice Doctor (F9 Free Preview) ---
+            if path == "/api/v2/compute" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                res = self._compute_bundle(body)
+                self._json(200 if res.get("ok") else 422, res)
+                return
+            if path == "/api/v2/compute/verified" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                ri_v1 = body.get("return_input_v1")
+                if ri_v1 is not None and not isinstance(ri_v1, dict):
+                    raise ValueError("return_input_v1 must be a JSON object")
+                req_obj = body.get("return_data") if "return_data" in body else (ri_v1 if ri_v1 is not None else body)
+                if not isinstance(req_obj, dict):
+                    raise ValueError("return_data must be a JSON object")
+                self._validate_non_negative_salary(req_obj)
+                per = body.get("period")
+                if per is not None and not isinstance(per, str):
+                    raise ValueError("period must be a string")
+                res = cross_verify_return(
+                    req_obj,
+                    self.server.registry,
+                    return_input_v1=ri_v1,
+                    period=per,
+                    ledger=self.server.verifier_ledger,
+                )
+                status_code = 200 if res.get("case_state") in ("VERIFIED_AUTOMATED", "CALCULATED_UNAPPROVED", "CA_REVIEW_REQUIRED") else 422
+                self._json(status_code, res)
+                return
+            if path == "/api/v2/verifier/metrics" and self.command == "GET":
+                self._json(200, self.server.verifier_ledger.snapshot())
+                return
+            if path == "/api/v2/rules/catalog" and self.command == "GET":
+                self._json(200, self.server.rule_registry.catalog_summary())
+                return
+            if path == "/api/v2/complex/solve" and self.command == "POST":
+                u, _, _ = self._auth_user(require=False)
+                tenant_scope = str(u["tenant_id"]) if u is not None else "demo_public"
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                if isinstance(body.get("return_data"), dict):
+                    self._validate_non_negative_salary(body["return_data"])
+                explicit_lots = body.get("loss_ledger_lots")
+                if explicit_lots is not None:
+                    if not isinstance(explicit_lots, list):
+                        raise ValueError("loss_ledger_lots must be a JSON array")
+                    lots_arg = explicit_lots
+                elif u is not None:
+                    lots_arg = self.server.store.list_loss_entries(tenant_scope)
+                else:
+                    lots_arg = None
+                res = solve_complex_tax_case(
+                    body,
+                    self.server.registry,
+                    self.server.dag_orchestrator,
+                    tenant_scope=tenant_scope,
+                    loss_ledger_lots=lots_arg,
+                )
+                self._json(200 if res.get("ok") else 422, res)
+                return
+            if path == "/api/v2/advisor/demo" and self.command == "GET":
+                self._json(200, {"ok": True, "demo": DEMO_ADVISOR_PAYLOAD})
+                return
+            if path == "/api/v2/advisor/critical-check" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                if isinstance(body.get("return_data"), dict):
+                    self._validate_non_negative_salary(body["return_data"])
+                self._json(200, run_critical_advisor(body, self.server.registry))
+                return
+            if path == "/api/v2/complex/demo" and self.command == "GET":
+                self._json(200, {"ok": True, "demo": DEMO_COMPLEX_PAYLOAD})
+                return
+            if path == "/api/v2/dag/execute" and self.command == "POST":
+                u, _, _ = self._auth_user(require=False)
+                # Server-derived tenant_scope prevents cross-tenant cache probing!
+                tenant_scope = str(u["tenant_id"]) if u is not None else "demo_public"
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                ri_v1 = body.get("return_input_v1")
+                if ri_v1 is not None and not isinstance(ri_v1, dict):
+                    raise ValueError("return_input_v1 must be a JSON object")
+                req_obj = body.get("return_data") if "return_data" in body else (ri_v1 if ri_v1 is not None else body)
+                if not isinstance(req_obj, dict):
+                    raise ValueError("return_data must be a JSON object")
+                self._validate_non_negative_salary(req_obj)
+                per = body.get("period")
+                inc_dt = body.get("income_date")
+                if per is not None and not isinstance(per, str):
+                    raise ValueError("period must be a string")
+                if inc_dt is not None and not isinstance(inc_dt, str):
+                    raise ValueError("income_date must be a string")
+                # Auto-hydrate persistent tenant loss_ledger_entries for authenticated callers
+                # (never mixes anonymous demo rows across tenants unless caller explicitly passes loss_ledger_lots).
+                explicit_lots = body.get("loss_ledger_lots")
+                if explicit_lots is not None:
+                    if not isinstance(explicit_lots, list):
+                        raise ValueError("loss_ledger_lots must be a JSON array")
+                    lots_for_dag = explicit_lots
+                elif u is not None:
+                    lots_for_dag = self.server.store.list_loss_entries(tenant_scope)
+                else:
+                    lots_for_dag = None
+                dag_res = self.server.dag_orchestrator.execute(
+                    req_obj,
+                    tenant_scope=tenant_scope,
+                    period=per,
+                    income_date=inc_dt,
+                    return_input_v1=ri_v1,
+                    loss_ledger_lots=lots_for_dag,
+                )
+                code = 200 if dag_res.get("case_state") in ("VERIFIED_AUTOMATED", "CALCULATED_UNAPPROVED", "CA_REVIEW_REQUIRED") else 422
+                self._json(code, dag_res)
+                return
+            if path == "/api/v2/ais/reconcile" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                rep = reconcile_ais(body.get("return_data") or {}, body.get("ais") or {})
+                self._json(200, {"ok": True, "ais_report": rep})
+                return
+            if path == "/api/v2/notice/triage" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                rep = triage_notice(body)
+                self._json(200, {"ok": True, "notice_report": rep})
+                return
+            if path == "/api/v2/notice/draft-reply" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                draft = build_notice_reply_draft(
+                    body,
+                    taxpayer_label=str(body.get("taxpayer_label") or "Taxpayer"),
+                    period=str(body.get("period") or "FY2025-26"),
+                )
+                self._json(200, {"ok": True, "draft": draft})
+                return
+            if path == "/api/v2/import/demos" and self.command == "GET":
+                self._json(200, {"broker_pnl_csv": DEMO_BROKER_CSV, "fifo_tradebook_csv": DEMO_FIFO_TRADEBOOK_CSV})
+                return
+            if path == "/api/v2/import/broker-csv" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "imported": parse_broker_pnl_csv(str(body.get("csv_text") or ""))})
+                return
+            if path == "/api/v2/import/form16" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "imported": parse_form16_payload(str(body.get("raw_text") or ""))})
+                return
+            if path == "/api/v2/import/ais" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "ais": parse_ais_statement(str(body.get("raw_text") or ""))})
+                return
+            if path == "/api/v2/import/bank-interest" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "imported": parse_bank_interest_csv(str(body.get("csv_text") or ""))})
+                return
+            if path == "/api/v2/import/corporate-actions" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "result": apply_corporate_actions_to_lots(body.get("lots"), body.get("actions"))})
+                return
+            if path == "/api/v2/import/foreign-rsu-ttbr" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "result": compute_foreign_rsu_ttbr(body.get("events"))})
+                return
+            if path == "/api/v2/import/document-pdf" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                kind = str(body.get("doc_kind") or "FORM16").strip().upper()
+                raw_text = str(body.get("raw_text") or "").strip()
+                method = "direct_text"
+                if not raw_text:
+                    raw_b64 = body.get("pdf_base64")
+                    if raw_b64 is None:
+                        b64 = ""
+                    elif isinstance(raw_b64, str):
+                        b64 = raw_b64.strip()
+                    else:
+                        raise ValueError("pdf_base64 must be a base64 string")
+                    if "," in b64 and b64.startswith("data:"):
+                        b64 = b64.split(",", 1)[1]
+                    b64_clean = "".join(ch for ch in b64 if ch not in "\r\n\t ")
+                    try:
+                        pdf_bytes = base64.b64decode(b64_clean.encode("ascii"), validate=True) if b64_clean else b""
+                    except (ValueError, UnicodeEncodeError) as exc:
+                        raise ValueError("Invalid base64 encoding in pdf_base64") from exc
+                    ext = extract_text_from_pdf_bytes(pdf_bytes)
+                    if not ext["ok"]:
+                        self._json(422, {"ok": False, "error": ext["code"], "message": ext["message"]})
+                        return
+                    raw_text = ext["text"]
+                    method = str(ext["method"])
+                parsed_doc = parse_cas_text(raw_text) if kind == "CAS" else parse_form16_text(raw_text)
+                self._json(200, {"ok": True, "extract_method": method, "doc_kind": kind, "imported": parsed_doc})
+                return
+            if path == "/api/v2/eri/preflight" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                bundle = self._compute_bundle(body)
+                if not bundle.get("ok"):
+                    self._json(422, bundle)
+                    return
+                payload = body.get("return_data") if "return_data" in body else body
+                pf = validate_itr_preflight(
+                    payload,
+                    bundle,
+                    body.get("filing_meta") if isinstance(body.get("filing_meta"), dict) else {},
+                    allow_synthetic_pan=_parse_strict_bool(body.get("sandbox_submit"), False),
+                )
+                sandbox_res = None
+                if _parse_strict_bool(body.get("sandbox_submit"), False):
+                    draft_json = build_draft_itr_schedule_json(payload, bundle)
+                    sandbox_res = self.server.eri_sandbox.submit_draft(draft_json, pf)
+                self._json(200, {"ok": True, "preflight": pf, "sandbox_receipt": sandbox_res})
+                return
+            if path == "/api/v2/ca/signoff-packet" and self.command == "GET":
+                per = (qs.get("period") or ["FY2025-26"])[0]
+                self._json(200, {"ok": True, "packet": build_ca_review_packet(self.server.registry, period=per)})
+                return
+            if path == "/api/v2/ca/signoff-validate" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                raw_cid = body.get("case_id")
+                raw_per = body.get("period")
+                raw_exp = body.get("expected_output_sha256")
+                if raw_cid is not None and not isinstance(raw_cid, str):
+                    raise ValueError("case_id must be a string")
+                if raw_per is not None and not isinstance(raw_per, str):
+                    raise ValueError("period must be a string")
+                if raw_exp is not None and not isinstance(raw_exp, str):
+                    raise ValueError("expected_output_sha256 must be a string")
+                cid = (raw_cid or "").strip()
+                per = (raw_per or "FY2025-26").strip()
+                expected_sha = (
+                    compute_expected_case_sha256(self.server.registry, cid, per)
+                    if cid
+                    else (raw_exp or "")
+                )
+                res = verify_signoff_record(body, expected_sha)
+                self._json(200, {"ok": True, "validation": res})
+                return
+
+            # --- GST & TDS Business Compliance Suite (Draft Preparation — NOT GSTN/TRACES Filed) ---
+            if path == "/api/v2/gst/demo" and self.command == "GET":
+                self._json(200, {"ok": True, "demo": DEMO_GST_PAYLOAD})
+                return
+            if path == "/api/v2/gst/validate-gstin" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                self._json(200, {"ok": True, "result": validate_gstin(str(body.get("gstin") or ""))})
+                return
+            if path == "/api/v2/gst/prepare-and-reconcile" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                sup_gstin = str(body.get("supplier_gstin") or "")
+                out_invs = body.get("outward_invoices") if body.get("outward_invoices") is not None else []
+                pb_invs = body.get("purchase_books") if body.get("purchase_books") is not None else []
+                g2b_invs = body.get("gstr2b_invoices") if body.get("gstr2b_invoices") is not None else []
+                if not (isinstance(out_invs, list) and isinstance(pb_invs, list) and isinstance(g2b_invs, list)):
+                    raise ValueError("Invoice collections must be JSON arrays")
+                if not (
+                    all(isinstance(x, dict) for x in out_invs)
+                    and all(isinstance(x, dict) for x in pb_invs)
+                    and all(isinstance(x, dict) for x in g2b_invs)
+                ):
+                    raise ValueError("Each invoice entry must be a JSON object")
+                g1 = prepare_gstr1(sup_gstin, out_invs)
+                raw_tol = body.get("tolerance_inr")
+                tol = _parse_money_strict("10.00" if raw_tol in (None, "") else raw_tol, "tolerance_inr")
+                g3 = reconcile_gstr2b_and_3b(g1["totals"], pb_invs, g2b_invs, tolerance_inr=tol)
+                self._json(200, {"ok": True, "gstr1": g1, "gstr3b_recon": g3})
+                return
+            if path == "/api/v2/tds/compute" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                raw_sb = body.get("single_bill_amount")
+                sb = _parse_money_strict(raw_sb, "single_bill_amount") if raw_sb not in (None, "") else None
+                res = compute_tds_compliance(
+                    str(body.get("section") or "194J_PROF"),
+                    _parse_money_strict(body.get("amount"), "amount"),
+                    pan_available=_parse_strict_bool(body.get("pan_available"), True),
+                    months_late_deduct=_parse_strict_int(body.get("months_late_deduct"), "months_late_deduct", 0),
+                    months_late_deposit=_parse_strict_int(body.get("months_late_deposit"), "months_late_deposit", 0),
+                    days_late_return_234e=_parse_strict_int(body.get("days_late_return_234e"), "days_late_return_234e", 0),
+                    single_bill_amount=sb,
+                    is_specified_person=_parse_strict_bool(body.get("is_specified_person"), True),
+                )
+                self._json(200, {"ok": True, "tds": res})
+                return
+            if path == "/api/v2/tcs/compute" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                res = compute_tcs_compliance(
+                    str(body.get("section") or "206C_1G_LRS_OTHER"),
+                    _parse_money_strict(body.get("amount"), "amount"),
+                    period=str(body.get("period") or "FY2025-26"),
+                    pan_available=_parse_strict_bool(body.get("pan_available"), True),
+                )
+                self._json(200, {"ok": True, "tcs": res})
+                return
+            if path == "/api/v2/tds/quarterly-draft" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                res = build_quarterly_tds_summary(
+                    str(body.get("form_type") or "26Q"),
+                    str(body.get("quarter") or "Q1"),
+                    str(body.get("period") or "FY2025-26"),
+                    body.get("deductions") if body.get("deductions") is not None else [],
+                )
+                self._json(200, {"ok": True, "summary": res})
+                return
+            if path == "/api/v2/gst/einvoice-validate" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                doc = body.get("invoice") if "invoice" in body else body
+                self._json(200, {"ok": True, "validation": validate_einvoice_inv01_draft(doc)})
+                return
+            if path == "/api/v2/gst/gstr9-draft" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "summary": build_gstr9_annual_summary(
+                    body.get("monthly_gstr1") if body.get("monthly_gstr1") is not None else [],
+                    body.get("monthly_gstr3b") if body.get("monthly_gstr3b") is not None else [],
+                    fy=str(body.get("fy") or "FY2025-26"),
+                )})
+                return
+            if path == "/api/v2/tds/fvu-precheck" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "precheck": validate_tds_fvu_draft_lines(
+                    str(body.get("deductor_tan") or ""),
+                    body.get("challans") if body.get("challans") is not None else [],
+                    body.get("deductee_lines") if body.get("deductee_lines") is not None else [],
+                    form_type=str(body.get("form_type") or "26Q"),
+                )})
+                return
+            if path == "/api/v2/losses":
+                u, _tok, src = self._auth_user(require=False)
+                self._enforce_csrf(src)
+                tid = u["tenant_id"] if u else "ten_local_demo"
+                uid = u["id"] if u else None
+                if self.command == "GET":
+                    self._json(200, {"ok": True, "items": self.server.store.list_loss_entries(tid), "tenant_scope": "PRIVATE" if u else "DEMO_PUBLIC"})
+                    return
+                if self.command == "POST":
+                    body = parse_strict_json_bytes(raw)
+                    entry = self.server.store.add_loss_entry(
+                        tid,
+                        uid,
+                        origin_fy=str(body.get("origin_fy") or "FY2024-25"),
+                        loss_type=str(body.get("loss_type") or "LTCL"),
+                        amount=str(body.get("amount") if body.get("amount") is not None else ""),
+                        filed_within_due_date=_parse_strict_bool(body.get("filed_within_due_date"), True),
+                    )
+                    self._json(201, {"ok": True, "entry": entry})
+                    return
+            if path.startswith("/api/v2/losses/") and self.command == "DELETE":
+                u, _tok, src = self._auth_user(require=False)
+                self._enforce_csrf(src)
+                if u is not None and u["role"] == "STAFF":
+                    raise AuthError(403, "FORBIDDEN", "Only workspace owner can delete loss ledger entries")
+                tid = u["tenant_id"] if u else "ten_local_demo"
+                uid = u["id"] if u else None
+                lot_id = path.split("/", 4)[4]
+                if not self.server.store.delete_loss_entry(tid, uid, lot_id):
+                    self._err(404, "NOT_FOUND", "Loss ledger entry not found")
+                    return
+                self._send(204, b"", "application/json")
+                return
+            if path == "/api/v2/compliance/calendar" and self.command == "GET":
+                per = (qs.get("period") or ["FY2025-26"])[0]
+                self._json(200, {"ok": True, "period": per, "items": build_compliance_calendar(per)})
+                return
+            if path == "/api/v2/plan/advance-tax" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                bundle = self._compute_bundle(body)
+                if not bundle.get("ok"):
+                    self._json(422, bundle)
+                    return
+                self._json(200, {"ok": True, "advance_tax_schedule": bundle["advance_tax_schedule"]})
+                return
+            if path == "/api/v2/plan/ctc" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                ctc = _parse_money_strict(body.get("gross_ctc"), "gross_ctc")
+                rent = _parse_money_strict(body.get("rent_paid_annual"), "rent_paid_annual")
+                metro = _parse_strict_bool(body.get("metro_city"), True)
+                period = str(body.get("period") or "FY2025-26")
+                self._json(200, optimize_ctc_structure(ctc, metro, rent, self.server.registry.get(period)))
+                return
+            if path == "/api/v2/plan/itru" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                addl_tax = _parse_money_strict(body.get("additional_tax_payable"), "additional_tax_payable")
+                addl_int = _parse_money_strict(body.get("additional_interest"), "additional_interest")
+                months = _parse_strict_int(body.get("months_after_ay_end"), "months_after_ay_end", 0)
+                reducing = _parse_strict_bool(body.get("is_reducing_liability_or_refund"), False)
+                self._json(200, estimate_itru_140b(addl_tax, addl_int, months, is_reducing_liability_or_refund=reducing))
+                return
+            if path == "/api/v2/export/itr-draft" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                bundle = self._compute_bundle(body)
+                if not bundle.get("ok"):
+                    self._json(422, bundle)
+                    return
+                payload = body.get("return_data") if "return_data" in body else body
+                self._json(200, build_draft_itr_schedule_json(payload, bundle))
+                return
+            if path == "/api/v2/export/preview" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                bundle = self._compute_bundle(body)
+                if not bundle.get("ok"):
+                    self._json(422, bundle)
+                    return
+                bundle["id"] = "preview"
+                bundle["label"] = str(body.get("label") or "Live Draft Preview")[:120]
+                self._send(200, render_a4_report(bundle).encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": EXPORT_CSP})
+                return
+
+            # --- Returns Vault (uses authenticated tenant OR frictionless ten_local_demo when anon) ---
+            if path == "/api/v2/returns":
+                u, _tok, src = self._auth_user(require=False)
+                self._enforce_csrf(src)
+                tid = u["tenant_id"] if u else "ten_local_demo"
+                uid = u["id"] if u else None
+                if self.command == "GET":
+                    self._json(200, {"items": self.server.store.list_returns(tid), "tenant_scope": "PRIVATE" if u else "LOCAL_DEMO"})
+                    return
+                if self.command == "POST":
+                    body = parse_strict_json_bytes(raw)
+                    label = str(body.get("label") or "FY 2025-26 Draft Return")
+                    bundle = self._compute_bundle(body)
+                    if not bundle.get("ok"):
+                        self._json(422, bundle)
+                        return
+                    bundle["return_data"] = body.get("return_data") if isinstance(body.get("return_data"), dict) else {}
+                    meta = self.server.store.save_return(tid, uid, label, bundle, client_id=_parse_opt_str_id(body.get("client_id"), "client_id"))
+                    self._json(201, {"ok": True, "saved": meta})
+                    return
+            if path.startswith("/api/v2/returns/"):
+                u, _tok, src = self._auth_user(require=False)
+                self._enforce_csrf(src)
+                tid = u["tenant_id"] if u else "ten_local_demo"
+                uid = u["id"] if u else None
+                parts = path.split("/")
+                if len(parts) == 5:
+                    rid = parts[4]
+                    if self.command == "GET":
+                        rec = self.server.store.get_return(tid, rid)
+                        if rec is None:
+                            self._err(404, "NOT_FOUND", "Return not found")
+                            return
+                        self._json(200, rec)
+                        return
+                    if self.command == "DELETE":
+                        if u is not None and u["role"] == "STAFF":
+                            raise AuthError(403, "FORBIDDEN", "Only workspace owner can permanently delete saved returns")
+                        if not self.server.store.delete_return(tid, uid, rid):
+                            self._err(404, "NOT_FOUND", "Return not found")
+                            return
+                        self._send(204, b"", "application/json")
+                        return
+                if len(parts) == 6 and parts[5] == "export" and self.command == "GET":
+                    rid = parts[4]
+                    rec = self.server.store.get_return(tid, rid)
+                    if rec is None:
+                        self._err(404, "NOT_FOUND", "Return not found")
+                        return
+                    fmt = (qs.get("format") or ["html"])[0].lower()
+                    if fmt == "json":
+                        self._json(200, rec)
+                        return
+                    if fmt == "itr_draft":
+                        self._json(200, build_draft_itr_schedule_json(rec.get("return_data") or {}, rec))
+                        return
+                    self._send(200, render_a4_report(rec).encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": EXPORT_CSP})
+                    return
+
+            # --- Authenticated CA Firm Workspace, Tasks, Jobs, Audit Chain & DPDP ---
+            if path == "/api/v2/clients":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                if self.command == "GET":
+                    paged = self.server.store.list_clients_paged(
+                        u["tenant_id"],
+                        q=(qs.get("q") or [""])[0],
+                        status=(qs.get("status") or [""])[0],
+                        category=(qs.get("category") or [""])[0],
+                        sort=(qs.get("sort") or ["updated_desc"])[0],
+                        limit=_parse_qs_ascii_int(qs, "limit", 50),
+                        offset=_parse_qs_ascii_int(qs, "offset", 0),
+                    )
+                    self._json(200, paged)
+                    return
+                if self.command == "POST":
+                    idem = (self.headers.get("Idempotency-Key") or "").strip() or None
+                    body = parse_strict_json_bytes(raw)
+                    cli = self.server.store.create_client(
+                        tenant_id=u["tenant_id"],
+                        actor_uid=u["id"],
+                        display_name=str(body.get("display_name") or "New Client"),
+                        pan=_parse_opt_str_id(body.get("pan"), "pan"),
+                        category=str(body.get("category") or "SALARIED"),
+                        status=str(body.get("status") or "INTAKE"),
+                        notes=str(body.get("notes") or ""),
+                        idem_key=idem,
+                        request_sha256=hashlib.sha256(raw).hexdigest(),
+                    )
+                    replayed = bool(cli.pop("_replayed", False))
+                    self._json(201, {"ok": True, "client": cli}, {"X-Idempotent-Replay": "true"} if replayed else None)
+                    return
+            if path == "/api/v2/clients/bulk-status" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                body = parse_strict_json_bytes(raw)
+                raw_ids = body.get("client_ids")
+                if raw_ids is None:
+                    raw_ids = []
+                if not isinstance(raw_ids, list) or not all(isinstance(x, str) for x in raw_ids):
+                    raise ValueError("client_ids must be a JSON array of strings")
+                cnt = self.server.store.bulk_update_client_status(
+                    u["tenant_id"], u["id"], raw_ids, str(body.get("status") or "")
+                )
+                self._json(200, {"ok": True, "updated": cnt})
+                return
+            if path.startswith("/api/v2/clients/"):
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                parts = path.split("/")
+                if len(parts) == 5:
+                    cid = parts[4]
+                    if self.command == "PATCH":
+                        body = parse_strict_json_bytes(raw)
+                        exp_v = body.get("expected_version")
+                        upd = self.server.store.update_client_status(
+                            u["tenant_id"],
+                            u["id"],
+                            cid,
+                            str(body.get("status") or ""),
+                            expected_version=_parse_strict_int(exp_v, "expected_version") if exp_v is not None else None,
+                        )
+                        if upd is None:
+                            self._err(404, "NOT_FOUND", "Client not found")
+                            return
+                        self._json(200, {"ok": True, "client": upd})
+                        return
+                    if self.command == "DELETE":
+                        if u["role"] == "STAFF":
+                            raise AuthError(403, "FORBIDDEN", "Only workspace owner can permanently delete clients")
+                        if not self.server.store.delete_client(u["tenant_id"], u["id"], cid):
+                            self._err(404, "NOT_FOUND", "Client not found")
+                            return
+                        self._send(204, b"", "application/json")
+                        return
+            if path == "/api/v2/tasks":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                if self.command == "GET":
+                    self._json(200, self.server.store.list_tasks(
+                        u["tenant_id"],
+                        status=(qs.get("status") or [""])[0],
+                        limit=_parse_qs_ascii_int(qs, "limit", 100),
+                        offset=_parse_qs_ascii_int(qs, "offset", 0),
+                    ))
+                    return
+                if self.command == "POST":
+                    body = parse_strict_json_bytes(raw)
+                    tk = self.server.store.create_task(
+                        u["tenant_id"],
+                        u["id"],
+                        str(body.get("title") or ""),
+                        client_id=_parse_opt_str_id(body.get("client_id"), "client_id"),
+                        task_type=str(body.get("task_type") or "FILING"),
+                        due_date=str(body.get("due_date") or ""),
+                        priority=str(body.get("priority") or "MEDIUM"),
+                        assigned_to=str(body.get("assigned_to") or ""),
+                    )
+                    self._json(201, {"ok": True, "task": tk})
+                    return
+            if path.startswith("/api/v2/tasks/"):
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                parts = path.split("/")
+                if len(parts) == 5 and self.command == "PATCH":
+                    body = parse_strict_json_bytes(raw)
+                    upd = self.server.store.update_task_status(u["tenant_id"], u["id"], parts[4], str(body.get("status") or ""))
+                    if upd is None:
+                        self._err(404, "NOT_FOUND", "Task not found")
+                        return
+                    self._json(200, {"ok": True, "task": upd})
+                    return
+            if path == "/api/v2/firm/bulk-recompute" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                body = parse_strict_json_bytes(raw) if raw else {}
+                dedup = _parse_opt_str_id(body.get("dedup_key"), "dedup_key")
+                job = self.server.store.jobs.enqueue(u["tenant_id"], "BULK_PORTFOLIO_AUDIT", body, dedup_key=dedup)
+                self._json(202, {"ok": True, "job": job})
+                return
+            if path.startswith("/api/v2/jobs/"):
+                u, _tok, _src = self._auth_user(require=True)
+                assert u is not None
+                parts = path.split("/")
+                if len(parts) == 5 and self.command == "GET":
+                    j = self.server.store.jobs.get(u["tenant_id"], parts[4])
+                    if j is None:
+                        self._err(404, "NOT_FOUND", "Job not found")
+                        return
+                    self._json(200, {"ok": True, "job": j})
+                    return
+            if path == "/api/v2/firm/dashboard" and self.command == "GET":
+                u, _tok, _src = self._auth_user(require=True)
+                assert u is not None
+                self._json(200, {"ok": True, "kpis": self.server.store.firm_dashboard_kpis(u["tenant_id"])})
+                return
+            if path == "/api/v2/firm/staff" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                if u["role"] != "FIRM_OWNER":
+                    raise AuthError(403, "FORBIDDEN", "Only FIRM_OWNER can invite STAFF accounts")
+                body = parse_strict_json_bytes(raw)
+                stf = self.server.store.create_staff_member(
+                    u["tenant_id"],
+                    u["id"],
+                    str(body.get("email") or ""),
+                    str(body.get("password") or ""),
+                    str(body.get("display_name") or "Staff Member"),
+                )
+                self._json(201, {"ok": True, "staff": stf})
+                return
+            if path == "/api/v2/audit/verify" and self.command == "GET":
+                u, _tok, _src = self._auth_user(require=True)
+                assert u is not None
+                self._json(200, {"ok": True, "audit": self.server.store.verify_audit_chain(u["tenant_id"])})
+                return
+            if path == "/api/v2/me/export" and self.command == "GET":
+                u, _tok, _src = self._auth_user(require=True)
+                assert u is not None
+                if u["role"] == "STAFF":
+                    raise AuthError(403, "FORBIDDEN", "Only workspace owner can export full tenant data")
+                self._json(200, self.server.store.export_tenant_data(u["tenant_id"]))
+                return
+            if path == "/api/v2/me/erase" and self.command == "DELETE":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                if u["role"] == "STAFF":
+                    raise AuthError(403, "FORBIDDEN", "Only workspace owner can erase the tenant")
+                res = self.server.store.erase_tenant_account(u["tenant_id"], u["id"])
+                self._json(200, {"ok": True, **res}, {"Set-Cookie": self._set_cookie("", clear=True)})
+                return
+
+            self._err(404, "NOT_FOUND", "Endpoint not found")
+        except AuthError as exc:
+            self._err(exc.status, exc.code, exc.message)
+        except (ValueError, ArithmeticError) as exc:
+            self._err(422, "VALIDATION_FAILED", str(exc))
+        except EngineError as exc:
+            self._err(503, "ENGINE_UNAVAILABLE", str(exc))
+        except Exception:
+            with self.server._stats_lock:
+                self.server.err_total += 1
+            self._err(500, "INTERNAL", "Internal server error")
+
+
+def create_server(host: str = "127.0.0.1", port: int = 8795, db_path: str = ":memory:", pool_size: int = 2, pbkdf2_iterations: int = 210_000) -> AutoCAHTTPServer:
+    reg = CppEngineRegistry(size_per_period=pool_size)
+    reg.warm()
+    store = AutoCAStoreV3(db_path=db_path, pbkdf2_iterations=pbkdf2_iterations)
+    return AutoCAHTTPServer((host, port), reg, store, web_dir=WEB_DIR)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="AutoCA v3 server (127.0.0.1 only)")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8795)
+    ap.add_argument("--db", default=":memory:")
+    ap.add_argument("--workers", type=int, default=2)
+    args = ap.parse_args(argv)
+    srv = create_server(host=args.host, port=args.port, db_path=args.db, pool_size=args.workers)
+    print(f"AUTOCA_LISTENING http://{srv.server_address[0]}:{srv.server_address[1]}/", flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+        srv.registry.close()
+        srv.store.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

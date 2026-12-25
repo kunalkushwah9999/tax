@@ -112,6 +112,30 @@ class PrepushGateTests(unittest.TestCase):
         ok_s, msg_s = prepush.check_taxdesk_seal(REPO_ROOT)
         self.assertTrue(ok_s, msg=msg_s)
 
+    def test_verify_manifest_fallback_blocks_traversal_and_unicode_size(self) -> None:
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            sub = root / "sub"
+            sub.mkdir()
+            (root / "secret.txt").write_bytes(b"outside")
+            h_sec = hashlib.sha256(b"outside").hexdigest()
+            (sub / "MANIFEST.sha256").write_text(f"{h_sec}  ../secret.txt\n", encoding="utf-8")
+            ok_trav, _ = prepush.verify_manifest_fallback(sub, root)
+            self.assertFalse(ok_trav)
+
+            data_file = sub / "ok.txt"
+            data_file.write_bytes(b"12")
+            h_ok = hashlib.sha256(b"12").hexdigest()
+            (sub / "MANIFEST.sha256").write_text(f"{h_ok} \u0968 sub/ok.txt\n", encoding="utf-8")
+            ok_uni, _ = prepush.verify_manifest_fallback(sub, root)
+            self.assertFalse(ok_uni)
+
+            (sub / "MANIFEST.sha256").write_text(f"{h_ok} 2 sub/ok.txt\n", encoding="utf-8")
+            ok_valid, msg_valid = prepush.verify_manifest_fallback(sub, root)
+            self.assertTrue(ok_valid, msg=msg_valid)
+
     def test_cmd_file_hygiene_and_live_execution_lf_crlf(self) -> None:
         raw = CMD_PATH.read_bytes()
         self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))

@@ -55,6 +55,7 @@ class WebHttpServingTests(unittest.TestCase):
                 ("/", "text/html"),
                 ("/styles/main.css", "text/css"),
                 ("/src/main.js", "text/javascript"),
+                ("/src/importer.js", "text/javascript"),
                 ("/src/format.js", "text/javascript"),
                 ("/messages/en.json", "application/json"),
                 ("/messages/hi.json", "application/json"),

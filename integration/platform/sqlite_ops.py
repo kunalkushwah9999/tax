@@ -591,3 +591,29 @@ def shred_tenant_keys(
         }
     finally:
         conn.close()
+
+
+def prune_expired_auth_rows(db_path: Path, *, now_ms: int | None = None) -> dict[str, int]:
+    """Delete expired idempotency keys and expired/revoked sessions safely inside BEGIN IMMEDIATE."""
+    if not db_path.is_file():
+        raise SQLiteOpsError(f"Database not found: {db_path}")
+    import time as _time
+    ts_ms = int(_time.time() * 1000) if now_ms is None else int(now_ms)
+    conn = _open_sqlite(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            idem_del = 0
+            sess_del = 0
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='idempotency_keys'").fetchone():
+                idem_del = max(0, int(conn.execute("DELETE FROM idempotency_keys WHERE expires_ms <= ?", (ts_ms,)).rowcount or 0))
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='sessions'").fetchone():
+                sess_del = max(0, int(conn.execute("DELETE FROM sessions WHERE revoked_ms IS NOT NULL OR absolute_expires_ms <= ?", (ts_ms,)).rowcount or 0))
+            conn.execute("COMMIT")
+            return {"idempotency_deleted": idem_del, "sessions_deleted": sess_del, "now_ms": ts_ms}
+        except Exception:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+    finally:
+        conn.close()

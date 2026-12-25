@@ -230,6 +230,12 @@ def _run_with_mutated(target_file: str, mut_src: str) -> None:
                     pass
                 cm.execute("UPDATE encrypted_blobs SET tag_b64 = ? WHERE tenant_id = ? AND blob_id = 'b1'", (row_tag, t2))
                 dek_a = cm.execute("SELECT key_b64 FROM tenant_keys WHERE tenant_id = ?", (t1,)).fetchone()["key_b64"].encode("ascii")
+                cm.execute("CREATE TABLE IF NOT EXISTS _vac_probe (payload BLOB)")
+                cm.execute("INSERT INTO _vac_probe (payload) VALUES (?)", (b"Z" * 131072,))
+                cm.execute("CREATE TABLE IF NOT EXISTS _vac_anchor (payload BLOB)")
+                cm.execute("INSERT INTO _vac_anchor (payload) VALUES (?)", (b"A" * 4096,))
+                cm.execute("DROP TABLE _vac_probe")
+                assert int(cm.execute("PRAGMA freelist_count").fetchone()[0]) > 0, "freelist setup failed"
             finally:
                 cm.close()
 
@@ -239,6 +245,7 @@ def _run_with_mutated(target_file: str, mut_src: str) -> None:
             cm2 = sqlite3.connect(str(db), isolation_level=None)
             cm2.row_factory = sqlite3.Row
             try:
+                assert int(cm2.execute("PRAGMA freelist_count").fetchone()[0]) == 0, "21 survived: VACUUM did not clear freelist pages"
                 try:
                     ops.get_encrypted_blob(cm2, tenant_id=t1, blob_id="b1")
                     raise AssertionError("17 survived")
