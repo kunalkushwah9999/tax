@@ -105,8 +105,10 @@ class DualEngineVerifierTests(unittest.TestCase):
             else:
                 self.fail(f"Unexpected golden outcome {cid}: {out}")
 
-        self.assertEqual(v1_matched, 24)
-        self.assertEqual(v2_matched, 4)
+        # r9 ASSEMBLER fix (CENTRAL_STATE_GOVT employer) moved one golden case from the v2 fallback
+        # to the independent rule-pack path: 25 via ASSEMBLER_FY2526_RULEPACKS, 3 via PY_VERIFIER_V2_DECIMAL.
+        self.assertEqual(v1_matched, 25)
+        self.assertEqual(v2_matched, 3)
         self.assertEqual(incomplete_escalated, 2)
         snap = ledger.snapshot()
         self.assertEqual(snap["total_eligible_processed_cases"], 30)
