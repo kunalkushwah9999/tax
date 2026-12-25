@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import threading
 
 from selenium import webdriver
@@ -48,6 +49,16 @@ def main() -> int:
     opts.add_argument("--disable-gpu")
     opts.add_argument("--window-size=1440,900")
     opts.set_capability("goog:loggingPrefs", {"browser": "ALL"})
+    dl_tmp = tempfile.TemporaryDirectory(prefix="autoca_bqa_dl_")
+    opts.add_experimental_option(
+        "prefs",
+        {
+            "download.default_directory": dl_tmp.name,
+            "download.prompt_for_download": False,
+            "download.directory_upgrade": True,
+            "safebrowsing.enabled": True,
+        },
+    )
 
     driver = None
     try:
@@ -257,6 +268,7 @@ def main() -> int:
     finally:
         if driver is not None:
             driver.quit()
+        dl_tmp.cleanup()
         srv.shutdown()
         srv.server_close()
         srv.registry.close()
