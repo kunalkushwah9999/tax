@@ -16,10 +16,11 @@ from autoca.backend.gst_engine import validate_gstin  # noqa: E402
 class Phase33BrowserFixesTests(unittest.TestCase):
     def test_default_gstin_input_passes_mod36(self) -> None:
         html = (REPO_ROOT / "autoca" / "web" / "index.html").read_text(encoding="utf-8")
-        m = re.search(r'id="gst-in-val"[^>]*value="([^"]+)"', html)
+        # WP D15 cleared prefilled value="" per U4; verify synthetic placeholder passes Mod-36
+        m = re.search(r'id="gst-in-val"[^>]*placeholder="([^"]+)"', html)
         self.assertIsNotNone(m)
         res = validate_gstin(m.group(1))
-        self.assertTrue(res["valid"], f"Default #gst-in-val {m.group(1)} failed Mod-36: {res}")
+        self.assertTrue(res["valid"], f"Placeholder #gst-in-val {m.group(1)} failed Mod-36: {res}")
 
     def test_no_overclaim_phrase_in_autoca_html(self) -> None:
         html = (REPO_ROOT / "autoca" / "web" / "index.html").read_text(encoding="utf-8")

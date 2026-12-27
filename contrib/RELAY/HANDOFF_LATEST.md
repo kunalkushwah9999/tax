@@ -6,29 +6,27 @@ Hard rules (H1-H20): NEVER claim CA-approved, verified or filing-ready; independ
 ## 1. How to run (offline; Windows: `python` instead of `python3`)
 - Dev server: `python3 -I -B tools/run_dev.py` (Windows: `tools\run_dev.cmd`; `--check` to verify prereqs)
 - Full safety net: `python3 -I -B integration/run_all_tests.py`
-- Nightly mutations: `python3 -I -B integration/run_all_mutations.py --jobs 4 --timeout 300` (`46` scripts)
-- Scanner: `python3 -I -B integration/scan_repo.py --all` (`CLEAN`, `0` findings on clean tree)
+- Dual-engine matrix: `python3 -I -B integration/engine/dual_matrix.py --ci` (`124` cases: `106` agree, `18` both_gated, `0` disagree)
+- Param reading audit: `python3 -I -B docs/ca_review/make_param_levels.py` (`333` params, `0` non-H7)
+- Scanner: `python3 -I -B integration/scan_repo.py` (`CLEAN`, `0` findings)
 - Privacy probe: `python3 -I -B contrib/RELAY/starter/egress_probe.py <base url>` (`CLEAN`, `0` findings over `11` responses)
 - Differential fuzz: `python3 -I -B integration/assurance/fuzz/fuzzer.py --long --seed 20261227` (`20,000/20,000` match, `0` mismatches)
 
-## 2. ALL 13/13 `[P0]` WPs COMPLETED (`DONE_UNVERIFIED`, awaiting Team Lead `VERIFIED`)
-- `A00` (safety net), `A18` (`ADR-016` one-product + `tools/run_dev`), `A02` (scanner `139 -> 0`, `39/39` & `23/23` mutants)
-- `C17` (`autoca/backend/egress.py`, `61` routes, `9` closed schemas, `P3/P4/P6/P7/P11`, `egress_probe CLEAN`, `6/6 + 24/24` mutants, `138/138` autoca, `350/350` security)
-- `A03` (`16` FY 2025-26 worked examples, honest `OFFICIAL_SUMMARY_READ` / `HAND_DERIVED` + `MEMORY_ONLY`)
-- `A04` (independent zero-import linear NEW/OLD calculator, own `params/fy2526.json`, `25/25` `G01`-`G25` exact match, `8/8` mutants)
-- `A05` (`ASSURANCE_RESULT_V1` schema + `route_assurance()` + sibling `assurance` wired into `integration/platform/router.py` & `app/api/openapi.json`; `46/46` platform, `15/15` OpenAPI)
-- `A06` (`20,000/20,000` differential fuzz `seed=20261227`, `0` mismatches, `55.4s` `NOT_REPRESENTATIVE`)
-- `D08` (Chromium 156 audit `360/768/1366` of both UIs, `DECISION_ONE_FRONTEND.md`, `JOURNEYS.md`, `BRIEF.md`)
-- `D09` (`3`-tab Simple Mode shell + JS `PRO_ONLY_TABS` guard + header debloat)
-- `D10` (`Haan / Nahi / Pata nahi` 3 gates, `H15` `NEEDS_INFO`, `H8` belated guard, EN/HI parity, `MICROCOPY.md`)
-- `D11` (cleared all `7` HTML prefills, server `email_masked`, `30s`/tab/visibility/logout auto-hide, whole-rupee hero, `PERSONAL_DOM_PREFILL_LEAKS: []`, `143/143` autoca)
-- `A01` (`contrib/RELAY/MUTATION_AUDIT.md`: **`46/46` scripts PASS, `1,594` planted, `1,585` killed, `9` doc_eq, `0` survivors**)
+## 2. Completed WPs (`28/88` `DONE_UNVERIFIED`, awaiting Team Lead `VERIFIED`)
+- **All `13/13` `[P0]` WPs:** `A00`, `A18`, `A02`, `C17`, `A03`, `A04`, `A05`, `A06`, `D08`, `D09`, `D10`, `D11`, `A01`.
+- **Completed `[P1]` / `[P2]` wave:** `E08` (+ `A18-G2` 404-before-422), `E07` (dependency policy + CycloneDX 1.5 SBOM), `E04` (`DOC_HYGIENE.patch` + `docs/INDEX.md` + `DEC-TM-06`), `A07` (Contract v1.1 freeze `ADR-017`), `A08` (advisory `ITRFORM_SELECT` hook), `A09` (`capital_gains_pipeline.py`, all 7 CG packs `pack_intake 7/7`), `A10` (`business_hooks.py`, `44AB` escalation), `A11` (`compliance_hook.py`, `12/12` fixtures + `H8` guard), `B00` (`SURCHARGE` reading levels + `PARAM_LEVELS.md` across `333` params), `B07` (`PRIVACY_DPDP` v003 extracted, `44/44` tests + retention sim, superseded `incoming-zips/` removed), `A19` (`DUAL_MATRIX.{json,md}` `124` cases), `D12` (`#pdf-review-gate` confirm-before-apply + `#reveal-modal` `POST /api/v2/reveal` 30s auto-hide), `D13` (`#privacy-facts-card` + `#help-card`), `D14` (`DESIGN_SYSTEM.md` + `MICROCOPY.md` + 18 EN/HI keys), `D15` (`USABILITY_TEST.md` + Chromium 156 `test_d15_browser_dom_sentinels.py`).
 
-## 3. NEXT (P1 Lane)
-- `A07` (Contract v1.1 freeze), `A08` (ITR form selection), `A09`/`A10` (CG/PRES/TRADER wiring), `A19` (dual-engine complex-case matrix), `D12`-`D15` (document upload review, states, design system, full Playwright DOM/privacy harness), `E04`/`E07`/`E08` (hygiene, SBOM, claims clean-up).
+## 3. Verified State
+- `integration/run_all_tests.py`: `48/49` passed on sweep; `1` failure (`test_p33_browser_fixes.py:20` expected prefilled GSTIN) fixed to validate Mod-36 placeholder `29AAAAA0000A1ZY` (`value=""`), re-verified via `autoca/tests` (`151/151 OK`).
+- `scan_repo.py`: `CLEAN (0 findings)`; `egress_probe.py`: `CLEAN (0 findings)` over `11` responses (with `secure_cookies=True`).
+- `integration/tests/check_mutations.py`: `39/39` killed (updated `M32` anchor for `.gov.in` PDF path exception).
+- `taxdesk/` seal: `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` (intact).
 
-## 4. Known gaps / external blockers
-- Practicing CA sign-offs remain `0/30` golden & `0/12` ITR; all `8` `claims.*` flags stay `false`.
-- `ALLOWED_WARNING_CODES` in `integration/assurance/routing.py` stays empty until legal/CA review (`G05`/`G08`/`G09`/`G19`/`G21` route safely to `EXPERT_REVIEW`).
-- `A18-G2` (`PATCH /api/v2/clients/{cid}` invalid status `422` before tenant `404`), `A18-G3` (`READY_FOR_FILING` enum cleanup in `store_v3.py`), `A18-G4` (root `README.md` waits for `E04`), `G-INT-06` (`app/tests` standalone failure).
-- Bare Gazette PDFs (`PRIMARY_TEXT_READ`), Oracle MySQL 8.4 testing, cloud KMS/TLS/prod benchmarks, CBDT ERI/ITR schemas, DPDP counsel review, scanned PDF OCR, live payments/WhatsApp, and Docker daemon (`DOCKER_DAEMON_DOWN`).
+## 4. NEXT
+- Remaining local P1/P2 WPs: `A12` (multi-year CF ledger hook), `A13` (engine robustness + `WHATIF` route), `A15` (year-parametric design), `B01`/`B09`/`B10`/`B11` (extended rule packs), `C01`–`C16` (red team, migrations, observability, upload bytes pipeline, KMS ADR, ops templates), `D01`–`D07` / `D16`, `E01`–`E03` / `E05`, `F01`–`F08`, `S01`–`S03`.
+
+## 5. External Blockers (unchanged — never fabricated)
+- Practicing CA sign-offs (`0/30` golden & `0/12` ITR; all `8` `claims.*` flags `false`).
+- Official bare Gazette PDFs (`PRIMARY_TEXT_READ`), CBDT ERI registration & ITR JSON utility schemas.
+- Oracle MySQL 8.4 testing, cloud KMS/TLS/HSTS/backups/prod-hardware benchmarks, Docker daemon (`DOCKER_DAEMON_DOWN`).
+- DPDP legal counsel review (Terms/Privacy/Grievance Officer/Hindi wording), scanned PDF OCR, live payments/WhatsApp, and brand decision `TaxDesk` vs `LowTax` (`H-15`).
