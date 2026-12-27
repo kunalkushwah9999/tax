@@ -14,8 +14,8 @@
       "citation_1961": "s.2(34)",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1_ADR011",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Financial year governed by this pack."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Financial year governed by this pack (contract policy, not statutory law)."
     },
     "P_EXPECTED_ACT": {
       "id": "P_EXPECTED_ACT",
@@ -27,8 +27,8 @@
       "citation_1961": "Income-tax Act, 1961",
       "citation_2025": "UNMAPPED",
       "source_ref": "IT_ACT_1961_EXEMPTIONS_INCOMETAX_INDIA",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "ITA 1961 governs FY2025-26."
+      "reading_level": "MEMORY_ONLY",
+      "note": "ITA 1961 governs FY2025-26 (contract policy, not statutory law)."
     },
     "P_FY_START": {
       "id": "P_FY_START",
@@ -59,33 +59,44 @@
     "P_ALLOWED_TAXPAYER_TYPES": {
       "id": "P_ALLOWED_TAXPAYER_TYPES",
       "kind": "PRODUCT_POLICY",
-      "value": ["INDIVIDUAL"],
+      "value": [
+        "INDIVIDUAL"
+      ],
       "unit": "enum_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
       "citation_1961": "s.2(31)",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1_ADR011",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Individual scope only."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Individual scope only (contract policy, not statutory law)."
     },
     "P_ALLOWED_RESIDENCIES": {
       "id": "P_ALLOWED_RESIDENCIES",
       "kind": "PRODUCT_POLICY",
-      "value": ["ROR", "RNOR", "NON_RESIDENT"],
+      "value": [
+        "ROR",
+        "RNOR",
+        "NON_RESIDENT"
+      ],
       "unit": "enum_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
       "citation_1961": "s.6",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1_ADR011",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Residency enum allowed when taxpayer.residency is supplied."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Residency enum allowed when taxpayer.residency is supplied (contract policy, not statutory law)."
     },
     "L_SUPPORTED_SECTIONS": {
       "id": "L_SUPPORTED_SECTIONS",
       "kind": "LEGAL",
-      "value": ["54", "54F", "54EC", "54B"],
+      "value": [
+        "54",
+        "54F",
+        "54EC",
+        "54B"
+      ],
       "unit": "section_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
@@ -99,10 +110,24 @@
       "id": "L_SECTION_ELIGIBLE_BUCKETS",
       "kind": "LEGAL",
       "value": {
-        "54": ["LTCG_112_INDEXED_OPTION", "LTCG_112_NO_INDEX"],
-        "54F": ["LTCG_112_INDEXED_OPTION", "LTCG_112_NO_INDEX", "LTCG_112A"],
-        "54EC": ["LTCG_112_INDEXED_OPTION", "LTCG_112_NO_INDEX"],
-        "54B": ["STCG_NORMAL", "LTCG_112_INDEXED_OPTION", "LTCG_112_NO_INDEX"]
+        "54": [
+          "LTCG_112_INDEXED_OPTION",
+          "LTCG_112_NO_INDEX"
+        ],
+        "54F": [
+          "LTCG_112_INDEXED_OPTION",
+          "LTCG_112_NO_INDEX",
+          "LTCG_112A"
+        ],
+        "54EC": [
+          "LTCG_112_INDEXED_OPTION",
+          "LTCG_112_NO_INDEX"
+        ],
+        "54B": [
+          "STCG_NORMAL",
+          "LTCG_112_INDEXED_OPTION",
+          "LTCG_112_NO_INDEX"
+        ]
       },
       "unit": "mapping",
       "applies_from": "2025-04-01",
@@ -221,7 +246,10 @@
       "id": "RD-CGX-01",
       "kind": "READING",
       "value": "STRICT_POST_TRANSFER_ONLY",
-      "allowed_values": ["STRICT_POST_TRANSFER_ONLY", "ALLOW_PRE_SALE_IF_WITHIN_3Y"],
+      "allowed_values": [
+        "STRICT_POST_TRANSFER_ONLY",
+        "ALLOW_PRE_SALE_IF_WITHIN_3Y"
+      ],
       "unit": "enum",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
@@ -235,7 +263,10 @@
       "id": "RD-CGX-02",
       "kind": "READING",
       "value": "HIGHEST_TAX_RATE_BUCKET_FIRST",
-      "allowed_values": ["HIGHEST_TAX_RATE_BUCKET_FIRST", "SORTED_BY_ID"],
+      "allowed_values": [
+        "HIGHEST_TAX_RATE_BUCKET_FIRST",
+        "SORTED_BY_ID"
+      ],
       "unit": "enum",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
@@ -255,8 +286,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1_ADR011",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "2-decimal paise precision."
+      "reading_level": "MEMORY_ONLY",
+      "note": "2-decimal paise precision (contract policy, not statutory law)."
     },
     "P_MONEY_ROUNDING": {
       "id": "P_MONEY_ROUNDING",
@@ -268,8 +299,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1_ADR011",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Final rounding mode for s.54F proportionate exemption."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Final rounding mode for s.54F proportionate exemption (contract policy, not statutory law)."
     },
     "P_MAX_ABS_AMOUNT": {
       "id": "P_MAX_ABS_AMOUNT",
@@ -281,8 +312,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1_ADR011",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum accepted non-negative monetary figure."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum accepted non-negative monetary figure (contract policy, not statutory law)."
     },
     "P_MAX_INPUT_BYTES": {
       "id": "P_MAX_INPUT_BYTES",
@@ -294,8 +325,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1_ADR011",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "1 MiB payload ceiling."
+      "reading_level": "MEMORY_ONLY",
+      "note": "1 MiB payload ceiling (contract policy, not statutory law)."
     },
     "P_MAX_CLAIMS": {
       "id": "P_MAX_CLAIMS",
@@ -307,8 +338,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1_ADR011",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum claims per run."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum claims per run (contract policy, not statutory law)."
     },
     "P_MAX_JSON_DEPTH": {
       "id": "P_MAX_JSON_DEPTH",
@@ -320,8 +351,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1_ADR011",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum JSON nesting depth."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum JSON nesting depth (contract policy, not statutory law)."
     },
     "P_MAX_DIGIT_CHARS": {
       "id": "P_MAX_DIGIT_CHARS",
@@ -333,8 +364,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1_ADR011",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum string length for numbers."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum string length for numbers (contract policy, not statutory law)."
     }
   }
 }

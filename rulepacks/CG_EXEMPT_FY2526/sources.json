@@ -24,8 +24,8 @@
       "publisher": "TaxDesk Team Architecture",
       "url": "repo:rulepacks/_contracts/ICI_0_1/SPEC.md",
       "accessed_date": "2026-12-15",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Defines ICI 0.1.0 capital_gains buckets and ORDER_DEPENDENT alternative_total structure."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Defines ICI 0.1.0 capital_gains buckets and ORDER_DEPENDENT alternative_total structure (contract policy, not statutory law)."
     }
   ]
 }

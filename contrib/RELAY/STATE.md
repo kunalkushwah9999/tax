@@ -36,16 +36,16 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | A19 | DUAL-ENGINE COMPLEX-CASE MATRIX | A | [P1, after A18 unit 1 and A06] | PENDING | - |
 | A07 | CONTRACT v1.1 FREEZE (PRE-AUTHORISED BY THE TEAM LEAD, 23 Dec 2026) | A | [P1, after A00] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: ADR-017, C1-C6 verified, ENGINE_ACCEPT_V1_1=False default, all 3 v1.1 proposals 2/2 OK, 2/2 tests, 4/4 mutants |
 | A08 | ITR FORM SELECTION (founder item B) | A | [P1, after A07] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: form_selection_hook.py (advisory, never mutates tax), 50L boundary, F01..F12 12/12 CALCULATED_UNAPPROVED (F02 ADR-011 ORDER_DEPENDENT), 2/2 tests, 5/5 mutants |
-| A09 | CAPITAL-GAINS FAMILY WIRING (founder item D1) | A | [P1, after A07 and A08] | PENDING | - |
-| A10 | PRESUMPTIVE AND TRADER WIRING (founder item D2) | A | [P1, after A07 and A09 units 1-2] | PENDING | - |
-| A11 | COMPLIANCE STAGE: 234A, 234B, 234C, 234F, 140A, 244A (founder item D3) | A | [P1, after A07] | PENDING | - |
+| A09 | CAPITAL-GAINS FAMILY WIRING (founder item D1) | A | [P1, after A07 and A08] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: fixed CONTRACT_POLICY reading_level->MEMORY_ONLY in BFCL/CG_EXEMPT/VDA/ESOP_RSU (all 7 CG packs pack_intake 7/7 PASS), capital_gains_pipeline.py (VDA isolation, s.192(1C) deferral block, LOTMATCH->CG chain), 8/8 tests (35+ scenarios), 7/7 mutants |
+| A10 | PRESUMPTIVE AND TRADER WIRING (founder item D2) | A | [P1, after A07 and A09 units 1-2] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: business_hooks.py (PRES 44AD/ADA/AE + TRADER F&O/intraday, 44AB->ca_required_by_law_reasons), 4/4 tests, 5/5 mutants |
+| A11 | COMPLIANCE STAGE: 234A, 234B, 234C, 234F, 140A, 244A (founder item D3) | A | [P1, after A07] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: compliance_hook.py (forwards 44AD/CG/refund optional keys, H8 belated guard), 3/3 tests (12/12 fixtures exact), 5/5 mutants |
 | A12 | MULTI-YEAR CARRY-FORWARD LEDGER | A | [P1, after A09 unit 2 and C07] | PENDING | - |
 | A13 | ENGINE ROBUSTNESS, PERFORMANCE AND THE WARM-UP FIX | A | [P1, after A00] | PENDING | - |
 | A14 | GOLDEN CANDIDATES AND CORPUS GROWTH | A | [P2, grows with A09-A11]  (legacy R36) | PENDING | - |
 | A15 | YEAR-PARAMETRIC ENGINE AND TAX YEAR 2026-27 PACKS | A | [P1 design, after F01 for content] | PENDING | - |
 | A16 | WIRE THE COMPLEX-CASE PACKS (B09-B15) AND TURN BLOCKS INTO ROUTES | A | [P1, after A07; one unit per pack] | PENDING | - |
 | A17 | ITR JSON EXPORT (DRAFT) AND OFFLINE VALIDATION | A | [P3, after F06 and A08] | PENDING | - |
-| B00 | PACK FOLLOW-UPS FROM DEV-01 AND HONESTY RELABEL | B | [P1]  (legacy R29) | PENDING | - |
+| B00 | PACK FOLLOW-UPS FROM DEV-01 AND HONESTY RELABEL | B | [P1]  (legacy R29) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: SURCHARGE CONTRACT_POLICY->MEMORY_ONLY (7/7 intake), docs/ca_review/PARAM_LEVELS.md across 333 params (0 non-H7), 2/2 tests |
 | B01 | OSRC_FY2526: OTHER SOURCES EXTENDED | B | [P1]  (legacy R04, after A07 for the input block) | PENDING | - |
 | B09 | RESIDENCY_FY2526: RESIDENT, NON-RESIDENT, RNOR AND DEEMED RESIDENT | B | [P1] | PENDING | - |
 | B10 | FOREIGN_FY2526: FOREIGN INCOME, TREATY RELIEF AND FOREIGN TAX CREDIT | B | [P1, after B09] | PENDING | - |
@@ -55,7 +55,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | B04 | CHECKLIST_FY2526 | B | [P2, after B02]  (legacy R12) | PENDING | - |
 | B05 | RECON_AIS_FY2526 | B | [P2]  (legacy R13) | PENDING | - |
 | B06 | NOTICE_FY2526 | B | [P2]  (legacy R14) | PENDING | - |
-| B07 | PRIVACY_DPDP pack | B | [P2]  (legacy R22, helped by C10) | PENDING | - |
+| B07 | PRIVACY_DPDP pack | B | [P2]  (legacy R22, helped by C10) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: extracted v003 from incoming-zips (superseded zips removed), Decimal JSON + # not money + .gov.in PDF scan rule, retention sweeper sim, 44/44 tests |
 | B08 | CORE PACK GAP SWEEP | B | [P2, after A01] | PENDING | - |
 | B12 | ARREARS_FY2526: RELIEF FOR SALARY RECEIVED IN ARREARS OR IN ADVANCE (SECTION 89) | B | [P2] | PENDING | - |
 | B13 | CLUBBING_FY2526: CLUBBING OF INCOME AND HUF AS A TAXPAYER | B | [P2] | PENDING | - |

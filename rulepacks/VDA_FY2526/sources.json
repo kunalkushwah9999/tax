@@ -24,8 +24,8 @@
       "publisher": "TaxDesk Team Architecture",
       "url": "repo:rulepacks/_contracts/ICI_0_1/SPEC.md",
       "accessed_date": "2026-12-15",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Places VDA_115BBH under heads.capital_gains.special[] identically in NEW and OLD regimes (PC-14) and TDS under credits.tds."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Places VDA_115BBH under heads.capital_gains.special[] identically in NEW and OLD regimes (PC-14) and TDS under credits.tds (contract policy, not statutory law)."
     }
   ]
 }

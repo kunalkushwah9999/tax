@@ -1,0 +1,41 @@
+{
+  "claims": {
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  },
+  "created_on": "2026-12-07",
+  "depends_on_contracts": [],
+  "kind": "SPEC",
+  "milestone": "M1",
+  "owner": "DEV-07",
+  "pack_id": "PRIVACY_DPDP",
+  "period": {
+    "act": "ITA_1961",
+    "assessment_year": "2026-27",
+    "income_fy": "2025-26",
+    "tax_year": null
+  },
+  "scope_in": [
+    "Data inventory and data-flow map of TaxDesk 5.5.0",
+    "Proposed purposes",
+    "Retention schedule skeleton",
+    "Open questions for CA, lawyer and lead"
+  ],
+  "scope_out": [
+    "Legal advice",
+    "Any compliance or certification claim",
+    "Real personal data",
+    "Retention periods (all UNDECIDED)"
+  ],
+  "status": "DRAFT_UNAPPROVED",
+  "tested_with": {
+    "command": "python3 -m unittest -v",
+    "python": "3.12.3"
+  },
+  "title": "Privacy: data inventory, retention, notices and breach handling (DPDP)",
+  "version": "0.0.3",
+  "work_state": "WIP_CHUNK_3_OF_M1"
+}

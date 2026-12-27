@@ -14,8 +14,8 @@
       "citation_1961": "s.2(34)",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Financial year covered by this pack."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Financial year covered by this pack (contract policy, not statutory law)."
     },
     "P_EXPECTED_ACT": {
       "id": "P_EXPECTED_ACT",
@@ -27,13 +27,16 @@
       "citation_1961": "Income-tax Act, 1961",
       "citation_2025": "UNMAPPED",
       "source_ref": "FINANCE_ACT_FIRST_SCHED_INCOMETAX_INDIA",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "ITA 1961 governs FY2025-26."
+      "reading_level": "MEMORY_ONLY",
+      "note": "ITA 1961 governs FY2025-26 (contract policy, not statutory law)."
     },
     "P_ALLOWED_REGIMES": {
       "id": "P_ALLOWED_REGIMES",
       "kind": "LEGAL",
-      "value": ["NEW", "OLD"],
+      "value": [
+        "NEW",
+        "OLD"
+      ],
       "unit": "enum_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
@@ -46,45 +49,87 @@
     "P_ALLOWED_TAXPAYER_TYPES": {
       "id": "P_ALLOWED_TAXPAYER_TYPES",
       "kind": "PRODUCT_POLICY",
-      "value": ["INDIVIDUAL"],
+      "value": [
+        "INDIVIDUAL"
+      ],
       "unit": "enum_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
       "citation_1961": "s.2(31)",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Individual scope only."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Individual scope only (contract policy, not statutory law)."
     },
     "P_ALLOWED_RESIDENCIES": {
       "id": "P_ALLOWED_RESIDENCIES",
       "kind": "PRODUCT_POLICY",
-      "value": ["ROR", "RNOR", "NON_RESIDENT"],
+      "value": [
+        "ROR",
+        "RNOR",
+        "NON_RESIDENT"
+      ],
       "unit": "enum_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
       "citation_1961": "s.6",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Residency enum allowed when taxpayer.residency is supplied."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Residency enum allowed when taxpayer.residency is supplied (contract policy, not statutory law)."
     },
     "L_SURCHARGE_BANDS_BY_REGIME": {
       "id": "L_SURCHARGE_BANDS_BY_REGIME",
       "kind": "LEGAL",
       "value": {
         "OLD": [
-          {"lower": "0.00", "upper": "5000000.00", "rate": "0.00"},
-          {"lower": "5000000.00", "upper": "10000000.00", "rate": "0.10"},
-          {"lower": "10000000.00", "upper": "20000000.00", "rate": "0.15"},
-          {"lower": "20000000.00", "upper": "50000000.00", "rate": "0.25"},
-          {"lower": "50000000.00", "upper": null, "rate": "0.37"}
+          {
+            "lower": "0.00",
+            "upper": "5000000.00",
+            "rate": "0.00"
+          },
+          {
+            "lower": "5000000.00",
+            "upper": "10000000.00",
+            "rate": "0.10"
+          },
+          {
+            "lower": "10000000.00",
+            "upper": "20000000.00",
+            "rate": "0.15"
+          },
+          {
+            "lower": "20000000.00",
+            "upper": "50000000.00",
+            "rate": "0.25"
+          },
+          {
+            "lower": "50000000.00",
+            "upper": null,
+            "rate": "0.37"
+          }
         ],
         "NEW": [
-          {"lower": "0.00", "upper": "5000000.00", "rate": "0.00"},
-          {"lower": "5000000.00", "upper": "10000000.00", "rate": "0.10"},
-          {"lower": "10000000.00", "upper": "20000000.00", "rate": "0.15"},
-          {"lower": "20000000.00", "upper": null, "rate": "0.25"}
+          {
+            "lower": "0.00",
+            "upper": "5000000.00",
+            "rate": "0.00"
+          },
+          {
+            "lower": "5000000.00",
+            "upper": "10000000.00",
+            "rate": "0.10"
+          },
+          {
+            "lower": "10000000.00",
+            "upper": "20000000.00",
+            "rate": "0.15"
+          },
+          {
+            "lower": "20000000.00",
+            "upper": null,
+            "rate": "0.25"
+          }
         ]
       },
       "unit": "band_table",
@@ -131,7 +176,10 @@
     "L_UNCAPPED_SPECIAL_BUCKETS": {
       "id": "L_UNCAPPED_SPECIAL_BUCKETS",
       "kind": "LEGAL",
-      "value": ["VDA_115BBH", "WINNINGS_115BB"],
+      "value": [
+        "VDA_115BBH",
+        "WINNINGS_115BB"
+      ],
       "unit": "bucket_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
@@ -192,7 +240,10 @@
       "id": "RD-SUR-01",
       "kind": "READING",
       "value": "ESTIMATE_CAPPED_INCOME_FROM_TAX",
-      "allowed_values": ["ESTIMATE_CAPPED_INCOME_FROM_TAX", "USE_TOTAL_INCOME_THRESHOLD"],
+      "allowed_values": [
+        "ESTIMATE_CAPPED_INCOME_FROM_TAX",
+        "USE_TOTAL_INCOME_THRESHOLD"
+      ],
       "unit": "enum",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
@@ -206,7 +257,10 @@
       "id": "RD-SUR-02",
       "kind": "READING",
       "value": "NORMAL_ON_TOP",
-      "allowed_values": ["NORMAL_ON_TOP", "SPECIAL_ON_TOP"],
+      "allowed_values": [
+        "NORMAL_ON_TOP",
+        "SPECIAL_ON_TOP"
+      ],
       "unit": "enum",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
@@ -226,8 +280,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Paise precision."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Paise precision (contract policy, not statutory law)."
     },
     "P_MONEY_ROUNDING": {
       "id": "P_MONEY_ROUNDING",
@@ -239,8 +293,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Standard rounding mode; final surcharge strictly never exceeds marginal relief ceiling."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Standard rounding mode; final surcharge strictly never exceeds marginal relief ceiling (contract policy, not statutory law)."
     },
     "P_MAX_ABS_AMOUNT": {
       "id": "P_MAX_ABS_AMOUNT",
@@ -252,8 +306,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum accepted money figure."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum accepted money figure (contract policy, not statutory law)."
     },
     "P_MAX_INPUT_BYTES": {
       "id": "P_MAX_INPUT_BYTES",
@@ -265,8 +319,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "1 MiB payload ceiling."
+      "reading_level": "MEMORY_ONLY",
+      "note": "1 MiB payload ceiling (contract policy, not statutory law)."
     },
     "P_MAX_JSON_DEPTH": {
       "id": "P_MAX_JSON_DEPTH",
@@ -278,8 +332,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum JSON nesting depth."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum JSON nesting depth (contract policy, not statutory law)."
     },
     "P_MAX_DIGIT_CHARS": {
       "id": "P_MAX_DIGIT_CHARS",
@@ -291,8 +345,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum string length for numeric strings."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum string length for numeric strings (contract policy, not statutory law)."
     }
   }
 }

@@ -14,8 +14,8 @@
       "citation_1961": "s.2(34)",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI_RI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Current financial year."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Current financial year (contract policy, not statutory law)."
     },
     "P_EXPECTED_ACT": {
       "id": "P_EXPECTED_ACT",
@@ -27,8 +27,8 @@
       "citation_1961": "Income-tax Act, 1961",
       "citation_2025": "UNMAPPED",
       "source_ref": "IT_ACT_1961_ESOP_S17_S49_FA2024",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "ITA 1961 governs FY2025-26."
+      "reading_level": "MEMORY_ONLY",
+      "note": "ITA 1961 governs FY2025-26 (contract policy, not statutory law)."
     },
     "P_FY_START": {
       "id": "P_FY_START",
@@ -59,28 +59,34 @@
     "P_ALLOWED_TAXPAYER_TYPES": {
       "id": "P_ALLOWED_TAXPAYER_TYPES",
       "kind": "PRODUCT_POLICY",
-      "value": ["INDIVIDUAL"],
+      "value": [
+        "INDIVIDUAL"
+      ],
       "unit": "enum_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
       "citation_1961": "s.17(2)(vi) / s.2(31)",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI_RI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Individual employees only."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Individual employees only (contract policy, not statutory law)."
     },
     "P_ALLOWED_RESIDENCIES": {
       "id": "P_ALLOWED_RESIDENCIES",
       "kind": "PRODUCT_POLICY",
-      "value": ["ROR", "RNOR", "NON_RESIDENT"],
+      "value": [
+        "ROR",
+        "RNOR",
+        "NON_RESIDENT"
+      ],
       "unit": "enum_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
       "citation_1961": "s.6",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI_RI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Allowed residency values."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Allowed residency values (contract policy, not statutory law)."
     },
     "P_REQUIRED_CURRENCY": {
       "id": "P_REQUIRED_CURRENCY",
@@ -92,8 +98,8 @@
       "citation_1961": "Rule 115 (external SBI TTBR conversion)",
       "citation_2025": "UNMAPPED",
       "source_ref": "DEV02_SECONDARY_ESOP_RULES_NOTES",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Foreign RSUs/stocks must be converted to INR externally before invoking ESOP_RSU_FY2526."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Foreign RSUs/stocks must be converted to INR externally before invoking ESOP_RSU_FY2526 (contract policy, not statutory law)."
     },
     "L_HOLDING_MONTHS_LISTED_INDIA": {
       "id": "L_HOLDING_MONTHS_LISTED_INDIA",
@@ -164,7 +170,10 @@
       "id": "RD-ESOP-01",
       "kind": "READING",
       "value": "CALENDAR_MONTHS",
-      "allowed_values": ["CALENDAR_MONTHS", "EXACT_DAYS_365_730"],
+      "allowed_values": [
+        "CALENDAR_MONTHS",
+        "EXACT_DAYS_365_730"
+      ],
       "unit": "enum",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
@@ -178,7 +187,10 @@
       "id": "RD-ESOP-02",
       "kind": "READING",
       "value": "FMV_ONLY_S49_2AA",
-      "allowed_values": ["FMV_ONLY_S49_2AA", "HIGHER_OF_FMV_AND_PRICE_PAID"],
+      "allowed_values": [
+        "FMV_ONLY_S49_2AA",
+        "HIGHER_OF_FMV_AND_PRICE_PAID"
+      ],
       "unit": "enum",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
@@ -198,8 +210,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI_RI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "All rupee amounts rounded/stored at 2 decimal places."
+      "reading_level": "MEMORY_ONLY",
+      "note": "All rupee amounts rounded/stored at 2 decimal places (contract policy, not statutory law)."
     },
     "P_MONEY_ROUNDING": {
       "id": "P_MONEY_ROUNDING",
@@ -211,8 +223,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI_RI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Final rupee rounding mode applied to perquisite and sale totals without rounding per-share prices mid-way."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Final rupee rounding mode applied to perquisite and sale totals without rounding per-share prices mid-way (contract policy, not statutory law)."
     },
     "P_MAX_ABS_AMOUNT": {
       "id": "P_MAX_ABS_AMOUNT",
@@ -224,8 +236,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI_RI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum accepted non-negative monetary figure."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum accepted non-negative monetary figure (contract policy, not statutory law)."
     },
     "P_MAX_INPUT_BYTES": {
       "id": "P_MAX_INPUT_BYTES",
@@ -237,8 +249,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI_RI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "1 MiB maximum JSON payload size."
+      "reading_level": "MEMORY_ONLY",
+      "note": "1 MiB maximum JSON payload size (contract policy, not statutory law)."
     },
     "P_MAX_ROWS": {
       "id": "P_MAX_ROWS",
@@ -250,8 +262,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI_RI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum allotments and sales accepted per run."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum allotments and sales accepted per run (contract policy, not statutory law)."
     },
     "P_MAX_JSON_DEPTH": {
       "id": "P_MAX_JSON_DEPTH",
@@ -263,8 +275,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI_RI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum JSON nesting depth."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum JSON nesting depth (contract policy, not statutory law)."
     },
     "P_MAX_DIGIT_CHARS": {
       "id": "P_MAX_DIGIT_CHARS",
@@ -276,8 +288,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ADR_011_ICI_RI",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum string length for numbers."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum string length for numbers (contract policy, not statutory law)."
     }
   }
 }

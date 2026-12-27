@@ -42,8 +42,8 @@
       "publisher": "TaxDesk Team Architecture",
       "url": "repo:team/ADR-011_order-dependent-results.md",
       "accessed_date": "2026-12-15",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Defines ORDER_DEPENDENT warning, workings.alternative_total, and CG/BFCL ownership of capital-loss set-off before SETOFF_FY2526."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Defines ORDER_DEPENDENT warning, workings.alternative_total, and CG/BFCL ownership of capital-loss set-off before SETOFF_FY2526 (contract policy, not statutory law)."
     }
   ]
 }

@@ -24,8 +24,8 @@
       "publisher": "TaxDesk Team Architecture",
       "url": "repo:rulepacks/_contracts/ICI_0_1/SPEC.md",
       "accessed_date": "2026-12-15",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Defines deferred_esop_tax screening flag in RETURN_INPUT_V1, ORDER_DEPENDENT warnings, and ICI 0.1.0 capital gains & salary heads."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Defines deferred_esop_tax screening flag in RETURN_INPUT_V1, ORDER_DEPENDENT warnings, and ICI 0.1.0 capital gains & salary heads (contract policy, not statutory law)."
     }
   ]
 }

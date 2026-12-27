@@ -344,7 +344,15 @@ def _scan_text_common(text: str, rel: str, ctx: dict, report: Reporter, index: L
             if has_u and has_l and has_d and not blob.startswith(("AAAAA", "http")):
                 ln = index.line(m.start())
                 same_line = index.line_text(ln)
-                if not SRI_CONTEXT_RE.search(same_line):
+                col = m.start() - text.rfind("\n", 0, m.start()) - 1
+                after = same_line[col + len(blob) : col + len(blob) + 5].lower()
+                is_gov_pdf_path = (
+                    "?" not in same_line
+                    and "#" not in same_line
+                    and bool(re.search(r"https?://[A-Za-z0-9.-]+\.gov\.in/", same_line[:col] + blob))
+                    and (blob.lower().endswith(".pdf") or after.startswith(".pdf"))
+                )
+                if not SRI_CONTEXT_RE.search(same_line) and not is_gov_pdf_path:
                     report.add("SECRET_BASE64_BLOB", mask_value(blob), ln)
 
     if not is_self_prompt:

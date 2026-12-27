@@ -14,8 +14,8 @@
       "citation_1961": "s.2(34) / PY 2025-26",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Financial year covered by this pack."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Financial year covered by this pack (contract policy, not statutory law)."
     },
     "P_EXPECTED_ACT": {
       "id": "P_EXPECTED_ACT",
@@ -27,8 +27,8 @@
       "citation_1961": "Income-tax Act, 1961",
       "citation_2025": "UNMAPPED",
       "source_ref": "IT_ACT_1961_S115BBH_INCOMETAX_INDIA",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "ITA 1961 governs FY2025-26."
+      "reading_level": "MEMORY_ONLY",
+      "note": "ITA 1961 governs FY2025-26 (contract policy, not statutory law)."
     },
     "P_FY_START": {
       "id": "P_FY_START",
@@ -59,28 +59,34 @@
     "P_ALLOWED_TAXPAYER_TYPES": {
       "id": "P_ALLOWED_TAXPAYER_TYPES",
       "kind": "PRODUCT_POLICY",
-      "value": ["INDIVIDUAL"],
+      "value": [
+        "INDIVIDUAL"
+      ],
       "unit": "enum_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
       "citation_1961": "s.2(31)",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Individual scope only."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Individual scope only (contract policy, not statutory law)."
     },
     "P_ALLOWED_RESIDENCIES": {
       "id": "P_ALLOWED_RESIDENCIES",
       "kind": "PRODUCT_POLICY",
-      "value": ["ROR", "RNOR", "NON_RESIDENT"],
+      "value": [
+        "ROR",
+        "RNOR",
+        "NON_RESIDENT"
+      ],
       "unit": "enum_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
       "citation_1961": "s.6",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Residency enum allowed when taxpayer.residency is supplied."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Residency enum allowed when taxpayer.residency is supplied (contract policy, not statutory law)."
     },
     "P_REQUIRED_CURRENCY": {
       "id": "P_REQUIRED_CURRENCY",
@@ -92,8 +98,8 @@
       "citation_1961": "Rule 115 (external FX conversion)",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Foreign currency conversion is excluded; user/upstream must supply INR amounts."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Foreign currency conversion is excluded; user/upstream must supply INR amounts (contract policy, not statutory law)."
     },
     "L_VDA_BUCKET": {
       "id": "L_VDA_BUCKET",
@@ -105,8 +111,8 @@
       "citation_1961": "s.115BBH(1)(a)",
       "citation_2025": "s.194 Table Item 4 (SECONDARY_SOURCE)",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "ICI 0.1.0 special capital gains bucket name for VDA transfers."
+      "reading_level": "MEMORY_ONLY",
+      "note": "ICI 0.1.0 special capital gains bucket name for VDA transfers (contract policy, not statutory law)."
     },
     "L_VDA_RATE_115BBH": {
       "id": "L_VDA_RATE_115BBH",
@@ -202,15 +208,21 @@
     "P_BLOCKED_NON_TRANSFER_TYPES": {
       "id": "P_BLOCKED_NON_TRANSFER_TYPES",
       "kind": "PRODUCT_POLICY",
-      "value": ["MINING", "STAKING", "AIRDROP", "GIFT_RECEIPT", "HARD_FORK"],
+      "value": [
+        "MINING",
+        "STAKING",
+        "AIRDROP",
+        "GIFT_RECEIPT",
+        "HARD_FORK"
+      ],
       "unit": "enum_list",
       "applies_from": "2025-04-01",
       "applies_to": "2026-03-31",
       "citation_1961": "s.56(2)(x) / s.115BBH scope boundary",
       "citation_2025": "UNMAPPED",
       "source_ref": "DEV02_SECONDARY_VDA_194S_2025",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Receipt/creation events (mining, staking rewards, airdrops, gifts) are outside this transfer-level pack."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Receipt/creation events (mining, staking rewards, airdrops, gifts) are outside this transfer-level pack (contract policy, not statutory law)."
     },
     "P_MONEY_QUANTUM": {
       "id": "P_MONEY_QUANTUM",
@@ -222,8 +234,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "All monetary outputs quantized to 2 decimals."
+      "reading_level": "MEMORY_ONLY",
+      "note": "All monetary outputs quantized to 2 decimals (contract policy, not statutory law)."
     },
     "P_MONEY_ROUNDING": {
       "id": "P_MONEY_ROUNDING",
@@ -235,8 +247,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Rounding mode used for indicative tax reference computation."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Rounding mode used for indicative tax reference computation (contract policy, not statutory law)."
     },
     "P_MAX_ABS_AMOUNT": {
       "id": "P_MAX_ABS_AMOUNT",
@@ -248,8 +260,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum accepted non-negative monetary figure."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum accepted non-negative monetary figure (contract policy, not statutory law)."
     },
     "P_MAX_INPUT_BYTES": {
       "id": "P_MAX_INPUT_BYTES",
@@ -261,8 +273,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "1 MiB maximum JSON payload size."
+      "reading_level": "MEMORY_ONLY",
+      "note": "1 MiB maximum JSON payload size (contract policy, not statutory law)."
     },
     "P_MAX_ROWS": {
       "id": "P_MAX_ROWS",
@@ -274,8 +286,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum VDA transfer rows per run."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum VDA transfer rows per run (contract policy, not statutory law)."
     },
     "P_MAX_JSON_DEPTH": {
       "id": "P_MAX_JSON_DEPTH",
@@ -287,8 +299,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum JSON nesting depth."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum JSON nesting depth (contract policy, not statutory law)."
     },
     "P_MAX_DIGIT_CHARS": {
       "id": "P_MAX_DIGIT_CHARS",
@@ -300,8 +312,8 @@
       "citation_1961": "Product Policy",
       "citation_2025": "UNMAPPED",
       "source_ref": "TEAM_CONTRACT_ICI_0_1",
-      "reading_level": "CONTRACT_POLICY",
-      "note": "Maximum string length for decimal numbers."
+      "reading_level": "MEMORY_ONLY",
+      "note": "Maximum string length for decimal numbers (contract policy, not statutory law)."
     }
   }
 }
