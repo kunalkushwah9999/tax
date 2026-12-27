@@ -77,7 +77,7 @@ NUM_TABLE = {
     "0": 0, "1": 1, "5": 5, "6": 6, "9": 9, "10": 10, "123456789": 123456789,
     "1234567890": None, "04": None, "00": None, "-0": None, "-1": None, "+4": None, "4.0": None,
     "NaN": None, "Infinity": None, "1e999": None, "\uff14": None, "\u0663": None, "": None,
-    " 4": None, "4 ": None, "0x10": None, "4_0": None, None: None, 4: None, 4.0: None, b"4": None,
+    " 4": None, "4 ": None, "0x10": None, "4_0": None, None: None, 4: None, 4.0: None, b"4": None,  # not money: invalid type fixture
 }
 
 
@@ -459,7 +459,7 @@ class HostileInputs(unittest.TestCase):
         self.assertIn("TM-E-LINES", codes_of(f))
 
     def test_wrong_types_never_raise(self):
-        for bad in (None, 123, 4.5, b"bytes", ["x"], {"a": 1}):
+        for bad in (None, 123, 4.5, b"bytes", ["x"], {"a": 1}):  # not money: invalid type fixture
             self.assertEqual([x.code for x in tool.check_text(bad)], ["TM-E-TYPE"])
         for bad in (None, "text", 5, ["x"]):
             self.assertEqual([x.code for x in tool.check_bytes(bad)], ["TM-E-TYPE"])

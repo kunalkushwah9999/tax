@@ -7,6 +7,7 @@ Exit codes: 0 = every V08 -> V09 pair reproduced exactly; 2 = ICI_0_1/examples n
 The document shape inside this pack is ASSUMED (A6 in contrib/DEV-03/ICI_PEER_CHECK.md); this probe is how the
 assumption gets checked against the real contract. It never edits anything.
 """
+from decimal import Decimal
 import importlib.util
 import json
 import sys
@@ -32,7 +33,7 @@ def strict_load(path):
                 raise ValueError("duplicate key %r in %s" % (k, path.name))
             out[k] = v
         return out
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=pairs)
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=pairs, parse_float=Decimal)
 
 
 def find(prefix):

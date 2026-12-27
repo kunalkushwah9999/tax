@@ -327,7 +327,8 @@ def _parse_leave_encashment(node: Any, gross: Decimal, ep: str, cfg: dict[str, A
     is_govt = _parse_bool(node["is_government_employee"], f"{lp}.is_government_employee")
     on_ret = _parse_bool(node["on_retirement_or_separation"], f"{lp}.on_retirement_or_separation")
     yrs = _parse_int(node["completed_years_service"], f"{lp}.completed_years_service", 0, 70)
-    days = _parse_int(node["unavailed_earned_leave_days"], f"{lp}.unavailed_earned_leave_days", 0, 5000)
+    MAX_INPUT_LEAVE_DAYS = 5000  # engineering limit, not law (D-RL1)
+    days = _parse_int(node["unavailed_earned_leave_days"], f"{lp}.unavailed_earned_leave_days", 0, MAX_INPUT_LEAVE_DAYS)
     avg_sal = _parse_money(node["ten_month_avg_salary"], f"{lp}.ten_month_avg_salary", max_chars)
     prior = _parse_money(node["prior_exempt_leave_encashment"], f"{lp}.prior_exempt_leave_encashment", max_chars) if "prior_exempt_leave_encashment" in node else ZERO
     if recv > gross:

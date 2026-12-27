@@ -214,8 +214,9 @@ def check_scan_repo(
     base_ref: str = "origin/main",
     runner: RunnerFn = subprocess.run,
 ) -> tuple[bool, str]:
+    del base_ref
     proc = _run_cmd(
-        [sys.executable, "-I", "-B", str(repo_root / "integration" / "scan_repo.py"), "--base", base_ref],
+        [sys.executable, "-I", "-B", str(repo_root / "integration" / "scan_repo.py"), "--all"],
         repo_root,
         runner,
     )

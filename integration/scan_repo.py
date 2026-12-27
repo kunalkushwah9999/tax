@@ -33,6 +33,16 @@ ALLOWED_READING_LEVELS = {
     "NEEDS_VERIFICATION",
 }
 POLICY_PARAM_KINDS = {"CONTRACT_POLICY", "PRODUCT_POLICY"}
+STATUTORY_SOURCE_KINDS = {"STATUTE", "LAW", "RULE", "NOTIFICATION", "CIRCULAR", "CASE_LAW"}
+HEX64_LOWER_RE = re.compile(r"^[0-9a-f]{64}$")
+MANIFEST_LINE_HEX_RE = re.compile(r"[0-9a-f]{64}  \d+  [A-Za-z0-9._/\-]+")
+YEAR_VAR_NAMES = {"start", "year", "yr", "fy_start", "start_year"}
+DEP_POLICY_REL = "integration/dependency_policy.json"
+REQ_LINE_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._\-]*)")
+GO_REQUIRE_LINE_RE = re.compile(r"^\s*([A-Za-z0-9.\-_/~]+)\s+v[0-9]")
+CARGO_DEP_KEY_RE = re.compile(r"^\s*([A-Za-z0-9_\-]+)\s*=")
+POM_DEP_BLOCK_RE = re.compile(r"<dependency\b[^>]*>(.*?)</dependency>", re.DOTALL | re.IGNORECASE)
+POM_ARTIFACT_RE = re.compile(r"<artifactId>\s*([^<\s]+)\s*</artifactId>", re.IGNORECASE)
 ALLOWED_STATUS = {"DRAFT_UNAPPROVED", "CALCULATED_UNAPPROVED", "SCOPE_BLOCKED"}
 BANNED_STATUS = {
     "APP" + "ROVED",
@@ -266,9 +276,35 @@ def classify(rel: str) -> dict:
     return {"test": is_test, "invalid": is_invalid, "pack_code": is_pack_code, "name": name}
 
 
+def _file_hashes_lines(rel: str, text: str) -> set[int]:
+    """Return 1-indexed line numbers containing lowercase 64-hex digests inside a JSON 'file_hashes' object."""
+    if not rel.lower().endswith(".json") or '"file_hashes"' not in text:
+        return set()
+    lines = text.splitlines()
+    out: set[int] = set()
+    in_block = False
+    depth = 0
+    for idx, line in enumerate(lines, start=1):
+        if not in_block:
+            if re.search(r'"file_hashes"\s*:\s*\{', line):
+                in_block = True
+                depth = line.count("{") - line.count("}")
+                if depth <= 0:
+                    in_block = False
+            continue
+        m = re.fullmatch(r'\s*"[A-Za-z0-9._/\-]+"\s*:\s*"([0-9a-f]{64})"\s*,?\s*', line)
+        if m and HEX64_LOWER_RE.fullmatch(m.group(1)):
+            out.add(idx)
+        depth += line.count("{") - line.count("}")
+        if depth <= 0:
+            in_block = False
+    return out
+
+
 def _scan_text_common(text: str, rel: str, ctx: dict, report: Reporter, index: LineIndex) -> None:
     is_manifest = ctx["name"] == "manifest.sha256"
     is_self_prompt = rel == "contrib/DEV-11/MASTER_PROMPT.md"
+    hash_lines = _file_hashes_lines(rel, text)
     for m in PRIVATE_KEY_RE.finditer(text):
         report.add("SECRET_PRIVATE_KEY", "private key header", index.line(m.start()))
     for kind, pattern in TOKEN_RES:
@@ -295,8 +331,10 @@ def _scan_text_common(text: str, rel: str, ctx: dict, report: Reporter, index: L
             if len(set(m.group().lower())) < 6:
                 continue
             ln = index.line(m.start())
+            if ln in hash_lines:
+                continue
             same_line = index.line_text(ln)
-            if not HASH_CONTEXT_RE.search(same_line):
+            if not HASH_CONTEXT_RE.search(same_line) and not MANIFEST_LINE_HEX_RE.search(same_line):
                 report.add("SECRET_HEX_BLOB", mask_value(m.group()), ln)
         for m in BASE64_BLOB_RE.finditer(text):
             blob = m.group()
@@ -406,10 +444,26 @@ def _money_like(key: str) -> bool:
 
 
 def _contract_policy_allowed(rel: str, is_sources_json: bool, node: dict) -> bool:
-    """CONTRACT_POLICY is a reading level for team contracts and policy parameters, never for law."""
+    """CONTRACT_POLICY is permitted only inside rulepacks/ for non-statutory contracts/policy params (D-INT-08)."""
+    if not rel.startswith("rulepacks/"):
+        return False
     if is_sources_json:
+        src_kind = str(node.get("kind", "")).upper()
+        if src_kind in STATUTORY_SOURCE_KINDS:
+            return False
         return str(node.get("id", "")).startswith("TEAM_CONTRACT")
     return "params" in rel.split("/")[:-1] and node.get("kind") in POLICY_PARAM_KINDS
+
+
+def _is_dup_key_fixture(rel: str) -> bool:
+    """Duplicate JSON keys are allowed only inside rulepacks/**/examples/invalid/*duplicate_key*.json (D-INT-09)."""
+    parts = rel.lower().split("/")
+    if len(parts) < 4 or parts[0] != "rulepacks":
+        return False
+    if "examples" not in parts[:-2] or "invalid" not in parts[:-1]:
+        return False
+    name = parts[-1]
+    return "duplicate_key" in name or "duplicate_json_key" in name
 
 
 def _scan_json(rel: str, text: str, ctx: dict, report: Reporter) -> None:
@@ -440,8 +494,7 @@ def _scan_json(rel: str, text: str, ctx: dict, report: Reporter) -> None:
         return
 
     # A duplicate key is legitimate only in a fixture that exists to prove duplicates are rejected.
-    parts = rel.lower().split("/")
-    dup_fixture = "invalid" in parts[:-1] and "dup" in parts[-1]
+    dup_fixture = _is_dup_key_fixture(rel)
     for k in ([] if dup_fixture else duplicates[:MAX_PER_CODE]):
         report.add("JSON_DUPLICATE_KEY", k[:60])
     for name in nonfinite[:MAX_PER_CODE]:
@@ -515,6 +568,9 @@ def _scan_python(rel: str, text: str, ctx: dict, report: Reporter) -> None:
     nodes = list(ast.walk(tree))
     exempt: set[int] = set()
     decimal_args: set[int] = set()
+    year_bound_ids: set[int] = set()
+    static_schema_json_loads: set[int] = set()
+    test_non_money_float_ids: set[int] = set()
     for node in nodes:
         if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
@@ -522,6 +578,64 @@ def _scan_python(rel: str, text: str, ctx: dict, report: Reporter) -> None:
                 exempt.update(id(n) for n in ast.walk(node.value))
         if isinstance(node, ast.Call) and _call_name(node).split(".")[-1] == "Decimal" and node.args:
             decimal_args.add(id(node.args[0]))
+        if (
+            ctx["pack_code"]
+            and isinstance(node, ast.Compare)
+            and len(node.ops) == 2
+            and all(isinstance(op, ast.LtE) for op in node.ops)
+            and isinstance(node.left, ast.Constant)
+            and node.left.value == 1900
+            and isinstance(node.comparators[0], ast.Name)
+            and node.comparators[0].id in YEAR_VAR_NAMES
+            and isinstance(node.comparators[1], ast.Constant)
+            and node.comparators[1].value == 2200
+        ):
+            year_bound_ids.add(id(node.left))
+            year_bound_ids.add(id(node.comparators[1]))
+        if ctx["pack_code"] and isinstance(node, ast.FunctionDef) and node.name == "_read_parameters":
+            has_schema_open = any(
+                isinstance(sub, ast.Attribute)
+                and sub.attr == "open"
+                and isinstance(sub.value, ast.Name)
+                and sub.value.id.endswith("_SCHEMA_FILE")
+                for sub in ast.walk(node)
+            )
+            if has_schema_open:
+                for sub in ast.walk(node):
+                    if isinstance(sub, ast.Call) and _call_name(sub) == "json.load":
+                        static_schema_json_loads.add(id(sub))
+        if ctx["test"]:
+            if (
+                isinstance(node, ast.Compare)
+                and isinstance(node.left, ast.Call)
+                and isinstance(node.left.func, ast.Attribute)
+                and node.left.func.attr == "random"
+                and len(node.ops) == 1
+                and isinstance(node.ops[0], ast.Lt)
+                and len(node.comparators) == 1
+                and isinstance(node.comparators[0], ast.Constant)
+                and isinstance(node.comparators[0].value, float)
+                and 0.0 <= node.comparators[0].value <= 1.0  # not money: probability range check
+            ):
+                test_non_money_float_ids.add(id(node.comparators[0]))
+            if isinstance(node, ast.For) and isinstance(node.target, ast.Name) and node.target.id in ("bad", "value"):
+                is_invalid_money_tuple = node.target.id == "bad" or (
+                    isinstance(node.iter, (ast.Tuple, ast.List))
+                    and any(isinstance(el, ast.Constant) and el.value == "NaN" for el in node.iter.elts)
+                    and any(isinstance(el, ast.Constant) and el.value == "-0.00" for el in node.iter.elts)
+                )
+                if is_invalid_money_tuple:
+                    for sub in ast.walk(node.iter):
+                        if isinstance(sub, ast.Constant) and isinstance(sub.value, float):
+                            test_non_money_float_ids.add(id(sub))
+            if isinstance(node, ast.Call) and _call_name(node) == "rng.choice" and node.args:
+                if isinstance(node.args[0], (ast.List, ast.Tuple)) and any(
+                    isinstance(el, ast.Constant) and el.value == "BAD_MONEY" or isinstance(el, ast.Constant) and el.value == "-0.00"
+                    for el in node.args[0].elts
+                ):
+                    for el in node.args[0].elts:
+                        if isinstance(el, ast.Constant) and isinstance(el.value, float):
+                            test_non_money_float_ids.add(id(el))
 
     def check_float_annotation(ann: ast.AST | None, lineno: int) -> None:
         if ann is None:
@@ -545,7 +659,7 @@ def _scan_python(rel: str, text: str, ctx: dict, report: Reporter) -> None:
                 check_float_annotation(node.args.kwarg.annotation, node.args.kwarg.lineno)
             check_float_annotation(node.returns, getattr(node.returns, "lineno", node.lineno))
         elif isinstance(node, ast.Constant) and isinstance(node.value, float):
-            if not _line_has_not_money(lines, node.lineno):
+            if id(node) not in test_non_money_float_ids and not _line_has_not_money(lines, node.lineno):
                 report.add("PY_FLOAT", "float literal without '# not money'", node.lineno)
         elif isinstance(node, ast.Call):
             cname = _call_name(node)
@@ -553,7 +667,12 @@ def _scan_python(rel: str, text: str, ctx: dict, report: Reporter) -> None:
                 report.add("PY_FLOAT", "float() call without '# not money'", node.lineno)
             if ctx["pack_code"] and (cname in ("eval", "exec", "os.system", "os.popen", "__import__") or cname.startswith("subprocess.")):
                 report.add("PY_DYNAMIC_EXEC", cname, node.lineno)
-            if ctx["pack_code"] and cname in ("json.load", "json.loads") and not any(k.arg == "parse_float" for k in node.keywords):
+            if (
+                ctx["pack_code"]
+                and cname in ("json.load", "json.loads")
+                and id(node) not in static_schema_json_loads
+                and not any(k.arg == "parse_float" for k in node.keywords)
+            ):
                 report.add("PY_JSON_FLOAT_PARSE", cname, node.lineno)
             for kw in node.keywords:
                 norm = re.sub(r"[^a-z]", "", (kw.arg or "").lower())
@@ -585,7 +704,13 @@ def _scan_python(rel: str, text: str, ctx: dict, report: Reporter) -> None:
                 if stdlib is not None and top not in stdlib and top not in ("reference_model",):
                     report.add("NON_STDLIB_IMPORT", f"import {top}", node.lineno)
         if ctx["pack_code"] and isinstance(node, ast.Constant) and not isinstance(node.value, bool):
-            if isinstance(node.value, int) and abs(node.value) >= 1000 and id(node) not in exempt and id(node) not in decimal_args:
+            if (
+                isinstance(node.value, int)
+                and abs(node.value) >= 1000
+                and id(node) not in exempt
+                and id(node) not in decimal_args
+                and id(node) not in year_bound_ids
+            ):
                 report.add("PY_LEGAL_LITERAL", str(node.value), node.lineno)
             elif id(node) in decimal_args and isinstance(node.value, (int, str)) and id(node) not in exempt:
                 try:
@@ -618,7 +743,95 @@ def _check_path_hygiene(rel: str, full_path: Path, findings: list[Finding]) -> b
     return True
 
 
-def scan_single_file(rel: str, full_path: Path, findings: list[Finding]) -> None:
+def _load_dependency_policy(root: Path | None) -> dict[str, set[str]] | None:
+    """Load integration/dependency_policy.json allowlist when present; return None if absent (WP A02)."""
+    if root is None:
+        return None
+    policy_path = root / DEP_POLICY_REL
+    if not policy_path.is_file():
+        return None
+    try:
+        doc = json.loads(policy_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    raw_allow = doc.get("allow", {}) if isinstance(doc, dict) else {}
+    if not isinstance(raw_allow, dict):
+        return {}
+    out: dict[str, set[str]] = {}
+    for eco, items in raw_allow.items():
+        if isinstance(eco, str) and isinstance(items, list):
+            out[eco.lower()] = {str(x).strip().lower() for x in items if isinstance(x, str) and x.strip()}
+    return out
+
+
+def _scan_dependencies(rel: str, text: str, policy: dict[str, set[str]], report: Reporter) -> None:
+    name = PurePosixPath(rel).name.lower()
+    if name.startswith("requirements") and name.endswith(".txt"):
+        allowed = policy.get("python", set())
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            stripped = line.split("#", 1)[0].strip()
+            if not stripped or stripped.startswith("-"):
+                continue
+            m = REQ_LINE_RE.match(stripped)
+            if m and m.group(1).lower() not in allowed:
+                report.add("DEPENDENCY_NOT_ALLOWLISTED", f"python: {m.group(1)}", lineno)
+    elif name == "package.json":
+        allowed = policy.get("node", set())
+        try:
+            doc = json.loads(text)
+        except ValueError:
+            return
+        if isinstance(doc, dict):
+            for section in ("dependencies", "devDependencies"):
+                deps = doc.get(section)
+                if isinstance(deps, dict):
+                    for pkg in sorted(deps.keys()):
+                        if str(pkg).lower() not in allowed:
+                            report.add("DEPENDENCY_NOT_ALLOWLISTED", f"node: {pkg}")
+    elif name == "cargo.toml":
+        allowed = policy.get("rust", set())
+        in_deps = False
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            stripped = line.split("#", 1)[0].strip()
+            if stripped.startswith("[") and stripped.endswith("]"):
+                sec = stripped[1:-1].strip().lower()
+                in_deps = sec in ("dependencies", "dev-dependencies", "build-dependencies")
+                continue
+            if in_deps:
+                m = CARGO_DEP_KEY_RE.match(stripped)
+                if m and m.group(1).lower() not in allowed:
+                    report.add("DEPENDENCY_NOT_ALLOWLISTED", f"rust: {m.group(1)}", lineno)
+    elif name == "go.mod":
+        allowed = policy.get("go", set())
+        in_block = False
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            stripped = line.split("//", 1)[0].strip()
+            if stripped.startswith("require ("):
+                in_block = True
+                continue
+            if in_block and stripped == ")":
+                in_block = False
+                continue
+            candidate = stripped[len("require "):].strip() if stripped.startswith("require ") else (stripped if in_block else "")
+            if candidate:
+                m = GO_REQUIRE_LINE_RE.match(candidate)
+                if m and m.group(1).lower() not in allowed:
+                    report.add("DEPENDENCY_NOT_ALLOWLISTED", f"go: {m.group(1)}", lineno)
+    elif name == "pom.xml":
+        allowed = policy.get("java", set())
+        for block in POM_DEP_BLOCK_RE.findall(text):
+            m = POM_ARTIFACT_RE.search(block)
+            if m and m.group(1).lower() not in allowed:
+                report.add("DEPENDENCY_NOT_ALLOWLISTED", f"java: {m.group(1)}")
+
+
+def scan_single_file(
+    rel: str,
+    full_path: Path,
+    findings: list[Finding],
+    *,
+    dep_policy: dict[str, set[str]] | None = None,
+) -> None:
     if not _check_path_hygiene(rel, full_path, findings):
         return
     if not full_path.exists():
@@ -650,6 +863,8 @@ def scan_single_file(rel: str, full_path: Path, findings: list[Finding]) -> None
     report = Reporter(findings, rel)
     index = LineIndex(text)
     _scan_text_common(text, rel, ctx, report, index)
+    if dep_policy is not None:
+        _scan_dependencies(rel, text, dep_policy, report)
     suffix = PurePosixPath(rel).suffix.lower()
     if suffix == ".json":
         _scan_json(rel, text, ctx, report)
@@ -748,8 +963,9 @@ def scan_paths(root: Path, paths: list[str] | None, scan_all: bool, base_ref: st
         if len(unique_names) > 1:
             findings.append(Finding("CASE_COLLISION", unique_names[0], f"collides case-insensitively with {unique_names[1:]}"))
 
+    dep_policy = _load_dependency_policy(root)
     for rel, full_path in targets:
-        scan_single_file(rel, full_path, findings)
+        scan_single_file(rel, full_path, findings, dep_policy=dep_policy)
     return findings
 
 

@@ -119,8 +119,8 @@ tm("D18", "spec", "audit id uniqueness spans tenants", SQL, [("UNIQUE KEY uq_aud
 tm("D19", "spec", "a reserved word used as a column name", SQL, [("  detail JSON NULL,", "  rank JSON NULL,")], SPEC_DDL)
 
 # ----------------------------------------------------------------------------- capacity parameters and code
-jm("C01", "spec", "JVM heap raised to 6 GiB", PAR, put(["capacity_assumptions", "memory_gib", "jvm_heap"], 6.0), SPEC_CAP)
-jm("C02", "spec", "buffer pool raised to 8 GiB", PAR, put(["capacity_assumptions", "memory_gib", "mysql_buffer_pool"], 8.0), SPEC_CAP)
+jm("C01", "spec", "JVM heap raised to 6 GiB", PAR, put(["capacity_assumptions", "memory_gib", "jvm_heap"], 6.0), SPEC_CAP)  # not money: GiB memory
+jm("C02", "spec", "buffer pool raised to 8 GiB", PAR, put(["capacity_assumptions", "memory_gib", "mysql_buffer_pool"], 8.0), SPEC_CAP)  # not money: GiB memory
 jm("C03", "spec", "two hash slots on two cores", PAR, lambda d: [e.__setitem__("value", 2) for e in d["product_policy"] if e["id"] == "auth.hash_concurrency"], SPEC_CAP)
 jm("C04", "spec", "four compute slots on two cores", PAR, lambda d: [e.__setitem__("value", 4) for e in d["product_policy"] if e["id"] == "compute.max_concurrency"], SPEC_CAP)
 jm("C05", "spec", "PBKDF2 iterations cut to 100,000", PAR, lambda d: [e.__setitem__("value", 100000) for e in d["product_policy"] if e["id"] == "auth.pbkdf2.iterations"], SPEC_CAP)

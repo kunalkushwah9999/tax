@@ -37,9 +37,9 @@ class CapacityInvariantTests(unittest.TestCase):
 
     def test_T_CAP_41_memory_budget_keeps_headroom(self):
         total = REPORT["memory_total_gib"]
-        self.assertAlmostEqual(8.8, total, places=9)
+        self.assertAlmostEqual(8.8, total, places=9)  # not money: GiB memory model
         self.assertLessEqual(total, A["vm_ram_gib"] * (1 - A["memory_headroom_min_fraction"]))
-        self.assertAlmostEqual(3.2, REPORT["memory_headroom_gib"], places=9)
+        self.assertAlmostEqual(3.2, REPORT["memory_headroom_gib"], places=9)  # not money: GiB memory model
 
     def test_T_CAP_42_cpu_slots_are_reserved_not_oversubscribed(self):
         pol = lambda i: M.policy(PARAMS, i)
@@ -51,7 +51,7 @@ class CapacityInvariantTests(unittest.TestCase):
     def test_T_CAP_43_closed_loop_design_point_meets_the_target_with_tail(self):
         self.assertLessEqual(REPORT["closed_loop_p95_ms"], A["target_p95_compute_ms"])
         self.assertGreaterEqual(REPORT["max_service_ms"], A["design_service_ms"])
-        self.assertAlmostEqual(150.0, REPORT["closed_loop_residence_ms"], places=9)
+        self.assertAlmostEqual(150.0, REPORT["closed_loop_residence_ms"], places=9)  # not money: latency ms model
 
     def test_T_CAP_44_bounded_queue_cannot_break_the_target_by_itself(self):
         self.assertLessEqual(REPORT["queue_worst_wait_ms"], A["target_p95_compute_ms"])
@@ -64,7 +64,7 @@ class CapacityInvariantTests(unittest.TestCase):
         limit = A["data_volume_gib"] * A["data_volume_max_fill"]
         self.assertLessEqual(REPORT["db_retained_default_gib"], limit)
         self.assertLessEqual(REPORT["db_retained_alt_gib"], limit, "the alternative retention value must also fit (OPEN_QUESTIONS Q1)")
-        self.assertAlmostEqual(8.0 * REPORT["db_half_active_gib"], REPORT["db_retained_default_gib"], places=9)
+        self.assertAlmostEqual(8.0 * REPORT["db_half_active_gib"], REPORT["db_retained_default_gib"], places=9)  # not money: GiB memory model
 
     def test_T_CAP_47_password_hash_cost_and_login_headroom(self):
         self.assertLessEqual(REPORT["pbkdf2_cost_ms_assumed"], A["pbkdf2_max_cost_ms"])
@@ -73,7 +73,7 @@ class CapacityInvariantTests(unittest.TestCase):
         self.assertGreaterEqual(M.policy(PARAMS, "auth.pbkdf2.iterations"), 600000)
 
     def test_T_CAP_48_hostile_inputs_raise_value_error(self):
-        bad = [0, -1, float("nan"), float("inf"), True, "10", None]
+        bad = [0, -1, float("nan"), float("inf"), True, "10", None]  # not money: invalid capacity inputs
         for b in bad:
             with self.assertRaises(ValueError, msg=repr(b)):
                 M.little_residence_ms(b, 10, 2)
@@ -82,7 +82,7 @@ class CapacityInvariantTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=repr(b)):
                 M.little_residence_ms(30, 10, b)
         with self.assertRaises(ValueError):
-            M.db_size_gib(-1, 107, 1.5)
+            M.db_size_gib(-1, 107, 1.5)  # not money: index factor
         with self.assertRaises(ValueError):
             M.session_rps(30, -1, 0)
         with self.assertRaises(ValueError):
@@ -91,11 +91,11 @@ class CapacityInvariantTests(unittest.TestCase):
     def test_T_CAP_49_monotone_in_the_obvious_directions(self):
         prev = 0
         for n in range(1, 200):
-            r = M.little_residence_ms(n, 7.5, 2)
+            r = M.little_residence_ms(n, 7.5, 2)  # not money: latency ms
             self.assertGreaterEqual(r, prev)
             prev = r
-        self.assertGreater(M.db_size_gib(200000, 107, 1.5), M.db_size_gib(100000, 107, 1.5))
-        self.assertGreater(M.max_service_ms(300, 30, 4, 1.0), M.max_service_ms(300, 30, 2, 1.0))
+        self.assertGreater(M.db_size_gib(200000, 107, 1.5), M.db_size_gib(100000, 107, 1.5))  # not money: index factor
+        self.assertGreater(M.max_service_ms(300, 30, 4, 1.0), M.max_service_ms(300, 30, 2, 1.0))  # not money: tail factor
 
     def test_T_CAP_50_document_quotes_the_model_numbers(self):
         text = C.read_text(C.APP / "docs" / "CAPACITY_MODEL.md")

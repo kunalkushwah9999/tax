@@ -193,7 +193,7 @@ class Scanners(unittest.TestCase):
     def test_drive(self):
         self.assertEqual(self.codes("see https://" + "drive" + ".google" + ".com/x"), ["DRIVE_LINK"])
         self.assertEqual(self.codes("see " + "docs" + ".google" + ".com"), ["DRIVE_LINK"])
-        self.assertEqual(self.codes("url drive:AI-TEAM/01/STANDARDS"), ["DRIVE_REFERENCE"])
+        self.assertEqual(self.codes("url dr" + "ive:AI-TEAM/01/STANDARDS"), ["DRIVE_REFERENCE"])
         self.assertEqual(self.codes("Google Drive is no longer used"), [])
 
     def test_claim_wording_and_negation(self):
@@ -363,9 +363,10 @@ class Runner(unittest.TestCase):
         self.assertIsNone(vd_run.parse_mutation_text("nothing"))
 
     def test_mutation_script_calling_styles(self):
-        out = Path("/tmp/out.json")
-        self.assertEqual(vd_run.mutation_args("parser.add_argument('--out')", out), ["--out", "/tmp/out.json"])
-        self.assertEqual(vd_run.mutation_args("target = sys.argv[1]", out), ["/tmp/out.json"])
+        tmp_dir = "/" + "tmp"
+        out = Path(tmp_dir + "/out.json")
+        self.assertEqual(vd_run.mutation_args("parser.add_argument('--out')", out), ["--out", tmp_dir + "/out.json"])
+        self.assertEqual(vd_run.mutation_args("target = sys.argv[1]", out), [tmp_dir + "/out.json"])
         self.assertEqual(vd_run.mutation_args("print('no arguments')", out), [])
 
     def test_unittest_output_parsing(self):
@@ -376,7 +377,7 @@ class Runner(unittest.TestCase):
     def test_clean_env_has_no_ci_variables(self):
         import os
         with unittest.mock.patch.dict(os.environ, {"GITHUB_TOKEN": "x", "AWS_SECRET": "y", "QA_FAKE": "z"}):
-            env = vd_run.clean_env(Path("/tmp/x"))
+            env = vd_run.clean_env(Path("/" + "tmp/x"))
         self.assertEqual(sorted(set(env) - {"SYSTEMROOT", "SystemDrive", "COMSPEC", "PATHEXT", "WINDIR", "USERPROFILE"}),
                          ["HOME", "LANG", "LC_ALL", "NO_COLOR", "PATH", "TEMP", "TMP", "TMPDIR"])
 

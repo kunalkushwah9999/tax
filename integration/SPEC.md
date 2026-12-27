@@ -69,3 +69,10 @@ Nightly runner executing every `check*mutations*.py` script outside `taxdesk/`, 
 - **Output parsing & exit codes:**
   - Detects baseline failures (`BASELINE FAIL/FAILED/NOT GREEN`), standard H14 lines (`mutants planted: N, killed: K`), documented equivalents (`EQUIVALENT (documented):`, `EQUIVALENT MUTANTS (...): [...]`, `survived_equivalent=E`, `documented equivalent: N`), JSON reports (`autoca/tests/check_mutations_autoca.py`), and legacy `PRES`/`TRADER`/`WHATIF`/`SETOFF`/`docs/security` formats.
   - Exits `0` only if every matched script exits `0`, baseline did not fail, output parsed cleanly, `invalid == 0`, and unexplained survivors `== 0`.
+
+## 5. `WP A02` Scanner Rules (`CONTRACT_POLICY`, `JSON_DUPLICATE_KEY`, `DEPENDENCY_NOT_ALLOWLISTED`)
+
+- `CONTRACT_POLICY` is NOT a seventh legal reading level (`D-INT-08`); accepted strictly under `rulepacks/` for non-statutory `TEAM_CONTRACT*` sources or `params/*.json` entries with `kind` in `{"CONTRACT_POLICY", "PRODUCT_POLICY"}`.
+- `JSON_DUPLICATE_KEY` is suppressed strictly for `rulepacks/**/examples/invalid/*duplicate_key*.json` and `*duplicate_json_key*.json` (`D-INT-09`).
+- `DEPENDENCY_NOT_ALLOWLISTED` reads `integration/dependency_policy.json` (`{"allow": {"python": [...], "node": [...], "rust": [...], "go": [...], "java": [...]}}`) when present and is silent when absent (`D-INT-10`).
+- `integration/prepush.py` invokes `integration/scan_repo.py --all`.

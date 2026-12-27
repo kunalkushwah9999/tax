@@ -121,8 +121,8 @@ R1  NO FAKE APPROVAL. Every claim flag in every pack.json, result envelope, API 
     CA had produced them. You may compute and show your own numbers, labelled CALCULATED_UNAPPROVED.
 
 R2  THE SEALED BASELINE STAYS BYTE-IDENTICAL. taxdesk/ is TaxDesk 5.5.0 (740 files). Its git tree id is
-    d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8  (check:  git rev-parse HEAD:taxdesk ). The original delivery zip had SHA-256
-    82b8d5da2650b484a4a7f2c1ac6df7bafe567d2d2e43307d23dab55f6873658b . taxdesk/ and legacy/ are read-only for you. Fixing the
+    d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8  (check:  git rev-parse HEAD:taxdesk ). The original delivery zip had
+    SHA-256 82b8d5da2650b484a4a7f2c1ac6df7bafe567d2d2e43307d23dab55f6873658b . taxdesk/ and legacy/ are read-only for you. Fixing the
     known 5.5.0 defects is a separate approved patch and is NOT part of this prompt.
 
 R3  NO CAPACITY CLAIMS. "1 lakh users", "30 concurrent" and "p95 <= 300 ms" are targets until measured. A measured number is
