@@ -25,7 +25,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 
 | ID | UNIT | LANE | PRIORITY / DEPENDS / LEGACY | STATUS | WORKER, DATE, NOTES |
 |----|------|------|-----------------------------|--------|---------------------|
-| A00 | COMPLETE THE SAFETY NET | A | [P0, no dependency] | PENDING | - |
+| A00 | COMPLETE THE SAFETY NET | A | [P0, no dependency] | IN_PROGRESS | R11, 2026-12-27, relay/integrate-r11 |
 | A18 | ONE PRODUCT: ARCHITECTURE DECISION (ADR-016), PARITY MAP AND RETIREMENT PLAN | A | [P0, no dependency; may run beside D08] | PENDING | - |
 | A02 | SCANNER RELAXATION DECISION | A | [P0, after A00] | PENDING | - |
 | A01 | MUTATION-CHECKER VACUITY AUDIT | A | [P0, after A00] | PENDING | - |
