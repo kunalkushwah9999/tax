@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ASSURANCE_RESULT_V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "assurance_version",
+    "route",
+    "reasons",
+    "calculator_coverage",
+    "comparisons",
+    "cheaper_regime_safe",
+    "input_sha256",
+    "engine_bundle_sha256",
+    "assurance_params_sha256",
+    "disclaimer",
+    "claims"
+  ],
+  "properties": {
+    "assurance_version": { "const": "1.0" },
+    "route": { "enum": ["AUTO_CLEARED", "NEEDS_INFO", "EXPERT_REVIEW", "CA_REQUIRED_BY_LAW"] },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "severity", "message", "rule_id"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1 },
+          "severity": { "enum": ["INFO", "WARNING", "ERROR"] },
+          "message": { "type": "string" },
+          "rule_id": { "type": "string" }
+        }
+      }
+    },
+    "calculator_coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["NEW", "OLD"],
+      "properties": {
+        "NEW": { "enum": ["MODELLED", "NOT_MODELLED", "NOT_REQUESTED"] },
+        "OLD": { "enum": ["MODELLED", "NOT_MODELLED", "NOT_REQUESTED"] }
+      }
+    },
+    "comparisons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["regime", "engine_total_tax", "assurance_total_tax", "diff", "status"],
+        "properties": {
+          "regime": { "enum": ["NEW", "OLD"] },
+          "engine_total_tax": { "type": ["string", "null"] },
+          "assurance_total_tax": { "type": ["string", "null"] },
+          "diff": { "type": ["string", "null"] },
+          "status": { "enum": ["MATCH", "MISMATCH", "NOT_MODELLED", "ENGINE_NOT_CALCULATED"] }
+        }
+      }
+    },
+    "cheaper_regime_safe": { "enum": ["NEW", "OLD", "TIE", null] },
+    "input_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "engine_bundle_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "assurance_params_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "disclaimer": { "const": "machine-checked by an independent calculator; not reviewed by a CA; draft" },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ca_approved", "filing_ready", "externally_verified"],
+      "properties": {
+        "ca_approved": { "const": false },
+        "filing_ready": { "const": false },
+        "externally_verified": { "const": false }
+      }
+    }
+  }
+}

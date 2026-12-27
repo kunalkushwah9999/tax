@@ -29,10 +29,10 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | A18 | ONE PRODUCT: ARCHITECTURE DECISION (ADR-016), PARITY MAP AND RETIREMENT PLAN | A | [P0, no dependency; may run beside D08] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r11: 10-task live compare, ADR-016 PROPOSED, PARITY.md, RETIREMENT_PLAN.md, docs/architecture/README.md, tools/run_dev.{py,cmd} + 6 tests, report A18_R11.md |
 | A02 | SCANNER RELAXATION DECISION | A | [P0, after A00] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: scan_repo --all CLEAN (139->0), D-INT-08..10, ICI_0_1 provenance-only, 39/39 + 23/23 mutants (fixed vacuous prepush probe), report A02_R11.md |
 | A01 | MUTATION-CHECKER VACUITY AUDIT | A | [P0, after A00] | PENDING | - |
-| A03 | OFFICIAL WORKED EXAMPLES | A | [P0, founder task 3] | PENDING | - |
-| A04 | INDEPENDENT ASSURANCE CALCULATOR | A | [P0, founder task 2, TOP PRIORITY] | PENDING | - |
-| A05 | ASSURANCE ROUTING, CONTRACT AND API | A | [P0, after A04] | PENDING | - |
-| A06 | DIFFERENTIAL FUZZING AND REGRESSION CORPUS | A | [P0, after A05] | PENDING | - |
+| A03 | OFFICIAL WORKED EXAMPLES | A | [P0, founder task 3] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: 16 FY25-26 examples (11 OFFICIAL_SUMMARY_READ, 5 HAND_DERIVED/MEMORY_ONLY), 16/16 exact match, report A03_A04_A05_A06_R11.md |
+| A04 | INDEPENDENT ASSURANCE CALCULATOR | A | [P0, founder task 2, TOP PRIORITY] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: zero-import linear NEW/OLD calc, own params/fy2526.json, 25/25 G01-G25 exact match, 8/8 mutants, manifest 21 files |
+| A05 | ASSURANCE ROUTING, CONTRACT AND API | A | [P0, after A04] | IN_PROGRESS | R11, 2026-12-27, relay/integrate-r12: ASSURANCE_RESULT_V1 schema + route_assurance() done; wiring platform router.py next |
+| A06 | DIFFERENTIAL FUZZING AND REGRESSION CORPUS | A | [P0, after A05] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: 20000/20000 fuzz seed=20261227 (0 mismatches, 55.4s NOT_REPRESENTATIVE) |
 | A19 | DUAL-ENGINE COMPLEX-CASE MATRIX | A | [P1, after A18 unit 1 and A06] | PENDING | - |
 | A07 | CONTRACT v1.1 FREEZE (PRE-AUTHORISED BY THE TEAM LEAD, 23 Dec 2026) | A | [P1, after A00] | PENDING | - |
 | A08 | ITR FORM SELECTION (founder item B) | A | [P1, after A07] | PENDING | - |

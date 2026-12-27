@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "effective_from": "2025-04-01",
+  "effective_to": "2026-03-31",
+  "status": "DRAFT_UNAPPROVED",
+  "provenance": "Independently authored from official government summary pages (2026-12-27) and A03 worked examples; nothing copied from rulepacks/ params.",
+  "shared": {
+    "cess_rate": { "value": "0.04", "citation": "Finance Act 2025 Health & Education Cess", "reading_level": "OFFICIAL_SUMMARY_READ" },
+    "round_multiple": { "value": "10", "citation": "Income-tax Act 1961 s.288A and s.288B", "reading_level": "OFFICIAL_SUMMARY_READ" },
+    "senior_age": { "value": 60, "citation": "Finance Act 2025 First Schedule", "reading_level": "OFFICIAL_SUMMARY_READ" },
+    "super_senior_age": { "value": 80, "citation": "Finance Act 2025 First Schedule", "reading_level": "OFFICIAL_SUMMARY_READ" },
+    "fy_end_month": { "value": 3, "citation": "Income-tax Act 1961 s.3", "reading_level": "OFFICIAL_SUMMARY_READ" },
+    "fy_end_day": { "value": 31, "citation": "Income-tax Act 1961 s.3", "reading_level": "OFFICIAL_SUMMARY_READ" },
+    "family_pension_fraction_num": { "value": 1, "citation": "Income-tax Act 1961 s.57(iia)", "reading_level": "OFFICIAL_SUMMARY_READ" },
+    "family_pension_fraction_den": { "value": 3, "citation": "Income-tax Act 1961 s.57(iia)", "reading_level": "OFFICIAL_SUMMARY_READ" },
+    "dividend_interest_expense_cap_rate": { "value": "0.20", "citation": "Income-tax Act 1961 s.57 proviso", "reading_level": "MEMORY_ONLY" },
+    "gift_aggregate_threshold": { "value": "50000.00", "citation": "Income-tax Act 1961 s.56(2)(x)", "reading_level": "MEMORY_ONLY" },
+    "hp_std_deduction_rate": { "value": "0.30", "citation": "Income-tax Act 1961 s.24(a)", "reading_level": "MEMORY_ONLY" },
+    "hra_rent_excess_rate": { "value": "0.10", "citation": "Income-tax Rules 1962 Rule 2A", "reading_level": "OFFICIAL_SUMMARY_READ" },
+    "hra_metro_rate": { "value": "0.50", "citation": "Income-tax Rules 1962 Rule 2A", "reading_level": "OFFICIAL_SUMMARY_READ" },
+    "hra_non_metro_rate": { "value": "0.40", "citation": "Income-tax Rules 1962 Rule 2A", "reading_level": "OFFICIAL_SUMMARY_READ" },
+    "pre_construction_installments": { "value": 5, "citation": "Income-tax Act 1961 s.24(b) Explanation", "reading_level": "MEMORY_ONLY" }
+  },
+  "new_regime": {
+    "citation": "Income-tax Act 1961 s.115BAC(1A) as amended by Finance Act 2025",
+    "reading_level": "OFFICIAL_SUMMARY_READ",
+    "standard_deduction": "75000.00",
+    "family_pension_deduction_cap": "25000.00",
+    "nps_80ccd2_rate_govt": "0.14",
+    "nps_80ccd2_rate_other": "0.14",
+    "rebate_87a_limit": "1200000.00",
+    "rebate_87a_max": "60000.00",
+    "rebate_87a_marginal_relief": true,
+    "slabs": [
+      { "from": "0.00", "to": "400000.00", "rate": "0.00" },
+      { "from": "400000.00", "to": "800000.00", "rate": "0.05" },
+      { "from": "800000.00", "to": "1200000.00", "rate": "0.10" },
+      { "from": "1200000.00", "to": "1600000.00", "rate": "0.15" },
+      { "from": "1600000.00", "to": "2000000.00", "rate": "0.20" },
+      { "from": "2000000.00", "to": "2400000.00", "rate": "0.25" },
+      { "from": "2400000.00", "to": null, "rate": "0.30" }
+    ],
+    "surcharge_tiers": [
+      { "threshold": "5000000.00", "upper": "10000000.00", "rate": "0.10" },
+      { "threshold": "10000000.00", "upper": "20000000.00", "rate": "0.15" },
+      { "threshold": "20000000.00", "upper": null, "rate": "0.25" }
+    ]
+  },
+  "old_regime": {
+    "citation": "Finance Act 2025 First Schedule Part III Paragraph A (Old Regime)",
+    "reading_level": "OFFICIAL_SUMMARY_READ",
+    "standard_deduction": "50000.00",
+    "family_pension_deduction_cap": "15000.00",
+    "nps_80ccd2_rate_govt": "0.14",
+    "nps_80ccd2_rate_other": "0.10",
+    "rebate_87a_limit": "500000.00",
+    "rebate_87a_max": "12500.00",
+    "rebate_87a_marginal_relief": false,
+    "ded_80c_max": "150000.00",
+    "ded_80ccd1b_max": "50000.00",
+    "ded_80d_max_below60": "25000.00",
+    "ded_80d_max_senior": "50000.00",
+    "ded_80tta_max": "10000.00",
+    "ded_80ttb_max": "50000.00",
+    "hp_self_occupied_interest_acq": "200000.00",
+    "hp_self_occupied_interest_repair": "30000.00",
+    "hp_loss_interhead_cap": "200000.00",
+    "slabs_by_age": {
+      "BELOW_60": [
+        { "from": "0.00", "to": "250000.00", "rate": "0.00" },
+        { "from": "250000.00", "to": "500000.00", "rate": "0.05" },
+        { "from": "500000.00", "to": "1000000.00", "rate": "0.20" },
+        { "from": "1000000.00", "to": null, "rate": "0.30" }
+      ],
+      "SENIOR": [
+        { "from": "0.00", "to": "300000.00", "rate": "0.00" },
+        { "from": "300000.00", "to": "500000.00", "rate": "0.05" },
+        { "from": "500000.00", "to": "1000000.00", "rate": "0.20" },
+        { "from": "1000000.00", "to": null, "rate": "0.30" }
+      ],
+      "SUPER_SENIOR": [
+        { "from": "0.00", "to": "500000.00", "rate": "0.00" },
+        { "from": "500000.00", "to": "1000000.00", "rate": "0.20" },
+        { "from": "1000000.00", "to": null, "rate": "0.30" }
+      ]
+    },
+    "surcharge_tiers": [
+      { "threshold": "5000000.00", "upper": "10000000.00", "rate": "0.10" },
+      { "threshold": "10000000.00", "upper": "20000000.00", "rate": "0.15" },
+      { "threshold": "20000000.00", "upper": "50000000.00", "rate": "0.25" },
+      { "threshold": "50000000.00", "upper": null, "rate": "0.37" }
+    ]
+  }
+}
