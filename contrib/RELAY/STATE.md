@@ -39,10 +39,10 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | A09 | CAPITAL-GAINS FAMILY WIRING (founder item D1) | A | [P1, after A07 and A08] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: fixed CONTRACT_POLICY reading_level->MEMORY_ONLY in BFCL/CG_EXEMPT/VDA/ESOP_RSU (all 7 CG packs pack_intake 7/7 PASS), capital_gains_pipeline.py (VDA isolation, s.192(1C) deferral block, LOTMATCH->CG chain), 8/8 tests (35+ scenarios), 7/7 mutants |
 | A10 | PRESUMPTIVE AND TRADER WIRING (founder item D2) | A | [P1, after A07 and A09 units 1-2] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: business_hooks.py (PRES 44AD/ADA/AE + TRADER F&O/intraday, 44AB->ca_required_by_law_reasons), 4/4 tests, 5/5 mutants |
 | A11 | COMPLIANCE STAGE: 234A, 234B, 234C, 234F, 140A, 244A (founder item D3) | A | [P1, after A07] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: compliance_hook.py (forwards 44AD/CG/refund optional keys, H8 belated guard), 3/3 tests (12/12 fixtures exact), 5/5 mutants |
-| A12 | MULTI-YEAR CARRY-FORWARD LEDGER | A | [P1, after A09 unit 2 and C07] | PENDING | - |
-| A13 | ENGINE ROBUSTNESS, PERFORMANCE AND THE WARM-UP FIX | A | [P1, after A00] | PENDING | - |
+| A12 | MULTI-YEAR CARRY-FORWARD LEDGER | A | [P1, after A09 unit 2 and C07] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: integration/engine/loss_ledger_hook.py (8-AY expiry, s.80 ADR-011, SHA-256 chain + tamper reject), 3/3 tests, 5/5 mutants |
+| A13 | ENGINE ROBUSTNESS, PERFORMANCE AND THE WARM-UP FIX | A | [P1, after A00] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: WARMUP_PING_TIMEOUT_MS=60000 in integration/platform/router.py, integration/engine/whatif_hook.py (H8 guard), 2/2 tests, 4/4 mutants |
 | A14 | GOLDEN CANDIDATES AND CORPUS GROWTH | A | [P2, grows with A09-A11]  (legacy R36) | PENDING | - |
-| A15 | YEAR-PARAMETRIC ENGINE AND TAX YEAR 2026-27 PACKS | A | [P1 design, after F01 for content] | PENDING | - |
+| A15 | YEAR-PARAMETRIC ENGINE AND TAX YEAR 2026-27 PACKS | A | [P1 design, after F01 for content] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: units a+b (ADR-018 + period_registry.py; TY2026-27 strictly SCOPE_BLOCKED pending F01), 3/3 tests, 4/4 mutants |
 | A16 | WIRE THE COMPLEX-CASE PACKS (B09-B15) AND TURN BLOCKS INTO ROUTES | A | [P1, after A07; one unit per pack] | PENDING | - |
 | A17 | ITR JSON EXPORT (DRAFT) AND OFFLINE VALIDATION | A | [P3, after F06 and A08] | PENDING | - |
 | B00 | PACK FOLLOW-UPS FROM DEV-01 AND HONESTY RELABEL | B | [P1]  (legacy R29) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: SURCHARGE CONTRACT_POLICY->MEMORY_ONLY (7/7 intake), docs/ca_review/PARAM_LEVELS.md across 333 params (0 non-H7), 2/2 tests |

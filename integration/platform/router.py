@@ -198,6 +198,8 @@ class EngineWorkerPool:
             if not self._closed:
                 self._pool.put(cli)
 
+    WARMUP_PING_TIMEOUT_MS = 60000  # slow-disk startup guard (WP A13)
+
     def warm_all(self) -> int:
         """Pre-start all pooled worker subprocesses with PING so the first user hits warm processes."""
         clients: list[Any] = []
@@ -209,7 +211,14 @@ class EngineWorkerPool:
                 break
         try:
             for cli in clients:
-                resp = cli.ping()
+                prev_timeout = getattr(cli, "request_timeout_ms", None)
+                if prev_timeout is not None:
+                    cli.request_timeout_ms = max(int(prev_timeout), self.WARMUP_PING_TIMEOUT_MS)
+                try:
+                    resp = cli.ping()
+                finally:
+                    if prev_timeout is not None:
+                        cli.request_timeout_ms = prev_timeout
                 if resp.get("status") == "OK":
                     warmed += 1
         finally:
