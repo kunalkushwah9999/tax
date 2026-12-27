@@ -58,7 +58,7 @@ def main() -> int:
         base = Path(tmp) / "repo"
         base.mkdir()
         # Copy minimal repo slices needed (symlinks for read-only baseline taxdesk/rulepacks/integration)
-        for ro_dir in ("taxdesk", "rulepacks", "integration", "contrib", ".github"):
+        for ro_dir in ("taxdesk", "rulepacks", "integration", "contrib", "web", ".github"):
             if (REPO_ROOT / ro_dir).exists():
                 (base / ro_dir).symlink_to(REPO_ROOT / ro_dir)
         shutil.copytree(AUTOCA_DIR, base / "autoca")

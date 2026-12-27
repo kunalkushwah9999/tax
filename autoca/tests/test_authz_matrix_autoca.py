@@ -74,6 +74,7 @@ DECLARED_API_PATHS: dict[str, str] = {
     "/api/v2/presets": "public_stateless",
     "/api/v2/returns": "tenant_or_demo",
     "/api/v2/returns/": "tenant_or_demo_owner_delete",
+    "/api/v2/reveal": "auth_owner_only",
     "/api/v2/rules/catalog": "public_stateless",
     "/api/v2/stats": "public_stateless",
     "/api/v2/tasks": "auth_any",
@@ -151,6 +152,7 @@ class AutoCAAuthZMatrixTests(unittest.TestCase):
             ("GET", "/api/v2/audit/verify", None),
             ("GET", "/api/v2/me/export", None),
             ("DELETE", "/api/v2/me/erase", None),
+            ("POST", "/api/v2/reveal", {"field_class": "email", "record_id": "me"}),
         ):
             st, _, _ = self._req(method, path, body)
             self.assertEqual(st, 401, msg=f"ANON {method} {path} returned {st}")
@@ -162,25 +164,28 @@ class AutoCAAuthZMatrixTests(unittest.TestCase):
         st_a, reg_a, resp_a = self._req("POST", "/api/v2/auth/register", {
             "email": "m_a@example.invalid", "password": pw_a, "display_name": "Firm A",
             "account_kind": "FIRM", "workspace_name": "Firm A LLP",
-        })
+        }, {"X-Auth-Mode": "bearer"})
         self.assertEqual(st_a, 201)
-        ba = {"Authorization": f"Bearer {reg_a['access_token']}"}
+        self.assertNotIn("access_token", reg_a)
+        ba = {"Authorization": f"Bearer {resp_a.getheader('X-Session-Token')}"}
         cookie_a = (resp_a.getheader("Set-Cookie") or "").split(";", 1)[0]
 
         st_inv, _, _ = self._req("POST", "/api/v2/firm/staff", {
             "email": "m_s@example.invalid", "password": pw_s, "display_name": "Junior",
         }, ba)
         self.assertEqual(st_inv, 201)
-        st_sl, log_s, _ = self._req("POST", "/api/v2/auth/login", {"email": "m_s@example.invalid", "password": pw_s})
+        st_sl, log_s, resp_s = self._req("POST", "/api/v2/auth/login", {"email": "m_s@example.invalid", "password": pw_s}, {"X-Auth-Mode": "bearer"})
         self.assertEqual(st_sl, 200)
-        bs = {"Authorization": f"Bearer {log_s['access_token']}"}
+        self.assertNotIn("access_token", log_s)
+        bs = {"Authorization": f"Bearer {resp_s.getheader('X-Session-Token')}"}
 
-        st_b, reg_b, _ = self._req("POST", "/api/v2/auth/register", {
+        st_b, reg_b, resp_b = self._req("POST", "/api/v2/auth/register", {
             "email": "m_b@example.invalid", "password": pw_b, "display_name": "Firm B",
             "account_kind": "FIRM", "workspace_name": "Firm B LLP",
-        })
+        }, {"X-Auth-Mode": "bearer"})
         self.assertEqual(st_b, 201)
-        bb = {"Authorization": f"Bearer {reg_b['access_token']}"}
+        self.assertNotIn("access_token", reg_b)
+        bb = {"Authorization": f"Bearer {resp_b.getheader('X-Session-Token')}"}
 
         # Seed Firm A client, return, task, and job
         st_c, cli_a, _ = self._req("POST", "/api/v2/clients", {"display_name": "Alpha Client", "category": "SALARIED"}, ba)
@@ -208,6 +213,7 @@ class AutoCAAuthZMatrixTests(unittest.TestCase):
             ("GET", "/api/v2/me/export", None),
             ("DELETE", "/api/v2/me/erase", None),
             ("POST", "/api/v2/firm/staff", {"email": "s2@example.invalid", "password": "X#" + secrets.token_hex(6)}),
+            ("POST", "/api/v2/reveal", {"field_class": "pan", "record_id": cid_a, "password": pw_s}),
         ):
             st, _, _ = self._req(method, path, body, bs)
             self.assertEqual(st, 403, msg=f"STAFF {method} {path} returned {st} (expected 403)")
@@ -223,6 +229,7 @@ class AutoCAAuthZMatrixTests(unittest.TestCase):
             ("GET", f"/api/v2/jobs/{jid_a}", None),
             ("POST", "/api/v2/returns", {"label": "Spoof", "client_id": cid_a, "return_data": PRESETS["salaried_tech_18l"]["payload"]}),
             ("POST", "/api/v2/tasks", {"title": "Spoof Task", "client_id": cid_a}),
+            ("POST", "/api/v2/reveal", {"field_class": "pan", "record_id": cid_a, "password": pw_b}),
         ):
             st, _, _ = self._req(method, path, body, bb)
             self.assertEqual(st, 404, msg=f"Tenant B {method} {path} returned {st} (expected 404)")
@@ -250,12 +257,12 @@ class AutoCAAuthZMatrixTests(unittest.TestCase):
 
     def test_03_fuzz_non_scalar_fields_never_500(self) -> None:
         pw = "F#" + secrets.token_hex(6)
-        st_r, reg, _ = self._req("POST", "/api/v2/auth/register", {
+        st_r, _reg, resp_r = self._req("POST", "/api/v2/auth/register", {
             "email": "p11@example.invalid", "password": pw, "display_name": "P11",
             "account_kind": "FIRM", "workspace_name": "P11 LLP",
-        })
+        }, {"X-Auth-Mode": "bearer"})
         self.assertEqual(st_r, 201)
-        bh = {"Authorization": f"Bearer {reg['access_token']}"}
+        bh = {"Authorization": f"Bearer {resp_r.getheader('X-Session-Token')}"}
 
         probes = [
             ("POST", "/api/v2/auth/register", {"email": "p11b@example.invalid", "password": pw, "workspace_name": 123}, {}),

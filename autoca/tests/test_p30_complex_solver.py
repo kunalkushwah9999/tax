@@ -37,7 +37,7 @@ class Phase30ComplexSolverTests(unittest.TestCase):
         cls.srv.registry.close()
         cls.srv.store.close()
 
-    def _req(self, method: str, path: str, body: dict | None = None, headers: dict[str, str] | None = None) -> tuple[int, dict]:
+    def _req_h(self, method: str, path: str, body: dict | None = None, headers: dict[str, str] | None = None) -> tuple[int, dict[str, str], dict]:
         hdrs = dict(headers or {})
         raw = None
         if body is not None:
@@ -48,8 +48,13 @@ class Phase30ComplexSolverTests(unittest.TestCase):
         conn.request(method, path, body=raw, headers=hdrs)
         resp = conn.getresponse()
         data = resp.read()
+        rh = {k.lower(): v for k, v in resp.getheaders()}
         conn.close()
-        return resp.status, (json.loads(data.decode("utf-8")) if data else {})
+        return resp.status, rh, (json.loads(data.decode("utf-8")) if data else {})
+
+    def _req(self, method: str, path: str, body: dict | None = None, headers: dict[str, str] | None = None) -> tuple[int, dict]:
+        st, _rh, data = self._req_h(method, path, body, headers)
+        return st, data
 
     def test_01_rule21a_relief_89_1_exact_math_and_non_negative(self) -> None:
         rel = compute_relief_89_1_rule21a({
@@ -164,9 +169,9 @@ class Phase30ComplexSolverTests(unittest.TestCase):
 
         # Authenticated tenant hydrates persisted DB loss lots automatically
         pw = "P30#" + secrets.token_urlsafe(10)
-        st, ra = self._req("POST", "/api/v2/auth/register", {"email": "p30@example.invalid", "password": pw, "display_name": "P30", "account_kind": "FIRM"})
+        st, ha, _ = self._req_h("POST", "/api/v2/auth/register", {"email": "p30@example.invalid", "password": pw, "display_name": "P30", "account_kind": "FIRM"}, {"X-Auth-Mode": "bearer"})
         self.assertEqual(st, 201)
-        ba = {"Authorization": f"Bearer {ra['access_token']}"}
+        ba = {"Authorization": f"Bearer {ha['x-session-token']}"}
         st, _ = self._req("POST", "/api/v2/losses", {"origin_fy": "FY2023-24", "loss_type": "STCL", "amount": "25000.00", "filed_within_due_date": True}, ba)
         self.assertEqual(st, 201)
         body_no_lots = {k: v for k, v in DEMO_COMPLEX_PAYLOAD.items() if k != "loss_ledger_lots"}

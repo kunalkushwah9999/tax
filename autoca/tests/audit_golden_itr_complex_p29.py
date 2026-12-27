@@ -32,7 +32,7 @@ ITR_PATH = REPO_ROOT / "taxdesk" / "itr_forms" / "reviewer_cases_v1.json"
 SEED = 20261229
 
 
-def _http(port: int, method: str, path: str, body: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> tuple[int, Any]:
+def _http_h(port: int, method: str, path: str, body: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> tuple[int, dict[str, str], Any]:
     hdrs = dict(headers or {})
     raw = None
     if body is not None:
@@ -43,8 +43,14 @@ def _http(port: int, method: str, path: str, body: dict[str, Any] | None = None,
     conn.request(method, path, body=raw, headers=hdrs)
     resp = conn.getresponse()
     data = resp.read()
+    rh = {k.lower(): v for k, v in resp.getheaders()}
     conn.close()
-    return resp.status, (json.loads(data.decode("utf-8")) if data else {})
+    return resp.status, rh, (json.loads(data.decode("utf-8")) if data else {})
+
+
+def _http(port: int, method: str, path: str, body: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> tuple[int, Any]:
+    st, _rh, data = _http_h(port, method, path, body, headers)
+    return st, data
 
 
 def audit_30_golden(reg: CppEngineRegistry) -> dict[str, Any]:
@@ -321,12 +327,12 @@ def audit_p29_http_modules() -> dict[str, Any]:
     try:
         pw_a = "P29#" + secrets.token_urlsafe(12)
         pw_b = "P29#" + secrets.token_urlsafe(12)
-        st, reg_a = _http(port, "POST", "/api/v2/auth/register", {"email": "p29a@example.invalid", "password": pw_a, "display_name": "P29A", "account_kind": "FIRM"})
+        st, ha, _ = _http_h(port, "POST", "/api/v2/auth/register", {"email": "p29a@example.invalid", "password": pw_a, "display_name": "P29A", "account_kind": "FIRM"}, {"X-Auth-Mode": "bearer"})
         assert st == 201
-        ba = {"Authorization": f"Bearer {reg_a['access_token']}"}
-        st, reg_b = _http(port, "POST", "/api/v2/auth/register", {"email": "p29b@example.invalid", "password": pw_b, "display_name": "P29B", "account_kind": "FIRM"})
+        ba = {"Authorization": f"Bearer {ha['x-session-token']}"}
+        st, hb, _ = _http_h(port, "POST", "/api/v2/auth/register", {"email": "p29b@example.invalid", "password": pw_b, "display_name": "P29B", "account_kind": "FIRM"}, {"X-Auth-Mode": "bearer"})
         assert st == 201
-        bb = {"Authorization": f"Bearer {reg_b['access_token']}"}
+        bb = {"Authorization": f"Bearer {hb['x-session-token']}"}
 
         # 1. Persistent LossLedger hydration into DAG + cache invalidation + tenant isolation
         st, _ = _http(port, "POST", "/api/v2/losses", {"origin_fy": "FY2023-24", "loss_type": "STCL", "amount": "60000.00", "filed_within_due_date": True}, ba)

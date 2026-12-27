@@ -41,7 +41,7 @@ class Phase29ComplexBackendTests(unittest.TestCase):
         cls.srv.store.close()
         cls.reg.close()
 
-    def _req(self, method: str, path: str, body: dict | None = None, headers: dict[str, str] | None = None) -> tuple[int, dict]:
+    def _req_h(self, method: str, path: str, body: dict | None = None, headers: dict[str, str] | None = None) -> tuple[int, dict[str, str], dict]:
         hdrs = dict(headers or {})
         raw = None
         if body is not None:
@@ -52,8 +52,13 @@ class Phase29ComplexBackendTests(unittest.TestCase):
         conn.request(method, path, body=raw, headers=hdrs)
         resp = conn.getresponse()
         data = resp.read()
+        rh = {k.lower(): v for k, v in resp.getheaders()}
         conn.close()
-        return resp.status, (json.loads(data.decode("utf-8")) if data else {})
+        return resp.status, rh, (json.loads(data.decode("utf-8")) if data else {})
+
+    def _req(self, method: str, path: str, body: dict | None = None, headers: dict[str, str] | None = None) -> tuple[int, dict]:
+        st, _rh, data = self._req_h(method, path, body, headers)
+        return st, data
 
     def test_01_bug_p29_01_g30_suppresses_best_regime_when_deductions_unknown(self) -> None:
         golden = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
@@ -102,12 +107,12 @@ class Phase29ComplexBackendTests(unittest.TestCase):
 
     def test_04_dag_loss_ledger_hydration_and_tenant_isolation(self) -> None:
         pw = "L#" + secrets.token_urlsafe(10)
-        st, ra = self._req("POST", "/api/v2/auth/register", {"email": "l1@example.invalid", "password": pw, "display_name": "L1", "account_kind": "FIRM"})
+        st, ha, _ = self._req_h("POST", "/api/v2/auth/register", {"email": "l1@example.invalid", "password": pw, "display_name": "L1", "account_kind": "FIRM"}, {"X-Auth-Mode": "bearer"})
         self.assertEqual(st, 201)
-        ba = {"Authorization": f"Bearer {ra['access_token']}"}
-        st, rb = self._req("POST", "/api/v2/auth/register", {"email": "l2@example.invalid", "password": pw, "display_name": "L2", "account_kind": "FIRM"})
+        ba = {"Authorization": f"Bearer {ha['x-session-token']}"}
+        st, hb, _ = self._req_h("POST", "/api/v2/auth/register", {"email": "l2@example.invalid", "password": pw, "display_name": "L2", "account_kind": "FIRM"}, {"X-Auth-Mode": "bearer"})
         self.assertEqual(st, 201)
-        bb = {"Authorization": f"Bearer {rb['access_token']}"}
+        bb = {"Authorization": f"Bearer {hb['x-session-token']}"}
 
         st, _ = self._req("POST", "/api/v2/losses", {"origin_fy": "FY2023-24", "loss_type": "STCL", "amount": "50000.00", "filed_within_due_date": True}, ba)
         self.assertEqual(st, 201)

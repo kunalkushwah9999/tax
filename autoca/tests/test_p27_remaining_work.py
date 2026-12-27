@@ -38,6 +38,8 @@ class TestPhase27RemainingWork(unittest.TestCase):
             hdrs["Content-Type"] = "application/json"
         if token:
             hdrs["Authorization"] = f"Bearer {token}"
+        elif path in ("/api/v2/auth/register", "/api/v2/auth/login"):
+            hdrs["X-Auth-Mode"] = "bearer"
         conn.request(method, path, body=data, headers=hdrs)
         r = conn.getresponse()
         raw = r.read()
@@ -92,14 +94,14 @@ class TestPhase27RemainingWork(unittest.TestCase):
         pw1 = "Own" + secrets.token_urlsafe(10)
         pw2 = "Own" + secrets.token_urlsafe(10)
         pws = "Stf" + secrets.token_urlsafe(10)
-        c1, f1, _ = self._req("POST", "/api/v2/auth/register", {"email": "loss.f1@example.invalid", "password": pw1, "display_name": "L1", "account_kind": "FIRM"})
-        c2, f2, _ = self._req("POST", "/api/v2/auth/register", {"email": "loss.f2@example.invalid", "password": pw2, "display_name": "L2", "account_kind": "FIRM"})
+        c1, _f1, h1 = self._req("POST", "/api/v2/auth/register", {"email": "loss.f1@example.invalid", "password": pw1, "display_name": "L1", "account_kind": "FIRM"})
+        c2, _f2, h2 = self._req("POST", "/api/v2/auth/register", {"email": "loss.f2@example.invalid", "password": pw2, "display_name": "L2", "account_kind": "FIRM"})
         self.assertEqual((c1, c2), (201, 201))
-        t1, t2 = f1["access_token"], f2["access_token"]
+        t1, t2 = h1["x-session-token"], h2["x-session-token"]
         _, stf, _ = self._req("POST", "/api/v2/firm/staff", {"email": "loss.stf@example.invalid", "display_name": "LS", "password": pws}, t1)
         self.assertIn("staff", stf)
-        _, sl, _ = self._req("POST", "/api/v2/auth/login", {"email": "loss.stf@example.invalid", "password": pws})
-        ts = sl["access_token"]
+        _, _sl, hsl = self._req("POST", "/api/v2/auth/login", {"email": "loss.stf@example.invalid", "password": pws})
+        ts = hsl["x-session-token"]
 
         ca, added, _ = self._req("POST", "/api/v2/losses", {"origin_fy": "FY2024-25", "loss_type": "LTCL", "amount": "75000.00", "filed_within_due_date": True}, t1)
         self.assertEqual(ca, 201)

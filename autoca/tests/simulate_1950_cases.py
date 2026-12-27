@@ -453,15 +453,15 @@ def run_simulation(seed: int = 20261224, out_json: Path | None = None) -> dict[s
         pw_a = "FirmA#" + secrets.token_hex(6)
         pw_s = "Staff#" + secrets.token_hex(6)
         pw_b = "FirmB#" + secrets.token_hex(6)
-        st_a, _, txt_a, _ = _http_req(port, "POST", "/api/v2/auth/register", {"email": "a@example.invalid", "password": pw_a, "display_name": "Owner A", "account_kind": "FIRM", "workspace_name": "Firm A"})
-        tok_a = json.loads(txt_a)["access_token"]
+        st_a, ha, _txt_a, _ = _http_req(port, "POST", "/api/v2/auth/register", {"email": "a@example.invalid", "password": pw_a, "display_name": "Owner A", "account_kind": "FIRM", "workspace_name": "Firm A"}, headers={"X-Auth-Mode": "bearer"})
+        tok_a = ha["x-session-token"]
         st_ca, _, txt_ca, _ = _http_req(port, "POST", "/api/v2/clients", {"display_name": "Client A", "category": "SALARIED"}, headers={"Authorization": f"Bearer {tok_a}"})
         cid_a = json.loads(txt_ca)["client"]["id"]
         _http_req(port, "POST", "/api/v2/firm/staff", {"email": "staff@example.invalid", "password": pw_s, "display_name": "Staff A"}, headers={"Authorization": f"Bearer {tok_a}"})
-        _, _, txt_sl, _ = _http_req(port, "POST", "/api/v2/auth/login", {"email": "staff@example.invalid", "password": pw_s})
-        tok_s = json.loads(txt_sl)["access_token"]
-        _, _, txt_b, _ = _http_req(port, "POST", "/api/v2/auth/register", {"email": "b@example.invalid", "password": pw_b, "display_name": "Owner B", "account_kind": "FIRM", "workspace_name": "Firm B"})
-        tok_b = json.loads(txt_b)["access_token"]
+        _, hsl, _txt_sl, _ = _http_req(port, "POST", "/api/v2/auth/login", {"email": "staff@example.invalid", "password": pw_s}, headers={"X-Auth-Mode": "bearer"})
+        tok_s = hsl["x-session-token"]
+        _, hb, _txt_b, _ = _http_req(port, "POST", "/api/v2/auth/register", {"email": "b@example.invalid", "password": pw_b, "display_name": "Owner B", "account_kind": "FIRM", "workspace_name": "Firm B"}, headers={"X-Auth-Mode": "bearer"})
+        tok_b = hb["x-session-token"]
 
         sec_probes: list[tuple[str, str, str, Any, dict[str, str], set[int]]] = []
         for idx in range(100):

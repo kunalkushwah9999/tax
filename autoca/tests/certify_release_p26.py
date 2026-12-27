@@ -77,6 +77,8 @@ def _http(port: int, method: str, path: str, body: Any = None, token: str = "") 
             hdrs["Content-Type"] = "application/json"
         if token:
             hdrs["Authorization"] = f"Bearer {token}"
+        elif path in ("/api/v2/auth/register", "/api/v2/auth/login"):
+            hdrs["X-Auth-Mode"] = "bearer"
         conn.request(method, path, body=data, headers=hdrs)
         resp = conn.getresponse()
         raw = resp.read()
@@ -133,9 +135,9 @@ def run_wal_durability_test() -> dict[str, Any]:
         t1 = threading.Thread(target=srv1.serve_forever, daemon=True)
         t1.start()
         try:
-            c, reg, _ = _http(p1, "POST", "/api/v2/auth/register", {"email": "wal.cert@example.invalid", "password": test_pw, "display_name": "WAL Cert", "firm_name": "WAL Firm"})
+            c, reg, hreg = _http(p1, "POST", "/api/v2/auth/register", {"email": "wal.cert@example.invalid", "password": test_pw, "display_name": "WAL Cert", "firm_name": "WAL Firm"})
             assert c == 201, reg
-            tok = reg["access_token"]
+            tok = hreg["x-session-token"]
             c1, r1, _ = _http(p1, "POST", "/api/v2/returns", {"label": "WAL-Ret-1", "period": "FY2025-26", "return_data": {"employers": [{"gross_salary": "1500000.00"}]}}, tok)
             c2, cl1, _ = _http(p1, "POST", "/api/v2/clients", {"display_name": "WAL Client", "pan_masked": "AAAAA0000A", "period": "FY2025-26"}, tok)
             c3, tk1, _ = _http(p1, "POST", "/api/v2/tasks", {"title": "WAL Form 16", "task_type": "DOC_REQUEST"}, tok)
@@ -150,9 +152,9 @@ def run_wal_durability_test() -> dict[str, Any]:
         t2 = threading.Thread(target=srv2.serve_forever, daemon=True)
         t2.start()
         try:
-            cl, log, _ = _http(p2, "POST", "/api/v2/auth/login", {"email": "wal.cert@example.invalid", "password": test_pw})
+            cl, log, hlog = _http(p2, "POST", "/api/v2/auth/login", {"email": "wal.cert@example.invalid", "password": test_pw})
             assert cl == 200, log
-            tok2 = log["access_token"]
+            tok2 = hlog["x-session-token"]
             cr, rets, _ = _http(p2, "GET", "/api/v2/returns", token=tok2)
             cc, cls_, _ = _http(p2, "GET", "/api/v2/clients", token=tok2)
             ct, tks, _ = _http(p2, "GET", "/api/v2/tasks", token=tok2)
@@ -200,10 +202,10 @@ def run_api_journeys_and_headers(port: int) -> dict[str, Any]:
     pw1 = "Own" + secrets.token_urlsafe(12)
     pw2 = "Own" + secrets.token_urlsafe(12)
     pws = "Stf" + secrets.token_urlsafe(12)
-    c1, f1, _ = _http(port, "POST", "/api/v2/auth/register", {"email": "ca.f1@example.invalid", "password": pw1, "display_name": "CA One", "workspace_name": "Firm One", "account_kind": "FIRM"})
-    c2, f2, _ = _http(port, "POST", "/api/v2/auth/register", {"email": "ca.f2@example.invalid", "password": pw2, "display_name": "CA Two", "workspace_name": "Firm Two", "account_kind": "FIRM"})
+    c1, f1, h1 = _http(port, "POST", "/api/v2/auth/register", {"email": "ca.f1@example.invalid", "password": pw1, "display_name": "CA One", "workspace_name": "Firm One", "account_kind": "FIRM"})
+    c2, f2, h2 = _http(port, "POST", "/api/v2/auth/register", {"email": "ca.f2@example.invalid", "password": pw2, "display_name": "CA Two", "workspace_name": "Firm Two", "account_kind": "FIRM"})
     assert (c1, c2) == (201, 201)
-    t1, t2 = f1["access_token"], f2["access_token"]
+    t1, t2 = h1["x-session-token"], h2["x-session-token"]
 
     cc, cl, _ = _http(port, "POST", "/api/v2/clients", {"display_name": "Client Alpha", "pan_masked": "AAAAA0000A", "period": "FY2025-26"}, t1)
     assert cc == 201, cl
@@ -220,9 +222,9 @@ def run_api_journeys_and_headers(port: int) -> dict[str, Any]:
     # Invite STAFF under Firm 1
     ci, stf, _ = _http(port, "POST", "/api/v2/firm/staff", {"email": "staff.f1@example.invalid", "display_name": "Staff One", "password": pws}, t1)
     assert ci == 201, stf
-    clog, stfl, _ = _http(port, "POST", "/api/v2/auth/login", {"email": "staff.f1@example.invalid", "password": pws})
+    clog, stfl, hsl = _http(port, "POST", "/api/v2/auth/login", {"email": "staff.f1@example.invalid", "password": pws})
     assert clog == 200, stfl
-    ts = stfl["access_token"]
+    ts = hsl["x-session-token"]
     assert _http(port, "PATCH", f"/api/v2/clients/{cid}", {"status": "NEEDS_CA_REVIEW"}, ts)[0] == 200
     assert _http(port, "DELETE", f"/api/v2/clients/{cid}", token=ts)[0] == 403
     assert _http(port, "GET", f"/api/v2/clients/{cid}", token=t2)[0] in (403, 404)

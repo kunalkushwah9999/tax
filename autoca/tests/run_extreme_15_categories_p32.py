@@ -26,7 +26,7 @@ from autoca.backend.server import create_server  # noqa: E402
 SEED = 20261232
 
 
-def _http(port: int, method: str, path: str, body: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> tuple[int, Any, float]:  # not money
+def _http_h(port: int, method: str, path: str, body: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> tuple[int, dict[str, str], Any, float]:  # not money
     hdrs = dict(headers or {})
     raw = None
     if body is not None:
@@ -38,9 +38,15 @@ def _http(port: int, method: str, path: str, body: dict[str, Any] | None = None,
     conn.request(method, path, body=raw, headers=hdrs)
     resp = conn.getresponse()
     data = resp.read()
+    rh = {k.lower(): v for k, v in resp.getheaders()}
     conn.close()
     ms = (time.perf_counter() - t0) * 1000.0  # not money
-    return resp.status, (json.loads(data.decode("utf-8")) if data else {}), round(ms, 3)
+    return resp.status, rh, (json.loads(data.decode("utf-8")) if data else {}), round(ms, 3)
+
+
+def _http(port: int, method: str, path: str, body: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> tuple[int, Any, float]:  # not money
+    st, _rh, data, ms = _http_h(port, method, path, body, headers)
+    return st, data, ms
 
 
 def main() -> int:
@@ -51,9 +57,9 @@ def main() -> int:
     results: list[dict[str, Any]] = []
     try:
         pw = "P32#" + secrets.token_urlsafe(10)
-        st, ra, _ = _http(port, "POST", "/api/v2/auth/register", {"email": "p32@example.invalid", "password": pw, "display_name": "P32 Firm", "account_kind": "FIRM"})
+        st, ha, _ra, _ = _http_h(port, "POST", "/api/v2/auth/register", {"email": "p32@example.invalid", "password": pw, "display_name": "P32 Firm", "account_kind": "FIRM"}, {"X-Auth-Mode": "bearer"})
         assert st == 201
-        ba = {"Authorization": f"Bearer {ra['access_token']}"}
+        ba = {"Authorization": f"Bearer {ha['x-session-token']}"}
         st, _, _ = _http(port, "POST", "/api/v2/losses", {"origin_fy": "FY2023-24", "loss_type": "STCL", "amount": "80000.00", "filed_within_due_date": True}, ba)
         assert st == 201
         st, _, _ = _http(port, "POST", "/api/v2/losses", {"origin_fy": "FY2021-22", "loss_type": "BUSINESS_NON_SPEC", "amount": "40000.00", "filed_within_due_date": False}, ba)

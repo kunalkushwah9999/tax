@@ -61,7 +61,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | B13 | CLUBBING_FY2526: CLUBBING OF INCOME AND HUF AS A TAXPAYER | B | [P2] | PENDING | - |
 | B14 | BUSINESS_BP_FY2526: BOOKS-BASED BUSINESS AND PROFESSION INCOME | B | [P2, after A10 unit 1] | PENDING | - |
 | B15 | AMT_FY2526: ALTERNATE MINIMUM TAX FOR NON-COMPANY TAXPAYERS (SECTION 115JC) | B | [P3] | PENDING | - |
-| C17 | SENSITIVE-DATA EGRESS CONTROL AND SESSION HARDENING (the server side of 5.9) | C | [P0]  (founder directive of 25 Dec 2026) | PENDING | - |
+| C17 | SENSITIVE-DATA EGRESS CONTROL AND SESSION HARDENING (the server side of 5.9) | C | [P0]  (founder directive of 25 Dec 2026) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: 61 routes, 9 closed schemas, P3/P4/P6/P7/P11, egress_probe CLEAN (15->0), 138/138 autoca, 6/6 + 24/24 mutants, 350/350 security, report C17_R11.md |
 | C01 | PLATFORM RED TEAM | C | [P2]  (legacy R16) | PENDING | - |
 | C02 | PLATFORM FIXES AND ABUSE LIMITS | C | [P2, after C01]  (legacy R18 part) | PENDING | - |
 | C07 | DATABASE MIGRATIONS AND SCHEMA PARITY | C | [P2]  (legacy R17) | PENDING | - |

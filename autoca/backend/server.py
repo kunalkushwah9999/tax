@@ -31,6 +31,17 @@ from autoca.backend.complex_solver import DEMO_COMPLEX_PAYLOAD, solve_complex_ta
 from autoca.backend.dag_orchestrator import TaxDagOrchestrator  # noqa: E402
 from autoca.backend.rule_registry import RuleRegistry  # noqa: E402
 from autoca.backend.doc_parser import extract_text_from_pdf_bytes, parse_cas_text, parse_form16_text  # noqa: E402
+from autoca.backend.egress import (  # noqa: E402
+    IDLE_TIMEOUT_MS,
+    build_session_cookie,
+    filter_response,
+    format_error_body,
+    scrub_nested,
+    serialize_client,
+    serialize_dpdp_export,
+    serialize_staff,
+    serialize_user,
+)
 from autoca.backend.engine_pool import CppEngineRegistry, EngineError  # noqa: E402
 from autoca.backend.eri_adapter import MockEriSandbox, validate_itr_preflight  # noqa: E402
 from autoca.backend.export_html import EXPORT_CSP, render_a4_report  # noqa: E402
@@ -79,6 +90,8 @@ from autoca.backend.verifier import EscalationLedger, cross_verify_return  # noq
 MAX_HEADER_BYTES = 16384
 MAX_BODY_BYTES = 8_388_608  # 8 MB for base64 PDFs & broker CSV imports
 SESSION_COOKIE = "ac_sid"
+SECURE_SESSION_COOKIE = "__Host-ac_sid"
+RE_SAFE_REQ_ID = re.compile(r"^[A-Za-z0-9._\-]{4,64}$")
 
 RE_ASCII_DIGITS = re.compile(r"^[0-9]+$")
 RE_STRICT_MONEY = re.compile(r"^-?(?:0|[1-9][0-9]{0,16})(?:\.[0-9]{1,2})?$")
@@ -233,11 +246,12 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 128
 
-    def __init__(self, addr: tuple[str, int], registry: CppEngineRegistry, store: AutoCAStoreV3, web_dir: Path = WEB_DIR) -> None:
+    def __init__(self, addr: tuple[str, int], registry: CppEngineRegistry, store: AutoCAStoreV3, web_dir: Path = WEB_DIR, *, secure_cookies: bool = True) -> None:
         self.registry = registry
         self.pool = registry  # backwards-compatible close handle
         self.store = store
         self.web_dir = web_dir
+        self.secure_cookies = secure_cookies
         self.req_total = 0
         self.err_total = 0
         self._stats_lock = threading.Lock()
@@ -246,6 +260,7 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
         self.rule_registry = RuleRegistry()
         self.dag_orchestrator = TaxDagOrchestrator(self.registry, rule_registry=self.rule_registry)
         self.rate_limiter = SlidingWindowRateLimiter(max_requests=600, window_s=60.0)  # not money
+        self.reveal_limiter = SlidingWindowRateLimiter(max_requests=10, window_s=60.0)  # not money
         # Register durable background jobs & start daemon worker ONLY after socket bind succeeds!
         super().__init__(addr, _Handler)
         self.store.jobs.register("BULK_PORTFOLIO_AUDIT", self._job_bulk_portfolio_audit)
@@ -309,7 +324,8 @@ class _Handler(BaseHTTPRequestHandler):
                     raise AuthError(401, "UNAUTHENTICATED", "Invalid or expired session token")
                 return u, tok, "bearer"
             raise AuthError(401, "UNAUTHENTICATED", "Malformed Authorization header")
-        ck = self._extract_cookie(SESSION_COOKIE)
+        ck_name = SECURE_SESSION_COOKIE if self.server.secure_cookies else SESSION_COOKIE
+        ck = self._extract_cookie(ck_name)
         if ck:
             u = self.server.store.authenticate(ck)
             if u is None:
@@ -325,9 +341,13 @@ class _Handler(BaseHTTPRequestHandler):
                 raise AuthError(403, "CSRF_REQUIRED", "Custom CSRF header required on cookie-authenticated mutations")
 
     def _set_cookie(self, tok: str, clear: bool = False) -> str:
-        if clear:
-            return f"{SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict"
-        return f"{SESSION_COOKIE}={tok}; Path=/; HttpOnly; SameSite=Strict"
+        return build_session_cookie(tok, secure=self.server.secure_cookies, clear=clear)
+
+    def _auth_response_headers(self, tok: str) -> dict[str, str]:
+        hdrs = {"Set-Cookie": self._set_cookie(tok)}
+        if (self._hdr("X-Auth-Mode") or "").strip().lower() == "bearer":
+            hdrs["X-Session-Token"] = tok
+        return hdrs
 
     def _send(self, status: int, body: bytes, ctype: str, extra: dict[str, str] | None = None, *, is_api: bool = True) -> None:
         try:
@@ -342,6 +362,7 @@ class _Handler(BaseHTTPRequestHandler):
                 "Cache-Control": "no-store",
             }
             hdrs["Content-Type"] = ctype
+            hdrs["X-Request-Id"] = getattr(self, "_req_id", secrets.token_hex(8))
             if extra:
                 hdrs.update(extra)
             for k, v in hdrs.items():
@@ -367,14 +388,17 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(status, json.dumps(obj, separators=(",", ":"), ensure_ascii=True).encode("utf-8"), "application/json; charset=utf-8", extra)
 
     def _err(self, status: int, code: str, message: str) -> None:
+        req_id = getattr(self, "_req_id", None) or secrets.token_hex(8)
+        self._req_id = req_id
         self._send(
             status,
-            json.dumps({"ok": False, "code": code, "message": message[:400]}, separators=(",", ":")).encode("utf-8"),
+            json.dumps(format_error_body(code, message, req_id), separators=(",", ":")).encode("utf-8"),
             "application/problem+json; charset=utf-8",
             {"Connection": "close"} if status in (400, 408, 413, 431) else None,
         )
 
     def handle_one_request(self) -> None:
+        self._req_id = secrets.token_hex(8)
         try:
             self.raw_requestline = self.rfile.readline(MAX_HEADER_BYTES + 1)
             if len(self.raw_requestline) > MAX_HEADER_BYTES:
@@ -398,6 +422,9 @@ class _Handler(BaseHTTPRequestHandler):
                 self.rfile = orig
             if not ok:
                 return
+            incoming_rid = (self._hdr("X-Request-Id") or "").strip()
+            if incoming_rid and RE_SAFE_REQ_ID.fullmatch(incoming_rid):
+                self._req_id = incoming_rid
             self._route()
         except TimeoutError:
             self.close_connection = True
@@ -605,7 +632,7 @@ class _Handler(BaseHTTPRequestHandler):
             ip = str(self.client_address[0]) if self.client_address else "local"
             ok_rl, retry_s = self.server.rate_limiter.allow(ip)
             if not ok_rl:
-                self._json(429, {"error": "RATE_LIMITED", "message": f"Too many requests; retry in {retry_s}s"}, {"Retry-After": str(retry_s)})
+                self._json(429, format_error_body("RATE_LIMITED", f"Too many requests; retry in {retry_s}s", self._req_id), {"Retry-After": str(retry_s)})
                 return
 
             if path == "/api/v2/stats" and self.command == "GET":
@@ -625,12 +652,24 @@ class _Handler(BaseHTTPRequestHandler):
                     account_kind=str(body.get("account_kind") or "INDIVIDUAL"),
                     workspace_name=_parse_opt_str_id(body.get("workspace_name"), "workspace_name"),
                 )
-                self._json(201, {"ok": True, **res}, {"Set-Cookie": self._set_cookie(res["access_token"])})
+                out = filter_response("auth_session", {
+                    "ok": True,
+                    "user": serialize_user(res["user"]),
+                    "idle_timeout_s": IDLE_TIMEOUT_MS // 1000,
+                    "step_up_active": False,
+                })
+                self._json(201, out, self._auth_response_headers(res["access_token"]))
                 return
             if path == "/api/v2/auth/login" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
                 res = self.server.store.login(str(body.get("email") or ""), str(body.get("password") or ""))
-                self._json(200, {"ok": True, **res}, {"Set-Cookie": self._set_cookie(res["access_token"])})
+                out = filter_response("auth_session", {
+                    "ok": True,
+                    "user": serialize_user(res["user"]),
+                    "idle_timeout_s": IDLE_TIMEOUT_MS // 1000,
+                    "step_up_active": False,
+                })
+                self._json(200, out, self._auth_response_headers(res["access_token"]))
                 return
             if path == "/api/v2/auth/logout" and self.command == "POST":
                 _u, tok, src = self._auth_user(require=False)
@@ -641,16 +680,52 @@ class _Handler(BaseHTTPRequestHandler):
             if path == "/api/v2/auth/me" and self.command == "GET":
                 u, _tok, _src = self._auth_user(require=False)
                 if u is None:
-                    self._json(200, {"authenticated": False, "user": None})
+                    self._json(200, filter_response("auth_me", {
+                        "authenticated": False,
+                        "user": None,
+                        "idle_timeout_s": IDLE_TIMEOUT_MS // 1000,
+                        "step_up_active": False,
+                    }))
                 else:
-                    self._json(200, {"authenticated": True, "user": {k: v for k, v in u.items() if k != "token_hash"}})
+                    self._json(200, filter_response("auth_me", {
+                        "authenticated": True,
+                        "user": serialize_user(u),
+                        "idle_timeout_s": IDLE_TIMEOUT_MS // 1000,
+                        "step_up_active": bool(u.get("step_up_active")),
+                    }))
+                return
+            if path == "/api/v2/reveal" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                ok_rv, retry_rv = self.server.reveal_limiter.allow(f"rv:{u['id']}:{ip}")
+                if not ok_rv:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many reveal requests; retry in {retry_rv}s", self._req_id), {"Retry-After": str(retry_rv)})
+                    return
+                body = parse_strict_json_bytes(raw)
+                unknown = set(body.keys()) - {"field_class", "record_id", "password"}
+                if unknown:
+                    raise ValueError(f"Unexpected fields in reveal request: {sorted(unknown)}")
+                pw = body.get("password")
+                if pw is not None and not isinstance(pw, str):
+                    raise ValueError("password must be a string")
+                res = self.server.store.reveal_pii(
+                    u["tenant_id"],
+                    u["id"],
+                    u["role"],
+                    u["token_hash"],
+                    field_class=str(body.get("field_class") or ""),
+                    record_id=str(body.get("record_id") or ""),
+                    password=pw,
+                )
+                self._json(200, filter_response("reveal", res), {"X-Contains-Personal-Data": "true"})
                 return
 
             # --- Public Core Engine, Optimizer, Importers, Planners & Notice Doctor (F9 Free Preview) ---
             if path == "/api/v2/compute" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
                 res = self._compute_bundle(body)
-                self._json(200 if res.get("ok") else 422, res)
+                self._json(200 if res.get("ok") else 422, scrub_nested(res))
                 return
             if path == "/api/v2/compute/verified" and self.command == "POST":
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
@@ -1027,20 +1102,20 @@ class _Handler(BaseHTTPRequestHandler):
                 body = parse_strict_json_bytes(raw)
                 bundle = self._compute_bundle(body)
                 if not bundle.get("ok"):
-                    self._json(422, bundle)
+                    self._json(422, scrub_nested(bundle))
                     return
                 payload = body.get("return_data") if "return_data" in body else body
-                self._json(200, build_draft_itr_schedule_json(payload, bundle))
+                self._json(200, scrub_nested(build_draft_itr_schedule_json(payload, bundle)))
                 return
             if path == "/api/v2/export/preview" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
                 bundle = self._compute_bundle(body)
                 if not bundle.get("ok"):
-                    self._json(422, bundle)
+                    self._json(422, scrub_nested(bundle))
                     return
                 bundle["id"] = "preview"
                 bundle["label"] = str(body.get("label") or "Live Draft Preview")[:120]
-                self._send(200, render_a4_report(bundle).encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": EXPORT_CSP})
+                self._send(200, render_a4_report(scrub_nested(bundle)).encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": EXPORT_CSP})
                 return
 
             # --- Returns Vault (uses authenticated tenant OR frictionless ten_local_demo when anon) ---
@@ -1076,7 +1151,7 @@ class _Handler(BaseHTTPRequestHandler):
                         if rec is None:
                             self._err(404, "NOT_FOUND", "Return not found")
                             return
-                        self._json(200, rec)
+                        self._json(200, scrub_nested(rec))
                         return
                     if self.command == "DELETE":
                         if u is not None and u["role"] == "STAFF":
@@ -1094,12 +1169,12 @@ class _Handler(BaseHTTPRequestHandler):
                         return
                     fmt = (qs.get("format") or ["html"])[0].lower()
                     if fmt == "json":
-                        self._json(200, rec)
+                        self._json(200, scrub_nested(rec))
                         return
                     if fmt == "itr_draft":
-                        self._json(200, build_draft_itr_schedule_json(rec.get("return_data") or {}, rec))
+                        self._json(200, scrub_nested(build_draft_itr_schedule_json(rec.get("return_data") or {}, rec)))
                         return
-                    self._send(200, render_a4_report(rec).encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": EXPORT_CSP})
+                    self._send(200, render_a4_report(scrub_nested(rec)).encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": EXPORT_CSP})
                     return
 
             # --- Authenticated CA Firm Workspace, Tasks, Jobs, Audit Chain & DPDP ---
@@ -1117,7 +1192,12 @@ class _Handler(BaseHTTPRequestHandler):
                         limit=_parse_qs_ascii_int(qs, "limit", 50),
                         offset=_parse_qs_ascii_int(qs, "offset", 0),
                     )
-                    self._json(200, paged)
+                    self._json(200, filter_response("clients_page", {
+                        "items": [serialize_client(c) for c in paged["items"]],
+                        "total": paged["total"],
+                        "limit": paged["limit"],
+                        "offset": paged["offset"],
+                    }))
                     return
                 if self.command == "POST":
                     idem = (self.headers.get("Idempotency-Key") or "").strip() or None
@@ -1134,7 +1214,7 @@ class _Handler(BaseHTTPRequestHandler):
                         request_sha256=hashlib.sha256(raw).hexdigest(),
                     )
                     replayed = bool(cli.pop("_replayed", False))
-                    self._json(201, {"ok": True, "client": cli}, {"X-Idempotent-Replay": "true"} if replayed else None)
+                    self._json(201, filter_response("client_one", {"ok": True, "client": serialize_client(cli)}), {"X-Idempotent-Replay": "true"} if replayed else None)
                     return
             if path == "/api/v2/clients/bulk-status" and self.command == "POST":
                 u, _tok, src = self._auth_user(require=True)
@@ -1171,7 +1251,7 @@ class _Handler(BaseHTTPRequestHandler):
                         if upd is None:
                             self._err(404, "NOT_FOUND", "Client not found")
                             return
-                        self._json(200, {"ok": True, "client": upd})
+                        self._json(200, filter_response("client_one", {"ok": True, "client": serialize_client(upd)}))
                         return
                     if self.command == "DELETE":
                         if u["role"] == "STAFF":
@@ -1259,7 +1339,7 @@ class _Handler(BaseHTTPRequestHandler):
                     str(body.get("password") or ""),
                     str(body.get("display_name") or "Staff Member"),
                 )
-                self._json(201, {"ok": True, "staff": stf})
+                self._json(201, filter_response("staff_one", {"ok": True, "staff": serialize_staff(stf)}))
                 return
             if path == "/api/v2/audit/verify" and self.command == "GET":
                 u, _tok, _src = self._auth_user(require=True)
@@ -1271,7 +1351,15 @@ class _Handler(BaseHTTPRequestHandler):
                 assert u is not None
                 if u["role"] == "STAFF":
                     raise AuthError(403, "FORBIDDEN", "Only workspace owner can export full tenant data")
-                self._json(200, self.server.store.export_tenant_data(u["tenant_id"]))
+                raw_exp = self.server.store.export_tenant_data(u["tenant_id"], actor_uid=u["id"])
+                self._json(
+                    200,
+                    serialize_dpdp_export(raw_exp),
+                    {
+                        "Content-Disposition": 'attachment; filename="dpdp-export.json"',
+                        "X-Contains-Personal-Data": "true",
+                    },
+                )
                 return
             if path == "/api/v2/me/erase" and self.command == "DELETE":
                 u, _tok, src = self._auth_user(require=True)
@@ -1280,7 +1368,7 @@ class _Handler(BaseHTTPRequestHandler):
                 if u["role"] == "STAFF":
                     raise AuthError(403, "FORBIDDEN", "Only workspace owner can erase the tenant")
                 res = self.server.store.erase_tenant_account(u["tenant_id"], u["id"])
-                self._json(200, {"ok": True, **res}, {"Set-Cookie": self._set_cookie("", clear=True)})
+                self._json(200, filter_response("dpdp_erase", {"ok": True, **res}), {"Set-Cookie": self._set_cookie("", clear=True)})
                 return
 
             self._err(404, "NOT_FOUND", "Endpoint not found")
@@ -1296,11 +1384,11 @@ class _Handler(BaseHTTPRequestHandler):
             self._err(500, "INTERNAL", "Internal server error")
 
 
-def create_server(host: str = "127.0.0.1", port: int = 8795, db_path: str = ":memory:", pool_size: int = 2, pbkdf2_iterations: int = 210_000) -> AutoCAHTTPServer:
+def create_server(host: str = "127.0.0.1", port: int = 8795, db_path: str = ":memory:", pool_size: int = 2, pbkdf2_iterations: int = 210_000, *, secure_cookies: bool = True) -> AutoCAHTTPServer:
     reg = CppEngineRegistry(size_per_period=pool_size)
     reg.warm()
     store = AutoCAStoreV3(db_path=db_path, pbkdf2_iterations=pbkdf2_iterations)
-    return AutoCAHTTPServer((host, port), reg, store, web_dir=WEB_DIR)
+    return AutoCAHTTPServer((host, port), reg, store, web_dir=WEB_DIR, secure_cookies=secure_cookies)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1309,8 +1397,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--port", type=int, default=8795)
     ap.add_argument("--db", default=":memory:")
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--insecure-local-cookies", action="store_true", help="Local plain-HTTP dev only: drop __Host- and Secure on session cookies")
     args = ap.parse_args(argv)
-    srv = create_server(host=args.host, port=args.port, db_path=args.db, pool_size=args.workers)
+    srv = create_server(host=args.host, port=args.port, db_path=args.db, pool_size=args.workers, secure_cookies=not args.insecure_local_cookies)
     print(f"AUTOCA_LISTENING http://{srv.server_address[0]}:{srv.server_address[1]}/", flush=True)
     try:
         srv.serve_forever()
