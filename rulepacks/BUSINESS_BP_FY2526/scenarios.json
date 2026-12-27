@@ -1,0 +1,160 @@
+{
+  "pack_id": "BUSINESS_BP_FY2526",
+  "scenarios": [
+    {
+      "id": "BP-01",
+      "name": "zero",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "net_profit_books": "0.00",
+        "turnover": "0.00"
+      },
+      "exp": "0.00",
+      "aud": false
+    },
+    {
+      "id": "BP-02",
+      "name": "dep_swap",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "net_profit_books": "500000.00",
+        "turnover": "2000000.00",
+        "book_depreciation": "100000.00",
+        "wdv_blocks": [
+          {
+            "opening_wdv": "400000.00",
+            "additions_ge_180d": "0.00",
+            "additions_lt_180d": "0.00",
+            "sales_proceeds": "0.00",
+            "rate": "0.15"
+          }
+        ]
+      },
+      "exp": "540000.00",
+      "aud": false
+    },
+    {
+      "id": "BP-03",
+      "name": "half_year_dep",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "net_profit_books": "100000.00",
+        "turnover": "500000.00",
+        "wdv_blocks": [
+          {
+            "opening_wdv": "0.00",
+            "additions_ge_180d": "0.00",
+            "additions_lt_180d": "200000.00",
+            "sales_proceeds": "0.00",
+            "rate": "0.40"
+          }
+        ]
+      },
+      "exp": "60000.00",
+      "aud": false
+    },
+    {
+      "id": "BP-04",
+      "name": "40a3_exact_10k_ok",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "net_profit_books": "100000.00",
+        "turnover": "500000.00",
+        "cash_payments_40a3": [
+          "10000.00"
+        ]
+      },
+      "exp": "100000.00",
+      "aud": false
+    },
+    {
+      "id": "BP-05",
+      "name": "40a3_over_10k_disallow",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "net_profit_books": "100000.00",
+        "turnover": "500000.00",
+        "cash_payments_40a3": [
+          "10000.01"
+        ]
+      },
+      "exp": "110000.01",
+      "aud": false
+    },
+    {
+      "id": "BP-06",
+      "name": "43b_addback",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "net_profit_books": "100000.00",
+        "turnover": "500000.00",
+        "unpaid_43b_addback": "25000.00"
+      },
+      "exp": "125000.00",
+      "aud": false
+    },
+    {
+      "id": "BP-07",
+      "name": "44ab_exact_1cr_no_audit",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "net_profit_books": "800000.00",
+        "turnover": "10000000.00"
+      },
+      "exp": "800000.00",
+      "aud": false
+    },
+    {
+      "id": "BP-08",
+      "name": "44ab_over_1cr_audit",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "net_profit_books": "800000.00",
+        "turnover": "10000000.01"
+      },
+      "exp": "800000.00",
+      "aud": true
+    },
+    {
+      "id": "BP-09",
+      "name": "loss_year",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "net_profit_books": "-50000.00",
+        "turnover": "500000.00"
+      },
+      "exp": "-50000.00",
+      "aud": false
+    },
+    {
+      "id": "BP-10",
+      "name": "sale_wipes_block",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "net_profit_books": "100000.00",
+        "turnover": "500000.00",
+        "wdv_blocks": [
+          {
+            "opening_wdv": "100000.00",
+            "additions_ge_180d": "0.00",
+            "additions_lt_180d": "50000.00",
+            "sales_proceeds": "160000.00",
+            "rate": "0.15"
+          }
+        ]
+      },
+      "exp": "100000.00",
+      "aud": false
+    }
+  ]
+}

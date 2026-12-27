@@ -1,0 +1,180 @@
+{
+  "pack_id": "CLUBBING_FY2526",
+  "scenarios": [
+    {
+      "id": "CL-01",
+      "name": "empty",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "minor_children": []
+      },
+      "exp": "0.00"
+    },
+    {
+      "id": "CL-02",
+      "name": "old_one_minor_under_1500",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "minor_children": [
+          {
+            "income": "1200.00"
+          }
+        ]
+      },
+      "exp": "0.00"
+    },
+    {
+      "id": "CL-03",
+      "name": "old_one_minor_exact_1500",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "minor_children": [
+          {
+            "income": "1500.00"
+          }
+        ]
+      },
+      "exp": "0.00"
+    },
+    {
+      "id": "CL-04",
+      "name": "old_one_minor_above_1500",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "minor_children": [
+          {
+            "income": "5000.00"
+          }
+        ]
+      },
+      "exp": "3500.00"
+    },
+    {
+      "id": "CL-05",
+      "name": "new_no_10_32_exemption",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "minor_children": [
+          {
+            "income": "5000.00"
+          }
+        ]
+      },
+      "exp": "5000.00"
+    },
+    {
+      "id": "CL-06",
+      "name": "old_two_minors",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "minor_children": [
+          {
+            "income": "2000.00"
+          },
+          {
+            "income": "3000.00"
+          }
+        ]
+      },
+      "exp": "2000.00"
+    },
+    {
+      "id": "CL-07",
+      "name": "disabled_child_excluded",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "minor_children": [
+          {
+            "income": "9000.00",
+            "is_disabled_80u": true
+          }
+        ]
+      },
+      "exp": "0.00"
+    },
+    {
+      "id": "CL-08",
+      "name": "own_skill_excluded",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "minor_children": [
+          {
+            "income": "8000.00",
+            "earned_by_own_skill": true
+          }
+        ]
+      },
+      "exp": "0.00"
+    },
+    {
+      "id": "CL-09",
+      "name": "spouse_transfer",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "spouse_transferred_income": "12000.00"
+      },
+      "exp": "12000.00"
+    },
+    {
+      "id": "CL-10",
+      "name": "revoked_transfer",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "revoked_transfer_income": "7500.00"
+      },
+      "exp": "7500.00"
+    },
+    {
+      "id": "CL-11",
+      "name": "combined_all",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "minor_children": [
+          {
+            "income": "4500.00"
+          }
+        ],
+        "spouse_transferred_income": "1000.00",
+        "revoked_transfer_income": "500.00"
+      },
+      "exp": "4500.00"
+    },
+    {
+      "id": "CL-12",
+      "name": "one_paisa_over_1500",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "minor_children": [
+          {
+            "income": "1500.01"
+          }
+        ]
+      },
+      "exp": "0.01"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "pack_id": "CLUBBING_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "parameters": {
+    "L_S10_32_PER_CHILD": {
+      "id": "L_S10_32_PER_CHILD",
+      "kind": "LEGAL",
+      "value": "1500.00",
+      "citation_1961": "s.10(32)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "CLB_SEC",
+      "reading_level": "SECONDARY_SOURCE"
+    }
+  }
+}

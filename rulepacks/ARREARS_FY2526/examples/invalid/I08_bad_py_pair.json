@@ -1,0 +1,13 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "form10e_filed": true,
+  "prior_years": [
+    {
+      "fy": "FY2023-24",
+      "tax_with_share": "5.00",
+      "tax_without_share": "10.00",
+      "params_verified": true
+    }
+  ]
+}

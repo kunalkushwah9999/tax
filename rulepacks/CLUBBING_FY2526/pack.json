@@ -1,0 +1,43 @@
+{
+  "pack_id": "CLUBBING_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "R11",
+  "depends_on_contracts": [
+    "ICI_0_1"
+  ],
+  "description": "FY2025-26 ss.60-64 clubbing & minor child s.10(32) Rs 1,500 per-child exemption (OLD regime) with explicit skill/disability exemptions and parent income attribution.",
+  "entrypoints": {
+    "python": "reference_model.py",
+    "functions": [
+      "run",
+      "compute"
+    ]
+  },
+  "parameters": {
+    "legal": {
+      "L_S10_32_PER_CHILD": {
+        "value": "1500.00",
+        "citations": {
+          "IT_ACT_1961": "s.64(1A) r/w s.10(32)",
+          "IT_ACT_2025": "UNMAPPED"
+        },
+        "reading_level": "SECONDARY_SOURCE"
+      }
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

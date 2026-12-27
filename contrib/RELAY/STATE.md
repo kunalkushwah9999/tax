@@ -57,10 +57,10 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | B06 | NOTICE_FY2526 | B | [P2]  (legacy R14) | PENDING | - |
 | B07 | PRIVACY_DPDP pack | B | [P2]  (legacy R22, helped by C10) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: extracted v003 from incoming-zips (superseded zips removed), Decimal JSON + # not money + .gov.in PDF scan rule, retention sweeper sim, 44/44 tests |
 | B08 | CORE PACK GAP SWEEP | B | [P2, after A01] | PENDING | - |
-| B12 | ARREARS_FY2526: RELIEF FOR SALARY RECEIVED IN ARREARS OR IN ADVANCE (SECTION 89) | B | [P2] | PENDING | - |
-| B13 | CLUBBING_FY2526: CLUBBING OF INCOME AND HUF AS A TAXPAYER | B | [P2] | PENDING | - |
-| B14 | BUSINESS_BP_FY2526: BOOKS-BASED BUSINESS AND PROFESSION INCOME | B | [P2, after A10 unit 1] | PENDING | - |
-| B15 | AMT_FY2526: ALTERNATE MINIMUM TAX FOR NON-COMPANY TAXPAYERS (SECTION 115JC) | B | [P3] | PENDING | - |
+| B12 | ARREARS_FY2526: RELIEF FOR SALARY RECEIVED IN ARREARS OR IN ADVANCE (SECTION 89) | B | [P2] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: s.89/Rule 21A Form 10E relief, unverified PY block, pack_intake 7/7, 12 scenarios, 10/10 mutants |
+| B13 | CLUBBING_FY2526: CLUBBING OF INCOME AND HUF AS A TAXPAYER | B | [P2] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: ss.60-64 + s.10(32) Rs 1,500 OLD cap, disabled/skill carve-outs, pack_intake 7/7, 12 scenarios, 10/10 mutants |
+| B14 | BUSINESS_BP_FY2526: BOOKS-BASED BUSINESS AND PROFESSION INCOME | B | [P2, after A10 unit 1] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: WDV half-year dep, s.40A(3) >10k, s.43B, s.44AB audit, pack_intake 7/7, 10 scenarios, 10/10 mutants |
+| B15 | AMT_FY2526: ALTERNATE MINIMUM TAX FOR NON-COMPANY TAXPAYERS (SECTION 115JC) | B | [P3] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: 18.5% AMT >20L OLD only, credit created/used, pack_intake 7/7, 10 scenarios, 10/10 mutants |
 | C17 | SENSITIVE-DATA EGRESS CONTROL AND SESSION HARDENING (the server side of 5.9) | C | [P0]  (founder directive of 25 Dec 2026) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: 61 routes, 9 closed schemas, P3/P4/P6/P7/P11, egress_probe CLEAN (15->0), 138/138 autoca, 6/6 + 24/24 mutants, 350/350 security, report C17_R11.md |
 | C01 | PLATFORM RED TEAM | C | [P2]  (legacy R16) | PENDING | - |
 | C02 | PLATFORM FIXES AND ABUSE LIMITS | C | [P2, after C01]  (legacy R18 part) | PENDING | - |
