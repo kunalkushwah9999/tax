@@ -9,11 +9,11 @@ Independent CA sign-offs remain `0/30` golden and `0/12` ITR-form; status `DRAFT
 |---|---|
 | `PRIMARY_TEXT_READ` | 26 |
 | `EXCERPT` | 0 |
-| `SECONDARY_SOURCE` | 85 |
-| `OFFICIAL_SUMMARY_READ` | 116 |
-| `MEMORY_ONLY` | 68 |
+| `SECONDARY_SOURCE` | 88 |
+| `OFFICIAL_SUMMARY_READ` | 127 |
+| `MEMORY_ONLY` | 71 |
 | `NEEDS_VERIFICATION` | 38 |
-| **TOTAL** | **333** |
+| **TOTAL** | **350** |
 
 ## Parameter Detail
 
@@ -188,6 +188,13 @@ Independent CA sign-offs remain `0/30` golden and `0/12` ITR-form; status `DRAFT
 | `LOTMATCH_FY2526` | `L_HOLDING_MONTHS_OTHER_UNITS_24M` | `NEEDS_VERIFICATION` | s.2(42A) (Finance (No. 2) Act, 2024) |
 | `LOTMATCH_FY2526` | `L_HOLDING_MONTHS_UNLISTED_SHARES` | `OFFICIAL_SUMMARY_READ` | s.2(42A) (Finance (No. 2) Act, 2024) |
 | `LOTMATCH_FY2526` | `RD-LM-01` | `NEEDS_VERIFICATION` | s.2(42A) |
+| `OSRC_FY2526` | `L_115BBJ_RATE` | `OFFICIAL_SUMMARY_READ` | s.115BBJ / Rule 133 |
+| `OSRC_FY2526` | `L_115BB_RATE` | `OFFICIAL_SUMMARY_READ` | s.115BB |
+| `OSRC_FY2526` | `L_ENH_COMP_DED_RATE` | `SECONDARY_SOURCE` | s.56(2)(viii) r/w s.57(iv) |
+| `OSRC_FY2526` | `L_FAMILY_PENSION_CAP` | `OFFICIAL_SUMMARY_READ` | s.57(iia) proviso |
+| `OSRC_FY2526` | `L_FAMILY_PENSION_CAP_OLD` | `OFFICIAL_SUMMARY_READ` | s.57(iia) |
+| `OSRC_FY2526` | `L_FAMILY_PENSION_FRAC_DEN` | `OFFICIAL_SUMMARY_READ` | s.57(iia) |
+| `OSRC_FY2526` | `L_GIFT_EXEMPT_THRESHOLD` | `OFFICIAL_SUMMARY_READ` | s.56(2)(x)(a) |
 | `PRES_FY2526` | `parameters.L_44ADA_MAX_RECEIPTS_DIGITAL` | `OFFICIAL_SUMMARY_READ` | s.44ADA(1) Proviso |
 | `PRES_FY2526` | `parameters.L_44ADA_MAX_RECEIPTS_STD` | `OFFICIAL_SUMMARY_READ` | s.44ADA(1) |
 | `PRES_FY2526` | `parameters.L_44ADA_RATE` | `OFFICIAL_SUMMARY_READ` | s.44ADA(1) |
@@ -214,6 +221,16 @@ Independent CA sign-offs remain `0/30` golden and `0/12` ITR-form; status `DRAFT
 | `PRES_FY2526` | `parameters.P_MONEY_QUANTUM` | `SECONDARY_SOURCE` | Product Policy |
 | `PRES_FY2526` | `parameters.RD-PRES-01` | `NEEDS_VERIFICATION` | ss.44AD/44ADA/44AE 'sum not less than' |
 | `PRES_FY2526` | `parameters.RD-PRES-02` | `NEEDS_VERIFICATION` | s.44AE(2)(i) fractional tonnage |
+| `RESIDENCY_FY2526` | `E_MAX_DAYS_4Y` | `MEMORY_ONLY` | 4 calendar years |
+| `RESIDENCY_FY2526` | `E_MAX_DAYS_7Y` | `MEMORY_ONLY` | 7 calendar years |
+| `RESIDENCY_FY2526` | `E_MAX_DAYS_FY` | `MEMORY_ONLY` | Calendar leap year |
+| `RESIDENCY_FY2526` | `L_BASIC_DAYS_120` | `OFFICIAL_SUMMARY_READ` | s.6(1)(c) Expl. 1(b) |
+| `RESIDENCY_FY2526` | `L_BASIC_DAYS_182` | `OFFICIAL_SUMMARY_READ` | s.6(1)(a) |
+| `RESIDENCY_FY2526` | `L_BASIC_DAYS_60` | `OFFICIAL_SUMMARY_READ` | s.6(1)(c) |
+| `RESIDENCY_FY2526` | `L_NON_FOREIGN_INCOME_THRESHOLD` | `OFFICIAL_SUMMARY_READ` | s.6(1)(c) Expl. 1(b), s.6(1A) |
+| `RESIDENCY_FY2526` | `L_PRIOR_4Y_DAYS` | `OFFICIAL_SUMMARY_READ` | s.6(1)(c) |
+| `RESIDENCY_FY2526` | `L_RNOR_MAX_7Y_DAYS` | `SECONDARY_SOURCE` | s.6(6)(a) |
+| `RESIDENCY_FY2526` | `L_RNOR_MIN_NR_YEARS_OF_10` | `SECONDARY_SOURCE` | s.6(6)(a) |
 | `SALEXEMP_FY2526` | `commuted_pension_allowed_new` | `SECONDARY_SOURCE` | s.10(10A) retained under s.115BAC(1A) |
 | `SALEXEMP_FY2526` | `commuted_pension_allowed_old` | `SECONDARY_SOURCE` | s.10(10A) |
 | `SALEXEMP_FY2526` | `commuted_pension_with_gratuity_den` | `SECONDARY_SOURCE` | s.10(10A)(ii)(a) 1/3 when in receipt of gratuity |

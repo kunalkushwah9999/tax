@@ -1,0 +1,36 @@
+{
+  "pack_id": "OSRC_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "R11",
+  "depends_on_contracts": ["ICI_0_1"],
+  "description": "FY2025-26 Extended Other Sources pack: s.115BB winnings (30%), s.115BBJ online games net winnings (30%), s.57(iia) family pension deduction (min 1/3 or Rs 25,000), s.56(2)(x) non-relative gifts (> Rs 50,000 taxable in full), and s.56(2)(viii)/57(iv) enhanced compensation interest (50% deduction).",
+  "entrypoints": {
+    "python": "reference_model.py",
+    "functions": ["run", "compute", "from_return_input", "to_ici_part"]
+  },
+  "parameters": {
+    "legal": {
+      "L_115BB_RATE": {"value": "0.30", "citations": {"IT_ACT_1961": "s.115BB", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_115BBJ_RATE": {"value": "0.30", "citations": {"IT_ACT_1961": "s.115BBJ / Rule 133", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_FAMILY_PENSION_CAP": {"value": "25000.00", "citations": {"IT_ACT_1961": "s.57(iia) proviso", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_FAMILY_PENSION_FRAC_DEN": {"value": 3, "citations": {"IT_ACT_1961": "s.57(iia)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_GIFT_EXEMPT_THRESHOLD": {"value": "50000.00", "citations": {"IT_ACT_1961": "s.56(2)(x)(a)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_ENH_COMP_DED_RATE": {"value": "0.50", "citations": {"IT_ACT_1961": "s.56(2)(viii) r/w s.57(iv)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "SECONDARY_SOURCE"}
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

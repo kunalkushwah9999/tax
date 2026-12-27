@@ -12,9 +12,9 @@ Hard rules (H1-H20): NEVER claim CA-approved, verified or filing-ready; independ
 - Privacy probe: `python3 -I -B contrib/RELAY/starter/egress_probe.py <base url>` (`CLEAN`, `0` findings over `11` responses)
 - Differential fuzz: `python3 -I -B integration/assurance/fuzz/fuzzer.py --long --seed 20261227` (`20,000/20,000` match, `0` mismatches)
 
-## 2. Completed WPs (`28/88` `DONE_UNVERIFIED`, awaiting Team Lead `VERIFIED`)
+## 2. Completed WPs (`34/88` `DONE_UNVERIFIED`, awaiting Team Lead `VERIFIED`)
 - **All `13/13` `[P0]` WPs:** `A00`, `A18`, `A02`, `C17`, `A03`, `A04`, `A05`, `A06`, `D08`, `D09`, `D10`, `D11`, `A01`.
-- **Completed `[P1]` / `[P2]` wave:** `E08` (+ `A18-G2` 404-before-422), `E07` (dependency policy + CycloneDX 1.5 SBOM), `E04` (`DOC_HYGIENE.patch` + `docs/INDEX.md` + `DEC-TM-06`), `A07` (Contract v1.1 freeze `ADR-017`), `A08` (advisory `ITRFORM_SELECT` hook), `A09` (`capital_gains_pipeline.py`, all 7 CG packs `pack_intake 7/7`), `A10` (`business_hooks.py`, `44AB` escalation), `A11` (`compliance_hook.py`, `12/12` fixtures + `H8` guard), `B00` (`SURCHARGE` reading levels + `PARAM_LEVELS.md` across `333` params), `B07` (`PRIVACY_DPDP` v003 extracted, `44/44` tests + retention sim, superseded `incoming-zips/` removed), `A19` (`DUAL_MATRIX.{json,md}` `124` cases), `D12` (`#pdf-review-gate` confirm-before-apply + `#reveal-modal` `POST /api/v2/reveal` 30s auto-hide), `D13` (`#privacy-facts-card` + `#help-card`), `D14` (`DESIGN_SYSTEM.md` + `MICROCOPY.md` + 18 EN/HI keys), `D15` (`USABILITY_TEST.md` + Chromium 156 `test_d15_browser_dom_sentinels.py`).
+- **Completed `[P1]` / `[P2]` wave:** `E08` (+ `A18-G2`, `postgres_schema` cleanup), `E07`, `E04`, `A07`, `A08`, `A09`, `A10`, `A11`, `A12` (`loss_ledger_hook`), `A13` (`WARMUP_PING_TIMEOUT_MS=60000` + `whatif_hook`), `A15` (`ADR-018` + `period_registry`), `A19` (`DUAL_MATRIX` `124` cases), `B00` (`PARAM_LEVELS` `350` params), `B01` (`OSRC_FY2526` `7/7`, `20/20` mut), `B07` (`PRIVACY_DPDP` v003 `44/44`), `B09` (`RESIDENCY_FY2526` `7/7`, `20/20` mut), `D12`, `D13`, `D14`, `D15` (Chromium 156 clean full DOM), `F01` (`ITA_2025_DELTA.md`), plus `G-INT-06` (`app/tests` `181/181` OK).
 
 ## 3. Verified State
 - `integration/run_all_tests.py`: `48/49` passed on sweep; `1` failure (`test_p33_browser_fixes.py:20` expected prefilled GSTIN) fixed to validate Mod-36 placeholder `29AAAAA0000A1ZY` (`value=""`), re-verified via `autoca/tests` (`151/151 OK`).
@@ -23,7 +23,7 @@ Hard rules (H1-H20): NEVER claim CA-approved, verified or filing-ready; independ
 - `taxdesk/` seal: `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` (intact).
 
 ## 4. NEXT
-- Remaining local P1/P2 WPs: `A12` (multi-year CF ledger hook), `A13` (engine robustness + `WHATIF` route), `A15` (year-parametric design), `B01`/`B09`/`B10`/`B11` (extended rule packs), `C01`–`C16` (red team, migrations, observability, upload bytes pipeline, KMS ADR, ops templates), `D01`–`D07` / `D16`, `E01`–`E03` / `E05`, `F01`–`F08`, `S01`–`S03`.
+- Remaining local P1/P2 WPs: `B10` (`FOREIGN_FY2526`), `B11` (`AGRI_FY2526`), `A16` (wire complex packs), `F02`–`F04` (param audits), `C01`–`C16`, `D01`–`D07` / `D16`, `E01`–`E03` / `E05`, `F05`–`F08`, `S01`–`S03`.
 
 ## 5. External Blockers (unchanged — never fabricated)
 - Practicing CA sign-offs (`0/30` golden & `0/12` ITR; all `8` `claims.*` flags `false`).

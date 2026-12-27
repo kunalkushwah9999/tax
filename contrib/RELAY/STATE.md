@@ -46,8 +46,8 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | A16 | WIRE THE COMPLEX-CASE PACKS (B09-B15) AND TURN BLOCKS INTO ROUTES | A | [P1, after A07; one unit per pack] | PENDING | - |
 | A17 | ITR JSON EXPORT (DRAFT) AND OFFLINE VALIDATION | A | [P3, after F06 and A08] | PENDING | - |
 | B00 | PACK FOLLOW-UPS FROM DEV-01 AND HONESTY RELABEL | B | [P1]  (legacy R29) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: SURCHARGE CONTRACT_POLICY->MEMORY_ONLY (7/7 intake), docs/ca_review/PARAM_LEVELS.md across 333 params (0 non-H7), 2/2 tests |
-| B01 | OSRC_FY2526: OTHER SOURCES EXTENDED | B | [P1]  (legacy R04, after A07 for the input block) | PENDING | - |
-| B09 | RESIDENCY_FY2526: RESIDENT, NON-RESIDENT, RNOR AND DEEMED RESIDENT | B | [P1] | PENDING | - |
+| B01 | OSRC_FY2526: OTHER SOURCES EXTENDED | B | [P1]  (legacy R04, after A07 for the input block) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: s.115BB/115BBJ/57(iia)/56(2)(x)/56(2)(viii), pack_intake 7/7 PASS, 12 scenarios, 20/20 mutants, wiring proposal |
+| B09 | RESIDENCY_FY2526: RESIDENT, NON-RESIDENT, RNOR AND DEEMED RESIDENT | B | [P1] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: s.6 182/60/120/6(1A)/RNOR + NEEDS_INFO fail-closed, pack_intake 7/7 PASS, 12 scenarios, 20/20 mutants, wiring proposal |
 | B10 | FOREIGN_FY2526: FOREIGN INCOME, TREATY RELIEF AND FOREIGN TAX CREDIT | B | [P1, after B09] | PENDING | - |
 | B11 | AGRI_FY2526: AGRICULTURAL INCOME IN THE COMPUTATION OF TAX | B | [P1] | PENDING | - |
 | B02 | DOCS_CANON_FY2526 | B | [P2]  (legacy R10) | PENDING | - |
@@ -102,7 +102,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | E03 | QA COVERAGE MAP AND PIPELINE HARNESS | E | [P2]  (legacy R28; qa G-01) | PENDING | - |
 | E05 | RELEASE ENGINEERING AND GATES | E | [P3] | PENDING | - |
 | E06 | INTAKE OF THE UNPUSHED GEMINI WORK | E | [only when the branches exist on GitHub] | PENDING | - |
-| F01 | TAX YEAR 2026-27 AND THE INCOME-TAX ACT 2025: DELTA ANALYSIS | F | [P1] | PENDING | - |
+| F01 | TAX YEAR 2026-27 AND THE INCOME-TAX ACT 2025: DELTA ANALYSIS | F | [P1] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/research/ITA_2025_DELTA.md (OFFICIAL_SUMMARY_READ/SECONDARY_SOURCE; bare Gazette PDF NOT_RUN; TY2026-27 stays SCOPE_BLOCKED) |
 | F02 | PARAMETER AUDIT A: core packs (SALEXEMP, SALPERQ, HPOS, SETOFF, DEDVIA, LIABILITY, SURCHARGE, ASSEMBLER) | F | [P1, after B00]  (legacy R33) | PENDING | - |
 | F03 | PARAMETER AUDIT B: capital-gains family (LOTMATCH, CG, CG_PROPERTY, BFCL, CG_EXEMPT, VDA, ESOP_RSU) | F | [P1, after B00]  (legacy R34) | PENDING | - |
 | F04 | PARAMETER AUDIT C: PRES, TRADER, COMPLIANCE, ITRFORM_SELECT, WHATIF and the assurance params | F | [P1, after B00, A04]  (legacy R35) | PENDING | - |
@@ -193,3 +193,5 @@ Lanes: A = Core engine, assurance, contracts, wiring (sequential relay); B = Rul
 - 27 Dec 2026 R11 worker: completed WP A18 (one product architecture): 10-task live compare (AutoCA vs platform, NOT_REPRESENTATIVE), team/ADR-016_one-product-architecture.md (PROPOSED), docs/architecture/{PARITY,RETIREMENT_PLAN,README}.md, tools/run_dev.{py,cmd} + tools/tests/test_run_dev.py (6/6), manifests regenerated (team 10, autoca 88), live run_dev smoke OK, scan_repo CLEAN, seal intact. Checkpoint C6 (branch relay/integrate-r11). Next: WP A02.
 - 27 Dec 2026 R11 worker: completed WP A02 (scanner relaxation decision): tightened CONTRACT_POLICY & JSON_DUPLICATE_KEY, added DEPENDENCY_NOT_ALLOWLISTED hook & prepush --all, pre-authorised ICI_0_1/sources.json provenance-only edit, cleared all 139 pre-C1 --all findings (CLEAN 0 findings), 39/39 scan mutants & 23/23 prepush mutants (fixed vacuous baseline bug), all 8 affected suites green, seal intact. Branch relay/integrate-r12. Next: WP C17.
 - 27 Dec 2026 R11 worker: completed all 13/13 [P0] WPs (C17, A03-A06, D08-D11, A01) + P1 wave (E08/A18-G2, E07, E04, A07, A08, A09, A10, A11, B00, B07, A19, D12, D13, D14, D15): 28/88 WPs DONE_UNVERIFIED; 48/49 run_all_tests suites green + gst-in-val placeholder fix (re-running autoca 151/151); DUAL_MATRIX 124 cases (106 agree, 18 gated, 0 disagree); 333-param H7 audit (0 non-H7); PRIVACY_DPDP v003 extracted (44/44 OK, superseded incoming-zips removed); Chromium 156 D15 DOM sentinel check OK; egress_probe CLEAN (11 responses); scan_repo CLEAN; taxdesk seal intact. Branch relay/integrate-r12.
+- 27 Dec 2026 R11 worker: closed G-INT-06 (app/tests 181/181 OK), postgres_schema DRAFT statuses, einvoice GSTIN 29ZZZZZ0000Z1ZM (autoca 151/151 OK), plus A12 (loss_ledger_hook 3/3 + 5/5 mut), A13 (WARMUP_PING_TIMEOUT_MS=60000 + whatif_hook 2/2 + 4/4 mut), A15 (ADR-018 + period_registry 3/3 + 4/4 mut): 31/88 WPs DONE_UNVERIFIED. Branch relay/integrate-r12.
+- 27 Dec 2026 R11 worker: completed B09 (RESIDENCY_FY2526: pack_intake 7/7, 20/20 mut), B01 (OSRC_FY2526: pack_intake 7/7, 20/20 mut), F01 (docs/research/ITA_2025_DELTA.md honest OFFICIAL_SUMMARY_READ), PARAM_LEVELS refreshed (350 params, 0 non-H7): 34/88 WPs DONE_UNVERIFIED. Branch relay/integrate-r12.
