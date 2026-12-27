@@ -61,10 +61,15 @@ class TeamDocsTests(unittest.TestCase):
         patch_txt = patch_path.read_text(encoding="utf-8")
         originals = _baseline_fixture_texts()
         if originals:
-            patched = parse_and_apply_patch(patch_txt, originals)
-            self.assertEqual(verify_patched_texts(patched), [])
-            ok, msg = run_gnu_patch_dry_run(REPO_ROOT, patch_path)
-            self.assertTrue(ok, msg=f"gnu patch dry-run failed: {msg}")
+            if verify_patched_texts(originals) == []:
+                ok_rev, msg_rev = run_gnu_patch_dry_run(REPO_ROOT, patch_path)
+                # Once applied by WP E04, forward dry-run no longer applies; confirm patched texts pass hygiene.
+                self.assertFalse(ok_rev, msg=f"unexpected forward apply after E04: {msg_rev}")
+            else:
+                patched = parse_and_apply_patch(patch_txt, originals)
+                self.assertEqual(verify_patched_texts(patched), [])
+                ok, msg = run_gnu_patch_dry_run(REPO_ROOT, patch_path)
+                self.assertTrue(ok, msg=f"gnu patch dry-run failed: {msg}")
         else:
             # Isolated unzip self-check: test stdlib parser/applier end-to-end on clean synthetic target set
             syn_orig = {

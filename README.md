@@ -8,9 +8,9 @@ TaxDesk is being built as a fast, auditable tax-preparation product for individu
 |---|---|
 | `taxdesk/` | **Sealed baseline, TaxDesk 5.5.0** — delivery `tax_platform_startup_v1_8` (SHA-256 `82b8d5da…658b`), 740 files, byte-identical to that zip. The delivery is cumulative: it already contains everything from v1_3 to v1_7. Java 17 web app (JDK only) with a vanilla JS UI, Python tooling, MySQL profiles, tests, release/Android/cloud templates. Start with `taxdesk/START_HERE.md`. Changed only through an approved patch. |
 | `legacy/` | The standalone listed-equity `statutory_review` module from the old 3.0.0 root, kept byte-identical for reference (see `legacy/README.md`). Unapproved; not connected to the application. |
-| `rulepacks/` | Accepted rule packs from the developers, one folder per pack (`rulepacks/<PACK_ID>/`). Empty until the first review round is merged. |
-| `contrib/` | Accepted tools, specs and adapters, one folder per developer (`contrib/DEV-0X/`). Empty until merged. |
-| `team/` | How the nine-developer programme is run, and the architecture decisions the code depends on. The full working documents live in the shared Drive folder, not here. |
+| `rulepacks/` | Contracts (`ICI_0_1`, `ICI_0_1_1`, `RETURN_INPUT_V1`, `COMPUTE_RESULT_V1`, `PACK_MANIFEST_V1`, `ENGINE_PROTOCOL_V1`) and `FY2025-26` rulepacks (`HPOS`, `SALEXEMP`, `SETOFF`, `DEDVIA`, `LIABILITY`, `ASSEMBLER`). |
+| `contrib/` | Per-developer reports, handoffs, and proposal notes (`contrib/DEV-01` .. `DEV-11`). |
+| `team/` | Governance, ADRs (`ADR-011`, `ADR-012`, `ADR-014`), and workflow specs for the 11-developer team (zips + `neon/work` branch). No Google Drive is used. |
 
 ## Honest status (2026-12-08)
 
@@ -18,11 +18,11 @@ TaxDesk is being built as a fast, auditable tax-preparation product for individu
 - **Law and market context:** FY 2025-26 stays under the Income-tax Act, 1961; the Income-tax Act, 2025 applies from tax year 2026-27 (in force 1 April 2026). Rule packs are built to carry both Acts' citations (see `team/README.md`). Form renumbering under the 2025 Act has so far been taken from secondary sources and is marked for verification.
 - **Known defects in 5.5.0 (to be fixed in 5.6.0, not hidden):** the MySQL evidence gate cannot open for a new JAR; the application sets the record-key folder to mode 700.
 - **Pending production gates:** independent approvals, real identity and recovery, durable backend promotion, deployment, privacy/retention review, verified CA services, source documents, payments, filing/settlement, UX and security tests, scale evidence, broader schedules.
-- **Not in this repository yet:** the workbook builder/importer for the independent CA, and the kit for the MySQL + Nginx TLS capacity run on a real machine. Both are to be re-specified and rebuilt by the developers (see `HANDOFF.md`). Until then the CA can use the baseline's own `taxdesk/itr_forms/review_forms.py packet` (blank inputs-only packet).
+- **Pending review & target runs:** CA review packet workflows (`docs/ca_review/`, `0/30` golden and `0/12` ITR cases approved) and stdlib loopback load runner (`ops/loadtest/`, `NOT_REPRESENTATIVE`; no Oracle VM scale proof yet).
 
 ## How the work is organised
 
-One founder (Kunal Kushwah), one **Team Lead** (architecture, review, integration — writes no project code) and **nine AI developers** (DEV-01 … DEV-09) who work through a shared Google Drive folder (`AI-DEVELOPMENT-TEAM`). Developers deliver zips; the Team Lead reviews, runs tests, merges accepted work into ONE master tree and tells the founder which commit or zip to push here. See `team/README.md`.
+One founder (Kunal Kushwah), one **Team Lead** (architecture, standards, gate verification, review -- writes no product code), and **11 AI developers** (`DEV-01` .. `DEV-10` delivering reproducible zips + `DEV-11` working on git branch `neon/work`). Deliverables pass `qa/verify_delivery.py` / Team Lead audit before the founder merges and pushes to `main`. See `team/README.md`.
 
 ## Run the baseline
 

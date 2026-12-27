@@ -94,7 +94,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | D06 | PUBLIC SITE: LANDING, PRICING, TRUST, PRIVACY, TERMS (honest copy) | D | [P3] | PENDING | - |
 | D07 | HINDI GLOSSARY AND REVIEW KIT | D | [P3]  (feeds human item H6) | PENDING | - |
 | D16 | INSTALLABLE WEB APP (PWA) AND THE PLAY STORE PATH | D | [P3, after D05 and D09] | PENDING | - |
-| E04 | REPOSITORY HYGIENE AND DECISIONS (founder item E) | E | [P1] | PENDING | - |
+| E04 | REPOSITORY HYGIENE AND DECISIONS (founder item E) | E | [P1] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: applied DOC_HYGIENE.patch, docs/INDEX.md, DEC-TM-06, incoming-zips retained until B07 extracts PRIVACY_DPDP (0/17 in tree), team 8/8 + 22/22 mutants |
 | E07 | DEPENDENCY POLICY, LOCK FILES AND SOFTWARE BILL OF MATERIALS | E | [P1, after A02] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: dependency_policy.json, check_deps.py (0 third-party imports in 3 core roots), CycloneDX 1.5 SBOM, 4/4 tests, 5/5 mutants |
 | E08 | CLAIMS CLEAN-UP OF THE AUTOCA-LINE DOCUMENTS AND STRINGS | E | [P1] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: CLAIMS_AUDIT.md, docs/release/README.md, retitled 7 cert headings, READY_FOR_FILING->DRAFT_READY_FOR_REVIEW, A18-G2 404-before-422 fix, 146/146 autoca |
 | E01 | QA GATE UPGRADE AND NAMESPACES | E | [P2, after A00]  (legacy R26; qa G-03..G-13) | PENDING | - |
