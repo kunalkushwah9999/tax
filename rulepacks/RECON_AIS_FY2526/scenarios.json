@@ -1,0 +1,100 @@
+{
+  "pack_id": "RECON_AIS_FY2526",
+  "scenarios": [
+    {
+      "id": "RC-01",
+      "name": "exact_match",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "ais_entries": [
+          {
+            "key": "TDS_EMP1",
+            "amount": "5000.00"
+          }
+        ],
+        "return_entries": [
+          {
+            "key": "TDS_EMP1",
+            "amount": "5000.00"
+          }
+        ]
+      },
+      "mc": 0
+    },
+    {
+      "id": "RC-02",
+      "name": "within_10_tol",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "ais_entries": [
+          {
+            "key": "INT1",
+            "amount": "1010.00"
+          }
+        ],
+        "return_entries": [
+          {
+            "key": "INT1",
+            "amount": "1000.00"
+          }
+        ]
+      },
+      "mc": 0
+    },
+    {
+      "id": "RC-03",
+      "name": "over_10_tol",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "ais_entries": [
+          {
+            "key": "INT1",
+            "amount": "1010.01"
+          }
+        ],
+        "return_entries": [
+          {
+            "key": "INT1",
+            "amount": "1000.00"
+          }
+        ]
+      },
+      "mc": 1
+    },
+    {
+      "id": "RC-04",
+      "name": "missing_in_return",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "ais_entries": [
+          {
+            "key": "DIV1",
+            "amount": "500.00"
+          }
+        ],
+        "return_entries": []
+      },
+      "mc": 1
+    },
+    {
+      "id": "RC-05",
+      "name": "missing_in_ais",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "ais_entries": [],
+        "return_entries": [
+          {
+            "key": "CASH1",
+            "amount": "500.00"
+          }
+        ]
+      },
+      "mc": 1
+    }
+  ]
+}

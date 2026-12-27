@@ -50,11 +50,11 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | B09 | RESIDENCY_FY2526: RESIDENT, NON-RESIDENT, RNOR AND DEEMED RESIDENT | B | [P1] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: s.6 182/60/120/6(1A)/RNOR + NEEDS_INFO fail-closed, pack_intake 7/7 PASS, 12 scenarios, 20/20 mutants, wiring proposal |
 | B10 | FOREIGN_FY2526: FOREIGN INCOME, TREATY RELIEF AND FOREIGN TAX CREDIT | B | [P1, after B09] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: Rule 128 FTC min cap, Form 67, Schedule FA, ROR-only, pack_intake 7/7, 12 scenarios, 16/16 mutants |
 | B11 | AGRI_FY2526: AGRICULTURAL INCOME IN THE COMPUTATION OF TAX | B | [P1] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: partial integration NEW 4L / OLD 2.5L/3L/5L, >5000 trigger, farm-loss clamp, pack_intake 7/7, 12 scenarios, 14/14 mutants |
-| B02 | DOCS_CANON_FY2526 | B | [P2]  (legacy R10) | PENDING | - |
-| B03 | DOCCHK_FY2526 | B | [P2, after B02]  (legacy R11) | PENDING | - |
-| B04 | CHECKLIST_FY2526 | B | [P2, after B02]  (legacy R12) | PENDING | - |
-| B05 | RECON_AIS_FY2526 | B | [P2]  (legacy R13) | PENDING | - |
-| B06 | NOTICE_FY2526 | B | [P2]  (legacy R14) | PENDING | - |
+| B02 | DOCS_CANON_FY2526 | B | [P2]  (legacy R10) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: 11 doc types + 5 statuses, pack_intake 7/7, 4/4 mutants |
+| B03 | DOCCHK_FY2526 | B | [P2, after B02]  (legacy R11) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: required-field & human-confirm validator, pack_intake 7/7, 4/4 mutants |
+| B04 | CHECKLIST_FY2526 | B | [P2, after B02]  (legacy R12) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: deterministic readiness checklist, pack_intake 7/7, 4/4 mutants |
+| B05 | RECON_AIS_FY2526 | B | [P2]  (legacy R13) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: AIS/26AS matcher (never auto-corrects), pack_intake 7/7, 5/5 mutants |
+| B06 | NOTICE_FY2526 | B | [P2]  (legacy R14) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: 143(1)/139(9)/142(1)/148/148A/156 triage (always EXPERT_REVIEW), pack_intake 7/7, 4/4 mutants |
 | B07 | PRIVACY_DPDP pack | B | [P2]  (legacy R22, helped by C10) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: extracted v003 from incoming-zips (superseded zips removed), Decimal JSON + # not money + .gov.in PDF scan rule, retention sweeper sim, 44/44 tests |
 | B08 | CORE PACK GAP SWEEP | B | [P2, after A01] | PENDING | - |
 | B12 | ARREARS_FY2526: RELIEF FOR SALARY RECEIVED IN ARREARS OR IN ADVANCE (SECTION 89) | B | [P2] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: s.89/Rule 21A Form 10E relief, unverified PY block, pack_intake 7/7, 12 scenarios, 10/10 mutants |
@@ -92,7 +92,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | D04 | CA WORKBENCH UI | D | [P2, after C13; B02-B04 helpful]  (app G-24, G-30) | PENDING | - |
 | D05 | MOBILE AND LOW-BANDWIDTH BUDGETS | D | [P3]  (app G-13) | PENDING | - |
 | D06 | PUBLIC SITE: LANDING, PRICING, TRUST, PRIVACY, TERMS (honest copy) | D | [P3] | PENDING | - |
-| D07 | HINDI GLOSSARY AND REVIEW KIT | D | [P3]  (feeds human item H6) | PENDING | - |
+| D07 | HINDI GLOSSARY AND REVIEW KIT | D | [P3]  (feeds human item H6) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/ux/HINDI_GLOSSARY_KIT.md (DRAFT_TRANSLATION, H-7 human translator pending) |
 | D16 | INSTALLABLE WEB APP (PWA) AND THE PLAY STORE PATH | D | [P3, after D05 and D09] | PENDING | - |
 | E04 | REPOSITORY HYGIENE AND DECISIONS (founder item E) | E | [P1] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: applied DOC_HYGIENE.patch, docs/INDEX.md, DEC-TM-06, incoming-zips retained until B07 extracts PRIVACY_DPDP (0/17 in tree), team 8/8 + 22/22 mutants |
 | E07 | DEPENDENCY POLICY, LOCK FILES AND SOFTWARE BILL OF MATERIALS | E | [P1, after A02] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: dependency_policy.json, check_deps.py (0 third-party imports in 3 core roots), CycloneDX 1.5 SBOM, 4/4 tests, 5/5 mutants |
@@ -107,12 +107,12 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | F03 | PARAMETER AUDIT B: capital-gains family (LOTMATCH, CG, CG_PROPERTY, BFCL, CG_EXEMPT, VDA, ESOP_RSU) | F | [P1, after B00]  (legacy R34) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/research/PARAM_AUDIT_B.md generated from live params JSON |
 | F04 | PARAMETER AUDIT C: PRES, TRADER, COMPLIANCE, ITRFORM_SELECT, WHATIF and the assurance params | F | [P1, after B00, A04]  (legacy R35) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/research/PARAM_AUDIT_C.md generated from live params + assurance fy2526.json |
 | F05 | HOSTILE REVIEWS: CG FAMILY, DEV-03 PACKS, DEV-04 PACKS | F | [P2]  (legacy R30, R31, R32 review) | PENDING | - |
-| F06 | OFFICIAL ITR JSON SCHEMAS AND MAPPING PLAN | F | [P3] | PENDING | - |
-| F07 | LAWYER AND COMPLIANCE BRIEF FOR THE FOUNDER | F | [P3] | PENDING | - |
-| F08 | MARKET AND COMPETITOR BRIEF FOR THE FOUNDER | F | [P3] | PENDING | - |
+| F06 | OFFICIAL ITR JSON SCHEMAS AND MAPPING PLAN | F | [P3] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/research/ITR_SCHEMA_MAPPING_PLAN.md (BLOCKED_BY_EXTERNAL_DEPENDENCY H-2 official schemas) |
+| F07 | LAWYER AND COMPLIANCE BRIEF FOR THE FOUNDER | F | [P3] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/research/LEGAL_BRIEF.md (NOT LEGAL ADVICE; DPDP, Grievance Officer, H-15 trademark) |
+| F08 | MARKET AND COMPETITOR BRIEF FOR THE FOUNDER | F | [P3] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/research/MARKET_BRIEF.md (factual opportunity map, zero overclaims) |
 | S01 | DOCUMENT EXTRACTION SERVICE: FORM 16, AIS, TIS, 26AS, BANK AND BROKER STATEMENTS | S | [P2, after B02; C06 for the byte pipeline] | PENDING | - |
 | S02 | ASSIST LAYER: EXPLANATIONS, MISSING-INFORMATION HINTS AND AN OPTIONAL LANGUAGE MODEL | S | [P3, after A05 and D03] | PENDING | - |
-| S03 | GST AND TDS-DEDUCTOR PREPARATION: RESEARCH, DESIGN AND RECONCILIATION CORE | S | [P3] | PENDING | - |
+| S03 | GST AND TDS-DEDUCTOR PREPARATION: RESEARCH, DESIGN AND RECONCILIATION CORE | S | [P3] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/research/GST_TDS_BRIEF.md (offline arithmetic prototype boundary; live GSTN/TRACES H-5 NOT_RUN) |
 
 ### Map of the legacy queue (R-ids) to the master queue
 | LEGACY | NOW |
@@ -195,3 +195,4 @@ Lanes: A = Core engine, assurance, contracts, wiring (sequential relay); B = Rul
 - 27 Dec 2026 R11 worker: completed all 13/13 [P0] WPs (C17, A03-A06, D08-D11, A01) + P1 wave (E08/A18-G2, E07, E04, A07, A08, A09, A10, A11, B00, B07, A19, D12, D13, D14, D15): 28/88 WPs DONE_UNVERIFIED; 48/49 run_all_tests suites green + gst-in-val placeholder fix (re-running autoca 151/151); DUAL_MATRIX 124 cases (106 agree, 18 gated, 0 disagree); 333-param H7 audit (0 non-H7); PRIVACY_DPDP v003 extracted (44/44 OK, superseded incoming-zips removed); Chromium 156 D15 DOM sentinel check OK; egress_probe CLEAN (11 responses); scan_repo CLEAN; taxdesk seal intact. Branch relay/integrate-r12.
 - 27 Dec 2026 R11 worker: closed G-INT-06 (app/tests 181/181 OK), postgres_schema DRAFT statuses, einvoice GSTIN 29ZZZZZ0000Z1ZM (autoca 151/151 OK), plus A12 (loss_ledger_hook 3/3 + 5/5 mut), A13 (WARMUP_PING_TIMEOUT_MS=60000 + whatif_hook 2/2 + 4/4 mut), A15 (ADR-018 + period_registry 3/3 + 4/4 mut): 31/88 WPs DONE_UNVERIFIED. Branch relay/integrate-r12.
 - 27 Dec 2026 R11 worker: completed B09 (RESIDENCY_FY2526: pack_intake 7/7, 20/20 mut), B01 (OSRC_FY2526: pack_intake 7/7, 20/20 mut), F01 (docs/research/ITA_2025_DELTA.md honest OFFICIAL_SUMMARY_READ), PARAM_LEVELS refreshed (350 params, 0 non-H7): 34/88 WPs DONE_UNVERIFIED. Branch relay/integrate-r12.
+- 27 Dec 2026 R11 worker: completed Wave A (B10 FOREIGN 7/7 16/16, B11 AGRI 7/7 14/14, A16 complex_packs_hook 2/2 5/5, F02-F04 375 entries -> ALL P0+P1 done 40/88), Wave B (B12-B15 4x 7/7 40/40), Wave C (B02-B06 5x 7/7 21/21), Wave D briefs (F06, F07, F08, D07, S03): 54/88 WPs DONE_UNVERIFIED, 369 params (0 non-H7), scan_repo CLEAN, taxdesk seal intact. Branch relay/integrate-r12.

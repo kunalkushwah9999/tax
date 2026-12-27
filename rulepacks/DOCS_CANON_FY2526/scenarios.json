@@ -1,0 +1,115 @@
+{
+  "pack_id": "DOCS_CANON_FY2526",
+  "scenarios": [
+    {
+      "id": "DC-01",
+      "name": "ais",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "AIS",
+        "doc_status": "RECEIVED"
+      }
+    },
+    {
+      "id": "DC-02",
+      "name": "broker_pnl",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "BROKER_PNL",
+        "doc_status": "RECEIVED"
+      }
+    },
+    {
+      "id": "DC-03",
+      "name": "donation_80g",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "DONATION_80G",
+        "doc_status": "RECEIVED"
+      }
+    },
+    {
+      "id": "DC-04",
+      "name": "esop_statement",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "ESOP_STATEMENT",
+        "doc_status": "RECEIVED"
+      }
+    },
+    {
+      "id": "DC-05",
+      "name": "form16",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "FORM16",
+        "doc_status": "RECEIVED"
+      }
+    },
+    {
+      "id": "DC-06",
+      "name": "form16a",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "FORM16A",
+        "doc_status": "RECEIVED"
+      }
+    },
+    {
+      "id": "DC-07",
+      "name": "form26as",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "FORM26AS",
+        "doc_status": "RECEIVED"
+      }
+    },
+    {
+      "id": "DC-08",
+      "name": "home_loan_cert",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "HOME_LOAN_CERT",
+        "doc_status": "RECEIVED"
+      }
+    },
+    {
+      "id": "DC-09",
+      "name": "interest_cert",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "INTEREST_CERT",
+        "doc_status": "RECEIVED"
+      }
+    },
+    {
+      "id": "DC-10",
+      "name": "proof_80c",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "PROOF_80C",
+        "doc_status": "RECEIVED"
+      }
+    },
+    {
+      "id": "DC-11",
+      "name": "rent_receipt",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "RENT_RECEIPT",
+        "doc_status": "RECEIVED"
+      }
+    }
+  ]
+}

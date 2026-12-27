@@ -11,9 +11,9 @@ Independent CA sign-offs remain `0/30` golden and `0/12` ITR-form; status `DRAFT
 | `EXCERPT` | 0 |
 | `SECONDARY_SOURCE` | 93 |
 | `OFFICIAL_SUMMARY_READ` | 136 |
-| `MEMORY_ONLY` | 71 |
+| `MEMORY_ONLY` | 76 |
 | `NEEDS_VERIFICATION` | 38 |
-| **TOTAL** | **364** |
+| **TOTAL** | **369** |
 
 ## Parameter Detail
 
@@ -112,6 +112,7 @@ Independent CA sign-offs remain `0/30` golden and `0/12` ITR-form; status `DRAFT
 | `CG_PROPERTY_FY2526` | `RD-CGP-01` | `NEEDS_VERIFICATION` | s.112(1)(a) second proviso |
 | `CG_PROPERTY_FY2526` | `RD-CGP-02` | `NEEDS_VERIFICATION` | s.112(1)(a) second proviso vs s.48 |
 | `CG_PROPERTY_FY2526` | `RD-CGP-03` | `NEEDS_VERIFICATION` | s.2(42A) |
+| `CHECKLIST_FY2526` | `P_ORDER` | `MEMORY_ONLY` | SRC_POLICY |
 | `CLUBBING_FY2526` | `L_S10_32_PER_CHILD` | `SECONDARY_SOURCE` | s.10(32) |
 | `COMPLIANCE_FY2526` | `L_234A_MONTHLY_RATE` | `OFFICIAL_SUMMARY_READ` | s.234A(1) |
 | `COMPLIANCE_FY2526` | `L_234B_MONTHLY_RATE` | `OFFICIAL_SUMMARY_READ` | s.234B(1) |
@@ -139,6 +140,8 @@ Independent CA sign-offs remain `0/30` golden and `0/12` ITR-form; status `DRAFT
 | `COMPLIANCE_FY2526` | `P_MONEY_QUANTUM` | `OFFICIAL_SUMMARY_READ` | Product Policy |
 | `COMPLIANCE_FY2526` | `RD-COMP-01` | `NEEDS_VERIFICATION` | s.234A(1) Explanation vs SC Prannoy Roy |
 | `COMPLIANCE_FY2526` | `RD-COMP-02` | `NEEDS_VERIFICATION` | s.234F read with s.139(1) |
+| `DOCCHK_FY2526` | `P_CHECK_MODE` | `MEMORY_ONLY` | SRC_POLICY |
+| `DOCS_CANON_FY2526` | `P_STATUSES` | `MEMORY_ONLY` | SRC_POLICY |
 | `ESOP_RSU_FY2526` | `L_112A_EXEMPT_THRESHOLD` | `SECONDARY_SOURCE` | s.112A(2)(a) |
 | `ESOP_RSU_FY2526` | `L_ALLOW_INTRA_LOSS_SETOFF` | `SECONDARY_SOURCE` | s.70(2) / s.70(3) |
 | `ESOP_RSU_FY2526` | `L_HOLDING_MONTHS_LISTED_INDIA` | `OFFICIAL_SUMMARY_READ` | s.2(42A) |
@@ -202,6 +205,7 @@ Independent CA sign-offs remain `0/30` golden and `0/12` ITR-form; status `DRAFT
 | `LOTMATCH_FY2526` | `L_HOLDING_MONTHS_OTHER_UNITS_24M` | `NEEDS_VERIFICATION` | s.2(42A) (Finance (No. 2) Act, 2024) |
 | `LOTMATCH_FY2526` | `L_HOLDING_MONTHS_UNLISTED_SHARES` | `OFFICIAL_SUMMARY_READ` | s.2(42A) (Finance (No. 2) Act, 2024) |
 | `LOTMATCH_FY2526` | `RD-LM-01` | `NEEDS_VERIFICATION` | s.2(42A) |
+| `NOTICE_FY2526` | `P_URGENT_DAYS` | `MEMORY_ONLY` | SRC_POLICY |
 | `OSRC_FY2526` | `L_115BBJ_RATE` | `OFFICIAL_SUMMARY_READ` | s.115BBJ / Rule 133 |
 | `OSRC_FY2526` | `L_115BB_RATE` | `OFFICIAL_SUMMARY_READ` | s.115BB |
 | `OSRC_FY2526` | `L_ENH_COMP_DED_RATE` | `SECONDARY_SOURCE` | s.56(2)(viii) r/w s.57(iv) |
@@ -235,6 +239,7 @@ Independent CA sign-offs remain `0/30` golden and `0/12` ITR-form; status `DRAFT
 | `PRES_FY2526` | `parameters.P_MONEY_QUANTUM` | `SECONDARY_SOURCE` | Product Policy |
 | `PRES_FY2526` | `parameters.RD-PRES-01` | `NEEDS_VERIFICATION` | ss.44AD/44ADA/44AE 'sum not less than' |
 | `PRES_FY2526` | `parameters.RD-PRES-02` | `NEEDS_VERIFICATION` | s.44AE(2)(i) fractional tonnage |
+| `RECON_AIS_FY2526` | `P_TOLERANCE` | `MEMORY_ONLY` | SRC_POLICY |
 | `RESIDENCY_FY2526` | `E_MAX_DAYS_4Y` | `MEMORY_ONLY` | 4 calendar years |
 | `RESIDENCY_FY2526` | `E_MAX_DAYS_7Y` | `MEMORY_ONLY` | 7 calendar years |
 | `RESIDENCY_FY2526` | `E_MAX_DAYS_FY` | `MEMORY_ONLY` | Calendar leap year |

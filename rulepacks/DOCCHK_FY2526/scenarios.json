@@ -1,0 +1,91 @@
+{
+  "pack_id": "DOCCHK_FY2526",
+  "scenarios": [
+    {
+      "id": "DK-01",
+      "name": "f16_ok",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "FORM16",
+        "extracted_facts": {
+          "gross_salary": "1000000.00",
+          "tds": "50000.00"
+        },
+        "human_confirmed": true
+      },
+      "v": "READY_FOR_REVIEW"
+    },
+    {
+      "id": "DK-02",
+      "name": "f16_unconfirmed",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "FORM16",
+        "extracted_facts": {
+          "gross_salary": "1000000.00",
+          "tds": "50000.00"
+        },
+        "human_confirmed": false
+      },
+      "v": "NEEDS_CONFIRMATION"
+    },
+    {
+      "id": "DK-03",
+      "name": "f16_missing_tds",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "FORM16",
+        "extracted_facts": {
+          "gross_salary": "1000000.00"
+        },
+        "human_confirmed": true
+      },
+      "v": "MISSING_FIELDS"
+    },
+    {
+      "id": "DK-04",
+      "name": "f26as_ok",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "FORM26AS",
+        "extracted_facts": {
+          "fy": "FY2025-26",
+          "tds_total": "10000.00"
+        },
+        "human_confirmed": true
+      },
+      "v": "READY_FOR_REVIEW"
+    },
+    {
+      "id": "DK-05",
+      "name": "int_missing",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "INTEREST_CERT",
+        "extracted_facts": {},
+        "human_confirmed": false
+      },
+      "v": "MISSING_FIELDS"
+    },
+    {
+      "id": "DK-06",
+      "name": "p80c_ok",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "doc_type": "PROOF_80C",
+        "extracted_facts": {
+          "instrument": "PPF",
+          "amount": "150000.00"
+        },
+        "human_confirmed": true
+      },
+      "v": "READY_FOR_REVIEW"
+    }
+  ]
+}

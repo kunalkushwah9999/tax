@@ -1,0 +1,15 @@
+{
+  "pack_id": "DOCCHK_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "parameters": {
+    "P_CHECK_MODE": {
+      "id": "P_CHECK_MODE",
+      "kind": "PRODUCT",
+      "value": "STRICT_REQUIRED_FIELDS",
+      "source_ref": "SRC_POLICY",
+      "reading_level": "MEMORY_ONLY"
+    }
+  }
+}
