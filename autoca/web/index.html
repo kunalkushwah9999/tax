@@ -158,6 +158,35 @@
             </div>
           </div>
 
+          <div id="tri-check-box" class="tri-box" aria-labelledby="tri-heading">
+            <div class="tri-heading" id="tri-heading">Quick Confirm (Haan / Nahi / Pata nahi)</div>
+            <div class="tri-row">
+              <span class="tri-q" id="tri-q-other">Any other income (FD interest, rent, shares)?</span>
+              <div class="tri-btns" role="group" aria-label="Any other income">
+                <button type="button" class="tri-btn" data-tri-key="other" data-tri-val="HAAN" aria-pressed="false">Haan</button>
+                <button type="button" class="tri-btn" data-tri-key="other" data-tri-val="NAHI" aria-pressed="false">Nahi</button>
+                <button type="button" class="tri-btn" data-tri-key="other" data-tri-val="PATA_NAHI" aria-pressed="false">Pata nahi</button>
+              </div>
+            </div>
+            <div class="tri-row">
+              <span class="tri-q" id="tri-q-ded">Are all tax-saving proofs (80C / 80D) confirmed?</span>
+              <div class="tri-btns" role="group" aria-label="Tax-saving proofs confirmed">
+                <button type="button" class="tri-btn" data-tri-key="ded" data-tri-val="HAAN" aria-pressed="false">Haan</button>
+                <button type="button" class="tri-btn" data-tri-key="ded" data-tri-val="NAHI" aria-pressed="false">Nahi</button>
+                <button type="button" class="tri-btn" data-tri-key="ded" data-tri-val="PATA_NAHI" aria-pressed="false">Pata nahi</button>
+              </div>
+            </div>
+            <div class="tri-row">
+              <span class="tri-q" id="tri-q-special">Foreign assets, company director, or unlisted shares?</span>
+              <div class="tri-btns" role="group" aria-label="Special disclosures">
+                <button type="button" class="tri-btn" data-tri-key="special" data-tri-val="HAAN" aria-pressed="false">Haan</button>
+                <button type="button" class="tri-btn" data-tri-key="special" data-tri-val="NAHI" aria-pressed="false">Nahi</button>
+                <button type="button" class="tri-btn" data-tri-key="special" data-tri-val="PATA_NAHI" aria-pressed="false">Pata nahi</button>
+              </div>
+            </div>
+            <div id="tri-needs-info-host" class="mt-sm" role="status" aria-live="polite"></div>
+          </div>
+
           <div class="easy-cta-row">
             <button id="easy-calc-btn" type="button" class="btn-cta">Check My Tax →</button>
             <div id="easy-feedback" class="muted" role="status" aria-live="polite"></div>

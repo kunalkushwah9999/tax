@@ -80,7 +80,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | C16 | STAGE B DECISION: PLATFORM LANGUAGE, DATABASE AND SERVICES (ADR-015) | C | [P2, after C07; uses the evidence of C14] | PENDING | - |
 | D08 | UX AUDIT, TARGET JOURNEYS AND THE ONE-FRONTEND DECISION | D | [P0, no dependency]  (founder directive of 25 Dec 2026) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: Chromium 156 shots (360/768/1366) of both UIs, U1-U12 table, F1-F5 confirmed + D08-N1..N4, docs/ux/{UX_AUDIT,JOURNEYS,DECISION_ONE_FRONTEND,BRIEF}.md |
 | D09 | SIMPLE MODE SHELL AND NAVIGATION | D | [P0, after D08] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: 3 primary tabs in Simple Mode, PRO_ONLY_TABS JS guard, clean header, report D08_D09_D11_R11.md |
-| D10 | GUIDED "CHECK MY TAX" FLOW IN PLAIN LANGUAGE | D | [P0, after D09] | PENDING | - |
+| D10 | GUIDED "CHECK MY TAX" FLOW IN PLAIN LANGUAGE | D | [P0, after D09] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: Haan/Nahi/Pata nahi 3 gates, H15 NEEDS_INFO, H8 belated guard, EN/HI parity, MICROCOPY.md, 143/143 autoca |
 | D11 | PRIVACY-BY-DEFAULT SCREENS | D | [P0, with C17 (server first)]  (5.9 P1 to P12) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: cleared 7 HTML prefills, server email_masked, 30s/tab/visibility/logout auto-hide, whole-rupee hero, 141/141 autoca, DOM_LEAKS=[] |
 | D12 | DOCUMENT UPLOAD AND REVIEW SCREENS | D | [P1, after D10; S01 and C06 for the real pipeline] | PENDING | - |
 | D13 | ONBOARDING, HELP, ERROR, EMPTY AND LOADING STATES | D | [P1, after D09] | PENDING | - |

@@ -336,6 +336,40 @@ function loadDemoAis() {
 
 const PRO_ONLY_TABS = new Set(["optimizer", "planners", "ais", "notice", "gst", "firm"]);
 const revealTimers = new Map();
+const triState = { other: "UNSET", ded: "UNSET", special: "UNSET" };
+
+function renderTriNeedsInfo() {
+  const host = $("tri-needs-info-host");
+  if (!host) return;
+  while (host.firstChild) host.removeChild(host.firstChild);
+  const s = getLangStrings();
+  const needs = [];
+  if (triState.other === "PATA_NAHI") needs.push(s.triNeedOther);
+  if (triState.ded === "PATA_NAHI") needs.push(s.triNeedDed);
+  if (triState.special === "PATA_NAHI") needs.push(s.triNeedSpecial);
+  if (needs.length > 0) {
+    const box = document.createElement("div");
+    box.className = "alert alert-warn";
+    const strong = document.createElement("strong");
+    strong.textContent = s.triNeedsTitle;
+    box.appendChild(strong);
+    const ul = document.createElement("ul");
+    ul.className = "list-tight";
+    for (const item of needs) {
+      const li = document.createElement("li");
+      li.textContent = item;
+      ul.appendChild(li);
+    }
+    box.appendChild(ul);
+    host.appendChild(box);
+  }
+  if (triState.special === "HAAN") {
+    const flag = document.createElement("div");
+    flag.className = "alert alert-warn mt-sm";
+    flag.textContent = s.triSpecialFlag;
+    host.appendChild(flag);
+  }
+}
 
 function hideAllRevealedSecrets() {
   const s = getLangStrings();
@@ -1257,12 +1291,23 @@ async function applyEasyAndCompute() {
     const cmp = lastBundle?.engine_result?.comparison || {};
     const best = cmp.cheaper_regime || "NEW";
     const s = getLangStrings();
-    fb.className = "muted";
-    fb.textContent = easyRole === "shop"
-      ? `${s.easyDoneShop} ${best}.`
-      : (easyRole === "freelancer"
-        ? `${s.easyDoneFree} ${best}.`
-        : `${s.easyDoneSal} ${best}.`);
+    const hasNeedsInfo = triState.other === "PATA_NAHI" || triState.ded === "PATA_NAHI" || triState.special === "PATA_NAHI";
+    const isBelated = cmp.recommendation_suppressed === true || $("in-ret-type")?.value === "BELATED";
+    fb.className = (hasNeedsInfo || isBelated || triState.special === "HAAN") ? "alert alert-warn" : "muted";
+    if (isBelated) {
+      fb.textContent = s.triBelatedNote;
+    } else if (hasNeedsInfo) {
+      fb.textContent = `${s.triNeedsTitle} (${best} preview only — verify items below)`;
+    } else if (triState.special === "HAAN") {
+      fb.textContent = s.triSpecialFlag;
+    } else {
+      fb.textContent = easyRole === "shop"
+        ? `${s.easyDoneShop} ${best}.`
+        : (easyRole === "freelancer"
+          ? `${s.easyDoneFree} ${best}.`
+          : `${s.easyDoneSal} ${best}.`);
+    }
+    renderTriNeedsInfo();
     if (window.matchMedia && window.matchMedia("(max-width: 960px)").matches) {
       $("hero-card").scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -1315,6 +1360,15 @@ function applyLang(s) {
   if ($("easy-trust-2")) $("easy-trust-2").textContent = s.easyTrust2;
   if ($("easy-trust-3")) $("easy-trust-3").textContent = s.easyTrust3;
   if ($("easy-divider")) $("easy-divider").textContent = s.easyDivider;
+  if ($("tri-heading")) $("tri-heading").textContent = s.triHeading;
+  if ($("tri-q-other")) $("tri-q-other").textContent = s.triQOther;
+  if ($("tri-q-ded")) $("tri-q-ded").textContent = s.triQDed;
+  if ($("tri-q-special")) $("tri-q-special").textContent = s.triQSpecial;
+  for (const tb of document.querySelectorAll(".tri-btn")) {
+    const v = tb.getAttribute("data-tri-val");
+    tb.textContent = v === "HAAN" ? s.triHaan : (v === "NAHI" ? s.triNahi : s.triPata);
+  }
+  renderTriNeedsInfo();
   const fb = $("easy-feedback");
   if (fb) {
     fb.textContent = "";
@@ -1493,6 +1547,17 @@ async function init() {
     });
   }
   $("easy-calc-btn").addEventListener("click", applyEasyAndCompute);
+  for (const tb of document.querySelectorAll(".tri-btn")) {
+    tb.addEventListener("click", () => {
+      const k = tb.getAttribute("data-tri-key");
+      const v = tb.getAttribute("data-tri-val");
+      triState[k] = v;
+      for (const peer of document.querySelectorAll(`.tri-btn[data-tri-key="${k}"]`)) {
+        peer.setAttribute("aria-pressed", peer.getAttribute("data-tri-val") === v ? "true" : "false");
+      }
+      renderTriNeedsInfo();
+    });
+  }
   for (const id of ["easy-income", "easy-cash-income", "easy-invest", "easy-tds"]) {
     const el = $(id);
     if (!el) continue;

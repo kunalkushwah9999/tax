@@ -758,6 +758,41 @@ body.easy-mode [data-tier="pro"] { display: none; }
 @media (max-width: 480px) {
   .tab-btn { padding: 10px 10px; font-size: 12.5px; }
 }
+.tri-box {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f8faff;
+  border: 1px solid #dbe4f3;
+  border-radius: var(--radius-sm);
+}
+.tri-heading { font-size: 12.5px; font-weight: 700; color: var(--brand-dark); margin-bottom: 8px; }
+.tri-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px dashed #e2e8f0;
+}
+.tri-row:first-of-type { border-top: none; }
+.tri-q { font-size: 12.5px; color: var(--ink-soft); font-weight: 600; flex: 1 1 200px; }
+.tri-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.tri-btn {
+  padding: 6px 12px;
+  min-height: 34px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.tri-btn[aria-pressed="true"][data-tri-val="HAAN"] { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+.tri-btn[aria-pressed="true"][data-tri-val="NAHI"] { background: #eff6ff; border-color: #2563eb; color: #1e40af; }
+.tri-btn[aria-pressed="true"][data-tri-val="PATA_NAHI"] { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
 
 /* Sleek modern file upload styling */
 input[type="file"] {
