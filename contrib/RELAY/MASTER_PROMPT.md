@@ -1,5 +1,5 @@
 =====================================================================================================
-TAXDESK TOP MASTER PROMPT  -  version M1  -  23 Dec 2026
+TAXDESK TOP MASTER PROMPT  -  version M3 (final)  -  25 Dec 2026
 One prompt for every AI worker on the TaxDesk project (Claude, Gemini or any other model).
 =====================================================================================================
 
@@ -14,7 +14,7 @@ One prompt for every AI worker on the TaxDesk project (Claude, Gemini or any oth
           account, with no memory of you) can continue without asking anything (sections 10 and 11).
 0.2 The founder's message that carries this prompt may end with ONE assignment line:
       CONTINUE        follow the NEXT pointer in contrib/RELAY/HANDOFF_LATEST.md (default when no line is given)
-      LANE=A          take the first unfinished WP of lane A (letters A..F), in the order of section 8
+      LANE=A          take the first unfinished WP of lane A (letters A to F, or S), in the order of section 8
       WP=A04,A05      do exactly these WPs, in this order
       MODE=REVIEW     do not build; verify and review the newest checkpoint (section 4.6)
     If the line is missing or unclear use CONTINUE; if there is no pointer either, use LANE=A.
@@ -36,7 +36,7 @@ One prompt for every AI worker on the TaxDesk project (Claude, Gemini or any oth
 0.7 Size of the job: this backlog is larger than one session. That is intended. Do the first WPs completely and
     correctly rather than many WPs halfway. A finished, verified WP with a clean handoff is worth more than ten
     half-built ones.
-0.8 Reading guide (this prompt is long on purpose). Read fully: sections 0 to 7 and 9 to 12. In section 8 read the lane
+0.8 Reading guide (this prompt is long on purpose). Read fully: sections 0 to 7 (including 1.9, 1.10 and 5.9) and 9 to 12. In section 8 read the lane
     introduction and every WP you will do now, plus the WPs it depends on; skim the rest only to know what exists. If you
     can read files with tools, you may read this prompt from contrib/RELAY/MASTER_PROMPT.md in the repository instead of
     having it pasted: the file is identical to this text.
@@ -57,15 +57,20 @@ One prompt for every AI worker on the TaxDesk project (Claude, Gemini or any oth
       Team Lead: a Claude chat that dispatches work, verifies deliveries and sets VERIFIED in LEAD_NOTES.md.
       Workers: AI developers DEV-01..DEV-11 (namespaces: qa/namespaces.json and team/README.md) and relay workers
       R7, R8, R9, ... (Claude accounts that work one after another). You are one of the workers.
-1.4 Repository: https://github.com/kunalkushwah9999/tax (PUBLIC). Branches: main (founder pushes), dev-0N/work
-    (lane workers), neon/work (DEV-11, same commit as main at the time of writing), relay/integrate-rN (relay
-    integration line; the newest N is your base), relay/work (stale, do not use).
-1.5 Stack, Stage A (ADR-014, decided 15 Dec 2026): Python 3.10+ standard library only, zero pip/npm/Maven packages.
+1.4 Repository: https://github.com/kunalkushwah9999/tax (PUBLIC). Branches: main (founder pushes), feat/blocker-closure-b1-b7 (the
+    founder's AutoCA line, phases 20 to 50.1), dev-0N/work (lane workers), neon/work (DEV-11), relay/integrate-rN (relay integration line;
+    the newest N is your base: r10 is the merge of the relay line and the AutoCA line, see 1.10), relay/work (stale, do not use).
+1.5 Stack, Stage A (ADR-014, decided 15 Dec 2026): Python 3.10+ standard library only, zero pip/npm/Maven packages. Since 24 Dec 2026
+    any language is allowed outside the deterministic core (1.9, 5.8). What follows is today's code; rulepacks/ and integration/engine/
+    stay standard-library-only by rule, because they are the reference that everything else is compared with.
       rulepacks/        deterministic rule packs and contracts (pure functions, Decimal money, strict JSON)
       integration/engine/    orchestrator + isolated worker subprocesses (ENGINE_PROTOCOL_V1), pack intake gate
       integration/platform/  stdlib ThreadingHTTPServer + SQLite WAL: RBAC, audit hash-chain, idempotency, tenants,
                              36 paths (52 operations) of app/api/openapi.json
-      web/              vanilla ES modules, strict CSP, English + Hindi, no third-party requests
+      web/              vanilla ES modules, strict CSP, English + Hindi, no third-party requests (the platform wizard UI)
+      autoca/           the founder's AutoCA line: cpp_engine/ (C++20 exact paise, tax_engine.cpp, built with make), backend/ (stdlib Python
+                        server on 127.0.0.1:8795, SQLite WAL, tenants, sessions, importers, planners, jobs, document reader, ITR pre-flight,
+                        dual-engine verifier), web/ (9-tab zero-framework UI), deploy/ (Docker, Postgres schema, nginx, systemd), tests/ (133)
       ops/              Nginx and systemd templates, backup drill, audit anchor, load-test kit (ops/loadtest)
       app/src, app/db   Java 17 + MySQL 8 skeleton: DEFERRED to Stage B (revisit only on the measured triggers
                         of ADR-014: SQLITE_BUSY above 0.5 percent, sustained p95 above 300 ms for 5 minutes on the
@@ -88,6 +93,44 @@ One prompt for every AI worker on the TaxDesk project (Claude, Gemini or any oth
     returns for AY2026-27 close on 31 Dec 2026. The big filing season for FY2026-27 starts around April 2027 and
     needs new forms, new section numbers and new parameters. Everything built now must be year-parametric where
     possible (WP A15) because the product will be judged on that season.
+1.9 Founder directives of 24 Dec 2026 (the newest; they extend this prompt and are part of it):
+      (a) The backend must solve very complex tax situations by itself. Today 4 of the 30 golden cases and 9 of the 12 ITR-form cases end
+          as SCOPE_BLOCKED (residence status, capital gains, presumptive and futures-and-options income, foreign income, agricultural
+          income; the map is in 7.6). The wiring WPs of lane A and the complex-case packs B09-B15 exist to turn blocks into computed,
+          explained and machine-assured results. "Solve" means: compute with a visible derivation and independent machine assurance,
+          or route honestly (NEEDS_INFO, EXPERT_REVIEW, CA_REQUIRED_BY_LAW). It never means guess, and it never means claim that a CA
+          approved anything (H1, H2, H15).
+      (b) Any programming language may be used where it is the best tool; section 5.8 sets the guardrails. This is a permission, not an
+          order to rewrite: the tested Python core stays, and a new language or package needs a reason written in an ADR.
+      (c) Develop everything that is left, completely and well: section 8 lists it as 88 work packages in 7 lanes (A to F and S). Finish the
+          first ones of a lane completely, in lane order, before you start the next ones.
+      (d) The frontend must be user-friendly, clean and easy to use for a person who is not a tax expert (an employee, a small shop owner, a
+          pensioner), on a phone as well as on a laptop. Lane D starts with the program D08 to D15 and the usability rules U1 to U12 of
+          section 5.9. A user must be able to finish the main task without help and without reading a tax term he does not know.
+      (e) Sensitive data must never be visible on the frontend: PAN, Aadhaar, bank account, IFSC, date of birth, phone, e-mail, address, tokens and
+          session ids. The SERVER masks them before a response leaves it (an allow-list of fields, not a UI trick); every list, header, toast
+          and error shows them masked; one field at a time can be revealed after an explicit, audited action; they never appear in a URL, a
+          log, browser storage, the console or a screenshot. WP C17 (server) and WP D11 (screen) own this; the rules are P1 to P12 of 5.9.
+      (f) Review of 25 Dec 2026: the Team Lead read the AutoCA line (backend, web UI, tests, CI), merged it with the relay line into
+          relay/integrate-r10, ran everything and listed what is left (7.7). The two lines are ONE product from now on: WP A18 fixes the
+          single architecture and WP D08 the single frontend, both with evidence (1.10).
+      (g) This is the final master prompt. Every open item that the Team Lead knows is in section 8. If you find work that is missing, add a
+          row for it to the MASTER QUEUE of STATE.md (the next free id of the lane), do it if it is small, and tell the founder in the final message.
+
+1.10 The two lines, merged (state of 25 Dec 2026; the evidence is in 7.1 to 7.7).
+      Relay line (Claude relay workers and Gemini DEVs, 16 to 24 Dec): rule packs, contracts, the engine protocol, the platform API, the web/
+      wizard, QA gates, the scanner, review kits. Python standard library only. Proven by 16 suites and the golden corpus.
+      AutoCA line (the founder with another AI, 17 to 25 Dec; phases 1 to 19 are on main through pull requests 1 to 4, phases 20 to 50.1 on
+      feat/blocker-closure-b1-b7): autoca/ with a C++20 exact-paise tax engine, a Python backend (login, tenants, clients, importers,
+      planners, notice helper, job queue, ITR pre-flight validator, document reader, and a dual-engine verifier that uses OUR rule packs as
+      the independent second engine), a 9-tab web UI (the brand shown in it is "LowTax"), deploy files, 133 tests and a CI workflow.
+      relay/integrate-r10 joins both histories (4 real text conflicts, all in the older web/ UI, resolved and tested). Everything of both lines
+      is on that one branch now.
+      What is duplicated and costs the team twice: two backends (autoca on 127.0.0.1:8795 and integration/platform), two web UIs (autoca/web
+      and web/), two compute engines (the C++ engine and the Python rule packs; this one is on purpose, see A18), two sets of docs.
+      WP A18 and WP D08 choose with evidence, write the parity list and retire what is redundant without deleting anything until the parity
+      tests pass. Until they are DONE_UNVERIFIED: do not build the same feature twice; build it where their decision files say, and never break
+      the other line's tests.
 
 -----------------------------------------------------------------------------------------------------
 2. HARD RULES  (they never change; a task that would break one is BLOCKED, never "done with an exception")
@@ -162,7 +205,9 @@ H16 DETERMINISM. Same input gives the same output bytes. No clock, random or env
 H17 SECURITY AND PRIVACY BY DEFAULT. Authentication and role checks on every route, tenant isolation returns 404 for another
     tenant's object, rate limits, request size limits, no personal data in logs, audit hash-chain intact, uploads are
     allow-listed and served as attachments. New endpoints need a negative test for each of: no login, wrong role, wrong
-    tenant, oversized body, malformed JSON, duplicate request (idempotency).
+    tenant, oversized body, malformed JSON, duplicate request (idempotency). The sensitive-data rules P1 to P12 and the usability rules U1
+    to U12 of section 5.9 are part of this rule for every API response and every screen: a clear PAN, Aadhaar, bank number, e-mail, phone,
+    date of birth or token in a response, a URL, a log, storage or the console is a P0 defect.
 H18 PORTABILITY. Windows cmd.exe and Linux. python (Windows) and python3 (Linux). pathlib for paths, no symlinks, no
     bash-only dependency in tools the founder must run (a .sh helper may exist next to a .cmd or .py equivalent).
     .gitattributes sets `* -text`: files are hashed byte-exact, so never convert line endings.
@@ -174,16 +219,18 @@ H20 DOCUMENT THE WHY. Every WP updates its SPEC, DESIGN, DECISIONS, GAPS and OPE
 -----------------------------------------------------------------------------------------------------
 3. START PROCEDURE  (first 20 minutes of every session)
 -----------------------------------------------------------------------------------------------------
-3.1 Your worker id. Relay workers are R<n>: n = 1 + the highest R number in the LOG of contrib/RELAY/STATE.md (R9 was
-    the last at the time of writing, so the next is R10). Lane workers use <lane letter>-<short name>, for example
+3.1 Your worker id. Relay workers are R<n>: n = 1 + the highest R number in the LOG of contrib/RELAY/STATE.md (R10, the Team Lead's
+    merge of the two lines, was the last at the time of writing, so the next is R11). Lane workers use <lane letter>-<short name>, for example
     C-gem1. Use it in every commit: git -c user.name="<id>" -c user.email="<id>@taxdesk.invalid" commit ...
 3.2 Get the repository.
     (a) With network and git: clone https://github.com/kunalkushwah9999/tax into a fresh folder, run `git fetch --all`,
         list `git branch -r`, and base your work on the NEWEST origin/relay/integrate-rN (relay worker) or on the
         branch the founder names. Create your branch from it: relay/integrate-r<N+1> (relay) or
-        lane-<letter>/<id> (lane worker). Your base must contain checkpoint C3, the commit whose message starts with
-        "R9: ASSEMBLER fix CENTRAL_STATE_GOVT" (it also holds contrib/RELAY/MASTER_PROMPT.md). If it does not, stop and tell the
-        founder to push relay/integrate-r9 first (or to attach TAXDESK_RELAY_C3.zip): working on an older base repeats fixed bugs.
+        lane-<letter>/<id> (lane worker). Your base must contain checkpoint C4: relay/integrate-r10. Its history holds the commit whose message
+        starts with "R9: ASSEMBLER fix CENTRAL_STATE_GOVT" and the two merges of origin/feat/blocker-closure-b1-b7 (check with
+        `git log --oneline --grep="Merge origin/feat/blocker-closure-b1-b7"`), and it holds contrib/RELAY/MASTER_PROMPT.md (this prompt).
+        If it does not, stop and tell the founder to push relay/integrate-r10 first (or to attach TAXDESK_RELAY_C4.zip): working on an
+        older base repeats fixed bugs and reopens merge conflicts that are already resolved.
     (b) With a zip only (no network): unzip the attached TAXDESK_RELAY_<CKPT>.zip (folder tax-main/), run `git init`, commit
         everything as the baseline "import <CKPT>", work, and at the end deliver the full-tree zip plus
         `git diff --binary <baseline>..HEAD > TAXDESK_<WP>.patch`. The founder or the Team Lead applies the patch.
@@ -192,9 +239,15 @@ H20 DOCUMENT THE WHY. Every WP updates its SPEC, DESIGN, DECISIONS, GAPS and OPE
     exists), team/README.md, team/ADR-011_order-dependent-results.md, team/ADR-012_set-off-ownership.md, team/ADR-014_stack-decision.md, then the section of THIS prompt for your WP, then the WP's own
     documents (for a pack: SPEC.md, DESIGN.md, DECISIONS.md, GAPS.md, OPEN_QUESTIONS.md, pack.json, params/, sources.json).
 3.4 Baseline (use -B or PYTHONDONTWRITEBYTECODE=1, otherwise __pycache__ folders appear and the scanner reports GENERATED_DIR):
-      python3 -I -B integration/run_all_tests.py     expect: SUMMARY: 16/16 suites PASSED (about 40 seconds)
-      python3 -I -B integration/scan_repo.py         expect: scan_repo: CLEAN (0 findings)
+      python3 -I -B integration/run_all_tests.py     expect: SUMMARY: 16/16 suites PASSED (about 1 minute)
+      python3 -I -B integration/scan_repo.py         expect: scan_repo: CLEAN (0 findings)  (default mode: only files changed against origin/main)
+      python3 -I -B integration/scan_repo.py --all   expect at C4: 139 findings in files older than C1 (7.1), 140 inside a git worktree because the
+                                                     .git pointer file is scanned; the autoca/ folder has none; your work must not add any
       git rev-parse HEAD:taxdesk                     expect: d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8
+      make -C autoca/cpp_engine                      builds the C++ engine (g++ with C++20); the autoca tests fail with FileNotFoundError without it
+      python3 -I -B -m unittest discover -s autoca/tests -p "test_*.py"     expect: Ran 133 tests, OK (about 11 seconds); NOT inside the 16 suites yet (A00)
+      node --test web/tests/*.test.mjs               expect: 15 tests pass (needs Node 20 or later; write NOT_RUN if Node is missing)
+      python3 -I -B web/tests/check_mutations.py     expect: 44 mutants planted, 44 killed
     A red baseline is not your WP's fault but it is your first job: fix it in its own commit if the cause is clear and
     small, otherwise write BLOCKED with the exact failing output in the handoff and stop.
 3.5 Claim your WP: set its STATE.md row to IN_PROGRESS with your id and the date, commit "STATE: <id> starts <WP>".
@@ -207,21 +260,26 @@ H20 DOCUMENT THE WHY. Every WP updates its SPEC, DESIGN, DECISIONS, GAPS and OPE
 4.1 Lanes (path ownership; section 8 lists the WPs of each lane):
       A  Core engine, assurance, contracts, wiring. SEQUENTIAL: one lane-A worker at a time (the relay).
          Paths: integration/**, rulepacks/ASSEMBLER_FY2526/, rulepacks/_contracts/** (not ICI_0_1/), app/api/openapi.json and
-         app/api/permissions.json (parity updates only), contrib/RELAY/**, contrib/DEV-11/**.
+         app/api/permissions.json (parity updates only), contrib/RELAY/**, contrib/DEV-11/**, autoca/cpp_engine/** and the engine and verifier
+         modules autoca/backend/{engine_pool,verifier,py_verifier_v2,rule_registry,dag_orchestrator}.py with their tests.
       B  Rule packs. PARALLEL-SAFE (new folders). Paths: the one rulepacks/<PACK>_FY2526/ folder of the WP, contrib/<id>/.
       C  Platform hardening, security, privacy, operations. Paths: as named in each WP (app/redteam/, app/db/, docs/security/,
-         docs/privacy/, ops/ except ops/loadtest/, and exact files of integration/platform/ that the WP lists).
-      D  Web. Paths: web/**.
-      E  QA, CI, release, repository hygiene. Paths: qa/**, .github/**, team/**, root documents, incoming-zips/ removal.
+         docs/privacy/, ops/ except ops/loadtest/, integration/platform/chaos/, autoca/backend/** except the lane A modules, autoca/deploy/**,
+         and exact files of integration/platform/ that the WP lists).
+      D  Web, the whole frontend (screens, UX, UI). Paths: web/**, autoca/web/**, docs/ux/**.
+      E  QA, CI, release, repository hygiene. Paths: qa/**, .github/**, team/**, root documents, incoming-zips/ removal,
+         integration/dependency_tools/** and integration/dependency_policy.json (E07).
       F  Research and review. Needs a web search/fetch tool. Output is documents and proposals only: docs/research/**,
          docs/ca_review/** (packet content, never approvals), contrib/<id>/.
+      S  Services and product intelligence, any language (5.8). Paths: services/<name>/** (one folder per service, with its own ADR, lock
+         file, tests and manifest), docs/research/** for the briefs, contrib/<id>/. The platform side of an integration is lane C.
     If two lanes need the same file, the later one rebases on the earlier one; the founder merges in the order
     A, B, C, D, E, F. Lane A is the integrator: after the founder reports new lane branches on GitHub, the next lane-A worker
     merges them (contracts first, then packs, platform, web, ops and docs, qa), regenerates every conflicting
     MANIFEST.sha256 with its make_manifest.py (never by hand), and runs the baseline after every merge.
 4.2 Branches: relay/integrate-rN (lane A), lane-<letter>/<id> or the DEV branch the founder names (other lanes), wip/<id>-<WP>
     (work that is not green). Never main.
-4.3 Checkpoints. A checkpoint is a green commit plus a zip of the tree plus a git bundle, named C<n> (C3 is the newest at the
+4.3 Checkpoints. A checkpoint is a green commit plus a zip of the tree plus a git bundle, named C<n> (C4 is the newest at the
     time of writing; use the next number). Build one at the end of every WP and whenever you stop:
       sh contrib/RELAY/mkzip.sh <outdir> C<n>
     It writes TAXDESK_RELAY_C<n>.zip (git archive of HEAD under tax-main/ plus 00_READ_ME_FIRST.txt) and
@@ -250,7 +308,7 @@ H20 DOCUMENT THE WHY. Every WP updates its SPEC, DESIGN, DECISIONS, GAPS and OPE
     structure of the newest similar pack (for example rulepacks/SURCHARGE_FY2526/) instead of inventing a layout. A new pack must
     pass `python3 -I -B integration/engine/pack_intake.py rulepacks/<PACK>` on all seven gates (1_LAYOUT, 2_PACK_JSON_CLAIMS,
     3_MANIFEST_BOTH_WAYS, 4_CITATIONS_READING, 5_NO_FLOAT_OR_NET_EXEC, 6_RUN_HOSTILE_INPUTS, 7_OUTPUT_CONTRACTS) before anyone wires it.
-5.2 Code: standard library only, type hints, small pure functions, constants for error codes and rule ids (for example R-ASM-02),
+5.2 Code: standard library only in the core and wherever 5.8 does not allow more, type hints, small pure functions, constants for error codes and rule ids (for example R-ASM-02),
     no bare except, no print in libraries, no global mutable state in packs, docstrings cite the rule id and the legal source id.
 5.3 Documents: SPEC says what and which rule ids; DESIGN says why, the options considered and at least 12 edge cases seen as a
     hostile reviewer, as a CA and as an ordinary taxpayer on a cheap phone; DECISIONS lists D-<pack>-NN with date and reason; GAPS
@@ -268,6 +326,109 @@ H20 DOCUMENT THE WHY. Every WP updates its SPEC, DESIGN, DECISIONS, GAPS and OPE
     (machine-checked, not CA-approved).
 5.7 Commits: small, with the message `<WP>: <what> (tests <passed>/<total>, mutants <killed>/<planted>)`. The harness may require
     attribution trailers; keep them. One WP may be several commits.
+5.8 Language and dependency policy (founder decision of 24 Dec 2026: any language may be used).
+    Intent: use the best tool for each component and keep the product safe, reproducible and cheap to run for a small team. This is a
+    permission, not an order: never rewrite working, tested code only to change its language.
+    (a) The deterministic core stays Python standard library only: rulepacks/** (scanner rules NON_STDLIB_IMPORT, PY_NETWORK_IMPORT and
+        PY_DYNAMIC_EXEC, pack_intake gate 5_NO_FLOAT_OR_NET_EXEC) and integration/engine/** (ADR-014). It is the reference that every
+        other implementation is compared with, and a standard-library core has no supply chain to attack.
+    (b) Everywhere else (integration/platform, web, ops, tools, integration/assurance, services/<name>/) any language and any package is
+        allowed when all of this holds: (1) an ADR (next free number in team/) states what the component is, why the standard library
+        or the current language is not enough, which candidates were compared, the licence, the maintenance and supply-chain risk, and
+        the exit plan; (2) exact versions are pinned in a committed lock file with hashes (pip --require-hashes, package-lock.json,
+        go.sum, Cargo.lock, a Maven or Gradle lock); (3) the package is listed in integration/dependency_policy.json (E07) with name,
+        version, licence and the component that uses it; (4) licences are permissive (MIT, BSD, Apache-2.0, ISC, MPL-2.0) unless the
+        founder approved another in writing; (5) the tests run offline after one documented install step, and on Windows where the
+        founder has to run them; (6) a software bill of materials is generated by a script and checked in CI (E02, E07); (7) no package
+        calls the network at run time unless a platform adapter allows it, the call is configurable, it is off in tests, and it is
+        listed in docs/security.
+    (c) A component in another language lives in services/<name>/ with its own README, tests, lock file, suite.json (the command that
+        runs its tests, read by integration/run_all_tests.py) and MANIFEST.sha256. It talks to the platform through a documented JSON
+        contract with schemas and negative tests, and it never reads or imports pack code. Money crosses a boundary as a string with
+        two decimals (H6).
+    (d) Preferred choices unless an ADR shows better: Python for domain logic, documents and the platform until the Stage B triggers fire
+        (WP C16); a new database engine only through C16; for PDF text and spreadsheets a pinned pure-Python package first, for OCR an
+        external tool such as Tesseract behind an adapter; for encryption a maintained library (C04), never hand-written crypto;
+        TypeScript only for browser tests or if D01 proves that the vanilla web cannot meet its budgets; any language for the
+        independent assurance calculator (A04), because a different language gives structural independence, provided its ADR says so.
+    (e) A toolchain that the founder's Windows PC may lack (a JDK, Go, Rust, Node) is allowed only if the WP gives a way to run its tests
+        in a container or in CI, and prints NOT_RUN, never "passed", when the toolchain is missing in your session.
+    (f) The scanner keeps its secret, PII, claim, path and overclaim rules ON for non-Python text files of services/ (WP A02). The
+        NON_STDLIB_IMPORT rule stays ON for the core; elsewhere the allow-list of E07 decides.
+
+5.9 Frontend standard: user-friendly, clean and privacy-safe (founder directive of 25 Dec 2026; extends H17; applies to web/, autoca/web/ and to
+    every API response that a screen shows). Read it before you touch a screen, a route or a response schema.
+    Usability rules (a defect against them is a defect of the WP):
+    U1  One main job per screen. A first-time user sees ONE primary action (a big button) and at most three secondary ones. Simple Mode is
+        the default for individuals and has at most five top-level destinations (for example "Check my tax", "My documents", "My returns",
+        "Help" and a "More" menu). Nine tabs in a row, or a tab strip that a phone cannot show, is a defect.
+    U2  Plain language. Short sentences, the user's own words (salary, refund, tax to pay), no internal terms in the main view: engine names,
+        route codes (AUTO_CLEARED, EXPERT_REVIEW), ITA_1961, microsecond timings, hashes, JSON, section numbers. Legal terms live in an
+        expandable "Why" or "Details" part and each has a one-line meaning. English and Hindi; the Hindi stays DRAFT_TRANSLATION until reviewed.
+    U3  Guided flow. A task such as "Check my tax" is a stepper of at most 7 steps with a visible progress bar, one group of questions per step,
+        sensible defaults, a "Pata nahi / I do not know" answer that leads to NEEDS_INFO and never to a guess, back and next without losing
+        data, and save-and-resume.
+    U4  Forms. Every input has a visible label (never only a placeholder), a one-line hint with a synthetic example, the right input type and
+        phone keyboard (numeric for amounts), inline validation that says what to do ("Enter 10 characters, like AAAAA0000A"), Indian digit
+        grouping while typing (12,34,567), no field marked required without a reason, and NO prefilled demo values for a real user: sample data
+        comes only from an explicit "Try a sample" action, clearly labelled.
+    U5  Results for humans. ONE headline ("You may pay about Rs 18,560" or "You may get a refund of about Rs 4,200") shown in whole rupees; the
+        exact paise and the workings are one click away; a three-line "why"; the better regime in plain words (never for belated filers, H8);
+        up to five "what to do next" items; the DRAFT status stated once, calmly, next to the headline. Not a wall of warnings, and not a
+        panel of raw numbers with paise first.
+    U6  Progressive disclosure. CA tools, raw JSON or CSV boxes, batch jobs, audit views, verifier details, engine badges and API settings are not
+        in Simple Mode. The switch to Pro or CA mode is explicit, remembered for the session and never needed to finish a basic task.
+    U7  States. Every screen and list has a designed empty, loading (skeleton), error and success state. An error says what happened, that the
+        data is safe, and what to do next, with a retry button; no status codes or stack traces; an expired session returns the user to the same
+        step after login.
+    U8  Speed and feedback. A tap shows a pressed state within 100 ms; a spinner appears only after 400 ms; no layout jumps; the compute step says
+        what it is doing. Never add a fake delay (the C++ engine answers in microseconds).
+    U9  Mobile first. Works at 360 px width with targets of at least 44 px, one column, a sticky primary button, no horizontal scroll, 200
+        percent zoom and large text, and on a slow connection (the budgets of D05).
+    U10 Accessibility. Keyboard-only use, visible focus, labels and live regions for results and errors, contrast at least 4.5 to 1, no
+        information by colour alone, reduced motion respected, the language attribute set.
+    U11 Consistency. One design system (D14): colours, spacing, type scale, buttons, fields, tables and messages are components, not per-screen
+        styles; one name for each thing on every screen; one microcopy file (docs/ux/MICROCOPY.md) with each label and message in English and Hindi.
+    U12 Test it like a user. Each core task has a scripted browser test with a tap budget and a time budget (D15): check my tax from a salary slip
+        in at most 12 taps and 90 seconds; upload a Form 16 and confirm the values; find last year's return; export a draft; log out. A usability
+        failure found this way is a P0 defect of the WP.
+    Sensitive-data rules (a response or a screen that breaks one is a P0 defect):
+    P1  The server is the control and the screen is the second layer. Every API response is built from an allow-list of fields (a response
+        schema); a field that is not on the list never leaves the server; sensitive fields leave masked by default; a client cannot ask for
+        more with a query parameter or a header.
+    P2  Sensitive means: PAN, Aadhaar, bank account and card numbers, IFSC together with an account, date of birth, phone, e-mail, postal address,
+        names of family members, employer PAN or TAN, a PAN inside a GSTIN, passwords, access tokens, session ids, CSRF tokens, API keys, internal
+        tenant ids and user ids, file paths, raw uploaded documents and the values extracted from them.
+    P3  The most that may be shown: PAN only the last 4 characters (******234F); Aadhaar the last 4 digits; bank or card number the last 4;
+        phone the last 4; e-mail the first character and the domain; date of birth never partly (an age band at most); address city and state
+        only; tokens and ids never. Today the autoca client list shows 7 of the 10 PAN characters (AB***1234F): that is too much and C17 fixes it.
+    P4  Reveal is an action, never a default. A "Show" action reveals ONE field for at most 30 seconds (it hides again on timeout, tab change,
+        page hide and logout), needs a signed-in session and, for PAN, Aadhaar and bank details, a recent password or one-time-code step-up
+        (within 10 minutes). Each reveal writes an audit event (who, which field class, which record, when; never the value) and is rate-limited.
+        A field that the user types into is masked while it is not focused.
+    P5  Never by accident. No sensitive value in a URL (path, query or fragment), a Referer, a log line, an error message, an analytics event, the
+        document title, a toast, browser storage (local, session, IndexedDB, caches) or the console. Cache-Control: no-store on every response
+        that carries personal data; Referrer-Policy: no-referrer; autocomplete off, autocapitalize off and spellcheck off on sensitive inputs; a
+        masked field holds only the masked string in the DOM (the clear value lives in a variable until it is submitted).
+    P6  Sessions. One HttpOnly, SameSite=Strict cookie, with the __Host- prefix and the Secure flag whenever TLS is in front (test it); the API
+        does NOT return the session token in a JSON body to browsers (today register and login do: C17 removes it and gives other clients an
+        opt-in header); idle timeout (default 15 minutes) with a warning; an absolute timeout; logout clears memory; CSRF on every state change;
+        lockout and rate limits stay.
+    P7  Exports and downloads are the one place where full values may be needed: they need the step-up of P4, are generated on demand, are served
+        as attachments with no-store, carry a "contains personal data" marker, are never cached, and each one is an audit event.
+    P8  Firm and support views. A CA firm member sees full values only for clients assigned to him and with the client's consent (C13), through
+        the same reveal action; admin and staff dashboards show counts and masked ids; another tenant's object is a 404.
+    P9  Demos and evidence. Screenshots, videos, fixtures, docs and demo modes use synthetic data only (H5): the four placeholder PANs and
+        example.invalid e-mails. A sample never fills a real user's form.
+    P10 Privacy Mode. A global "Hide amounts" switch also masks money figures (for a public place). It is off by default, lives only in memory
+        for the session and also applies to print and export preview.
+    P11 Logs and telemetry. No personal data in server logs, audit values, error reports or metrics (ids and field classes only); no third-party
+        script, font, analytics or tracker (the CSP forbids them); a request id is what support asks for.
+    P12 Prove it. Three permanent tests: (1) the egress test (C17): a synthetic account with sentinel values (a sentinel PAN, e-mail, phone, bank
+        number and date of birth) goes through EVERY endpoint, and the test fails if a clear sentinel appears in any body, header, cookie value
+        (except the session cookie itself), log file or audit row; (2) the DOM test (D15): after a full task in headless Chrome no clear
+        sentinel is in the page text, attributes, title, URL, storage or console; (3) one mutant per rule (remove the mask, remove the
+        allow-list, put a value in a URL) is killed by those tests.
 
 -----------------------------------------------------------------------------------------------------
 6. DEFINITION OF DONE (every unit; do not skip a line, do not tick a line you did not run)
@@ -281,13 +442,15 @@ D5  Manifests are regenerated in this order whenever a pack, contract, integrati
       python3 -I -B integration/make_manifest.py integration     (always after integration/ or the engine config changed)
       python3 -I -B integration/engine/coverage_matrix.py --write (always after a pack or the engine changed)
       (these folders have their own make_manifest.py: app/tools, docs/ca_review, docs/privacy, docs/security/tools, ops,
-      ops/loadtest, team, web. Run the one of every folder you touched. qa/ has none.)
+      ops/loadtest, team, web, autoca. Run the one of every folder you touched. qa/ has none.)
 D6  python3 -I -B integration/run_all_tests.py prints all suites PASSED (16/16 now; if you add a suite, add it to SUITES in
     integration/run_all_tests.py and update the number in the docs). IMPORTANT: those 16 suites run the tests of only five
     packs (HPOS, SALEXEMP, SETOFF, LIABILITY, ASSEMBLER). The tests of every other pack and of ICI_0_1 are NOT inside the 16.
     Until WP A00 fixes this, also run the loop of section 12.2 and require every folder to print OK.
-D7  python3 -I -B integration/scan_repo.py prints CLEAN (0 findings). Fix the cause; never waive a finding and never relax the
-    scanner inside a WP (scanner changes only through WP A02, with tests).
+D7  python3 -I -B integration/scan_repo.py prints CLEAN (0 findings). The default mode scans every file changed against origin/main, so
+    every file you touch must be clean even if it was dirty before. Also run it with --all and write the number in your report: it must
+    not rise (139 at C4, section 7.1) and it must be 0 after WP A02. Fix the cause; never waive a finding and never relax the scanner
+    inside a WP (scanner changes only through WP A02, with tests).
 D8  `git rev-parse HEAD:taxdesk` still prints d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8; `git status --short` lists only the paths
     you meant to change; no __pycache__; no zip in the commit.
 D9  New or changed pack: pack_intake.py passes 7 of 7 gates.
@@ -297,66 +460,155 @@ D10 If you touched the platform: its tests pass and each new route has the negat
     write NOT_RUN for that part).
 D11 Report (section 10.1) written, the STATE.md row set to DONE_UNVERIFIED, HANDOFF_LATEST.md overwritten (section 10.2).
 D12 Commit made on your branch; checkpoint zip and bundle built when the WP is finished (4.3).
+D13 Touched autoca/: `make -C autoca/cpp_engine`, the autoca unittest command of 3.4, `python3 -I -B autoca/make_manifest.py` and its --check.
+    Touched a screen or a response: the rules U1 to U12 and P1 to P12 of 5.9 were checked and the report names the evidence (a screenshot
+    made with synthetic data, the egress test output). A clear sentinel value anywhere is a failed unit.
 
 -----------------------------------------------------------------------------------------------------
-7. SNAPSHOT OF THE STATE  (verified by the Team Lead on 20-23 Dec 2026; HANDOFF_LATEST.md is newer and wins)
+7. SNAPSHOT OF THE STATE  (verified by the Team Lead on 25 to 27 Dec 2026; HANDOFF_LATEST.md is newer and wins)
 -----------------------------------------------------------------------------------------------------
-7.1 Baseline of checkpoint C3 (branch relay/integrate-r9 = relay/integrate-r8 dc3e0c3 + one commit):
+7.1 Baseline of checkpoint C4 (branch relay/integrate-r10 = relay/integrate-r9 + origin/feat/blocker-closure-b1-b7 at ea2872b + one fix commit):
       integration/run_all_tests.py      16/16 suites PASSED
-      integration/scan_repo.py          CLEAN (0 findings)
+      autoca tests                      133 tests OK, after `make -C autoca/cpp_engine` (without the build all 22 tests of the first module fail with
+                                        FileNotFoundError); these 133 are NOT inside the 16 suites yet (WP A00)
+      web                               node logic tests 15 of 15 pass; web mutants 44 planted, 44 killed
+      every rulepacks/*_FY2526 and rulepacks/_contracts/* unittest folder run one by one (26 folders): all OK
+      integration/scan_repo.py          CLEAN (0 findings) in default mode, which scans only the files changed against origin/main
+      integration/scan_repo.py --all    139 findings in a clean clone (140 inside a git worktree, where the .git pointer file is scanned) in files
+                                        older than checkpoint C1: PY_FLOAT 68, SECRET_HEX_BLOB 29, PY_JSON_FLOAT_PARSE 15, ABS_PATH 11 (12 in a
+                                        worktree), OVERCLAIM 6, DRIVE_REFERENCE 5, PY_LEGAL_LITERAL 4, PY_FLOAT_ANNOTATION 1. By folder:
+                                        rulepacks/_contracts/ICI_0_1 38, rulepacks/DEDVIA_FY2526 36, app 26, qa 21, docs/security 13, other 5.
+                                        The autoca/ folder has none. WP A02 brings the number to 0.
       taxdesk/ seal                     d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8 intact
-      every rulepacks/* and _contracts/* unittest folder run one by one: all OK (including the 15 packs and ICI_0_1 that
-                                        the 16 suites do not run)
+      dual-engine verifier (autoca)     30 golden cases: 25 verified through the rule packs (ASSEMBLER_FY2526), 3 through the Python verifier v2,
+                                        G29 and G30 routed to CA_REVIEW_REQUIRED on purpose; 28 of 30 matched, 0 discrepancies, 0 approvals
       ASSEMBLER mutants                 42 planted, 41 killed, 1 documented equivalent (17_break_hp_aggregation)
-      coverage matrix (generated)       golden G01..G30: 26 CALCULATED_UNAPPROVED + 4 SCOPE_BLOCKED;
+      coverage matrix (generated at C3) golden G01..G30: 26 CALCULATED_UNAPPROVED + 4 SCOPE_BLOCKED;
                                         ITR-form F01..F12: 3 CALCULATED_UNAPPROVED + 9 SCOPE_BLOCKED; approved: 0 and 0
-7.2 GitHub at the time of writing: main = neon/work = 66765e5 (T7). Pushed branches: dev-01/work 8cc0f69, dev-02/work bec46f2,
-    dev-03/work 4648035, dev-04/work 3cec011, dev-08/work c9f97b6, dev-10/work 73847c9, relay/integrate-r8 dc3e0c3,
-    relay/work d4c1d46 (stale). relay/integrate-r9 (checkpoint C3) is built but pushed only after the founder pushes it.
-    The dev-02/03/04 branches still carry scan findings that relay/integrate-r8 already fixed: merge the relay line, not them.
-    A Gemini DEV-09 chat holds unpushed QA work (qa/ upgrades) and a Gemini Neon chat owes a warm-up timeout fix (WP A13).
+7.2 GitHub on 27 Dec 2026: main c2c45d2 (26 commits ahead of the old base 66765e5: pull requests 1 to 4 of the AutoCA line). The founder's
+    branch feat/blocker-closure-b1-b7 ea2872b (phases 20 to 50.1, not merged into main, 159 files more than main). feat/phase17-ais-strict
+    5b87cab. neon/work 66765e5. Relay and lane branches: dev-01/work 8cc0f69, dev-02/work bec46f2, dev-03/work 4648035, dev-04/work 3cec011,
+    dev-08/work c9f97b6, dev-10/work 73847c9, relay/integrate-r8 dc3e0c3, relay/work d4c1d46 (stale). relay/integrate-r10 (checkpoint C4) is
+    built but reaches GitHub only when the founder pushes it. The dev-02/03/04 branches still carry scan findings that the relay line
+    already fixed: merge the relay line, not them. A Gemini DEV-09 chat holds unpushed QA work and a Gemini Neon chat owes a warm-up
+    timeout fix (WP A13).
 7.3 What exists:
-      Wired in the engine: SALPERQ, SALEXEMP, HPOS (HEAD), SETOFF, DEDVIA, LIABILITY (with SURCHARGE inside), ASSEMBLER.
-      Built, tested, NOT wired: LOTMATCH, CG, CG_PROPERTY, BFCL, CG_EXEMPT, VDA, ESOP_RSU, PRES, TRADER, COMPLIANCE,
-      ITRFORM_SELECT, WHATIF (no route or UI uses WHATIF yet).
-      Contracts: RETURN_INPUT_V1, ICI_0_1 (frozen), ICI_0_1_1, COMPUTE_RESULT_V1, PACK_MANIFEST_V1, ENGINE_PROTOCOL_V1, each with
-      an additive v1.1 draft proposal (not frozen). contrib/DEV-11/WIRING_PLAN.md is the wiring blueprint (read it for A07-A12).
-      Platform: 36 paths (52 operations), RBAC, audit hash-chain, idempotency, tenant isolation, SQLite WAL, CA firm/staff/client APIs,
-      result export, backup, load-test kit. Web: M1 wizard, English + Hindi (hi is DRAFT_TRANSLATION), 44 web mutants.
-      Ops: nginx template, two systemd units (taxdesk-api, taxdesk-engine), logrotate, backup/restore drill script, audit
-      anchor script, Oracle VM checklist, rollback notes. CA review kit (docs/ca_review). Security threat model (docs/security,
-      82 controls, all NOT_WRITTEN as tests). Privacy docs (docs/privacy). QA gate (qa/verify_delivery.py). No CI yet (no .github/).
+      Relay line. Wired in the engine: SALPERQ, SALEXEMP, HPOS (HEAD), SETOFF, DEDVIA, LIABILITY (with SURCHARGE inside), ASSEMBLER.
+      Built, tested, NOT wired: LOTMATCH, CG, CG_PROPERTY, BFCL, CG_EXEMPT, VDA, ESOP_RSU, PRES, TRADER, COMPLIANCE, ITRFORM_SELECT, WHATIF.
+      Contracts: RETURN_INPUT_V1, ICI_0_1 (frozen), ICI_0_1_1, COMPUTE_RESULT_V1, PACK_MANIFEST_V1, ENGINE_PROTOCOL_V1, each with an additive v1.1
+      draft proposal (not frozen). contrib/DEV-11/WIRING_PLAN.md is the wiring blueprint (read it for A07-A12).
+      Platform: 36 paths (52 operations), RBAC, audit hash-chain, idempotency, tenant isolation, SQLite WAL, CA firm/staff/client APIs, result
+      export, backup, load-test kit. Web (web/): wizard M1 with the tri-state Haan / Nahi / Pata nahi intake, English + Hindi (hi is
+      DRAFT_TRANSLATION), what-if and CA assist panels, 44 web mutants. Ops: nginx template, two systemd units, logrotate, backup/restore
+      drill, audit anchor script, Oracle VM checklist. CA review kit (docs/ca_review). Security threat model (docs/security, 82 controls, all
+      NOT_WRITTEN as tests). Privacy docs (docs/privacy). QA gate (qa/verify_delivery.py).
+      AutoCA line (autoca/, README read by the Team Lead, tests run on 26 Dec):
+        cpp_engine/   tax_engine.cpp (about 2.2k lines): C++20, exact __int128 paise arithmetic, strict JSON, a persistent --daemon mode (one JSON
+                      line in, one out), parameter files for FY2025-26 and TY2026-27, Makefile with asan and test targets.
+        backend/      about 10.9k lines of standard-library Python, hardened HTTP server on 127.0.0.1:8795: engine pool, importers (broker CSV,
+                      FIFO, F and O, VDA), tax-saving optimiser, AIS and 26AS reconciler, notice helper, advance-tax, CTC and ITR-U planners, GST
+                      engine (GSTIN check, GSTR-1 preparation), durable job queue and compliance calendar, multi-tenant store (SQLite WAL, PBKDF2,
+                      lockout, CSRF, staff invites, envelope encryption), local PDF reader (Form 16, CAS), ITR pre-flight validator, CA sign-off
+                      workbench (0 of 30), backup/verify/restore, HTML export, an independent Python verifier (v2), a rule registry, a 15-node DAG
+                      orchestrator, a loss ledger, TDS reconciliation, a complex-case solver (section 89 relief, sections 54, 54EC and 54F, buyback)
+                      and a critical-thinking advisor.
+        web/          about 5.1k lines of JavaScript, 9 tabs, Simple and CA Pro modes, a "Quick Tax Check" with persona cards, masked PAN, IFSC,
+                      bank and date-of-birth inputs, a "Hide Rs" Privacy Mode, lakh and crore hints, Demo Mode, Hindi (draft), brand "LowTax".
+        deploy/       Dockerfile, compose file, Postgres schema (NUMERIC(20,2), row-level security, immutable audit trigger), nginx, systemd,
+                      backup and restore scripts, runbook.
+        tests/        33 files, 133 tests, mutation checks, ASan fuzz, a Selenium browser QA that the founder line reports as 31 of 31 (not re-run
+                      by the Team Lead: the sandbox has Chrome but no selenium module).
+        CI            .github/workflows/ci.yml, "TaxDesk Local CI": a unit-test job, a MySQL 8.4 job and a Docker job. Actions are pinned by version tag
+                      (not by commit hash), one gate ends with `|| true` (launch_gate_check), and run_all_tests, scan_repo, the manifest checks and the
+                      seal check are not in it (WP E02).
+        docs          docs/release (18 files), docs/final, docs/agent (BACKLOG, DECISIONS, PROGRESS), docs/testing, docs/tax-audit, docs/tax-engine:
+                      written by the other AI, mostly honest (they say NOT_READY_FOR_PUBLIC_RELEASE, NOT_IMPLEMENTED for Android and 0 of 30), but not
+                      re-verified and with titles such as "Final Production Release Certification" (WP E08).
 7.4 Known defects, risks and honesty limits:
-      - Independent CA approvals 0 of 30 and 0 of 12. Most legal parameters are MEMORY_ONLY or NEEDS_VERIFICATION; no pack has read
-        the bare Act text (G-*-01 in every pack GAPS.md). 2025-Act citations are mostly UNMAPPED.
-      - RETURN_INPUT_V1 v1.0 has no arrays for capital gains lots, property sales, VDA, ESOP, losses, business income,
-        advance tax: the packs exist but the input contract cannot carry their data (G-CG-02, G-LM-02, G-VDA-02, ...).
-      - The 16 suites miss the tests of 15 packs (WP A00). Many mutation scripts kill by "any exception" and were never
+      - Independent CA approvals 0 of 30 and 0 of 12. Most legal parameters are MEMORY_ONLY or NEEDS_VERIFICATION; no pack has read the bare Act
+        text (G-*-01 in every pack GAPS.md). 2025-Act citations are mostly UNMAPPED.
+      - Two backends, two web UIs, two engines, two document sets (1.10): A18 and D08 decide. Until then fixes can land in one line only.
+      - RETURN_INPUT_V1 v1.0 has no arrays for capital gains lots, property sales, VDA, ESOP, losses, business income, advance tax: the packs
+        exist but the input contract cannot carry their data (G-CG-02, G-LM-02, G-VDA-02, ...). The autoca backend has its own input shapes.
+      - The 16 suites miss the tests of 15 packs and the 133 autoca tests (WP A00). Many mutation scripts kill by "any exception" and were never
         checked against the clean source (WP A01; the ASSEMBLER one was vacuous until 20 Dec).
-      - Release R8 relaxed scan_repo.py (CONTRACT_POLICY allowed for policy params and TEAM_CONTRACT* sources; duplicate keys only
-        in invalid fixtures whose name has "dup"): needs a decision (WP A02).
-      - LIABILITY L_SPECIAL_FLAT_RATES holds a DIVIDEND flat 0.30 entry; dividend is taxed at slab rates and only the SURCHARGE is
-        capped (at 15 percent): check that the entry is used only for the surcharge cap (WP F05).
+      - Release R8 relaxed scan_repo.py (CONTRACT_POLICY allowed for policy params and TEAM_CONTRACT* sources; duplicate keys only in invalid
+        fixtures whose name has "dup"): needs a decision (WP A02).
+      - LIABILITY L_SPECIAL_FLAT_RATES holds a DIVIDEND flat 0.30 entry; dividend is taxed at slab rates and only the SURCHARGE is capped (at 15
+        percent): check that the entry is used only for the surcharge cap (WP F05).
       - Some engineering parameters of SALEXEMP/SALPERQ are labelled PRIMARY_TEXT_READ although they are not law (WP B00).
-      - Capacity is unmeasured; local benchmarks are NOT_REPRESENTATIVE. No real VM, domain, TLS, mail or SMS provider exists yet.
-      - Official ITR JSON schemas were never opened by a worker. The FY2026-27 / tax-year 2026-27 forms do not exist yet (expected
-        around March-April 2027). Income-tax Act 2025 mapping is unverified (WP F01).
-      - Windows runs: live symlink tests cannot run unprivileged on Windows (G-INT-01); no JDK on the founder PC (Java suite SKIPPED).
+      - Capacity is unmeasured; local benchmarks are NOT_REPRESENTATIVE. No real VM, domain, TLS, mail or SMS provider exists yet. The AutoCA line
+        also reports timings from one laptop; the same label applies.
+      - Official ITR JSON schemas were never opened by a worker. The FY2026-27 / tax-year 2026-27 forms do not exist yet (expected around
+        March-April 2027). Income-tax Act 2025 mapping is unverified (WP F01).
+      - Windows runs: live symlink tests cannot run unprivileged on Windows (G-INT-01); no JDK on the founder PC (Java suite SKIPPED); the C++
+        engine needs g++ with C++20, which the Windows PC may lack (WP A18 must give a container or a prebuilt-binary route).
+      - The default scan mode looks only at files changed against origin/main, so "CLEAN" does not mean that the whole tree is clean (7.1). After
+        the founder merges a checkpoint into main the default scan sees an empty change set until someone edits a file: run it with --all as well.
+      - The product name is not decided: TaxDesk (repository and relay line), LowTax (the AutoCA UI) and TaxBuddy (a commit message of phase 50.1)
+        all occur (human item H-15). Do not rename anything on your own.
+      - No native Android project exists and the public pages are DRAFT_READY_NOINDEX (the AutoCA documents say so); both are P3 (D06, D16).
 7.5 Founder task list of 17 Dec 2026 and where it went: (1) the CENTRAL_STATE_GOVT bug: DONE in C3. (2) Item C, the independent
     assurance calculator: WPs A03-A06. (3) PIB PRID=2098406 has its table only as an image, so use another official source: WP A03.
     (4) Item B (form selection, income above 50 lakh never ITR-1): WP A08. Item D (wire CG, VDA, ESOP, PRES, TRADER, COMPLIANCE): WPs
     A09-A11. Item E (old scan findings and repository clean-up): WPs A02 and E04. Item F (zip and handoff always current): section 10.
+7.6 Complexity map: what ends as SCOPE_BLOCKED today and which WP lifts it (from the generated coverage matrix at C3; the matrix, when
+    regenerated, is newer and wins). In the case column Gnn is a golden case and Fnn an ITR-form case, NOT a work package of lane F (trap 24):
+      residence status other than resident      RESIDENCY_NOT_SUPPORTED          G26, F07       B09, then A16
+      capital gains, sale of a house             PRODUCT_SCOPE_UNSUPPORTED        G27, F03, F04  A09 (the packs exist), assurance extension
+      presumptive income, small trader, F and O  PRODUCT_SCOPE_UNSUPPORTED        F09, F10, F11  A10 (the packs exist)
+      company director, unlisted equity          ITR1_INELIGIBLE                  G28, F06       A08 (a form hint, not a calculation block)
+      foreign RSUs and an overseas account       ITR1_INELIGIBLE_OUT_OF_SCOPE     F08            B10, A09 (ESOP_RSU), A16
+      agricultural income                        AGRICULTURAL_INCOME_NOT_IN_M1    F05 (raised by LIABILITY)   B11, then A16
+      unknown interest amount                    INFORMATION_REQUIRED             G29            correct fail-closed behaviour: keep it
+    Not modelled at all and not yet in any case: salary arrears relief (B12), clubbing and HUF (B13), books-based business income (B14),
+    alternative minimum tax (B15), advance-tax interest and fees (A11), carry-forward across years (A12), other years (A15), data read
+    from documents (S01). Rule for the goal of 1.9a: SCOPE_BLOCKED may remain only for inputs that the engine truly cannot model, each
+    with a named reason code, a "what we need from you" text and a row in this map.
+    Where the AutoCA C++ engine already computes a scenario of this map (its README lists capital-gains FIFO, F and O, VDA, section 54 relief,
+    section 89 relief and buyback), the rule packs of lane B and the wiring of lane A become the INDEPENDENT SECOND engine of the dual verifier,
+    not a competitor. WP A19 builds the matrix that says per scenario which engine computes it, which one only verifies, and whether they agree.
+7.7 Review of 25 Dec 2026: frontend, privacy and usability. How it was done: the Team Lead built the C++ engine, started the AutoCA server on a
+    temporary port with an in-memory database, took headless Chrome 158 screenshots of the first screen at 1366 px and 390 px, drove ten API
+    endpoints with a synthetic account holding sentinel values, and read the web code. Not done: clicking through the other tabs (no browser
+    driver in the sandbox), the older web/ wizard, the Hindi screens. A worker repeats and extends this in D08 and C17.
+    Good and to be kept: autoca/web has no innerHTML (the only match is a comment saying so), no localStorage, sessionStorage, IndexedDB or
+    document.cookie use, no console call and no URL parameters; money is BigInt in the browser and Decimal or paise in the backend (the only
+    float( calls in backend/ are two timeouts marked "not money"); DOB, PAN and IFSC inputs are masked; there is a "Hide Rs" switch; the DRAFT
+    banner is on top; Simple Mode is the default; the first screen has persona cards and three inputs. In the probe no clear PAN, bank number
+    or IFSC came back from compute, save-return, list-returns, export or the audit check.
+    Frontend defects (WP D08 to D15):
+      F1  Nine top-level tabs are shown in Simple Mode and the header carries six controls (Hide Rs, Simple or CA Pro, financial year, an engine
+          chip such as "ITA_1961 - 32 microseconds", Demo Mode, Hindi). A phone shows a strip of tabs.
+      F2  Developer terms sit in the main view: the engine chip, "AUTO_SOLVED (0/100)", "CA Escalation Router", "Exact FY2025-26 (ITA_1961)
+          comparison across all heads", "ITR-1 (Sahaj)" without a plain explanation.
+      F3  Amounts are shown with paise first ("Rs 1,62,030.00"); there is no single headline sentence and no whole-rupee primary figure.
+      F4  The first screen starts with a demo profile (the Bengaluru salaried sample), and index.html carries prefilled values for four sensitive
+          inputs: in-dob, pf-pan, pf-ifsc and cli-pan (synthetic, but they sit in the DOM and a real user is meant to overwrite them).
+      F5  Only the first screen was rendered by the Team Lead; the flow after it (documents, planners, job queue, CA workbench) was not judged.
+    API defects (WP C17):
+      A1  The client PAN is masked as AB***1234F: 7 of 10 characters are visible (P3 allows 4).
+      A2  Register and login return access_token in the JSON body as well as in the cookie, so a script on the page could read it.
+      A3  /auth/me returns the full e-mail and the internal tenant_id; the UI hides the e-mail, the API does not.
+      A4  The session cookie ac_sid has no Secure flag and no __Host- prefix (right on loopback, wrong behind TLS).
+      A5  The probe covered 10 endpoints; the other endpoints (jobs, importers, planners, GST, notices, exports, admin, staff) were not probed.
+    Product facts to keep in mind: a Google Play package does not exist, the public pages are noindex drafts, and the brand is undecided (H-15).
 
 -----------------------------------------------------------------------------------------------------
-8. THE BACKLOG  (59 work packages in 6 lanes)
+8. THE BACKLOG  (88 work packages in 7 lanes)
 -----------------------------------------------------------------------------------------------------
 8.0 How to read it. Each WP has: id and title, [dependencies], Why, Paths (what you may edit), Build (what to produce),
     Accept (all of it must hold, on top of section 6), Traps. Split a WP into units when it is large. A defect you find outside
     your WP goes to the GAPS file of its owner (H19). If a WP is already done when you arrive (read the code and STATE.md first),
     set SKIP_ALREADY_DONE with the evidence (commit and test names).
-    Priority bands: P0 = trust and safety net (A00-A06). P1 = engine completeness and law (A07-A12, B00, B01, F01-F04).
-    P2 = product services (B02-B08, C01-C11, D01-D04, E01-E03, F05). P3 = launch readiness (the rest).
-    Order inside lane A (sequential): A00, A02, A01, A03, A04, A05, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15.
+    Priority bands: P0 = trust, safety net and the founder's two newest directives (A00-A06, A18, C17, D08-D11). P1 = engine completeness,
+    law and the usable frontend (A07-A12, A16, A19, B00, B01, B09-B11, D12-D15, E04, E07, E08, F01-F04). P2 = product services (B02-B08,
+    B12-B14, C01-C11, C15, C16, D01-D04, E01-E03, F05, S01). P3 = launch readiness and breadth (the rest, including D16).
+    Order inside lane A (sequential): A00, A18, A02, A01, A03, A04, A05, A06, A19, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17.
+    The founder directives of 24 Dec 2026 (1.9) add A16, A17, B09-B15, C15, C16, E07, F08 and the whole of lane S; the map of what the
+    engine cannot solve yet is 7.6. The directives of 25 Dec 2026 (1.9 d to g) add A18, A19, C17, D08-D16 and E08 (the usable and private
+    frontend, one product instead of two, and the claims clean-up). Lanes C and D can start at once and in parallel with lane A: C17 and D08
+    to D11 do not wait for the relay; the founder starts them with the assignment lines LANE=C and LANE=D.
     Never copy a legal number from this prompt into code: numbers come from params files that cite the law, and the examples of A03.
 
 =====================================================================================================
@@ -373,7 +625,11 @@ WP A00  COMPLETE THE SAFETY NET                                                 
           runs every check*mutations.py outside taxdesk/ and legacy/ (list with `git ls-files`), prints a table (script, baseline
           PASS/FAIL, planted, killed, documented equivalent, seconds), exit code non-zero on a failed baseline or an unexplained
           survivor; options --list, --only <text>, --jobs N. It is for nightly CI, not for the 40-second default run. (3) update the
-          suite counts in every document that quotes them.
+          suite counts in every document that quotes them. (4) services of other languages: every services/<name>/ has a suite.json naming its test
+          command; the runner runs it and prints PASS, FAIL or SKIPPED_NOT_RUN (toolchain missing). SKIPPED_NOT_RUN is counted separately and
+          is never a pass. (5) the AutoCA suites: build the C++ engine when g++ exists (otherwise SKIPPED_NOT_RUN, never a pass), then run
+          autoca/tests (133 tests), the node tests and the mutants of web/, and `autoca/make_manifest.py --check`; a test fails when a folder
+          with tests exists that no suite runs.
   Accept: the new total finishes in under 2 minutes on a laptop; breaking one test in a previously unrun pack (try SURCHARGE) turns
           the run red (show it, revert it); run_all_mutations --list shows every script; tests with a fake script whose baseline
           fails and a fake script with an unexplained survivor.
@@ -384,11 +640,24 @@ WP A02  SCANNER RELAXATION DECISION                                             
           params or sources named TEAM_CONTRACT*; (2) JSON_DUPLICATE_KEY is reported only outside invalid fixtures whose name has "dup".
           (1) works like a seventh reading level, which H7 says does not exist.
   Paths:  integration/scan_repo.py, integration/tests/test_scan_repo.py, integration/tests/check_mutations.py, integration/DECISIONS.md.
-  Build:  read the diff (`git log -p -- integration/scan_repo.py`). For each relaxation decide: keep it (narrow, documented, tested) or
+  Build:  (1) read the diff (`git log -p -- integration/scan_repo.py`). For each relaxation decide: keep it (narrow, documented, tested) or
           revert it and fix the data. Write the decision with its reasons in integration/DECISIONS.md (E04 copies it to team/).
           Add a positive and a near-miss negative test per relaxed branch, plus mutants. Check that no other rule was loosened by
           comparing the rule list against main.
-  Accept: scan CLEAN; widening a relaxation makes a test fail; the decision names who may change the scanner.
+          (2) Make the whole tree clean: `scan_repo.py --all` must print CLEAN (139 findings at C3, section 7.1). The causes are of three kinds.
+          Real defects, such as a host path or a Drive reference in prose or data: fix the data. Honest annotations: a float that is a
+          timing or a ratio gets `# not money` with a reason, or becomes a Decimal. False positives of the scanner, such as a 64-character
+          hex digest inside a generated results file that is reported as a secret, or test strings that contain a path in order to prove
+          that the scanner catches it: narrow the rule with tests and mutants (a near miss that must still be caught); never exempt a whole file.
+          (3) The three DRIVE_REFERENCE strings in rulepacks/_contracts/ICI_0_1/sources.json are pre-authorised by the Team Lead (24 Dec 2026;
+          the founder can remove this) as a provenance-only edit under these conditions: only those string values change; the schema, the
+          examples, the vectors and every other file of ICI_0_1 stay byte-identical (show the hashes); its MANIFEST.sha256 and every pinned
+          hash elsewhere are regenerated by the tools; all suites pass; a note goes into its DECISIONS.md and team/DECISIONS.md.
+          (4) Add `--all` to integration/prepush.py (and later to CI, E02). (5) Language-aware extension (5.8f): the secret, PII, claim, path
+          and overclaim rules also read the non-Python text files of services/; a new rule DEPENDENCY_NOT_ALLOWLISTED reads
+          integration/dependency_policy.json when it exists (E07 creates it; without the file the rule is silent and a test says so).
+  Accept: scan CLEAN in both modes; widening a relaxation makes a test fail; the decision names who may change the scanner; every rule you
+          touched has a near-miss test that still fails.
 
 WP A01  MUTATION-CHECKER VACUITY AUDIT                                                   [P0, after A00]
   Why:    on 20 Dec 2026 the ASSEMBLER checker reported every mutant as killed while its own probe failed on the clean source. Other
@@ -429,11 +698,13 @@ WP A04  INDEPENDENT ASSURANCE CALCULATOR                                        
   Paths:  new integration/assurance/** only. Do not edit rulepacks/ in this WP.
   Independence rules (tested):
           - no import of anything under rulepacks/, integration/engine/ or integration/platform/ (a test scans every import and fails
-            on a violation; one mutant adds such an import);
+            on a violation; one mutant adds such an import; in another language the same test scans its import or include lines and every file
+            reference);
           - its own params file integration/assurance/params/fy2526.json with citations and reading levels; copy NOTHING from the pack
             params; read the law and the A03 examples again;
           - a different structure from the packs (one linear function per regime instead of the stage pipeline), so one shared bug is
-            unlikely; standard library only; Decimal only.
+            unlikely; Decimal arithmetic only (the exact decimal type of the language you choose, never binary floating point for money); Python
+            standard library only unless an ADR chooses another language (5.8d).
   Build:  SPEC, DESIGN, DECISIONS, GAPS, OPEN_QUESTIONS, calc/ package, params/, tests, check_mutations.py, make_manifest.py,
           MANIFEST.sha256. Input: a RETURN_INPUT_V1 document (the engine's own input). Output per regime: MODELLED or NOT_MODELLED with
           reason codes; when modelled: income by head, deductions, total income, rounded total income (288A), slab tax, rebate with
@@ -591,18 +862,94 @@ WP A15  YEAR-PARAMETRIC ENGINE AND TAX YEAR 2026-27 PACKS                       
   Accept: (b) shows byte-identical results for all existing cases; (c) never uses a parameter below SECONDARY_SOURCE without
           NEEDS_VERIFICATION and a SCOPE_BLOCKED guard in the output.
 
+WP A16  WIRE THE COMPLEX-CASE PACKS (B09-B15) AND TURN BLOCKS INTO ROUTES                [P1, after A07; one unit per pack]
+  Why:    the founder wants the backend to solve very complex returns itself (1.9a). A pack of lane B only helps when the assembler, the engine
+          config, the contracts, the assurance calculator and the API use it, and when a "not supported" input becomes a computed result, a
+          form hint or an honest route instead of a dead end.
+  Paths:  as A09: integration/engine/, rulepacks/ASSEMBLER_FY2526/, rulepacks/_contracts/** (not ICI_0_1/), integration/assurance/,
+          integration/platform/ (parity), app/api parity files, contrib/DEV-11/COVERAGE_MATRIX.*.
+  Build:  one unit per pack, each starting when that pack is DONE_UNVERIFIED, in this order: B09 RESIDENCY (the status decides which incomes are
+          in scope and which reliefs exist, so it comes first), B11 AGRI, B10 FOREIGN, B12 ARREARS, B13 CLUBBING, B14 BUSINESS_BP, B15 AMT. For
+          each: the input block in RETURN_INPUT v1.1 (additive, the conditions of A07), the assembler scope gate turned from a block into a
+          route, the stage in the engine config in the position that the pack's DESIGN names (the order of ADR-012 stays), the COMPUTE_RESULT
+          v1.1 fields, the assurance counterpart (extend A04 in its own commit, or keep the case NOT_MODELLED and say so), at least three new
+          golden candidates (A14), platform and API parity, the explanation lines for D03. Update 7.6 and the coverage matrix in the handoff.
+  Accept: per pack: a before and after table of the affected golden and ITR-form cases; an input the pack cannot model stays SCOPE_BLOCKED with a
+          named reason code and a "what we need" text; no result changes for any case outside the pack's scope (byte-identical outputs); engine
+          and platform tests, mutants and both scan modes as always.
+  Traps:  order dependence between residence status, set-off, agricultural integration, surcharge and credits: read ADR-011 and ADR-012 before you
+          place a stage; a new block must never turn into a silent default; a v1.1 field that the engine ignores is a defect.
+
+WP A17  ITR JSON EXPORT (DRAFT) AND OFFLINE VALIDATION                                      [P3, after F06 and A08]
+  Why:    CAs and taxpayers need the computed return in the shape of the official utility. TaxDesk does not e-file (H1), but it can produce a draft
+          JSON file that the official offline utility or the portal validates.
+  Paths:  new integration/itr_export/** (or services/itr_export/ if an ADR chooses another language), a platform route, app/api parity.
+  Build:  only after F06 has named the official schema files and the founder has placed them (human item H-2). A mapper from COMPUTE_RESULT and
+          RETURN_INPUT to the schema of the form that A08 chose, a validator against the official JSON schema (a pinned validator package is
+          allowed by 5.8, or the standard library for a small subset), a report of every field that the engine cannot fill (never a silent
+          default), the DRAFT banner and the field "draft_only": true in the metadata and the file name, and no upload or submission code at all.
+  Accept: for each supported form at least five synthetic cases export and validate; a missing official schema makes the WP BLOCKED, never
+          approximated; mutants for the mapper; no text says that the file can be filed as it is.
+  Traps:  money and number formats of the schema (integers versus strings), the assessment-year and period fields, the PAN placeholders.
+
+WP A18  ONE PRODUCT: ARCHITECTURE DECISION (ADR-016), PARITY MAP AND RETIREMENT PLAN         [P0, no dependency; may run beside D08]
+  Why:    relay/integrate-r10 holds two backends (autoca on 127.0.0.1:8795 and integration/platform), two web UIs (autoca/web and web/), two compute
+          engines and two document sets (1.10). Every feature built twice and every fix applied to one side only costs the team the scarcest thing
+          it has. The founder wants one strong, solid, optimised product.
+  Paths:  team/ADR-016_one-product-architecture.md, docs/architecture/** (new), tools/run_dev.py or tools/run_dev.cmd (new), contrib/RELAY/**. No
+          feature code moves in this WP; anything beyond Build (5) and (6) is a proposal or a later WP.
+  Build:  (1) Evidence first. Start both stacks on temporary ports with synthetic seeds and compare them on the same ten tasks: register and log in;
+          create a client; compute a salaried return; save and list returns; export a draft; import a broker file; write and verify an audit event;
+          back up and restore; tenant isolation (a second tenant gets 404); behaviour under 50 parallel requests (NOT_REPRESENTATIVE). Count routes,
+          roles, tests and lines of each side. (2) ADR-016: which backend is THE API of the product, which engine computes (primary) and which
+          verifies (secondary), which database for Stage A, which UI is THE UI (D08 decides the UI; the ADR records it). Default, unless the evidence
+          says otherwise: the AutoCA backend and its C++ engine are the primary path (they run end to end and bring login, tenants, importers and 133
+          tests); the rule packs are the independent second engine through the dual verifier and stay the reference for every legal parameter; the
+          platform API's audit hash-chain, idempotency and OpenAPI contract are PORTED into the primary backend as parity items, not rewritten.
+          If the evidence points elsewhere, say why. (3) docs/architecture/PARITY.md: every capability of each side, whether the chosen side has it,
+          the WP that closes the gap and its priority. (4) The retirement plan: what is frozen now (no new features), what is removed after which parity
+          tests pass, and what the founder must approve; nothing is deleted in this WP. (5) One start command (tools/run_dev.py, plus a .cmd twin for
+          Windows) that builds the engine when g++ exists, starts the chosen backend, serves the chosen UI on one port with a synthetic seed and
+          prints the URL; on a PC without a C++ compiler it uses a documented container or prebuilt-binary route (H18; NOT_RUN if you could not try
+          it). (6) One README that tells a newcomer how to run and test everything; the old READMEs point to it.
+  Accept: ADR-016 and PARITY.md quote the commands and numbers of the comparison; the start command works on Linux; both test sets still pass; no
+          feature code of either side changed; manifests regenerated; scan CLEAN.
+  Traps:  deciding by taste instead of evidence; deleting the loser before parity; forgetting that the rule packs are the reference for law (an
+          engine that disagrees with them is the one that is wrong until the law says otherwise, H12); a start command that needs a network.
+
+WP A19  DUAL-ENGINE COMPLEX-CASE MATRIX                                                  [P1, after A18 unit 1 and A06]
+  Why:    the founder wants the backend to solve very complex cases (1.9 a). Two engines exist now (the C++ engine in autoca, the Python rule packs and the
+          Python verifier v2). Nobody knows, per scenario, which engine computes it, which only blocks it, and where they disagree.
+  Paths:  new integration/engine/dual_matrix.py (or the folder A18 names), contrib/DEV-11/DUAL_MATRIX.md and .json, contrib/RELAY/**.
+  Build:  (1) a corpus of at least 120 synthetic scenarios, hand-derived where a number is expected: salary with perquisites and arrears, two employers,
+          house property (let out, self-occupied, deemed let out, pre-construction interest), interest and dividend, capital gains (listed shares, mutual
+          funds, property, set-off and carry-forward), F and O and intraday, VDA, ESOP and RSU, foreign income, agricultural income, presumptive
+          business, senior and super senior citizens, NRI and RNOR, HUF, clubbing, both regimes, surcharge boundaries, marginal relief, belated and
+          revised returns, TDS mismatch, advance-tax shortfall; (2) a runner that sends each scenario to every engine through its adapter and records per
+          engine COMPUTED, SCOPE_BLOCKED (with the reason code) or ERROR, plus the main figures; (3) the generated matrix scenario x engine with agree,
+          disagree (with the delta) or one-sided, and a table of the disagreements with the suspected cause and the law reference (H12: the law
+          decides, never an average); (4) the ten gaps with the biggest user impact, which orders the work of A09 to A16 and B09 to B15; (5) a mode for
+          CI that fails when a scenario that used to agree starts to disagree.
+  Accept: the matrix is generated by one command and committed with its hash; at least 20 disagreements or one-sided cases are explained or filed
+          as GAPS with a failing test; mutants (change one engine parameter and the runner must report it); nothing is "fixed" by making numbers equal.
+  Traps:  scenarios copied from an engine's own output; two scenarios hidden in one; rounding at different points (sections 288A and 288B) that looks like
+          a disagreement; comparing a figure that one engine does not produce.
+
 =====================================================================================================
 LANE B  -  RULE PACKS   (parallel-safe: each WP is a new or owned folder; hand integration needs to lane A as proposals)
 =====================================================================================================
-Order: B00, B01, B02, B03, B04, B05, B06, B07, B08. Every new pack follows the anatomy of 5.1 and ends with pack_intake 7/7, at least
+Order: B00, B01, B09, B10, B11 (the P1 complex-case packs), B02, B03, B04, B05, B06, B07, B08, then B12, B13, B14, B15. Every new pack follows the anatomy of 5.1 and ends with pack_intake 7/7, at least
 20 mutants, at least 12 hand-derived scenarios, hostile-input tests, and a wiring proposal for lane A in contrib/<id>/PROPOSALS/.
+Before you start a pack, read its row in the A19 matrix (contrib/DEV-11/DUAL_MATRIX.md, once it exists) and the autoca README: the AutoCA C++
+engine may already compute the topic. Then your pack is the INDEPENDENT SECOND implementation of the dual verifier (it agrees on 30 hand-derived
+scenarios and explains every difference from the law), not a rival primary engine, and your wiring proposal says so.
 
 WP B00  PACK FOLLOW-UPS FROM DEV-01 AND HONESTY RELABEL                                  [P1]  (legacy R29)
   Paths:  rulepacks/SALEXEMP_FY2526/, SALPERQ_FY2526/, DEDVIA_FY2526/ (and HPOS, SETOFF if the same defects exist).
   Build:  (1) engineering numbers wrongly labelled PRIMARY_TEXT_READ (input sanity bounds such as the literal 5000 near line 330 of
           SALEXEMP reference_model.py and 2000 near line 322 of SALPERQ, sizes, limits): relabel MEMORY_ONLY with the note "engineering
           limit, not law" or turn them into named constants (H7); (2) float literals in DEDVIA tests: `# not money` if still flagged
-          (the scan is clean on C3, so some items may already be fixed: check first); (3) a generated table docs/ca_review/PARAM_LEVELS.md
+          (the default scan is clean on C3 only for changed files, so check each item with --all first); (3) a generated table docs/ca_review/PARAM_LEVELS.md
           listing every parameter of every pack with its reading level, produced by a script with a test, so that F02-F04 start from facts.
   Accept: scan CLEAN; pack suites and mutants unchanged or better; the table generator has tests and mutants.
 
@@ -612,6 +959,55 @@ WP B01  OSRC_FY2526: OTHER SOURCES EXTENDED                                     
           income that only affects the rate; special-rate winnings flow into the ICI special buckets; unmodelled items fail closed with a
           visible reason. Read HPOS GAPS and OPEN_QUESTIONS first and take over only what its SPEC hands over. Proposal: config entry,
           assembler mapping, the v1.1 block other_sources_ext.
+
+WP B09  RESIDENCY_FY2526: RESIDENT, NON-RESIDENT, RNOR AND DEEMED RESIDENT                [P1]
+  Why:    cases G26 and F07 end as SCOPE_BLOCKED (RESIDENCY_NOT_SUPPORTED). Residence decides which income is taxable in India and which reliefs
+          exist, and many Indian taxpayers are NRIs, returning residents or people on assignments abroad.
+  Paths:  new rulepacks/RESIDENCY_FY2526/ only.
+  Build:  a pack that takes the days of stay in the year and in the preceding years, citizenship and origin flags, and the total income without
+          foreign sources, and returns the status (resident and ordinarily resident, resident but not ordinarily resident, non-resident), the
+          test that decided it, and the facts it still needs when an input is missing (NEEDS_INFO). Read section 6 of the 1961 Act in full (the
+          basic conditions, the shorter stay for citizens and persons of Indian origin above an income threshold, the deemed-resident rule of
+          6(1A), the RNOR conditions of 6(6)) and the matching provisions of the Income-tax Act 2025 (F01 maps them). A second table: status to
+          scope of total income (what is taxable for each status) and status to reliefs that do not apply (read the text: the rebate under 87A and
+          the senior-citizen limits are tied to residents, but do not trust this sentence). Provide `to_ici_part()` so that the engine can hand
+          the status to LIABILITY and DEDVIA.
+  Accept: 20+ hand-derived scenarios on both sides of every boundary (181 and 182 days, 59 and 60 days with 364 and 365 days in the preceding four
+          years, the income threshold plus and minus one rupee), leap-year day counting written down, 20+ mutants, pack_intake 7/7, a wiring
+          proposal for A16 (which scope gate it replaces, which packs read the status).
+  Traps:  the day count runs over the financial year, not the calendar year; arrival and departure days; the rules differ for citizens who leave
+          for employment abroad; "not liable to tax in any other country" is a fact that the user must state (a question, never a guess).
+
+WP B10  FOREIGN_FY2526: FOREIGN INCOME, TREATY RELIEF AND FOREIGN TAX CREDIT                  [P1, after B09]
+  Why:    F08 (foreign RSUs and an overseas account) is SCOPE_BLOCKED. People with foreign employers, foreign shares or foreign bank accounts must
+          disclose the assets and may claim credit for tax that they paid abroad.
+  Paths:  new rulepacks/FOREIGN_FY2526/ only.
+  Build:  (1) foreign-source income lines (salary, interest, dividend, capital gain, rent) with currency, amount in that currency, conversion
+          rate and its source (a rate table supplied by the user, or a params table with a citation; the conversion rule for each income type
+          is read from the law, never guessed), the foreign tax paid and the country; (2) relief under a tax treaty (sections 90 and 90A) or
+          under section 91, the credit rules (rule 128), the cap by the Indian tax on the same income, the claim form (Form 67) and its time
+          limit; (3) disclosure checks that decide whether the return needs the foreign-asset and foreign-income schedules (never skipped
+          silently: NEEDS_INFO or a flag); (4) output lines for the liability stage and a list of papers that the user must keep. Treaty rates
+          differ by country and change by protocol: the pack takes the treaty rate as an input fact with a source, never from memory.
+  Accept: 15+ scenarios (credit lower than the Indian tax, credit higher, two countries, a loss year, missing Form 67 facts), 20+ mutants,
+          pack_intake 7/7; every country-specific number is an input or a cited param with its reading level; a wiring proposal for A16.
+  Traps:  credit is computed per country and per source of income; the exchange-rate date differs by income type; foreign tax is not always
+          creditable in full; the product never states a treaty position as fact (use the ORDER_DEPENDENT style with a visible alternative).
+
+WP B11  AGRI_FY2526: AGRICULTURAL INCOME IN THE COMPUTATION OF TAX                           [P1]
+  Why:    F05 is SCOPE_BLOCKED (AGRICULTURAL_INCOME_NOT_IN_M1, raised by LIABILITY). Agricultural income is exempt, yet it can raise the rate of
+          tax on the other income when that income is above the basic exemption limit (the "partial integration" method).
+  Paths:  new rulepacks/AGRI_FY2526/ only, plus a proposal for how LIABILITY consumes the result (lane A changes LIABILITY, not you).
+  Build:  from the definition in the Act and the paragraph of the First Schedule to the annual Finance Act that applies, the exact steps of the
+          integration for both regimes (read how each regime treats it, and whether the senior-citizen limit or the rebate changes the steps;
+          the method computes tax on agricultural plus other income and subtracts tax on agricultural income plus the basic exemption limit,
+          but confirm the steps in the text before you use this summary), the trigger thresholds, the treatment of a loss from farming, rent
+          from farm land versus income from farming, and an output "notional tax steps" that LIABILITY can apply. Every step is a visible line
+          for the explanation (D03).
+  Accept: 15+ hand-derived scenarios at the thresholds, 20+ mutants, pack_intake 7/7, an explanation catalogue in English and Hindi, a wiring
+          proposal; the pack states which regime rules it relied on and at which reading level.
+  Traps:  the rounding sections apply to the final figures only; surcharge and cess are computed on the resulting tax; do not confuse the
+          integration with the exemption of the income itself.
 
 WP B02  DOCS_CANON_FY2526                                                                [P2]  (legacy R10)
   Build:  the canonical list of tax documents (Form 16, 16A, 26AS, AIS, TIS, interest certificates, rent receipts, 80C proofs, capital-gains
@@ -654,10 +1050,56 @@ WP B08  CORE PACK GAP SWEEP                                                     
           says so).
   Accept: contrib/<id>/GAP_SWEEP.md: gap id, decision (implemented / deferred with reason / not a modelling gap), test names.
 
+WP B12  ARREARS_FY2526: RELIEF FOR SALARY RECEIVED IN ARREARS OR IN ADVANCE (SECTION 89)     [P2]
+  Why:    arrears of salary, family-pension arrears and advance salary are common, and without the relief the taxpayer pays too much.
+  Paths:  new rulepacks/ARREARS_FY2526/ only.
+  Build:  section 89 and rule 21A, the Form 10E computation: tax on total income with the arrears versus the tax of each earlier year with its
+          share added, the relief as the excess, a table of the earlier years' slabs and rules as params (each year with a citation; an
+          earlier year that you could not read is NEEDS_VERIFICATION and the pack returns SCOPE_BLOCKED for it), the interplay with the regime
+          (read the current text on where the relief is available), where the relief sits in the order of rebate, surcharge, cess and
+          credits (read it; ADR-011 if the text is silent), and the Form 10E facts list for the user.
+  Accept: 12+ scenarios over two or three earlier years, 20+ mutants, pack_intake 7/7, a wiring proposal.
+  Traps:  the year-wise params are legal numbers of other years (H7): never copy them from memory; arrears can span more than two years.
+
+WP B13  CLUBBING_FY2526: CLUBBING OF INCOME AND HUF AS A TAXPAYER                            [P2]
+  Why:    CA firms file for families and HUFs; the income of a spouse, a minor child or a transferred asset can be taxed in another person's hands.
+  Paths:  new rulepacks/CLUBBING_FY2526/ only.
+  Build:  sections 60 to 64 (transfer without consideration, the spouse and daughter-in-law rules, the minor child with the exemption per child,
+          the parent with the higher income, the exceptions for a disabled child and for income that the child earns by own skill or manual work;
+          read each, these words are pointers), the person types (individual and HUF) and what changes for a HUF (slabs, deductions and
+          exemptions that do not exist for it; read the text, do not assume), outputs that move income lines between the returns of related
+          taxpayers as visible adjustments (never a hidden move), and a household view that lists the related returns.
+  Accept: 15+ scenarios, 20+ mutants, pack_intake 7/7, a wiring proposal; RETURN_INPUT needs a household link: write the v1.1 proposal for A07.
+  Traps:  clubbing changes the head of income and the loss rules; a minor's income is clubbed before the minor's own exemption applies.
+
+WP B14  BUSINESS_BP_FY2526: BOOKS-BASED BUSINESS AND PROFESSION INCOME                       [P2, after A10 unit 1]
+  Why:    cases F09 and F10 use the presumptive scheme (PRES), but many CA clients keep books: a profit and loss account with depreciation and
+          disallowances. The product cannot serve them until this exists.
+  Paths:  new rulepacks/BUSINESS_BP_FY2526/ only.
+  Build:  start from the net profit of the books (an input), then the adjustments of the Act as visible lines: depreciation under the Income-tax
+          Act by block of assets (rates and additional depreciation from params with citations), expenses that are disallowed or allowed on
+          payment (sections 40, 40A, 43B and the others that the SPEC lists after you read the chapter on profits and gains of business),
+          the audit and presumptive thresholds (sections 44AB, 44AD and 44ADA read together), speculative versus non-speculative business and the
+          loss rules of sections 70 to 74 (set-off and carry-forward belong to SETOFF and A12; this pack only labels each loss), and partner
+          remuneration if the SPEC scopes it in. Whatever is not modelled becomes a named NOT_MODELLED reason, never an estimate.
+  Accept: 20+ scenarios including a loss, an audit-limit boundary and a block-of-assets example with a sale, 25+ mutants, pack_intake 7/7, a
+          wiring proposal, the field list of the v1.1 input block `business_profession`; the A04 extension is planned in its own commit.
+  Traps:  depreciation blocks are cumulative over years (a multi-year input, A12); the audit threshold depends on the share of cash receipts and
+          payments; presumptive and books-based income cannot be mixed for one business in one year.
+
+WP B15  AMT_FY2526: ALTERNATE MINIMUM TAX FOR NON-COMPANY TAXPAYERS (SECTION 115JC)          [P3]
+  Why:    a taxpayer who claims certain profit-linked or investment-linked deductions can owe a minimum tax and gets a credit to carry forward.
+  Paths:  new rulepacks/AMT_FY2526/ only.
+  Build:  read sections 115JC to 115JF: who is covered, the adjusted total income, the rate, the threshold, the credit for tax paid under it and
+          its carry-forward period (params with citations), and when the new regime makes it irrelevant. Output the AMT, the credit created
+          or used (feeds A12), and an explanation.
+  Accept: 12+ scenarios, 20+ mutants, pack_intake 7/7, a wiring proposal.
+  Traps:  the deductions that trigger it are a list in the text; the credit is limited by the regular tax; a year with a loss or zero tax.
+
 =====================================================================================================
 LANE C  -  PLATFORM HARDENING, SECURITY, PRIVACY, OPERATIONS
 =====================================================================================================
-Order: C01, C02, C07, C03, C08, C09, C05, C06, C04, C10, C11, C13, C12, C14. integration/platform is shared with lane A: each WP lists
+Order: C17 (P0, first), C01, C02, C07, C03, C08, C09, C05, C06, C04, C10, C11, C13, C12, C14, C15, C16. integration/platform is shared with lane A: each WP lists
 the exact files it needs; announce them in STATE.md before editing and rebase on lane A's newest checkpoint. Several app/GAPS.md items
 were written for the Java design (app/) and apply equally to the Python platform: first check what integration/platform already has.
 
@@ -785,10 +1227,197 @@ WP C14  CAPACITY AND LOAD-TEST RUNBOOK                                          
           above 100 ms, sustained p95 above 300 ms for 5 minutes) that prints which trigger fired or none.
   Accept: unit tests with synthetic results; no capacity claim anywhere (H4).
 
+WP C15  FAULT INJECTION, CONCURRENCY AND RECOVERY SUITE                                      [P2, after C01]
+  Why:    a tax product fails at bad moments: the night of the deadline, a crash in the middle of a write, a double click. The founder wants the
+          backend to behave correctly when requests repeat, collide or die half-way, and wants the proof as tests.
+  Paths:  new integration/platform/chaos/** (harness and tests), app/redteam/** for scenarios shared with C01; production code only for the fixes
+          that the findings need (list the files before editing and rebase on lane A).
+  Build:  a deterministic harness (seeded, repeatable) that: (1) kills the server process at named points of a write (before commit, after
+          commit and before the response, during a backup, during an audit append) and checks that after restart the data are consistent, the audit
+          chain verifies, and a retry with the same idempotency key gives the same answer; (2) fires N parallel identical and conflicting
+          requests (create a return, update the same return, compute, export, change a role, switch tenant) and asserts no lost update, no
+          duplicate row, no cross-tenant read, no server error; (3) simulates database lock storms (SQLITE_BUSY), a full disk, a read-only database,
+          a corrupted upload, a slow client, an oversized body, an engine worker that hangs or dies (timeout, restart, a clean error, no zombie
+          process), clock jumps for token expiry, and an interrupted backup; (4) a generator of return inputs (standard-library random with a
+          seed, or a pinned property-testing package under 5.8) that checks invariants: determinism, idempotency, no float in any output, tax
+          does not fall when income rises except at a marginal relief, totals add up; (5) a result table: scenario, outcome, what the user sees.
+  Accept: every scenario passes or has a GAPS item with severity and owner; mutants on the harness helpers (a scenario that cannot fail is a
+          defect, H14); the default run takes under 2 minutes and a long mode exists for nightly CI (E02); the harness uses temporary folders only.
+  Traps:  killing a process is not portable: provide the Windows path (a subprocess terminated through the platform API) and write NOT_RUN where
+          a mechanism is missing; never weaken a timeout to make a scenario pass; never retry forever.
+
+WP C16  STAGE B DECISION: PLATFORM LANGUAGE, DATABASE AND SERVICES (ADR-015)                 [P2, after C07; uses the evidence of C14]
+  Why:    the founder opened the language choice (1.9b). The platform may stay Python plus SQLite, move to a Python web framework plus PostgreSQL or
+          MySQL, or become a Java service (the app/ skeleton exists), a Go service or a mix. Choosing without measurements wastes months;
+          never choosing leaves the product on a single-writer database.
+  Paths:  team/ADR-015_*.md, docs/research/STAGE_B_OPTIONS.md, contrib/<id>/; spikes under services/_spikes/<option>/ (deleted afterwards or kept with tests).
+  Build:  (1) restate the Stage B triggers of ADR-014 and read the newest measurements (C14, ops/loadtest) with their NOT_REPRESENTATIVE labels;
+          (2) an options table: keep as is; Python framework plus PostgreSQL; Python framework plus MySQL; Java 17 plus MySQL 8 (finish app/); Go or
+          another language for the API; each scored on risk of errors in money and tax logic, time to a working product for a small team that
+          works with AI workers, hiring and community, running cost on the Oracle VM, security record, testability on the founder's Windows
+          PC, migration effort from SQLite (C07 parity) and the rollback plan; (3) a spike per serious option that runs the same load scenario,
+          with numbers and the hardware note; (4) a recommendation with its evidence and the conditions that would change it; (5) a staged
+          migration plan in the strangler style: ENGINE_PROTOCOL_V1 stays the stable interface and the engine stays Python unless a measured need
+          says otherwise.
+  Accept: the ADR names the option, the reasons, the rejected options with reasons and the follow-up work packages; no capacity claim (H4); its
+          status is PROPOSED until the founder decides (human item H-10).
+  Traps:  a rewrite is not a goal; money crosses every boundary as a string with two decimals; two systems writing the same table; a migration
+          without a verified backup and a rehearsed rollback.
+
+WP C17  SENSITIVE-DATA EGRESS CONTROL AND SESSION HARDENING (the server side of 5.9)       [P0]  (founder directive of 25 Dec 2026)
+  Why:    the founder wants no sensitive data on the frontend. The first probe (7.7) found a 7-of-10 PAN mask, a bearer token in JSON bodies, a full
+          e-mail and an internal tenant id in /auth/me, and a session cookie without Secure and the __Host- prefix. A screen can hide things, but only
+          the server can stop them from leaving.
+  Paths:  the backend that A18 chose (autoca/backend/** by default; integration/platform/ if A18 chose it): serialisers, server, store; new tests
+          (autoca/tests/test_egress_privacy.py or the platform's equivalent); docs/security/EGRESS.md; app/api/openapi.json parity when the platform is touched.
+  Build:  (1) one response layer: every route returns its data through a response schema, an allow-list of fields per route that is closed (an
+          unknown field makes a test fail); (2) masking functions for PAN, Aadhaar, account, IFSC with account, phone, e-mail, date of birth, address
+          and names exactly as P3 says, with property tests (a masked value never shows more than the limit, masking twice is stable, no clear value in
+          a repr or an exception text); (3) the reveal route: a field class and a record id, the step-up check of P4 (password or one-time code within
+          10 minutes), a value that is returned once and expires in 30 seconds, an audit event without the value, a rate limit, a 404 for another tenant
+          or an unassigned client; (4) sessions per P6: HttpOnly, SameSite=Strict, the __Host- prefix and Secure when TLS is in front (a configuration
+          flag, both modes tested), no access_token in the JSON body for browser clients and an opt-in header for API clients, idle and absolute
+          timeouts, a logout that kills the session on the server; (5) headers: Cache-Control no-store on responses with personal data, Referrer-Policy
+          no-referrer, X-Content-Type-Options, a CSP that matches the UI chosen in D08; (6) errors and logs: a scrubber for PAN, e-mail, phone and account
+          patterns and for known sentinel values, with tests, and a request id in every error body; (7) the EGRESS TEST of P12 (1): a synthetic account
+          with sentinel values walks EVERY route of a route table that is generated from the code (a new route without a schema fails the test), and
+          checks bodies, headers, cookies, log files and audit rows; start from contrib/RELAY/starter/egress_probe.py, which probes ten routes of the
+          AutoCA server and is the evidence behind 7.7; (8) the negative tests of H17 for the reveal and export routes; (9) docs/security/EGRESS.md with
+          the field table, the masks, the step-up and the retention.
+  Accept: the egress test passes on every route and fails (show it, then revert) when a mask, an allow-list entry or the scrubber is removed; the 133
+          autoca tests (or the platform's) pass; scan CLEAN; the report states how many routes and schemas the test covers.
+  Traps:  masking in the serialiser but not in error messages; a CSV or HTML export that bypasses the layer; a reveal that writes the value to a log; a
+          cached response; sentinels that look real (use the four placeholder PANs and example.invalid only); breaking the screens that read full
+          values today: change the server first and the UI (D11) second, one commit per side, and keep both suites green in between.
+
 =====================================================================================================
 LANE D  -  WEB
 =====================================================================================================
-Order: D01, D03, D02, D04, D05, D06, D07. Rules of 5.6 apply to every WP.
+Order: D08, D09, D10, D11, D12, D13, D14, D15 (the usable and private frontend, founder directive of 25 Dec 2026), then D01, D03, D02, D04, D05, D06,
+D07 and D16. Rules of 5.6 and 5.9 apply to every WP. D01 to D07 were written for web/: after D08 they apply to the frontend that D08 chooses; read
+"web/" in them as "the chosen frontend" and port the strings and tests of the other one. D08 and A18 may run side by side; if their decisions differ,
+both say so at the top of their decision files and the founder decides.
+
+WP D08  UX AUDIT, TARGET JOURNEYS AND THE ONE-FRONTEND DECISION                           [P0, no dependency]  (founder directive of 25 Dec 2026)
+  Why:    two UIs exist (autoca/web and web/) and nobody has judged them side by side. The founder wants a clean, easy frontend that a person who is not a
+          tax expert can use without help (1.9 d). 7.7 lists what the Team Lead saw on one screen only.
+  Paths:  docs/ux/** (new), contrib/RELAY/**; screenshots only in a git-ignored folder. No UI code changes in this WP.
+  Build:  (1) run both UIs on temporary ports with synthetic seeds and drive them with headless Chrome (the D15 harness, or a small DevTools script when
+          no driver can be installed) at 360, 768 and 1366 px; capture every screen and every state (empty, loading, error, filled, result); (2) score every
+          screen against U1 to U12 in a table (pass, partial, fail, with evidence); count the taps and seconds of the five core tasks of U12 on each UI; run
+          an accessibility pass (axe-core is allowed as a test-only dependency under 5.8, or the rules of web/tools/check_web.py); (3) the target journeys
+          as simple text or SVG flows: first visit, check my tax from a salary slip, upload documents and confirm, understand the result, come back next
+          year; the CA firm journeys separately; (4) docs/ux/DECISION_ONE_FRONTEND.md: which UI is THE frontend. Default, unless the evidence says
+          otherwise: autoca/web is the shell (it already has Simple and Pro modes, masked inputs, a privacy switch and a one-screen quick check), and
+          web/ contributes its guided wizard, the Haan / Nahi / Pata nahi intake, the Hindi strings and its tests. Add the parity list and the retirement
+          steps (nothing is deleted before the parity tests pass); (5) confirm or refute F1 to F5 of 7.7 with evidence and add the new defects; (6) a
+          one-page design brief for D09 to D14: navigation, the five main screens, tone of voice, colours and type in outline.
+  Accept: docs/ux/ holds UX_AUDIT.md, JOURNEYS.md, DECISION_ONE_FRONTEND.md and BRIEF.md; every claim names a command, a screenshot or a line; screenshots use
+          synthetic data only (P9); H12 holds.
+  Traps:  judging the first screen only; a screenshot with a real-looking person; a decision by taste; an audit that only finds fault (list what to keep).
+
+WP D09  SIMPLE MODE SHELL AND NAVIGATION                                                    [P0, after D08]
+  Why:    U1 and U6: a first-time user sees one clear action and a handful of places, not nine tabs and six header controls.
+  Paths:  the chosen frontend (autoca/web/** by default) and its tests.
+  Build:  (1) Simple Mode is the default for individuals: a top bar with the name, a language switch and a profile menu (log out, privacy mode, mode switch),
+          at most five destinations (Check my tax, My documents, My returns, Help, More) and a bottom bar on phones; (2) CA tools, batch, planners, GST,
+          notices, job queue, audit, verifier details, API settings and engine badges move behind "More" or the Pro or CA role; (3) Pro is an explicit
+          switch with a one-line explanation, remembered for the session; a CA firm account opens in the firm view; (4) the engine chip, the demo chip
+          and technical text leave the header (a Details drawer for Pro may keep them); (5) routing that keeps no sensitive value in the URL (P5); a deep
+          link to a screen sends a signed-out user to login and then back to the same screen; (6) skip link, landmarks, keyboard and screen-reader
+          navigation; (7) the first-load budget of D05 is respected.
+  Accept: D15 tests for navigation with tap counts; the checks of the chosen UI; screenshots at 360 and 1366 px in the report; mutants for the guard (a
+          Pro-only route is refused in code, not only hidden, when Simple Mode is on).
+  Traps:  hiding by CSS only; a back button that loses entered data; a language switch that resets a form.
+
+WP D10  GUIDED "CHECK MY TAX" FLOW IN PLAIN LANGUAGE                                         [P0, after D09]
+  Why:    U2 to U5. The core job of the product must be doable by a person who has a salary slip and no tax knowledge.
+  Paths:  the chosen frontend, its messages, docs/ux/MICROCOPY.md (shared with D14).
+  Build:  (1) a stepper of at most 7 steps: who you are (age band, residence), your income (salary, other income, house, capital gains as Yes / No / Pata
+          nahi gates with follow-up questions only when needed), your deductions (with plain examples), review, result; (2) plain labels and hints on every
+          field, each with a synthetic example and a "what is this?" help text, Indian digit grouping while typing, whole rupees on screen and paise in the
+          details; (3) a "Pata nahi" answer produces a NEEDS_INFO note and a "what we need" list, never a guess (H15); (4) autosave of the draft on the
+          server (not in the browser) and resume; (5) the result screen of U5: one headline, a three-line why, the better regime in plain words (not for
+          belated filers, H8), what to do next, the DRAFT status once, an expandable "workings" part with exact figures and section names, a print layout
+          and an export action behind the step-up of P7; (6) honest status words (machine-checked, not CA-approved; H1); (7) English and Hindi parity for
+          every new string; (8) keep the quick-check cards of today's first screen as the fast path.
+  Accept: the D15 test "check my tax from a salary slip in at most 12 taps and 90 seconds" on a phone and a laptop viewport; the figures on screen
+          equal the API figures for the golden salaried cases (a test); the OVERCLAIM scan over the UI strings is clean; mutants for the Pata nahi path
+          and for the belated guard.
+  Traps:  rounding in the browser (format only, the API decides); asking for data that the engine does not need; a regime saving shown to a belated filer;
+          a headline that hides a SCOPE_BLOCKED or NEEDS_INFO route.
+
+WP D11  PRIVACY-BY-DEFAULT SCREENS                                                           [P0, with C17 (server first)]  (5.9 P1 to P12)
+  Why:    the founder wants no sensitive data on the frontend and an easy UI at the same time. This WP makes the screens obey P3 to P10 without making them
+          awkward to use.
+  Paths:  the chosen frontend, its tests, docs/ux/PRIVACY_UX.md.
+  Build:  (1) one masked-field component (D14) for PAN, Aadhaar, account, IFSC, phone, e-mail and date of birth: masked while it is not focused, the DOM holds
+          only the masked string, the clear value lives in a variable until submit, autocomplete off, an inline format check; (2) one "Show" interaction
+          (P4): one field, 30 seconds, a step-up dialog, auto-hide on tab change, page hide, logout and timeout, a visible countdown and a screen-reader
+          announcement; (3) wherever a sensitive value is displayed (lists, headers, profile, toasts, errors, print, export preview, document review) the
+          masked value that the SERVER sent is used, never a client-side mask of a clear value; (4) Privacy Mode ("Hide amounts") extended to print and
+          export preview, memory only; (5) remove the demo prefill from the markup (F4): sample data comes only from a labelled "Try a sample" action into a
+          sample workspace, never into a real user's forms; (6) the idle-timeout warning and an automatic lock screen that clears the DOM of personal data (P6);
+          (7) nothing sensitive in browser storage or caches (P5): a service worker, if any, never caches API responses; page titles without names; no-store
+          and no-referrer honoured; (8) a plain-language page "What we keep about you" fed by docs/privacy; (9) the DOM test of P12 (2) in D15.
+  Accept: the DOM test with sentinel values passes after a full task (no clear sentinel in text, attributes, title, URL, storage, console or the recorded
+          network traffic of the screens) and fails when a mask is removed (show it, then revert); mutants for P3, P4 and P5; screenshots with synthetic data.
+  Traps:  a "show" that only toggles CSS (the clear value must not be in the DOM before the reveal); a copy button for sensitive values (do not offer one);
+          browser autofill saving values; accessibility of masked fields (announce "masked, ends with 234F").
+
+WP D12  DOCUMENT UPLOAD AND REVIEW SCREENS                                                   [P1, after D10; S01 and C06 for the real pipeline]
+  Why:    most users will not type forty fields. "Upload, check, confirm" must feel like taking a photo, and an unchecked value must never become a record.
+  Paths:  the chosen frontend and its tests.
+  Build:  (1) an upload area with drag and drop, a camera or file picker on phones, type and size hints, progress and cancel; (2) a review table per document:
+          each extracted value with its source (page and position), a confidence class in plain words (Exact, Matched by pattern, Please check), the validation
+          status and an edit or confirm control; low-confidence and failed values first; nothing flows into the return before the user confirms (the S01
+          review-queue contract); (3) a per-client document checklist with plain status (B04); (4) errors for hostile or broken files that say what happened and
+          what to do; (5) sensitive values in the table are masked (P3) with the reveal of P4; (6) until S01 exists, use the results of autoca/backend/doc_parser.py.
+  Accept: UI tests with synthetic documents (a clean one, a low-confidence one, a broken one); a test that tries to skip the confirm step and fails; the
+          sentinel test passes; screenshots.
+  Traps:  showing a raw extraction as a result; auto-confirming; a progress bar that lies; a file name with personal data in the title or the URL.
+
+WP D13  ONBOARDING, HELP, ERROR, EMPTY AND LOADING STATES                                    [P1, after D09]
+  Why:    U7. A clean UI is mostly the states in between: the first minute, the waiting, the failure and the blank list.
+  Paths:  the chosen frontend, its messages, docs/ux/MICROCOPY.md.
+  Build:  (1) a skippable three-card introduction (what it does, what it does not do: draft only and no e-filing, how your data is protected), shown once per
+          account and reachable from Help; (2) a Help centre with short plain answers to the 25 most likely questions (which regime, what is AIS, what if I
+          missed the due date, what is a belated return, what to keep ready), a glossary with one-line meanings and contact placeholders for the founder to
+          fill; (3) "what is this?" popovers on every non-obvious label; (4) designed empty states with one action, skeleton loading, a calm error component
+          (what happened, your data is safe, what to do, retry, a request id for support), an offline banner and the session-expiry flow back to the same
+          step; (5) a "Saved" indicator with a last-saved time; (6) an optional "Was this clear?" control that sends no personal data and stores counts only
+          (a platform route of lane C), off until the founder approves the text.
+  Accept: UI tests per state with forced failures (network down, 500, 401, 404, slow response); Hindi parity; screenshots of every state; the OVERCLAIM
+          scan over the new text is clean.
+  Traps:  stack traces or status codes in messages; an error that blames the user; Help text that promises something (H1, H4); a tour that blocks a returning user.
+
+WP D14  DESIGN SYSTEM AND MICROCOPY                                                          [P1, after D08; parallel to D09]
+  Why:    U11. One look, one set of components and one vocabulary, otherwise every new screen adds noise.
+  Paths:  the chosen frontend (styles, a components folder), docs/ux/DESIGN_SYSTEM.md, docs/ux/MICROCOPY.md.
+  Build:  (1) design tokens as CSS custom properties: colour roles with contrast-checked pairs, a spacing scale, a type scale on a system font stack (no
+          third-party fonts), radii, shadows and motion; a light theme first and a dark theme only if its contrast checks pass; (2) documented components with
+          states: button, field, masked field, select, radio, checkbox, stepper, card, table, tabs, dialog, toast, DRAFT banner, badge, skeleton, empty
+          state, error and help popover; (3) a static gallery page with synthetic data for screenshots and tests; (4) MICROCOPY.md: the voice (short, kind,
+          direct), one English and one Hindi term per concept, do and do-not examples and the honest status phrases (H1); (5) a test for contrast, focus and
+          reduced motion over the gallery; (6) replace per-screen styles with components screen by screen, one commit per screen, with before and after screenshots.
+  Accept: contrast ratios are computed by a test; the gallery renders with no error and no third-party request; a checker fails on a colour or font-size
+          literal outside the tokens in changed CSS; mutants.
+  Traps:  a design that only works in English; meaning by colour alone; text inside images; dark-theme contrast; a huge stylesheet (the D05 budgets).
+
+WP D15  TASK-SUCCESS AND PRIVACY ASSERTIONS IN REAL BROWSER TESTS                            [P1, after D09; extends D02]
+  Why:    U12 and P12 (2). A UI is easy only if a script that behaves like a user can prove it, and private only if a script can hunt for leaks.
+  Paths:  the browser test folder that D02 and D08 decide (autoca/tests/ or web/browser_tests/); a pinned test-only dependency file (5.8) if a driver is needed.
+  Build:  (1) a harness that starts the product on a temporary port with a synthetic seed and drives headless Chrome (Selenium as in
+          autoca/tests/browser_qa.py, or Playwright, one of them; if no driver can be installed write the suite and print NOT_RUN); (2) the five core tasks of
+          U12 with tap and time budgets on a 360 px and a 1366 px viewport; (3) privacy assertions after each task: no clear sentinel in the page text,
+          attributes, title, URL, localStorage, sessionStorage, IndexedDB, cookies other than the session cookie, console output or the recorded network bodies
+          and headers; no request to a third party; a CSP-violation listener that must stay empty; (4) an accessibility smoke run (axe-core, test-only) and
+          a keyboard-only run of the first task; (5) screenshots into a git-ignored folder and a script that lists them for the report; (6) a mutation
+          mode: the same run against a build with one planted defect (an unmasked PAN, a token in the URL, a console.log of a value) must fail.
+  Accept: the runner prints PASS or FAIL per task; the planted defects are caught (show it); CI runs it when a browser exists (E02); timings are labelled
+          NOT_REPRESENTATIVE.
+  Traps:  asserting on a page that the test itself filled with clear values (use sentinels that the app must mask); flaky waits (wait for state, not for time);
+          leaving a driver or a Chrome process running.
 
 WP D01  WEB UX                                                                           [P2]  (legacy R24; web/GAPS.md items 4 and 5; app G-14, G-15)
   Build:  finish the English and Hindi pass for every dynamic wizard, account and privacy string (parity test between en.json and hi.json),
@@ -841,19 +1470,61 @@ WP D07  HINDI GLOSSARY AND REVIEW KIT                                           
           and sets a per-key status; hi.json stays DRAFT_TRANSLATION until the human reviewer signs.
   Accept: tests for the checker and the importer; status counts printed; nothing is marked reviewed by the AI.
 
+WP D16  INSTALLABLE WEB APP (PWA) AND THE PLAY STORE PATH                                    [P3, after D05 and D09]
+  Why:    the AutoCA documents say that no Android project exists (NOT_IMPLEMENTED). The cheapest honest route to phones and the Play Store is an installable web app.
+  Paths:  the chosen frontend (manifest, service worker, icons), docs/release/PLAY_PATH.md.
+  Build:  (1) a web app manifest and generic icons (no third-party brand) and a service worker that caches only the static shell and NEVER an API response
+          with personal data (P5); (2) an offline screen that says what works offline; (3) a document comparing a trusted web activity, a thin native shell and
+          no app, with cost, the store policies that the founder must check (human item H-4) and what a listing may and may not claim; (4) install tests in
+          headless Chrome where possible.
+  Accept: the shell works offline and no API response is cached (a test); anything that needs a device or a store account is written as NOT_RUN.
+  Traps:  caching personal data in the service worker; a store listing that promises filing or accuracy.
+
 =====================================================================================================
 LANE E  -  QA, CI, RELEASE, REPOSITORY HYGIENE
 =====================================================================================================
-Order: E04, E01, E02, E03, E05, E06.
+Order: E04, E07, E08, E01, E02, E03, E05, E06.
 
 WP E04  REPOSITORY HYGIENE AND DECISIONS (founder item E)                                [P1]
   Build:  apply team/DOC_HYGIENE.patch (refresh the hunks if lines moved) to README.md, HANDOFF.md, INTEGRATION_LOG.md and team/README.md so they say
           11 developers, GitHub only, Stage A stack; remove incoming-zips/ with `git rm` after confirming that each zip's content is already in the
           tree (list the evidence and keep a text index of names and hashes); refresh MASTER_MANIFEST.json with its tool if one exists; record
           decision D-RL1 (H7), the A07 freeze decision and the assurance route names in team/DECISIONS.md; make sure no file carries a Drive link, a
-          folder id or a host path (the scan is clean, but read the old documents for such prose); add docs/INDEX.md telling a newcomer where
+          folder id or a host path (the default scan covers only changed files: read the old documents for such prose and use --all); add docs/INDEX.md telling a newcomer where
           everything is; copy the A02 decision into team/.
   Accept: scan CLEAN; manifests of team/ regenerated; the root documents agree with each other and with the code; `git ls-files` shows no zip.
+
+WP E07  DEPENDENCY POLICY, LOCK FILES AND SOFTWARE BILL OF MATERIALS                        [P1, after A02]
+  Why:    5.8 lets components use other languages and packages. Without a policy the first package becomes an unreviewed supply-chain risk.
+  Paths:  new integration/dependency_policy.json and integration/dependency_tools/** (with its own make_manifest.py), team/ADR files, docs/security;
+          the scanner hook belongs to A02.
+  Build:  (1) the policy file: allowed licences, banned packages, and the list of approved packages with name, exact version, hash, licence, component,
+          ADR number and owner; (2) a tool that reads every lock file in the repository (requirements with hashes, package-lock.json, go.sum,
+          Cargo.lock, Maven or Gradle lock files) and fails on an unpinned or unlisted package, a licence outside the allow-list, a package without
+          a hash, or a lock file that differs from its manifest; (3) a generator for a software bill of materials (CycloneDX or SPDX JSON,
+          written with the standard library) and a check that it is current; (4) a documented install step per component that works offline after
+          one download and on Windows; (5) a vulnerability-audit step for CI (pip-audit or the ecosystem equivalent; NOT_RUN without network)
+          whose results are kept as artifacts and triaged in docs/security.
+  Accept: tests with fake lock files (pinned, unpinned, unlisted, bad licence, hash mismatch); mutants; the core folders still contain no third-party
+          import (the scanner rules plus a new test); this WP adds no package itself except test fixtures.
+  Traps:  transitive dependencies must be in the lock file; a build script that downloads at run time defeats the policy; licence strings come in
+          many spellings (use SPDX ids); pre-release versions.
+
+WP E08  CLAIMS CLEAN-UP OF THE AUTOCA-LINE DOCUMENTS AND STRINGS                            [P1]
+  Why:    H1 and H12 apply to every file. The AutoCA documents are mostly honest (they say NOT_READY_FOR_PUBLIC_RELEASE, 0 of 30, NOT_IMPLEMENTED) but some titles and
+          sentences read like certificates ("Final Production Release Certification", "Final ... Verification", "Critical / High Open Local Code Bugs: 0"). A
+          founder, a lawyer or a user who reads them may believe them.
+  Paths:  docs/release/**, docs/final/**, docs/agent/**, docs/testing/**, docs/tax-audit/**, docs/tax-engine/**, autoca/README.md and the user-visible strings of
+          autoca/web and autoca/backend that make claims; the docs/INDEX.md of E04.
+  Build:  (1) read every file of those folders; (2) docs/release/CLAIMS_AUDIT.md: file, sentence, problem, replacement; (3) rename the files and titles that sound
+          like a certificate or an approval ("Release Certification" becomes "Release Evidence Note", "Final X Verification" becomes "X Evidence Report",
+          "Readiness" becomes "Status") and fix every link and manifest; (4) every figure (counts, timings, "0 open bugs", coverage) either has the command and
+          the date next to it or is reworded as "reported by the other AI on <date>, not re-run"; (5) the honest status block (DRAFT, 0 of 30, 0 of 12, the claims
+          flags false, NOT_REPRESENTATIVE for speed, not for filing, no capacity claim) at the top of docs/release/README.md and of the autoca README; (6) a test
+          that parses docs/release for banned titles and for absolute claims ("zero bugs", "fully verified", "production certified"); scanner rule changes only
+          through A02.
+  Accept: scan --all shows no OVERCLAIM in these folders; the audit table is complete; links resolve (a test); H1 and H4 hold in every sentence.
+  Traps:  deleting honest limits together with the overclaims; renaming without fixing links and manifests; rewriting a number without running its command.
 
 WP E01  QA GATE UPGRADE AND NAMESPACES                                                   [P2, after A00]  (legacy R26; qa G-03..G-13)
   Build:  if origin/dev-09/work exists, review and merge it (E06); otherwise implement: qa/namespaces.json covering every lane, pack and path of this
@@ -863,6 +1534,9 @@ WP E01  QA GATE UPGRADE AND NAMESPACES                                          
   Accept: the qa suite and mutants pass; verify_delivery on the current repo agrees with the scanner.
 
 WP E02  CONTINUOUS INTEGRATION                                                           [P2, after E01 and A00]  (legacy R27)
+  Note:   the AutoCA line already added .github/workflows/ci.yml (7.3): extend it, do not start again. Known gaps: actions pinned by version tag and
+          not by commit hash, a gate that ends with `|| true`, no run_all_tests, scan_repo, manifest or seal step, no node tests or web mutants, no
+          C++ sanitizer job, no scan of the whole tree. The job that builds the engine stays.
   Build:  .github/workflows/: (1) every push and pull request: Ubuntu runner, Python 3.10 and the latest 3.x, run_all_tests, scan_repo, a manifest
           check (regenerate and require `git diff --exit-code`), the seal check, pack_intake over all packs, qa verify_delivery in static mode, the
           node logic tests; (2) nightly: run_all_mutations, the assurance long fuzz, the red-team suite, a load-test smoke run; (3) manual: browser
@@ -892,7 +1566,7 @@ WP E06  INTAKE OF THE UNPUSHED GEMINI WORK                                      
 =====================================================================================================
 LANE F  -  RESEARCH AND REVIEW   (needs a web search and fetch tool; without one every WP of this lane is NOT_RUN, never done from memory)
 =====================================================================================================
-Order: F01, F02, F03, F04, F05, F06, F07. Output is documents and proposals; code changes go through lanes A and B.
+Order: F01, F02, F03, F04, F05, F06, F07, F08. Output is documents and proposals; code changes go through lanes A and B.
 
 WP F01  TAX YEAR 2026-27 AND THE INCOME-TAX ACT 2025: DELTA ANALYSIS                    [P1]
   Build:  docs/research/TY2627_DELTA.md from OFFICIAL sources only (India Code, the Gazette, the Income Tax Department site, PIB, CBDT notifications):
@@ -935,6 +1609,81 @@ WP F07  LAWYER AND COMPLIANCE BRIEF FOR THE FOUNDER                             
           is added later, data location, insurance. For each item: the question, why it matters, what we do meanwhile, the urgency.
   Accept: every source gap or question id is referenced; the document says "not legal advice" and answers no legal question as fact.
 
+WP F08  MARKET AND COMPETITOR BRIEF FOR THE FOUNDER                                         [P3]
+  Why:    the product must win on correctness, transparency and CA productivity, never on claims. A short, sourced picture of what Indian taxpayers and
+          CAs get today shows where TaxDesk can be better and what must never be copied.
+  Build:  docs/research/MARKET_BRIEF.md from public pages only (product pages, help centres, pricing pages, government utilities, public reviews that
+          you can name and date): the main incumbents and accounting suites (ClearTax, Zoho Books, Tally, BUSY, Razorpay products, the official
+          e-filing portal and its free utilities), the jobs of the taxpayer and of the CA, what each product documents about its features, the
+          prices as published on the day you read them, and the gaps that are visible from public material. For every statement: the URL, the date
+          read, and a label DOCUMENTED or INFERRED. Never invent a weakness of a competitor. Add a table "opportunity -> the WP that builds it" and
+          a list of claims that TaxDesk must not make.
+  Accept: every row has a source and a date; no promise words (H1); the brief says what it could not verify.
+
+=====================================================================================================
+LANE S  -  SERVICES AND PRODUCT INTELLIGENCE   (any language under 5.8; each service is a folder services/<name>/ with its own ADR)
+=====================================================================================================
+Order: S01, S02, S03. A service talks to the platform through a JSON contract; lane C writes the platform side (adapter routes) after the service is
+DONE_UNVERIFIED. These WPs make the product convenient and wide. They never decide a tax figure (the packs do), and they never write an extracted or
+generated value into a return without a visible human approval step.
+
+WP S01  DOCUMENT EXTRACTION SERVICE: FORM 16, AIS, TIS, 26AS, BANK AND BROKER STATEMENTS     [P2, after B02; C06 for the byte pipeline]
+  Why:    most users will not type forty fields. Reading their documents is the biggest time saver for CA firms and the biggest source of wrong data
+          when done carelessly. The service must keep the source of every value and never let an unchecked value become a financial record.
+  Start:  first read autoca/backend/doc_parser.py and the tests test_scanned_pdf_ocr_b6.py and test_p32_oci_ocr_and_locks.py of the AutoCA line (they read Form 16 and
+          CAS text and have a scanned-PDF path): wrap or migrate what works instead of writing it again, and say in the ADR what you kept.
+  Paths:  new services/docextract/** (language by ADR; recommended: Python with pinned packages for PDF text and spreadsheets), a contract
+          services/docextract/CONTRACT.md with JSON schemas, synthetic fixtures made by a script (never a real document).
+  Build:  (1) parsers per document family, each emitting the canonical records of B02 with: value, hash of the source file, page and position or
+          JSON path, parser name and version, a confidence class (EXACT for structured files, PATTERN for text rules, LOW for OCR) and a
+          validation status; structured inputs first (AIS and TIS exports as the portal offers them, 26AS exports, spreadsheets and CSV of banks and
+          brokers), then text PDFs (Form 16 Part A and Part B, interest certificates, capital-gain statements of registrars), and OCR only as an
+          optional adapter (an external tool, off by default, NOT_RUN when absent); (2) validations: PAN and TAN formats, totals that must add up
+          (the quarterly TDS figures against the annual figure, the Part B lines against gross salary), period and assessment-year checks,
+          duplicate detection by hash and by content, cross-document consistency (Form 16 against AIS); (3) a review-queue contract: every
+          low-confidence or failed-validation value is a task for a human and nothing flows into RETURN_INPUT until a person has approved it (who
+          and when go into the audit chain); (4) safe parsing: size and page limits, timeouts, no macro or script execution, no external
+          reference and no network call while parsing, and a clean error for hostile or broken files (zip bombs, huge pages, deeply nested
+          objects, truncated PDFs, odd encodings); (5) the platform adapter proposal for lane C.
+  Accept: fixtures for each family including one hostile file per family; parser mutants; every extracted value in a test carries its source; a run
+          on 200 synthetic documents with timings labelled NOT_REPRESENTATIVE; the service runs offline; its lock file and licences pass E07.
+  Traps:  real documents vary by issuer and year: say "unrecognised layout" instead of guessing, and the founder's redacted real samples (human item
+          H-13) are the only true test and are never committed; lakh grouping and negative signs; Part A and Part B of one Form 16 belong
+          together; never merge two employers.
+
+WP S02  ASSIST LAYER: EXPLANATIONS, MISSING-INFORMATION HINTS AND AN OPTIONAL LANGUAGE MODEL    [P3, after A05 and D03]
+  Why:    the product should explain results in plain English and Hindi, spot gaps ("you have salary but no Form 16") and answer questions about a
+          return, without ever inventing a rule or changing a number.
+  Paths:  new services/assist/** and a contract; no change to any pack.
+  Build:  (1) deterministic first: templates and rule-based detectors that read COMPUTE_RESULT, the assurance record and the document queue and
+          produce hints, each with the rule id it comes from; (2) an optional adapter to a language model that is OFF by default, configured by
+          environment variables (names only in the repo), provider-neutral, with a redaction step that removes names, PAN, account numbers and
+          addresses before any text leaves the machine, a per-tenant switch, a log without content, and a fake provider for tests; (3) every
+          generated text carries the label AI_GENERATED_UNVERIFIED in the data and a visible badge in the UI, is stored with the hash of its
+          inputs, and the product never copies it into a return field; (4) answers about the law must quote a reading level and cite the params
+          file, otherwise the assistant says that it does not know; (5) abuse tests: prompt injection inside uploaded documents, requests to change
+          numbers, requests for other users' data.
+  Accept: with the adapter off the product works fully; tests prove that no outbound request happens in the default configuration; the injection
+          tests pass; the wording passes the scanner (no promise words); the privacy notice text (C10) lists this processing.
+  Traps:  a fluent wrong answer is worse than no answer; a model must never see another tenant's data; never store keys in files.
+
+WP S03  GST AND TDS-DEDUCTOR PREPARATION: RESEARCH, DESIGN AND RECONCILIATION CORE           [P3]
+  Why:    CA firms also serve businesses: sales and purchase registers, GST returns, input tax credit matching, TDS on payments. These are legal
+          domains of their own and change often; the founder wants them considered under the same honesty rules.
+  Paths:  docs/research/GST_TDS_BRIEF.md, and a new services/bizcompliance/** only after the brief and an ADR exist.
+  Build:  (1) research from official sources (the GST portal, CBIC notifications and circulars, the technical documents of GSTN, the Income Tax
+          Department TDS pages): the return types, the data that each needs, the current rate structure and the e-invoice and e-way bill rules, TDS
+          sections and due dates, each with its reading level and date; (2) design: a data model (invoice, party, GSTIN checksum validation, HSN or
+          SAC, place of supply, credit and debit notes), matching of the purchase register against the supplier-reported statement with tolerance
+          rules, summary tables for the periodic return as DRAFT, TDS ledgers and challan reconciliation; (3) a small tested core for the parts
+          that are pure arithmetic and validation (GSTIN format check, invoice totals, matching, summaries) as a service by ADR; no rate is copied
+          from memory (H7); (4) the boundary: no submission to any government system and no claim that a return was filed; an integration through
+          a registered provider is a human item (H-5).
+  Accept: the brief cites every source with its date; the core has hand-derived scenarios and mutants; GAPS lists everything that is not modelled;
+          no promise words.
+  Traps:  rates and procedures are revised by notification (the rate structure was revised in 2025: verify it): params with a reading level and a
+          validity period only; composition and exempt supplies; reverse charge; interstate versus intrastate.
+
 -----------------------------------------------------------------------------------------------------
 9. HUMAN-ONLY ITEMS  (the founder does these; you never fake them, you prepare the kit and say exactly what to do)
 -----------------------------------------------------------------------------------------------------
@@ -955,6 +1704,16 @@ H-10 Business decisions: pricing, free versus paid limits, brand name, which for
      The AI writes options with trade-offs; the founder decides.
 H-11 Key custody and backups: where the master key and the backups live and who can restore (C04, C05).
 H-12 If any API key, token or password was ever pasted in a chat or file: delete it in the provider console and create a new one.
+H-13 Real sample documents for S01. The founder's own redacted Form 16, AIS, 26AS, bank and broker files are used only by a local test run on his
+     PC; they are never committed, pasted into a chat or sent to a service. The AI prepares the checklist of layouts to test.
+H-14 Choices after C16: the platform language and database, whether any AI provider is used (S02) and which, the account and the key (only in
+     environment variables on the machine that needs them).
+H-15 Product name and product line. TaxDesk (repository and relay line), LowTax (the AutoCA UI) and TaxBuddy (a commit message of phase 50.1) all occur. Pick ONE
+     name and check the domain and the trademark (with H-4 and H-5); then confirm the decisions of A18 and D08 (which backend and which UI are THE
+     product). The AI writes the options with their trade-offs and renames nothing before the founder has decided.
+H-16 Usability test with real people. After D09 to D13: five people who are not tax experts (an employee, a shop owner, a pensioner, a student, a CA's
+     clerk) do the five core tasks of U12 on their own phones while the founder watches and writes down where they hesitate or give up. Nobody
+     enters real data; they use a sample. The AI prepares the script and the observation sheet (docs/ux/USABILITY_TEST.md, part of D15).
 
 -----------------------------------------------------------------------------------------------------
 10. REPORTS AND HANDOFF FORMATS
@@ -1024,6 +1783,11 @@ H-12 If any API key, token or password was ever pasted in a chat or file: delete
        python3 -I -B qa/verify_delivery.py <folder> --dev <id>          delivery gate of the QA lane
        git rev-parse HEAD:taxdesk                                       seal check
        sh contrib/RELAY/mkzip.sh <outdir> C<n>                          zip + bundle of the committed tree
+       make -C autoca/cpp_engine                                        build the C++ engine (needed by the autoca tests)
+       python3 -I -B -m unittest discover -s autoca/tests -p "test_*.py"   the 133 autoca tests (Windows: python instead of python3)
+       python3 -I -B autoca/make_manifest.py [--check]                  autoca manifest; python3 -I -B web/make_manifest.py [--check] for web/
+       python3 -I -B autoca/run.py --port 8795 --db :memory:            start the AutoCA server on loopback with a throw-away database
+       python3 -I -B contrib/RELAY/starter/egress_probe.py <base url>   the ten-route privacy probe behind 7.7 (start of the C17 egress test)
 12.2 Run the tests of EVERY pack and contract (until WP A00 folds this into run_all_tests):
        Linux:   for d in rulepacks/*_FY2526 rulepacks/_contracts/*; do echo "== $d"; python3 -I -B -m unittest discover -s "$d" -p "test*.py" 2>&1 | tail -3; done
        Windows: for /d %d in (rulepacks\*_FY2526 rulepacks\_contracts\*) do @echo == %d & python -I -B -m unittest discover -s %d -p "test*.py"
@@ -1042,7 +1806,7 @@ H-12 If any API key, token or password was ever pasted in a chat or file: delete
      FILE_OVER_1MB, GENERATED_DIR, GENERATED_OR_ARCHIVE, PATH_SPACES, PATH_NON_ASCII, PATH_TOO_LONG, PATH_SYMLINK, CASE_COLLISION.
      Consequence for prose files too: write no host paths, no to-do or fix-me marker words, no CRLF line endings, no real-looking personal data.
 12.5 Glossary.
-       WP           work package of section 8.          Lane   a set of WPs with its own paths (A..F).       Checkpoint   green commit + zip + bundle (C<n>).
+       WP           work package of section 8.          Lane   a set of WPs with its own paths (A to F, S).       Checkpoint   green commit + zip + bundle (C<n>).
        Seal         the unchangeable taxdesk/ tree.     HEAD pack   a pack that reads the return input and writes income heads.
        ICI          the internal computation interface between packs (ICI_0_1 frozen; ICI_0_1_1 additive).
        SCOPE_BLOCKED   the engine refuses to compute because an input is outside the modelled scope.
@@ -1051,6 +1815,10 @@ H-12 If any API key, token or password was ever pasted in a chat or file: delete
        Golden case  a hand-derived reference case (G01..G30; ITR-form F01..F12); "approved" would mean a real independent CA signed it.
        Assurance route   AUTO_CLEARED, NEEDS_INFO, EXPERT_REVIEW or CA_REQUIRED_BY_LAW (A05).
        Reading level   how the law behind a parameter was read (H7).        Equivalent mutant   a mutation that cannot change behaviour.
+       AutoCA      the founder's autoca/ line (C++ engine, backend, 9-tab UI).     Dual verifier   the cross-check of the C++ engine against the rule packs.
+       Egress test   a test that walks every API route with sentinel values and fails when a clear sentinel leaves the server (P12).
+       Sentinel    a synthetic value (placeholder PAN, example.invalid e-mail) that a test plants so that any leak can be found by search.
+       Step-up     a fresh password or one-time-code check required before a sensitive field is revealed or exported (P4, P7).
 12.6 Traps learned the hard way (each one cost a session once):
        1. A vacuous mutation checker: it printed "killed" because the probe also failed on the clean source (H14).
        2. Comparing against the wrong enum value: the schema says CENTRAL_STATE_GOVT, the code compared CENTRAL_GOVT and STATE_GOVT. Read
@@ -1069,17 +1837,36 @@ H-12 If any API key, token or password was ever pasted in a chat or file: delete
       12. Money as float, JSON with duplicate keys, a BOM, NaN or Infinity: all rejected by design; do not "helpfully" accept them.
       13. A tool that needs network access or a package that is not installed is NOT_RUN, not a pass.
       14. Windows: no symlinks, python versus python3, paths with backslashes in the founder's commands, no sh unless he has Git Bash.
+      15. Treating the language freedom as a reason to rewrite or to add packages casually: the ADR, the lock file and the allow-list come
+          first (5.8), and the deterministic core stays standard-library Python.
+      16. "scan_repo CLEAN" in default mode covers only the files changed against origin/main: the whole tree had 139 findings at C4 (7.1).
+      17. A complex case "solved" by a guess: a stage that fills a missing fact with a default instead of NEEDS_INFO breaks H15 and H1.
+      18. The autoca tests need the C++ binary (make -C autoca/cpp_engine); without it every test of the first module fails with FileNotFoundError.
+          The binary is git-ignored: never commit it.
+      19. Inside a git worktree the scanner reads the .git pointer file as an ABS_PATH finding (140 instead of 139): use a normal clone for the
+          whole-tree number.
+      20. Two lines, one golden test: autoca/tests/test_verifier_dual_engine.py counts the golden cases that verify through the rule packs (25) and
+          through the v2 fallback (3). A change of ASSEMBLER behaviour moves those numbers: update the test with the reason, never loosen it.
+      21. A manifest conflict is never merged by hand: regenerate it with its make_manifest.py (integration, web, autoca, ...).
+      22. A mask that the browser computes from a clear value still leaves the clear value in the browser: masking is done by the SERVER (P1).
+      23. A privacy test that fills the page with its own clear values and then looks for them proves nothing: plant sentinels that the app must
+          mask, and look for them everywhere (DOM, URL, storage, console, network, logs).
+      24. The ids F01..F12 name two different things: the twelve ITR-form cases (written "ITR-form F05", or bare Fnn in the case column of
+          7.6) and the work packages of lane F (F01..F08, written "WP F05"). In a report or a commit message always keep that prefix.
 12.7 Map of the repository:
        README.md, HANDOFF.md, INTEGRATION_LOG.md   root documents (stale in places, E04)     GITHUB_PUSH_GUIDE.md   founder's push guide
-       rulepacks/                 packs and _contracts/        integration/engine, platform, tests, contract_tests, assurance (new, A04)
+       rulepacks/                 packs and _contracts/        integration/engine, platform (chaos/ new, C15), tests, contract_tests, assurance (new, A04), dependency_policy.json and dependency_tools (E07)
        app/                       api (OpenAPI, permissions), db, redteam (new, C01), src (Java, deferred), tools
        web/                       src, styles, messages (en.json, hi.json), tests, tools, site (new, D06), browser_tests (new, D02)
+       autoca/                    cpp_engine, backend, web (the 9-tab UI), deploy, tests, run.py, make_manifest.py   .github/workflows/ci.yml   CI of the AutoCA line
+       docs/ux, docs/architecture (new, D08, A18)   tools/run_dev (new, A18)   contrib/RELAY/starter/egress_probe.py   the privacy probe
        ops/                       nginx template, systemd units, backup drill, audit anchor, loadtest, runbooks
        docs/                      ca_review, privacy, security, research (new, F-lane)      qa/   delivery gate, golden candidates (new)
        team/                      ADRs, DECISIONS.md, README.md, DOC_HYGIENE.patch          contrib/   per-worker notes, RELAY/, DEV-xx/
+       services/                  components in other languages (new, lane S and others by ADR 5.8)
        taxdesk/                   SEALED. legacy/  old material, read only.
 
 =====================================================================================================
-END OF TAXDESK TOP MASTER PROMPT  (M1)
+END OF TAXDESK TOP MASTER PROMPT  (M3 final, 25 Dec 2026)
 Start now: section 3, then your WP. Be correct before fast, honest before impressive, and leave the repo better and greener than you found it.
 =====================================================================================================
