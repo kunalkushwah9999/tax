@@ -226,7 +226,7 @@ class DeepAdversarialV10Tests(unittest.TestCase):
             u = st.register(f"t{idx}@example.invalid", f"Test_Conc_Synth!{idx}9", f"Firm {idx}", "FIRM")
             tid, uid = u["user"]["tenant_id"], u["user"]["id"]
             c = st.create_client(tid, uid, f"Cli {idx}", "ABCDE1234F", "SALARIED")
-            st.update_client_status(tid, uid, c["id"], "AUTO_SOLVED", expected_version=1)
+            st.update_client_status(tid, uid, c["id"], "DRAFT_COMPUTED", expected_version=1)
             st.create_task(tid, uid, f"Task {idx}", client_id=c["id"])
             return st.verify_audit_chain(tid)["ok"]
 

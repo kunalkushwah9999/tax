@@ -1,4 +1,4 @@
-# TaxDesk Final Production Release Certification (Phase 26)
+# TaxDesk Release Evidence Note (Phase 26 - DRAFT_UNAPPROVED)
 
 ### A. Application Overview
 - **Version:** Sealed `taxdesk/` Java `5.5.0` (`739` files, tree SHA-1 `d7a3622e...`, untouched) + Slice 1 (`integration/platform/` + `web/`) + AutoCA (`autoca/` C++20 + Python + web UI).

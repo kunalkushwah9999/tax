@@ -1,4 +1,4 @@
-# Final Browser Verification (Phase 28)
+# Browser Evidence Report (Phase 28 - DRAFT_UNAPPROVED)
 
 Consolidates real browser automation executed in Phases 26–28 (see `docs/release/FINAL_BROWSER_TEST_REPORT.md` for viewport screenshot table).
 

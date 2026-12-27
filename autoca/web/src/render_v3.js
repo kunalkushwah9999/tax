@@ -169,7 +169,7 @@ export function renderFirmClients(container, items, onStatus, onDelete) {
     tr.appendChild(el("td", "", c.category));
     const std = el("td");
     const sel = document.createElement("select");
-    for (const st of ["INTAKE", "DOCS_PENDING", "AUTO_SOLVED", "NEEDS_CA_REVIEW", "READY_FOR_FILING"]) {
+    for (const st of ["INTAKE", "DOCS_PENDING", "DRAFT_COMPUTED", "NEEDS_CA_REVIEW", "DRAFT_READY_FOR_REVIEW"]) {
       const opt = document.createElement("option");
       opt.value = st;
       opt.textContent = st;

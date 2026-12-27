@@ -21,7 +21,7 @@ from .kms_envelope import KmsProvider, LocalEnvKekProvider
 ZERO_HEX64 = "0" * 64
 RE_EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,24}$")
 RE_PAN_SYNTH = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
-VALID_CLIENT_STATUSES = ("INTAKE", "DOCS_PENDING", "AUTO_SOLVED", "NEEDS_CA_REVIEW", "READY_FOR_FILING")
+VALID_CLIENT_STATUSES = ("INTAKE", "DOCS_PENDING", "DRAFT_COMPUTED", "NEEDS_CA_REVIEW", "DRAFT_READY_FOR_REVIEW")
 
 
 class CryptoShreddedError(RuntimeError):
@@ -157,7 +157,7 @@ CREATE TABLE IF NOT EXISTS clients (
     display_name TEXT NOT NULL,
     pan_masked TEXT,
     category TEXT NOT NULL CHECK (category IN ('SALARIED','INVESTOR','FREELANCER','BUSINESS','HNI')),
-    status TEXT NOT NULL CHECK (status IN ('INTAKE','DOCS_PENDING','AUTO_SOLVED','NEEDS_CA_REVIEW','READY_FOR_FILING')),
+    status TEXT NOT NULL CHECK (status IN ('INTAKE','DOCS_PENDING','DRAFT_COMPUTED','AUTO_SOLVED','NEEDS_CA_REVIEW','DRAFT_READY_FOR_REVIEW','READY_FOR_FILING')),
     notes TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
@@ -736,21 +736,22 @@ class AutoCAStoreV3:
         return {"items": [dict(r) for r in rows], "total": total, "limit": lim, "offset": off}
 
     def update_client_status(self, tenant_id: str, actor_uid: str, cid: str, status: str, *, expected_version: int | None = None) -> dict[str, Any] | None:
-        st = status.upper()
-        if st not in VALID_CLIENT_STATUSES:
-            raise AuthError(422, "INVALID_STATUS", f"Status must be one of {VALID_CLIENT_STATUSES}")
         now = _now_iso()
         with self._lock:
+            # A18-G2: check tenant ownership before validating status to prevent cross-tenant 422 oracle.
+            owned = self._conn.execute("SELECT version FROM clients WHERE tenant_id = ? AND id = ?", (tenant_id, cid)).fetchone()
+            if owned is None:
+                return None
+            st = status.upper()
+            if st not in VALID_CLIENT_STATUSES:
+                raise AuthError(422, "INVALID_STATUS", f"Status must be one of {VALID_CLIENT_STATUSES}")
             if expected_version is not None:
                 cur = self._conn.execute(
                     "UPDATE clients SET status = ?, version = version + 1, updated_at = ? WHERE tenant_id = ? AND id = ? AND version = ?",
                     (st, now, tenant_id, cid, int(expected_version)),
                 )
                 if cur.rowcount == 0:
-                    exists = self._conn.execute("SELECT version FROM clients WHERE tenant_id = ? AND id = ?", (tenant_id, cid)).fetchone()
-                    if exists is None:
-                        return None
-                    raise AuthError(409, "VERSION_CONFLICT", f"Client was modified concurrently (current version={exists['version']}, expected={expected_version})")
+                    raise AuthError(409, "VERSION_CONFLICT", f"Client was modified concurrently (current version={owned['version']}, expected={expected_version})")
             else:
                 cur = self._conn.execute(
                     "UPDATE clients SET status = ?, version = version + 1, updated_at = ? WHERE tenant_id = ? AND id = ?",

@@ -1,6 +1,9 @@
-# AutoCA v9 — Enterprise Multi-Act Indian TaxTech Platform (FY 2025-26 & TY 2026-27)
+# AutoCA v9 — Multi-Act Indian TaxTech Prototype (FY 2025-26 & TY 2026-27)
 
-> **Newcomer entry point:** See [`docs/architecture/README.md`](../docs/architecture/README.md) for the single start command (`python3 -I -B tools/run_dev.py` / `tools\run_dev.cmd`), full test runner, and repository map. Architecture decision: [`team/ADR-016_one-product-architecture.md`](../team/ADR-016_one-product-architecture.md) (`PROPOSED`).
+> **HONEST STATUS (`DRAFT_UNAPPROVED` — NOT READY FOR PUBLIC RELEASE):**
+> - Practicing CA sign-offs: **`0/30` golden cases** and **`0/12` ITR-form cases**.
+> - All 8 `claims.*` flags are **`false`**; benchmarks are **`NOT_REPRESENTATIVE`** (no production capacity claim). Not for electronic filing.
+> - **Newcomer entry point:** See [`docs/architecture/README.md`](../docs/architecture/README.md) for the single start command (`python3 -I -B tools/run_dev.py` / `tools\run_dev.cmd`), full test runner, and repository map. Architecture decision: [`team/ADR-016_one-product-architecture.md`](../team/ADR-016_one-product-architecture.md) (`PROPOSED`).
 
 Zero-dependency Indian tax computation, optimization, import, compliance, and B2B2C CA firm prototype built cleanly alongside the sealed baseline repo (zero edits to `taxdesk/`, `legacy/`, `qa/`, `team/`, or `rulepacks/_contracts/ICI_0_1/`).
 
@@ -14,7 +17,7 @@ Zero-dependency Indian tax computation, optimization, import, compliance, and B2
 - **`autoca/backend/`** — Python stdlib hardened HTTP server (`127.0.0.1:8795`):
   - `engine_pool.py`: `select()` zero-thread-spawn daemon IPC pool + `CppEngineRegistry` multi-act router.
   - `importers.py`: Broker Realized P&L & FIFO Tradebook CSV parser (exact calendar-month leap-year holding rules, `31-Jan-2018` s.112A grandfathering, ICAI F&O turnover, Crypto VDA, formula-injection neutralization), Form 16 JSON/CSV & AIS/26AS (`SFT-016/017/018`, `TDS-192/194/194A/194S`) using strict JSON parsing, Bank Interest CSV scanner (word-boundary regex).
-  - `intelligence.py`: Auto-CA Tax-Saving Optimizer (`batch_compute` + break-even solver), AIS/26AS Reconciler, Notice Doctor (`143(1)`/`139(9)`/`156`/`245`/`142(1)`/`143(2)`/`148`/`132`), Draft Notice Reply / CA Handoff Brief generator (`DRAFT_NOT_LEGAL_ADVICE`), 0.001% CA Escalation Router.
+  - `intelligence.py`: Auto-CA Tax-Saving Optimizer (`batch_compute` + break-even solver), AIS/26AS Reconciler, Notice Doctor (`143(1)`/`139(9)`/`156`/`245`/`142(1)`/`143(2)`/`148`/`132`), Draft Notice Reply / CA Handoff Brief generator (`DRAFT_NOT_LEGAL_ADVICE`), deterministic CA Escalation Router.
   - `planners.py`: Zero-interest Advance Tax Schedule (`Q1–Q4` & `44AD/44ADA`), CTC Restructure Optimizer, **ITR-U Updated Return Estimator (`s.139(8A) / s.140B`, Finance Act 2025 48-month `25%/50%/60%/70%` slabs)**, Dynamic Document Checklist (incl. Form 10E, Form 67, Form 27D TCS), Draft ITR Schedule JSON exporter (`DRAFT_NOT_OFFICIAL_ITD_SCHEMA`).
   - `gst_engine.py`: Indian **GSTIN Mod-36 checksum validator** (38 states/UTs + PAN/entity extract), **GSTR-1 preparation** (`B2B`/`B2CL` >₹1L per Notif `12/2024`/`B2CS`/`CDNR`/`HSN`/dedup), **O(n) GSTR-2B vs Purchase Books reconciliation**, exact **CGST Rule 88A ITC set-off** (IGST-first, zero CGST↔SGST cross-utilization), and **TDS Finance Act 2025 calculator** (`194C/J/I/H/A/S`, `206AA` 20%, `201(1A)`, `234E` cap). Strictly `PREPARATION_DRAFT_NOT_GSTN_FILED`.
   - `jobs_v8.py` & `practice_v8.py`: Durable SQLite job queue (idempotent `dedup_key`, exponential backoff retries, crash/restart `RUNNING` recovery), **Compliance Calendar**, sliding-window **rate limiter (`429 Retry-After`)**.

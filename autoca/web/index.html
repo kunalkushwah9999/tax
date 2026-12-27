@@ -387,7 +387,7 @@
           <details class="card accordion">
             <summary class="card-head">
               <span class="head-title" id="sec-taxpaid">7. Taxes Paid, Advance Tax &amp; CA Flags</span>
-              <span class="head-meta">TDS, Q1–Q4, 0.001% Escalation Signals</span>
+              <span class="head-meta">TDS, Q1-Q4, Review Signals</span>
             </summary>
             <div class="card-body grid-2">
               <div class="field"><label for="in-cr-tds">TDS Deducted (Form 26AS, ₹)</label><input id="in-cr-tds" type="text" value="145000.00"></div>
@@ -514,7 +514,7 @@
         <div class="row-between">
           <div>
             <h3>Unified Very-High-Complexity Auto-Solver (Multi-Stage Backend Pipeline)</h3>
-            <p class="muted">Chains corporate actions, FIFO broker tradebooks, foreign RSU Rule 115 TTBR, s.89(1) Rule 21A arrears relief, s.54/54EC/54F caps, LossLedger FIFO hydration, and 15-node dual-engine DAG in one call. Escalates only 0.001% statutory/legal cases (0/30 golden &amp; 0/12 ITR CA sign-offs PENDING).</p>
+            <p class="muted">Chains corporate actions, FIFO broker tradebooks, foreign RSU Rule 115 TTBR, s.89(1) Rule 21A arrears relief, s.54/54EC/54F caps, LossLedger FIFO hydration, and 15-node dual-engine DAG in one call. Flags statutory/legal cases for practicing CA review (0/30 golden &amp; 0/12 ITR CA sign-offs PENDING).</p>
           </div>
           <div class="btn-group">
             <button id="btn-complex-demo" type="button" class="btn btn-secondary btn-sm">Load Complex Demo</button>
@@ -833,7 +833,7 @@
 
       <div class="card mt-md">
         <h2>CA Firm Practice Desk (Multi-Tenant Workspace)</h2>
-        <p class="muted">Automate 99%+ of client returns and focus practicing CA hours strictly on the 0.001% escalations &amp; statutory signatures.</p>
+        <p class="muted">Prepare draft returns cleanly and route flagged statutory/legal edge cases for practicing CA review.</p>
         <div id="firm-gate-msg" class="alert alert-info">Sign in under <strong>Saved &amp; Account</strong> (choose <em>CA Firm Workspace</em>) to manage tenant-isolated clients, live KPIs, and tamper-evident audit chains.</div>
         <div id="firm-workspace" class="hidden">
           <div id="firm-kpis" class="kpi-grid mt-sm"></div>
@@ -872,9 +872,9 @@
                 <option value="">All Statuses</option>
                 <option value="INTAKE">INTAKE</option>
                 <option value="DOCS_PENDING">DOCS_PENDING</option>
-                <option value="AUTO_SOLVED">AUTO_SOLVED</option>
+                <option value="DRAFT_COMPUTED">DRAFT_COMPUTED</option>
                 <option value="NEEDS_CA_REVIEW">NEEDS_CA_REVIEW</option>
-                <option value="READY_FOR_FILING">READY_FOR_FILING</option>
+                <option value="DRAFT_READY_FOR_REVIEW">DRAFT_READY_FOR_REVIEW</option>
               </select>
             </div>
             <div class="action-bar"><button id="btn-filter-clients" type="button" class="btn btn-secondary btn-sm">Apply Filter</button></div>
@@ -886,8 +886,8 @@
               <select id="bulk-cli-status">
                 <option value="DOCS_PENDING">DOCS_PENDING</option>
                 <option value="NEEDS_CA_REVIEW">NEEDS_CA_REVIEW</option>
-                <option value="AUTO_SOLVED">AUTO_SOLVED</option>
-                <option value="READY_FOR_FILING">READY_FOR_FILING</option>
+                <option value="DRAFT_COMPUTED">DRAFT_COMPUTED</option>
+                <option value="DRAFT_READY_FOR_REVIEW">DRAFT_READY_FOR_REVIEW</option>
               </select>
             </div>
             <div class="action-bar"><button id="btn-bulk-status" type="button" class="btn btn-secondary btn-sm">Update Bulk Status</button></div>
@@ -1024,7 +1024,7 @@
           <div class="plan-box">
             <div class="plan-tier">CA Partner Desk (B2B2C)</div>
             <div class="plan-price">₹18k–₹48k/yr</div>
-            <p class="muted">White-label multi-client workspace, automated doc chasing, tamper-evident audit chains, and 0.001% escalation packets.</p>
+            <p class="muted">Multi-client workspace, document checklists, tamper-evident audit chains, and draft review escalation packets.</p>
           </div>
         </div>
       </div>

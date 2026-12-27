@@ -131,7 +131,7 @@ class AutoCAv8Tests(unittest.TestCase):
         st1, _, u1 = self._req("PATCH", f"/api/v2/clients/{cid}", {"status": "DOCS_PENDING", "expected_version": 1}, ba)
         self.assertEqual(st1, 200)
         self.assertEqual(u1["client"]["version"], 2)
-        st2, _, _ = self._req("PATCH", f"/api/v2/clients/{cid}", {"status": "AUTO_SOLVED", "expected_version": 1}, ba)
+        st2, _, _ = self._req("PATCH", f"/api/v2/clients/{cid}", {"status": "DRAFT_COMPUTED", "expected_version": 1}, ba)
         self.assertEqual(st2, 409)
 
         # Search + filter + pagination
