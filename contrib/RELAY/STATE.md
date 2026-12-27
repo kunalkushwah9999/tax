@@ -26,7 +26,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | ID | UNIT | LANE | PRIORITY / DEPENDS / LEGACY | STATUS | WORKER, DATE, NOTES |
 |----|------|------|-----------------------------|--------|---------------------|
 | A00 | COMPLETE THE SAFETY NET | A | [P0, no dependency] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r11: 45/45 suites (109.4s, 1 SKIPPED_NOT_RUN app/tests G-INT-06), run_all_mutations.py (44 scripts), 9/9 mutants, report A00_R11.md |
-| A18 | ONE PRODUCT: ARCHITECTURE DECISION (ADR-016), PARITY MAP AND RETIREMENT PLAN | A | [P0, no dependency; may run beside D08] | PENDING | - |
+| A18 | ONE PRODUCT: ARCHITECTURE DECISION (ADR-016), PARITY MAP AND RETIREMENT PLAN | A | [P0, no dependency; may run beside D08] | IN_PROGRESS | R11, 2026-12-27, relay/integrate-r11 |
 | A02 | SCANNER RELAXATION DECISION | A | [P0, after A00] | PENDING | - |
 | A01 | MUTATION-CHECKER VACUITY AUDIT | A | [P0, after A00] | PENDING | - |
 | A03 | OFFICIAL WORKED EXAMPLES | A | [P0, founder task 3] | PENDING | - |
