@@ -336,6 +336,9 @@ function loadDemoAis() {
 
 const PRO_ONLY_TABS = new Set(["optimizer", "planners", "ais", "notice", "gst", "firm"]);
 const revealTimers = new Map();
+let pendingPdfDraft = null;
+let pendingRevealTarget = null;
+let panRevealTimers = [];
 const triState = { other: "UNSET", ded: "UNSET", special: "UNSET" };
 
 function renderTriNeedsInfo() {
@@ -383,6 +386,60 @@ function hideAllRevealedSecrets() {
       clearTimeout(revealTimers.get(id));
       revealTimers.delete(id);
     }
+  }
+  for (const timerId of panRevealTimers) clearTimeout(timerId);
+  panRevealTimers = [];
+  for (const sp of document.querySelectorAll("[data-pan-masked]")) {
+    sp.textContent = sp.getAttribute("data-pan-masked") || "-";
+  }
+  closeRevealModal();
+}
+
+function closeRevealModal() {
+  pendingRevealTarget = null;
+  const modal = $("reveal-modal");
+  if (modal) modal.classList.add("hidden");
+  const pw = $("reveal-modal-pass");
+  if (pw) pw.value = "";
+  const err = $("reveal-modal-err");
+  if (err) err.textContent = "";
+}
+
+function openRevealModal(cid, panSpan, maskedVal) {
+  pendingRevealTarget = { cid, panSpan, maskedVal };
+  const err = $("reveal-modal-err");
+  if (err) err.textContent = "";
+  const pw = $("reveal-modal-pass");
+  if (pw) pw.value = "";
+  const modal = $("reveal-modal");
+  if (modal) modal.classList.remove("hidden");
+  if (pw) pw.focus();
+}
+
+async function submitRevealPan() {
+  if (!pendingRevealTarget) return;
+  const { cid, panSpan, maskedVal } = pendingRevealTarget;
+  const pw = $("reveal-modal-pass")?.value || "";
+  if (!pw) {
+    if ($("reveal-modal-err")) $("reveal-modal-err").textContent = "Enter your password to confirm reveal.";
+    return;
+  }
+  try {
+    const res = await apiJson("POST", "/api/v2/reveal", {
+      field_class: "pan",
+      record_id: cid,
+      password: pw,
+    });
+    if (res && res.value) {
+      panSpan.textContent = res.value;
+      const t = setTimeout(() => {
+        panSpan.textContent = maskedVal;
+      }, 30000);
+      panRevealTimers.push(t);
+    }
+    closeRevealModal();
+  } catch (err) {
+    if ($("reveal-modal-err")) $("reveal-modal-err").textContent = err.message || "Reveal denied.";
   }
 }
 
@@ -786,8 +843,46 @@ function bindLocalFileInput(fileId, textId, onLoaded) {
   });
 }
 
+function clearPendingPdfDraft() {
+  pendingPdfDraft = null;
+  const gate = $("pdf-review-gate");
+  if (gate) gate.classList.add("hidden");
+  const chk = $("pdf-confirm-chk");
+  if (chk) chk.checked = false;
+  const btn = $("btn-pdf-confirm-apply");
+  if (btn) btn.disabled = true;
+  const sum = $("pdf-review-summary");
+  if (sum) sum.textContent = "";
+}
+
+function applyConfirmedPdfDraft() {
+  if (!pendingPdfDraft || !$("pdf-confirm-chk")?.checked) return;
+  const { kind, imp } = pendingPdfDraft;
+  if (kind === "FORM16") {
+    if (imp.employer.gross_salary != null && imp.employer.gross_salary !== "0.00") $("in-sal-gross").value = imp.employer.gross_salary;
+    if (imp.employer.basic_plus_da != null && imp.employer.basic_plus_da !== "0.00") $("in-sal-basic").value = imp.employer.basic_plus_da;
+    if (imp.employer.perquisites != null && imp.employer.perquisites !== "0.00") $("in-sal-perq").value = imp.employer.perquisites;
+    if (imp.employer.hra_received != null && imp.employer.hra_received !== "0.00") $("in-sal-hra").value = imp.employer.hra_received;
+    if (imp.employer.professional_tax != null && imp.employer.professional_tax !== "0.00") $("in-sal-pt").value = imp.employer.professional_tax;
+    if (imp.employer.employer_nps_80ccd2 != null && imp.employer.employer_nps_80ccd2 !== "0.00") $("in-sal-nps2").value = imp.employer.employer_nps_80ccd2;
+    if (imp.deductions["80C"] != null && imp.deductions["80C"] !== "0.00") $("in-ded-80c").value = imp.deductions["80C"];
+    if (imp.deductions["80D"] != null && imp.deductions["80D"] !== "0.00") $("in-ded-80d").value = imp.deductions["80D"];
+    if (imp.deductions["80CCD_1B"] != null && imp.deductions["80CCD_1B"] !== "0.00") $("in-ded-80ccd1b").value = imp.deductions["80CCD_1B"];
+    if (imp.credits.tds != null && imp.credits.tds !== "0.00") $("in-cr-tds").value = imp.credits.tds;
+  } else {
+    if (imp.capital_gains.stcg_111a != null && imp.capital_gains.stcg_111a !== "0.00") $("in-cg-111a").value = imp.capital_gains.stcg_111a;
+    if (imp.capital_gains.ltcg_112a != null && imp.capital_gains.ltcg_112a !== "0.00") $("in-cg-112a").value = imp.capital_gains.ltcg_112a;
+    if (imp.capital_gains.ltcg_112_no_index != null && imp.capital_gains.ltcg_112_no_index !== "0.00") $("in-cg-112").value = imp.capital_gains.ltcg_112_no_index;
+    if (imp.other_sources.dividends != null && imp.other_sources.dividends !== "0.00") $("in-os-div").value = imp.other_sources.dividends;
+  }
+  clearPendingPdfDraft();
+  $("pdf-result").textContent = "Draft values applied after your confirmation. Review inside Tax Studio before saving.";
+  $("pdf-result").className = "alert alert-ok";
+}
+
 async function runPdfExtract() {
   try {
+    clearPendingPdfDraft();
     const kind = $("pdf-kind").value;
     const paste = $("pdf-text-paste").value.trim();
     const fEl = $("file-pdf");
@@ -809,32 +904,24 @@ async function runPdfExtract() {
     }
     const res = await apiJson("POST", "/api/v2/import/document-pdf", payload);
     const imp = res.imported;
+    // WP D12: Never write extracted PDF values into Tax Studio inputs before explicit human confirmation.
+    pendingPdfDraft = { kind, imp, method: res.extract_method };
+    let summaryText = "";
     if (kind === "FORM16") {
-      if (imp.employer.gross_salary != null && imp.employer.gross_salary !== "0.00") $("in-sal-gross").value = imp.employer.gross_salary;
-      if (imp.employer.basic_plus_da != null && imp.employer.basic_plus_da !== "0.00") $("in-sal-basic").value = imp.employer.basic_plus_da;
-      if (imp.employer.perquisites != null && imp.employer.perquisites !== "0.00") $("in-sal-perq").value = imp.employer.perquisites;
-      if (imp.employer.hra_received != null && imp.employer.hra_received !== "0.00") $("in-sal-hra").value = imp.employer.hra_received;
-      if (imp.employer.professional_tax != null && imp.employer.professional_tax !== "0.00") $("in-sal-pt").value = imp.employer.professional_tax;
-      if (imp.employer.employer_nps_80ccd2 != null && imp.employer.employer_nps_80ccd2 !== "0.00") $("in-sal-nps2").value = imp.employer.employer_nps_80ccd2;
-      if (imp.deductions["80C"] != null && imp.deductions["80C"] !== "0.00") $("in-ded-80c").value = imp.deductions["80C"];
-      if (imp.deductions["80D"] != null && imp.deductions["80D"] !== "0.00") $("in-ded-80d").value = imp.deductions["80D"];
-      if (imp.deductions["80CCD_1B"] != null && imp.deductions["80CCD_1B"] !== "0.00") $("in-ded-80ccd1b").value = imp.deductions["80CCD_1B"];
-      if (imp.credits.tds != null && imp.credits.tds !== "0.00") $("in-cr-tds").value = imp.credits.tds;
       const gDisp = imp.employer.gross_salary != null ? `₹${imp.employer.gross_salary}` : "MISSING (confirm manually)";
       const tDisp = imp.credits.tds != null ? `₹${imp.credits.tds}` : "MISSING (confirm manually)";
       const mCnt = Array.isArray(imp.missing_fields) ? imp.missing_fields.length : 0;
-      $("pdf-result").textContent = `DRAFT Form 16 (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}, missing=${mCnt}): Gross ${gDisp}, TDS ${tDisp} — human confirmation required.`;
+      summaryText = `UNVERIFIED Form 16 (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}, missing=${mCnt}): Gross ${gDisp}, TDS ${tDisp}`;
     } else {
-      if (imp.capital_gains.stcg_111a != null && imp.capital_gains.stcg_111a !== "0.00") $("in-cg-111a").value = imp.capital_gains.stcg_111a;
-      if (imp.capital_gains.ltcg_112a != null && imp.capital_gains.ltcg_112a !== "0.00") $("in-cg-112a").value = imp.capital_gains.ltcg_112a;
-      if (imp.capital_gains.ltcg_112_no_index != null && imp.capital_gains.ltcg_112_no_index !== "0.00") $("in-cg-112").value = imp.capital_gains.ltcg_112_no_index;
-      if (imp.other_sources.dividends != null && imp.other_sources.dividends !== "0.00") $("in-os-div").value = imp.other_sources.dividends;
       const sDisp = imp.capital_gains.stcg_111a != null ? `₹${imp.capital_gains.stcg_111a}` : "MISSING";
       const lDisp = imp.capital_gains.ltcg_112a != null ? `₹${imp.capital_gains.ltcg_112a}` : "MISSING";
       const dDisp = imp.other_sources.dividends != null ? `₹${imp.other_sources.dividends}` : "MISSING";
-      $("pdf-result").textContent = `DRAFT CAS (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}): STCG ${sDisp}, LTCG ${lDisp}, Div ${dDisp} — human confirmation required.`;
+      summaryText = `UNVERIFIED CAS (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}): STCG ${sDisp}, LTCG ${lDisp}, Div ${dDisp}`;
     }
+    $("pdf-result").textContent = summaryText + " — awaiting your confirmation below.";
     $("pdf-result").className = "alert alert-warn";
+    if ($("pdf-review-summary")) $("pdf-review-summary").textContent = summaryText;
+    if ($("pdf-review-gate")) $("pdf-review-gate").classList.remove("hidden");
   } catch (err) {
     renderError($("pdf-result"), err.message);
   }
@@ -1096,6 +1183,7 @@ async function refreshFirm() {
       await apiJson("DELETE", `/api/v2/clients/${encodeURIComponent(cid)}`);
       await refreshFirm();
     },
+    openRevealModal,
   );
   renderTasksList($("firm-tasks-list"), tskR.items, async (tid, st) => {
     await apiJson("PATCH", `/api/v2/tasks/${encodeURIComponent(tid)}`, { status: st });
@@ -1379,6 +1467,24 @@ function applyLang(s) {
   if ($("verifier-title") && s.verifierTitle) $("verifier-title").textContent = s.verifierTitle;
   if ($("btn-dual-verify") && s.verifierBtn) $("btn-dual-verify").textContent = s.verifierBtn;
   if ($("btn-refresh-verifier") && s.verifierRefresh) $("btn-refresh-verifier").textContent = s.verifierRefresh;
+  if ($("pdf-review-banner") && s.pdfReviewBanner) $("pdf-review-banner").textContent = s.pdfReviewBanner;
+  if ($("pdf-confirm-lbl") && s.pdfConfirmLbl) $("pdf-confirm-lbl").textContent = s.pdfConfirmLbl;
+  if ($("btn-pdf-confirm-apply") && s.pdfConfirmBtn) $("btn-pdf-confirm-apply").textContent = s.pdfConfirmBtn;
+  if ($("btn-pdf-discard") && s.pdfDiscardBtn) $("btn-pdf-discard").textContent = s.pdfDiscardBtn;
+  if ($("privacy-facts-title") && s.privacyFactsTitle) $("privacy-facts-title").textContent = s.privacyFactsTitle;
+  if ($("privacy-facts-sub") && s.privacyFactsSub) $("privacy-facts-sub").textContent = s.privacyFactsSub;
+  if ($("pf-lbl-storage") && s.pfStorage) $("pf-lbl-storage").textContent = s.pfStorage;
+  if ($("pf-val-storage") && s.pfStorageVal) $("pf-val-storage").textContent = s.pfStorageVal;
+  if ($("pf-lbl-session") && s.pfSession) $("pf-lbl-session").textContent = s.pfSession;
+  if ($("pf-val-session") && s.pfSessionVal) $("pf-val-session").textContent = s.pfSessionVal;
+  if ($("pf-lbl-mask") && s.pfMask) $("pf-lbl-mask").textContent = s.pfMask;
+  if ($("pf-val-mask") && s.pfMaskVal) $("pf-val-mask").textContent = s.pfMaskVal;
+  if ($("pf-lbl-rights") && s.pfRights) $("pf-lbl-rights").textContent = s.pfRights;
+  if ($("pf-val-rights") && s.pfRightsVal) $("pf-val-rights").textContent = s.pfRightsVal;
+  if ($("help-title") && s.helpTitle) $("help-title").textContent = s.helpTitle;
+  if ($("reveal-modal-title") && s.revealTitle) $("reveal-modal-title").textContent = s.revealTitle;
+  if ($("btn-reveal-cancel") && s.revealCancel) $("btn-reveal-cancel").textContent = s.revealCancel;
+  if ($("btn-reveal-confirm") && s.revealConfirm) $("btn-reveal-confirm").textContent = s.revealConfirm;
 }
 
 async function refreshVerifierMetrics() {
@@ -1614,6 +1720,15 @@ async function init() {
   $("btn-draft-reply").addEventListener("click", runNoticeDraftReply);
   $("btn-import-ais").addEventListener("click", runAisImport);
   $("btn-extract-pdf").addEventListener("click", runPdfExtract);
+  if ($("pdf-confirm-chk")) {
+    $("pdf-confirm-chk").addEventListener("change", () => {
+      if ($("btn-pdf-confirm-apply")) $("btn-pdf-confirm-apply").disabled = !$("pdf-confirm-chk").checked;
+    });
+  }
+  if ($("btn-pdf-confirm-apply")) $("btn-pdf-confirm-apply").addEventListener("click", applyConfirmedPdfDraft);
+  if ($("btn-pdf-discard")) $("btn-pdf-discard").addEventListener("click", clearPendingPdfDraft);
+  if ($("btn-reveal-confirm")) $("btn-reveal-confirm").addEventListener("click", submitRevealPan);
+  if ($("btn-reveal-cancel")) $("btn-reveal-cancel").addEventListener("click", closeRevealModal);
   $("btn-run-preflight").addEventListener("click", runEriPreflight);
   $("btn-load-signoff").addEventListener("click", loadCaSignoffPacket);
   $("btn-val-gstin").addEventListener("click", runValidateGstin);

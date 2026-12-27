@@ -1224,3 +1224,45 @@ th { background: #f1f5fb; font-weight: 700; color: var(--brand-dark); font-size:
     scroll-behavior: auto !important;
   }
 }
+
+/* WP D12/D13/D14: Document review gate, step-up reveal modal, privacy summary grid */
+.doc-review-gate {
+  border: 1px solid var(--warn-border);
+  background: var(--warn-bg);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.reveal-inline-btn {
+  margin-left: 6px;
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.reveal-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.reveal-modal-backdrop.hidden { display: none; }
+
+.reveal-modal {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  box-shadow: var(--shadow-hero);
+}
+
+.privacy-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+

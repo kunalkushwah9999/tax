@@ -506,8 +506,17 @@
           </div>
         </div>
         <div class="field mt-sm pro-raw"><label for="pdf-text-paste">Or paste extracted text (optional)</label><textarea id="pdf-text-paste" rows="3" class="mono-area" placeholder="Gross Salary 1800000.00 Total Tax Deducted 145000.00"></textarea></div>
-        <div class="action-bar"><button id="btn-extract-pdf" type="button" class="btn btn-primary btn-sm">Extract &amp; Apply Locally</button></div>
+        <div class="action-bar"><button id="btn-extract-pdf" type="button" class="btn btn-primary btn-sm">Extract Locally for Review</button></div>
         <div id="pdf-result" class="mt-sm"></div>
+        <div id="pdf-review-gate" class="doc-review-gate hidden mt-sm" role="region" aria-label="Review extracted document values before applying">
+          <div class="alert alert-warn" id="pdf-review-banner">UNVERIFIED DRAFT — Check every extracted value against your original PDF before applying. Nothing is changed until you confirm.</div>
+          <div id="pdf-review-summary" class="mt-sm mono"></div>
+          <label class="check-row mt-sm"><input id="pdf-confirm-chk" type="checkbox"><span id="pdf-confirm-lbl">I checked these values against my document and want to apply them as draft inputs.</span></label>
+          <div class="action-bar mt-sm">
+            <button id="btn-pdf-confirm-apply" type="button" class="btn btn-primary btn-sm" disabled>Confirm &amp; Apply to Tax Studio</button>
+            <button id="btn-pdf-discard" type="button" class="btn btn-secondary btn-sm">Discard Draft</button>
+          </div>
+        </div>
       </div>
 
       <div class="card mt-md pro-only-card">
@@ -692,7 +701,7 @@
         <h2>GSTIN Validator (Mod-36 Checksum &amp; State/Entity Lookup)</h2>
         <p class="muted">Offline exact Mod-36 checksum verification — extracts state code, embedded PAN, and entity type.</p>
         <div class="grid-2 mt-sm">
-          <div class="field"><label for="gst-in-val">GSTIN (15 characters, demo)</label><input id="gst-in-val" type="text" value="29ABCDE1234F1ZW"></div>
+          <div class="field"><label for="gst-in-val">GSTIN (15 characters, demo)</label><input id="gst-in-val" type="text" value="" placeholder="29AAAAA0000A1Z5" autocomplete="off"></div>
           <div class="action-bar"><button id="btn-val-gstin" type="button" class="btn btn-primary btn-sm">Validate GSTIN</button><button id="btn-load-demo-gst" type="button" class="btn btn-secondary btn-sm">Load Demo GSTR-1 / 2B / 3B</button></div>
         </div>
         <div id="gstin-result" class="mt-sm"></div>
@@ -1008,6 +1017,27 @@
         <div id="loss-ledger-list" class="mt-sm"></div>
       </div>
 
+      <div class="card mt-md" id="privacy-facts-card">
+        <h2 id="privacy-facts-title">What we keep about you</h2>
+        <p class="muted" id="privacy-facts-sub">Plain-language privacy summary (DRAFT — DPDP legal counsel review pending). Zero trackers, zero ads, zero third-party requests.</p>
+        <div class="privacy-facts-grid mt-sm">
+          <div class="kpi-box"><div class="kpi-label" id="pf-lbl-storage">Browser storage</div><div class="kpi-val" id="pf-val-storage">None (0 keys)</div></div>
+          <div class="kpi-box"><div class="kpi-label" id="pf-lbl-session">Session &amp; idle limit</div><div class="kpi-val" id="pf-val-session">HttpOnly cookie · 15 min</div></div>
+          <div class="kpi-box"><div class="kpi-label" id="pf-lbl-mask">Default masking</div><div class="kpi-val" id="pf-val-mask">Last 4 only (30s reveal)</div></div>
+          <div class="kpi-box"><div class="kpi-label" id="pf-lbl-rights">Your controls</div><div class="kpi-val" id="pf-val-rights">Export &amp; Erase anytime</div></div>
+        </div>
+        <details class="accordion mt-sm" id="help-card">
+          <summary class="card-head"><span class="head-title" id="help-title">Quick Help &amp; Common Questions</span><span class="head-meta">Simple Mode Guide</span></summary>
+          <div class="card-body">
+            <ul class="list-tight">
+              <li id="help-q1">Is this filed with the Income Tax Department? No — this is a draft preview only. Review with a practicing CA before filing.</li>
+              <li id="help-q2">Why are numbers rounded in the headline? For clarity; click exact workings inside Tax Studio to inspect paise-level figures.</li>
+              <li id="help-q3">What if I pick "Pata nahi"? We never guess missing income or deductions as zero; you get a checklist of documents to verify.</li>
+            </ul>
+          </div>
+        </details>
+      </div>
+
       <div class="card mt-md">
         <h2>Transparent Pricing &amp; Honest Status</h2>
         <div class="grid-3">
@@ -1030,6 +1060,22 @@
       </div>
     </section>
   </main>
+
+  <div id="reveal-modal" class="reveal-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reveal-modal-title">
+    <div class="reveal-modal card">
+      <h3 id="reveal-modal-title">Confirm password to show PAN (30s)</h3>
+      <p class="muted" id="reveal-modal-sub">One field is revealed for up to 30 seconds and audited (never the value itself). Auto-hides on tab switch or logout.</p>
+      <div class="field mt-sm">
+        <label for="reveal-modal-pass" id="reveal-modal-pass-lbl">Your account password</label>
+        <input id="reveal-modal-pass" type="password" value="" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div id="reveal-modal-err" class="mt-sm muted"></div>
+      <div class="action-bar mt-sm">
+        <button id="btn-reveal-confirm" type="button" class="btn btn-primary btn-sm">Reveal for 30s</button>
+        <button id="btn-reveal-cancel" type="button" class="btn btn-secondary btn-sm">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <footer class="footer">
     LowTax · Indian Tax &amp; Business Workspace · Draft Preview · Local Privacy Mode
