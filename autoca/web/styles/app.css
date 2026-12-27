@@ -747,12 +747,17 @@ body.privacy-hidden .split-head-val {
   background: var(--border-strong);
 }
 
-/* Easy mode hides raw developer CSV/JSON code boxes & pro JSON tools (1 click CA Pro reveals all) */
+/* Easy mode hides raw developer CSV/JSON code boxes, Pro tabs & header clutter (1 click CA Pro reveals all) */
 body.easy-mode .head-meta { display: none; }
 body.easy-mode #verifier-sub { font-size: 12px; opacity: 0.85; }
 body.easy-mode .hero-meta { display: none; }
 body.easy-mode .pro-raw { display: none; }
 body.easy-mode .pro-only-card { display: none; }
+body.easy-mode .pro-only-hdr { display: none; }
+body.easy-mode [data-tier="pro"] { display: none; }
+@media (max-width: 480px) {
+  .tab-btn { padding: 10px 10px; font-size: 12.5px; }
+}
 
 /* Sleek modern file upload styling */
 input[type="file"] {

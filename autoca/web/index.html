@@ -41,12 +41,12 @@
           <button id="mode-simple-btn" type="button" class="mode-btn" aria-pressed="true">Simple</button>
           <button id="mode-pro-btn" type="button" class="mode-btn" aria-pressed="false">CA Pro</button>
         </div>
-        <select id="period-select" class="period-select" aria-label="Tax Period">
+        <select id="period-select" class="period-select pro-only-hdr" aria-label="Tax Period">
           <option value="FY2025-26" selected>FY 2025-26 (ITA 1961)</option>
           <option value="TY2026-27">TY 2026-27 (ITA 2025)</option>
         </select>
-        <span id="engine-pill" class="pill pill-mint">C++20 Exact</span>
-        <span id="auth-pill" class="pill pill-info">Demo Mode</span>
+        <span id="engine-pill" class="pill pill-mint pro-only-hdr">C++20 Exact</span>
+        <span id="auth-pill" class="pill pill-info pro-only-hdr">Demo Mode</span>
         <button id="lang-btn" type="button" class="btn btn-ghost btn-sm">हिंदी (Draft)</button>
       </div>
     </div>
@@ -56,12 +56,12 @@
     <div class="tabbar-inner">
       <button type="button" class="tab-btn" data-tab="studio" aria-current="page" id="tab-lbl-studio">Tax Studio</button>
       <button type="button" class="tab-btn" data-tab="import" id="tab-lbl-import">Smart Import</button>
-      <button type="button" class="tab-btn" data-tab="optimizer" id="tab-lbl-optimizer">Tax Saver</button>
-      <button type="button" class="tab-btn" data-tab="planners" id="tab-lbl-planners">Advance Tax &amp; CTC</button>
-      <button type="button" class="tab-btn" data-tab="ais" id="tab-lbl-ais">AIS / 26AS Sync</button>
-      <button type="button" class="tab-btn" data-tab="notice" id="tab-lbl-notice">Notice Doctor</button>
-      <button type="button" class="tab-btn" data-tab="gst" id="tab-lbl-gst">GST &amp; TDS</button>
-      <button type="button" class="tab-btn" data-tab="firm" id="tab-lbl-firm">CA Firm Desk</button>
+      <button type="button" class="tab-btn" data-tab="optimizer" data-tier="pro" id="tab-lbl-optimizer">Tax Saver</button>
+      <button type="button" class="tab-btn" data-tab="planners" data-tier="pro" id="tab-lbl-planners">Advance Tax &amp; CTC</button>
+      <button type="button" class="tab-btn" data-tab="ais" data-tier="pro" id="tab-lbl-ais">AIS / 26AS Sync</button>
+      <button type="button" class="tab-btn" data-tab="notice" data-tier="pro" id="tab-lbl-notice">Notice Doctor</button>
+      <button type="button" class="tab-btn" data-tab="gst" data-tier="pro" id="tab-lbl-gst">GST &amp; TDS</button>
+      <button type="button" class="tab-btn" data-tab="firm" data-tier="pro" id="tab-lbl-firm">CA Firm Desk</button>
       <button type="button" class="tab-btn" data-tab="vault" id="tab-lbl-vault">Saved &amp; Account</button>
     </div>
   </nav>
@@ -183,7 +183,7 @@
               <div class="field">
                 <label for="in-dob">Date of Birth (masked)</label>
                 <div class="secret-wrap">
-                  <input id="in-dob" type="password" value="1994-08-12" autocomplete="off" spellcheck="false">
+                  <input id="in-dob" type="password" value="" placeholder="YYYY-MM-DD" autocomplete="off" autocapitalize="off" spellcheck="false">
                   <button type="button" class="secret-toggle" data-reveal-for="in-dob" aria-pressed="false" aria-label="Show or hide Date of Birth">Show</button>
                 </div>
               </div>
@@ -767,21 +767,21 @@
             <div class="field">
               <label for="pf-pan">PAN (masked on screen)</label>
               <div class="secret-wrap">
-                <input id="pf-pan" type="password" value="ABCDE1234F" autocomplete="off" spellcheck="false">
+                <input id="pf-pan" type="password" value="" placeholder="10-char PAN" autocomplete="off" autocapitalize="off" spellcheck="false">
                 <button type="button" class="secret-toggle" data-reveal-for="pf-pan" aria-pressed="false" aria-label="Show or hide PAN">Show</button>
               </div>
             </div>
             <div class="field">
               <label for="pf-ifsc">Bank IFSC (masked)</label>
               <div class="secret-wrap">
-                <input id="pf-ifsc" type="password" value="SBIN0001234" autocomplete="off" spellcheck="false">
+                <input id="pf-ifsc" type="password" value="" placeholder="11-char IFSC" autocomplete="off" autocapitalize="off" spellcheck="false">
                 <button type="button" class="secret-toggle" data-reveal-for="pf-ifsc" aria-pressed="false" aria-label="Show or hide Bank IFSC">Show</button>
               </div>
             </div>
             <div class="field">
               <label for="pf-acct">Bank Account No. (masked)</label>
               <div class="secret-wrap">
-                <input id="pf-acct" type="password" value="123456789012" autocomplete="off" spellcheck="false">
+                <input id="pf-acct" type="password" value="" placeholder="Account number" autocomplete="off" autocapitalize="off" spellcheck="false">
                 <button type="button" class="secret-toggle" data-reveal-for="pf-acct" aria-pressed="false" aria-label="Show or hide Bank Account Number">Show</button>
               </div>
             </div>
@@ -813,7 +813,7 @@
             <div class="field">
               <label for="cli-pan">PAN (masked on screen &amp; store)</label>
               <div class="secret-wrap">
-                <input id="cli-pan" type="password" value="ABCDE1234F" autocomplete="off" spellcheck="false">
+                <input id="cli-pan" type="password" value="" placeholder="10-char PAN" autocomplete="off" autocapitalize="off" spellcheck="false">
                 <button type="button" class="secret-toggle" data-reveal-for="cli-pan" aria-pressed="false" aria-label="Show or hide Client PAN">Show</button>
               </div>
             </div>
@@ -908,8 +908,8 @@
         <div class="card">
           <h3>Create Account (Personal or CA Firm)</h3>
           <form id="auth-reg-form" novalidate>
-            <div class="field"><label for="reg-name">Name / Firm Name</label><input id="reg-name" type="text" value="Demo CA Associates"></div>
-            <div class="field"><label for="reg-email">Email (demo)</label><input id="reg-email" type="email" value="founder@example.invalid"></div>
+            <div class="field"><label for="reg-name">Name / Firm Name</label><input id="reg-name" type="text" value="" placeholder="Your name or firm" autocomplete="off"></div>
+            <div class="field"><label for="reg-email">Email</label><input id="reg-email" type="email" value="" placeholder="you@example.invalid" autocomplete="off" autocapitalize="off"></div>
             <div class="field"><label for="reg-pass">Passphrase (10+ chars)</label><input id="reg-pass" type="password"></div>
             <div class="field">
               <label for="reg-kind">Workspace Type</label>

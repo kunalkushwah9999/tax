@@ -1,6 +1,6 @@
 /** XSS-safe DOM rendering helpers & inline SVG comparison charts (zero innerHTML, zero floats). */
 
-import { formatBpsPercent, formatInr, toPaiseBigInt } from "./format.js";
+import { formatBpsPercent, formatInr, formatInrWhole, toPaiseBigInt } from "./format.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -59,8 +59,8 @@ export function renderHeroCard(container, bundle) {
     container.appendChild(el("div", "hero-big", "Both Equal"));
     container.appendChild(el("div", "hero-sub", "NEW and OLD regimes produce identical tax liability."));
   } else {
-    container.appendChild(el("div", "hero-big", `${cmp.cheaper_regime} saves ${formatInr(cmp.difference_rupees)}`));
-    container.appendChild(el("div", "hero-sub", `Exact ${eng.period || "FY2025-26"} (${eng.act || "ITA_1961"}) comparison across all heads, surcharge & cess.`));
+    container.appendChild(el("div", "hero-big", `${cmp.cheaper_regime} saves ${formatInrWhole(cmp.difference_rupees)}`));
+    container.appendChild(el("div", "hero-sub", `Draft ${eng.period || "FY2025-26"} comparison. Exact paise shown in workings below.`));
   }
 
   const metrics = el("div", "hero-metrics");
@@ -70,11 +70,11 @@ export function renderHeroCard(container, bundle) {
     t.appendChild(el("div", "metric-v", v));
     metrics.appendChild(t);
   };
-  addTile("NEW Regime Tax", formatInr(rn.total_tax || "0.00"));
-  addTile("OLD Regime Tax", formatInr(ro.total_tax || "0.00"));
+  addTile("NEW Regime Tax", formatInrWhole(rn.total_tax || "0.00"));
+  addTile("OLD Regime Tax", formatInrWhole(ro.total_tax || "0.00"));
   const active = cmp.cheaper_regime === "OLD" ? ro : rn;
   const payOrRefK = toPaiseBigInt(active.refund_due) > 0n ? "Est. Refund Due" : "Net Tax Payable";
-  const payOrRefV = toPaiseBigInt(active.refund_due) > 0n ? formatInr(active.refund_due) : formatInr(active.net_tax_payable || "0.00");
+  const payOrRefV = toPaiseBigInt(active.refund_due) > 0n ? formatInrWhole(active.refund_due) : formatInrWhole(active.net_tax_payable || "0.00");
   addTile(payOrRefK, payOrRefV);
   addTile("Effective Rate", formatBpsPercent(active.effective_rate_bps || 0));
   container.appendChild(metrics);
@@ -219,7 +219,7 @@ export function renderEscalationCard(container, bundle) {
   const eng = bundle.engine_result;
 
   const head = el("div", "row-between");
-  head.appendChild(el("h3", "", "0.001% CA Escalation Router"));
+  head.appendChild(el("h3", "", "Review Routing Summary"));
   const cls = esc.tier === "HUMAN_CA_REQUIRED" ? "pill pill-risk" : (esc.tier === "AUTO_SOLVED_WITH_FLAGS" ? "pill pill-warn" : "pill pill-mint");
   head.appendChild(el("span", cls, `${esc.tier} (${esc.complexity_score}/100)`));
   container.appendChild(head);

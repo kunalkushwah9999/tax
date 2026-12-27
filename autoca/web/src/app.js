@@ -334,7 +334,34 @@ function loadDemoAis() {
   $("ais-tds").value = ais.tds || "0.00";
 }
 
+const PRO_ONLY_TABS = new Set(["optimizer", "planners", "ais", "notice", "gst", "firm"]);
+const revealTimers = new Map();
+
+function hideAllRevealedSecrets() {
+  const s = getLangStrings();
+  for (const tbtn of document.querySelectorAll("[data-reveal-for]")) {
+    const id = tbtn.getAttribute("data-reveal-for");
+    const target = $(id);
+    if (target) target.type = "password";
+    tbtn.setAttribute("aria-pressed", "false");
+    tbtn.textContent = s.secretShow;
+    if (revealTimers.has(id)) {
+      clearTimeout(revealTimers.get(id));
+      revealTimers.delete(id);
+    }
+  }
+}
+
 function switchTab(name) {
+  if (isEasyMode && PRO_ONLY_TABS.has(name)) {
+    const fb = $("easy-feedback");
+    if (fb) {
+      fb.className = "muted";
+      fb.textContent = "Switch to CA Pro mode to open advanced tools.";
+    }
+    return false;
+  }
+  hideAllRevealedSecrets();
   for (const btn of document.querySelectorAll("[data-tab]")) {
     btn.setAttribute("aria-current", btn.getAttribute("data-tab") === name ? "page" : "false");
   }
@@ -343,6 +370,7 @@ function switchTab(name) {
   }
   if (name === "vault") refreshVault();
   if (name === "firm") refreshFirm();
+  return true;
 }
 
 async function runCompute() {
@@ -827,11 +855,11 @@ async function refreshAuth() {
   currentUser = data.authenticated ? data.user : null;
   if (currentUser) {
     $("auth-pill").textContent = `${currentUser.workspace_name} (${currentUser.role})`;
-    $("auth-pill").className = "pill pill-mint";
-    $("auth-msg").textContent = `Signed in as ${maskEmailDisplay(currentUser.email)} — Private tenant vault active.`;
+    $("auth-pill").className = "pill pill-mint pro-only-hdr";
+    $("auth-msg").textContent = `Signed in as ${currentUser.email_masked || maskEmailDisplay(currentUser.email)} — Private tenant vault active.`;
   } else {
     $("auth-pill").textContent = "Demo Mode";
-    $("auth-pill").className = "pill pill-info";
+    $("auth-pill").className = "pill pill-info pro-only-hdr";
     $("auth-msg").textContent = "Anonymous free-preview mode active. Sign in for private tenant isolation.";
   }
 }
@@ -1177,6 +1205,12 @@ function setComplexityMode(easy) {
   $("mode-pro-btn").setAttribute("aria-pressed", isEasyMode ? "false" : "true");
   const s = getLangStrings();
   $("brand-sub").textContent = isEasyMode ? s.brandSub : s.brandSubPro;
+  if (isEasyMode) {
+    const activeBtn = document.querySelector("[data-tab][aria-current='page']");
+    if (activeBtn && PRO_ONLY_TABS.has(activeBtn.getAttribute("data-tab"))) {
+      switchTab("studio");
+    }
+  }
 }
 
 async function applyEasyAndCompute() {
@@ -1433,15 +1467,23 @@ async function init() {
   if ($("privacy-btn")) {
     $("privacy-btn").addEventListener("click", () => setPrivacyMode(!isPrivacyHidden));
   }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hideAllRevealedSecrets();
+  });
+  window.addEventListener("pagehide", hideAllRevealedSecrets);
   for (const tbtn of document.querySelectorAll("[data-reveal-for]")) {
     tbtn.addEventListener("click", () => {
-      const target = $(tbtn.getAttribute("data-reveal-for"));
+      const id = tbtn.getAttribute("data-reveal-for");
+      const target = $(id);
       if (!target) return;
       const reveal = target.type === "password";
-      target.type = reveal ? "text" : "password";
-      tbtn.setAttribute("aria-pressed", reveal ? "true" : "false");
-      const s = getLangStrings();
-      tbtn.textContent = reveal ? s.secretHide : s.secretShow;
+      hideAllRevealedSecrets();
+      if (reveal) {
+        target.type = "text";
+        tbtn.setAttribute("aria-pressed", "true");
+        tbtn.textContent = getLangStrings().secretHide;
+        revealTimers.set(id, setTimeout(hideAllRevealedSecrets, 30000));
+      }
     });
   }
   for (const btn of document.querySelectorAll("[data-easy-role]")) {
@@ -1567,7 +1609,7 @@ async function init() {
       $("staff-name").value = "";
       $("staff-email").value = "";
       $("staff-pass").value = "";
-      $("staff-status").textContent = `STAFF account created: ${r.staff.email} (cannot export/erase full firm tenant).`;
+      $("staff-status").textContent = `STAFF account created: ${r.staff.email_masked || maskEmailDisplay(r.staff.email)} (cannot export/erase full firm tenant).`;
       $("staff-status").className = "alert alert-ok";
     } catch (err) {
       renderError($("staff-status"), err.message);
@@ -1632,6 +1674,7 @@ async function init() {
     try {
       await apiJson("POST", "/api/v2/auth/logout", {});
     } finally {
+      hideAllRevealedSecrets();
       clearTenantDom();
       await refreshAuth();
       await refreshVault();
