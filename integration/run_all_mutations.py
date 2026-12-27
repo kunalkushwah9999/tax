@@ -19,8 +19,8 @@ EXCLUDED_ANY_DIRS = {"__pycache__", "node_modules", ".git", "data", "tmp"}
 MUTATION_NAME_RE = re.compile(r"^check[^/]*mutations[^/]*\.py$")
 
 BASELINE_FAIL_RE = re.compile(
-    r"(?:BASELINE\s+(?:FAILS?|FAILED|NOT\s+GREEN)|baseline\s+probes?\s+failed|baseline\s+failed)",
-    re.IGNORECASE,
+    r"^\s*(?:(?:ERROR:\s*)?BASELINE\s*[:\-]?\s*(?:FAILS?|FAILED|NOT\s+GREEN)|baseline\s+probes?\s+failed|baseline\s+failed)\b",
+    re.IGNORECASE | re.MULTILINE,
 )
 STD_PLANTED_KILLED_RE = re.compile(
     r"mutants?\s+planted\s*:?\s*(\d+)\s*,\s*killed\s*:?\s*(\d+)",
