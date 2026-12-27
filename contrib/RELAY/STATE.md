@@ -43,13 +43,13 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | A13 | ENGINE ROBUSTNESS, PERFORMANCE AND THE WARM-UP FIX | A | [P1, after A00] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: WARMUP_PING_TIMEOUT_MS=60000 in integration/platform/router.py, integration/engine/whatif_hook.py (H8 guard), 2/2 tests, 4/4 mutants |
 | A14 | GOLDEN CANDIDATES AND CORPUS GROWTH | A | [P2, grows with A09-A11]  (legacy R36) | PENDING | - |
 | A15 | YEAR-PARAMETRIC ENGINE AND TAX YEAR 2026-27 PACKS | A | [P1 design, after F01 for content] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: units a+b (ADR-018 + period_registry.py; TY2026-27 strictly SCOPE_BLOCKED pending F01), 3/3 tests, 4/4 mutants |
-| A16 | WIRE THE COMPLEX-CASE PACKS (B09-B15) AND TURN BLOCKS INTO ROUTES | A | [P1, after A07; one unit per pack] | PENDING | - |
+| A16 | WIRE THE COMPLEX-CASE PACKS (B09-B15) AND TURN BLOCKS INTO ROUTES | A | [P1, after A07; one unit per pack] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: integration/engine/complex_packs_hook.py (RESIDENCY->OSRC->AGRI->FOREIGN chain, fail-closed), 2/2 tests, 5/5 mutants |
 | A17 | ITR JSON EXPORT (DRAFT) AND OFFLINE VALIDATION | A | [P3, after F06 and A08] | PENDING | - |
 | B00 | PACK FOLLOW-UPS FROM DEV-01 AND HONESTY RELABEL | B | [P1]  (legacy R29) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: SURCHARGE CONTRACT_POLICY->MEMORY_ONLY (7/7 intake), docs/ca_review/PARAM_LEVELS.md across 333 params (0 non-H7), 2/2 tests |
 | B01 | OSRC_FY2526: OTHER SOURCES EXTENDED | B | [P1]  (legacy R04, after A07 for the input block) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: s.115BB/115BBJ/57(iia)/56(2)(x)/56(2)(viii), pack_intake 7/7 PASS, 12 scenarios, 20/20 mutants, wiring proposal |
 | B09 | RESIDENCY_FY2526: RESIDENT, NON-RESIDENT, RNOR AND DEEMED RESIDENT | B | [P1] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: s.6 182/60/120/6(1A)/RNOR + NEEDS_INFO fail-closed, pack_intake 7/7 PASS, 12 scenarios, 20/20 mutants, wiring proposal |
-| B10 | FOREIGN_FY2526: FOREIGN INCOME, TREATY RELIEF AND FOREIGN TAX CREDIT | B | [P1, after B09] | PENDING | - |
-| B11 | AGRI_FY2526: AGRICULTURAL INCOME IN THE COMPUTATION OF TAX | B | [P1] | PENDING | - |
+| B10 | FOREIGN_FY2526: FOREIGN INCOME, TREATY RELIEF AND FOREIGN TAX CREDIT | B | [P1, after B09] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: Rule 128 FTC min cap, Form 67, Schedule FA, ROR-only, pack_intake 7/7, 12 scenarios, 16/16 mutants |
+| B11 | AGRI_FY2526: AGRICULTURAL INCOME IN THE COMPUTATION OF TAX | B | [P1] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: partial integration NEW 4L / OLD 2.5L/3L/5L, >5000 trigger, farm-loss clamp, pack_intake 7/7, 12 scenarios, 14/14 mutants |
 | B02 | DOCS_CANON_FY2526 | B | [P2]  (legacy R10) | PENDING | - |
 | B03 | DOCCHK_FY2526 | B | [P2, after B02]  (legacy R11) | PENDING | - |
 | B04 | CHECKLIST_FY2526 | B | [P2, after B02]  (legacy R12) | PENDING | - |
@@ -103,9 +103,9 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | E05 | RELEASE ENGINEERING AND GATES | E | [P3] | PENDING | - |
 | E06 | INTAKE OF THE UNPUSHED GEMINI WORK | E | [only when the branches exist on GitHub] | PENDING | - |
 | F01 | TAX YEAR 2026-27 AND THE INCOME-TAX ACT 2025: DELTA ANALYSIS | F | [P1] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/research/ITA_2025_DELTA.md (OFFICIAL_SUMMARY_READ/SECONDARY_SOURCE; bare Gazette PDF NOT_RUN; TY2026-27 stays SCOPE_BLOCKED) |
-| F02 | PARAMETER AUDIT A: core packs (SALEXEMP, SALPERQ, HPOS, SETOFF, DEDVIA, LIABILITY, SURCHARGE, ASSEMBLER) | F | [P1, after B00]  (legacy R33) | PENDING | - |
-| F03 | PARAMETER AUDIT B: capital-gains family (LOTMATCH, CG, CG_PROPERTY, BFCL, CG_EXEMPT, VDA, ESOP_RSU) | F | [P1, after B00]  (legacy R34) | PENDING | - |
-| F04 | PARAMETER AUDIT C: PRES, TRADER, COMPLIANCE, ITRFORM_SELECT, WHATIF and the assurance params | F | [P1, after B00, A04]  (legacy R35) | PENDING | - |
+| F02 | PARAMETER AUDIT A: core packs (SALEXEMP, SALPERQ, HPOS, SETOFF, DEDVIA, LIABILITY, SURCHARGE, ASSEMBLER) | F | [P1, after B00]  (legacy R33) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/research/PARAM_AUDIT_A.md generated from live params JSON (make_param_audits.py) |
+| F03 | PARAMETER AUDIT B: capital-gains family (LOTMATCH, CG, CG_PROPERTY, BFCL, CG_EXEMPT, VDA, ESOP_RSU) | F | [P1, after B00]  (legacy R34) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/research/PARAM_AUDIT_B.md generated from live params JSON |
+| F04 | PARAMETER AUDIT C: PRES, TRADER, COMPLIANCE, ITRFORM_SELECT, WHATIF and the assurance params | F | [P1, after B00, A04]  (legacy R35) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: docs/research/PARAM_AUDIT_C.md generated from live params + assurance fy2526.json |
 | F05 | HOSTILE REVIEWS: CG FAMILY, DEV-03 PACKS, DEV-04 PACKS | F | [P2]  (legacy R30, R31, R32 review) | PENDING | - |
 | F06 | OFFICIAL ITR JSON SCHEMAS AND MAPPING PLAN | F | [P3] | PENDING | - |
 | F07 | LAWYER AND COMPLIANCE BRIEF FOR THE FOUNDER | F | [P3] | PENDING | - |

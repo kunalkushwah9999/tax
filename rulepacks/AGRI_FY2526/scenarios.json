@@ -1,0 +1,17 @@
+{
+  "pack_id": "AGRI_FY2526",
+  "scenarios": [
+    {"id": "AG-01", "name": "no_agri_new", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "age_category": "BELOW_60", "non_agri_income": "800000.00", "net_agri_income": "0.00"}, "expected_applied": false, "expected_step3": "20000.00"},
+    {"id": "AG-02", "name": "exact_5000_no_integration", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "age_category": "BELOW_60", "non_agri_income": "1000000.00", "net_agri_income": "5000.00"}, "expected_applied": false, "expected_step3": "40000.00"},
+    {"id": "AG-03", "name": "exact_bel_new_no_integration", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "age_category": "BELOW_60", "non_agri_income": "400000.00", "net_agri_income": "200000.00"}, "expected_applied": false, "expected_step3": "0.00"},
+    {"id": "AG-04", "name": "new_10l_plus_2l_agri", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "age_category": "BELOW_60", "non_agri_income": "1000000.00", "net_agri_income": "200000.00"}, "expected_applied": true, "expected_step3": "50000.00"},
+    {"id": "AG-05", "name": "old_below60_8l_plus_2l", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "OLD", "age_category": "BELOW_60", "non_agri_income": "800000.00", "net_agri_income": "200000.00"}, "expected_applied": true, "expected_step3": "102500.00"},
+    {"id": "AG-06", "name": "old_senior_exact_3l_no_int", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "OLD", "age_category": "SENIOR", "non_agri_income": "300000.00", "net_agri_income": "100000.00"}, "expected_applied": false, "expected_step3": "0.00"},
+    {"id": "AG-07", "name": "old_super_senior_exact_5l_no_int", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "OLD", "age_category": "SUPER_SENIOR", "non_agri_income": "500000.00", "net_agri_income": "100000.00"}, "expected_applied": false, "expected_step3": "0.00"},
+    {"id": "AG-08", "name": "old_super_senior_10l_plus_2l", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "OLD", "age_category": "SUPER_SENIOR", "non_agri_income": "1000000.00", "net_agri_income": "200000.00"}, "expected_applied": true, "expected_step3": "120000.00"},
+    {"id": "AG-09", "name": "farm_loss_ignored", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "age_category": "BELOW_60", "non_agri_income": "1000000.00", "net_agri_income": "-50000.00"}, "expected_applied": false, "expected_step3": "40000.00"},
+    {"id": "AG-10", "name": "new_12l_plus_4l_agri", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "age_category": "BELOW_60", "non_agri_income": "1200000.00", "net_agri_income": "400000.00"}, "expected_applied": true, "expected_step3": "100000.00"},
+    {"id": "AG-11", "name": "old_below60_exact_2_5l_no_int", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "OLD", "age_category": "BELOW_60", "non_agri_income": "250000.00", "net_agri_income": "100000.00"}, "expected_applied": false, "expected_step3": "0.00"},
+    {"id": "AG-12", "name": "new_5000_01_integrates", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "age_category": "BELOW_60", "non_agri_income": "1000000.00", "net_agri_income": "5000.01"}, "expected_applied": true, "expected_step3": "40250.00"}
+  ]
+}
