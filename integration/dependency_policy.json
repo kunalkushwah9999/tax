@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "owner": "Team Lead / Security (WP E07)",
+  "allowed_spdx_licenses": [
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MIT",
+    "PSF-2.0"
+  ],
+  "banned_packages": [
+    "event-stream",
+    "colors-bad",
+    "requests-malicious"
+  ],
+  "allow": {
+    "python": [],
+    "node": [],
+    "rust": [],
+    "go": [],
+    "java": []
+  },
+  "approved_packages": [],
+  "core_stdlib_only_roots": [
+    "rulepacks",
+    "integration/engine",
+    "integration/assurance"
+  ]
+}
