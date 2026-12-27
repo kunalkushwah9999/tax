@@ -1,5 +1,7 @@
 # AutoCA v9 — Enterprise Multi-Act Indian TaxTech Platform (FY 2025-26 & TY 2026-27)
 
+> **Newcomer entry point:** See [`docs/architecture/README.md`](../docs/architecture/README.md) for the single start command (`python3 -I -B tools/run_dev.py` / `tools\run_dev.cmd`), full test runner, and repository map. Architecture decision: [`team/ADR-016_one-product-architecture.md`](../team/ADR-016_one-product-architecture.md) (`PROPOSED`).
+
 Zero-dependency Indian tax computation, optimization, import, compliance, and B2B2C CA firm prototype built cleanly alongside the sealed baseline repo (zero edits to `taxdesk/`, `legacy/`, `qa/`, `team/`, or `rulepacks/_contracts/ICI_0_1/`).
 
 ## Modules
