@@ -25,7 +25,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 
 | ID | UNIT | LANE | PRIORITY / DEPENDS / LEGACY | STATUS | WORKER, DATE, NOTES |
 |----|------|------|-----------------------------|--------|---------------------|
-| A00 | COMPLETE THE SAFETY NET | A | [P0, no dependency] | IN_PROGRESS | R11, 2026-12-27, relay/integrate-r11 |
+| A00 | COMPLETE THE SAFETY NET | A | [P0, no dependency] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r11: 45/45 suites (109.4s, 1 SKIPPED_NOT_RUN app/tests G-INT-06), run_all_mutations.py (44 scripts), 9/9 mutants, report A00_R11.md |
 | A18 | ONE PRODUCT: ARCHITECTURE DECISION (ADR-016), PARITY MAP AND RETIREMENT PLAN | A | [P0, no dependency; may run beside D08] | PENDING | - |
 | A02 | SCANNER RELAXATION DECISION | A | [P0, after A00] | PENDING | - |
 | A01 | MUTATION-CHECKER VACUITY AUDIT | A | [P0, after A00] | PENDING | - |
@@ -189,3 +189,4 @@ Lanes: A = Core engine, assurance, contracts, wiring (sequential relay); B = Rul
 - 20 Dec 2026 R9 worker: ASSEMBLER employer_type CENTRAL_STATE_GOVT bug fixed (4 tests); ASSEMBLER mutation checker was vacuous (probe failed on the unmutated source) and is repaired (42 planted, 41 killed, 1 documented equivalent). Checkpoint C3 (branch relay/integrate-r9). Next: audit the other mutation scripts, then integration/assurance/ (see HANDOFF_LATEST.md).
 - 25-27 Dec 2026 R10 (Team Lead merge): relay/integrate-r9 and origin/feat/blocker-closure-b1-b7 (ea2872b) merged into relay/integrate-r10 (4 text conflicts in the older web/ UI resolved, 3 manifests regenerated, one autoca golden count updated to 25 rule-pack and 3 v2). Verified: 16/16 suites, 133 autoca tests, 15 node tests, 44/44 web mutants, 26 pack test folders, default scan CLEAN, seal intact. Checkpoint C4.
 - 27 Dec 2026 Team Lead: master prompt M3 (88 WPs: A 20, B 16, C 17, D 16, E 8, F 8, S 3) and the MASTER QUEUE regenerated in lane order. New programs: usable frontend D08-D15, sensitive-data control C17 (starter contrib/RELAY/starter/egress_probe.py), one-product decision A18, dual-engine matrix A19, claims clean-up E08. Next relay worker: R11. All rows PENDING.
+- 27 Dec 2026 R11 worker: completed WP A00 (safety net): dynamic integration/run_all_tests.py (45/45 suites PASSED, 1625 unittest cases, 15 node, 44/44 web mutants, 1 SKIPPED_NOT_RUN app/tests, 109.4s), integration/run_all_mutations.py (44 tracked check*mutations*.py scripts), check_safety_net_mutations.py (9/9 killed), SURCHARGE red-test proof, manifests regenerated (integration 70, autoca 88), scan_repo CLEAN, seal intact. Checkpoint C5 (branch relay/integrate-r11). Next: WP A18.

@@ -49,7 +49,7 @@ python3 -I -B autoca/backend/ops_v4.py restore autoca/data/backup.db autoca/data
 - `autoca/tests/check_mutations_autoca.py`: `20/20` mutants killed.
 - `autoca/tests/fuzz_asan.py` (ASan + UBSan): `CLEAN` (`325` inputs × `2` periods).
 - `autoca/tests/browser_qa.py` (Selenium + headless Chromium): `31/31` checks OK (incl. v9 `STAFF` RBAC invite), `0` console/CSP errors, `0` external requests, `0` overflow on `1440x900` and `390x844`.
-- `integration/run_all_tests.py`: `16/16` suites PASSED; `taxdesk/` seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` intact.
+- `integration/run_all_tests.py`: `45/45` runnable suites PASSED (`1` explicit `SKIPPED_NOT_RUN`: `app/tests`, `G-INT-06`); `taxdesk/` seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` intact.
 
 ## Honest Status
 
