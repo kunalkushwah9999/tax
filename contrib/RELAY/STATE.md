@@ -31,7 +31,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | A01 | MUTATION-CHECKER VACUITY AUDIT | A | [P0, after A00] | PENDING | - |
 | A03 | OFFICIAL WORKED EXAMPLES | A | [P0, founder task 3] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: 16 FY25-26 examples (11 OFFICIAL_SUMMARY_READ, 5 HAND_DERIVED/MEMORY_ONLY), 16/16 exact match, report A03_A04_A05_A06_R11.md |
 | A04 | INDEPENDENT ASSURANCE CALCULATOR | A | [P0, founder task 2, TOP PRIORITY] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: zero-import linear NEW/OLD calc, own params/fy2526.json, 25/25 G01-G25 exact match, 8/8 mutants, manifest 21 files |
-| A05 | ASSURANCE ROUTING, CONTRACT AND API | A | [P0, after A04] | IN_PROGRESS | R11, 2026-12-27, relay/integrate-r12: ASSURANCE_RESULT_V1 schema + route_assurance() done; wiring platform router.py next |
+| A05 | ASSURANCE ROUTING, CONTRACT AND API | A | [P0, after A04] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: ASSURANCE_RESULT_V1 schema + route_assurance() + router.py sibling assurance + OpenAPI parity (46/46 platform, 15/15 OpenAPI) |
 | A06 | DIFFERENTIAL FUZZING AND REGRESSION CORPUS | A | [P0, after A05] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: 20000/20000 fuzz seed=20261227 (0 mismatches, 55.4s NOT_REPRESENTATIVE) |
 | A19 | DUAL-ENGINE COMPLEX-CASE MATRIX | A | [P1, after A18 unit 1 and A06] | PENDING | - |
 | A07 | CONTRACT v1.1 FREEZE (PRE-AUTHORISED BY THE TEAM LEAD, 23 Dec 2026) | A | [P1, after A00] | PENDING | - |

@@ -115,6 +115,11 @@ class PlatformApiTests(unittest.TestCase):
             self.assertEqual(b5["status"], "CALCULATED_UNAPPROVED")
             self.assertEqual(b5["packs"][0]["pack_id"], "SALPERQ_FY2526")
             self.assertEqual(b5["packs"][-1]["results"]["by_regime"]["OLD"]["total_tax"], "179400.00")
+            # WP A05: sibling assurance envelope attached outside COMPUTE_RESULT_V1
+            self.assertIn("assurance", b5)
+            self.assertEqual(b5["assurance"]["assurance_version"], "1.0")
+            self.assertEqual(b5["assurance"]["claims"], {"ca_approved": False, "filing_ready": False, "externally_verified": False})
+            self.assertIn(b5["assurance"]["route"], ("AUTO_CLEARED", "NEEDS_INFO", "EXPERT_REVIEW", "CA_REQUIRED_BY_LAW"))
 
             v14_doc = json.loads((REPO_ROOT / "rulepacks" / "ASSEMBLER_FY2526" / "examples" / "valid" / "V14_salperq_meals_gifts_adr011.json").read_text(encoding="utf-8"))
             conn.request("POST", "/api/v1/compute", body=json.dumps({"ici": v14_doc}).encode("utf-8"), headers={"Content-Type": "application/json; charset=utf-8"})

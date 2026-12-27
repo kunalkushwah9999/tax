@@ -15,6 +15,7 @@ import time
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
+from ..assurance.routing import route_assurance
 from .ids import hash_token, new_id
 from .result_export import EXPORT_HTML_CSP, build_json_export, render_html_export
 from .store import OPENAPI_CLAIMS_FALSE, TaxDeskStore
@@ -249,6 +250,13 @@ class EngineWorkerPool:
             if not isinstance(cr_doc, dict) or cr_doc.get("status") not in ("CALCULATED_UNAPPROVED", "SCOPE_BLOCKED"):
                 raise RequestEdgeError(502, "ENGINE_CONTRACT_VIOLATION", "Engine returned non-contract envelope")
             projected = self._project_openapi_fast(cr_doc, run_id=run_id, duration_ms=dur_ms)
+            if isinstance(payload, dict) and payload.get("return_input_version") == "1.0":
+                b_sha = resp.get("pack_manifest_sha256")
+                if not isinstance(b_sha, str) or len(b_sha) != 64:
+                    b_sha = hashlib.sha256(
+                        json.dumps(cr_doc.get("pack_manifest", []), sort_keys=True, separators=(",", ":")).encode("utf-8")
+                    ).hexdigest()
+                projected["assurance"] = route_assurance(payload, cr_doc, engine_bundle_sha256=b_sha)
             pack_refs = [{"pack_id": p["pack_id"], "pack_version": p["pack_version"]} for p in cr_doc.get("pack_manifest", [])]
             return projected, pack_refs
         except RequestEdgeError:
