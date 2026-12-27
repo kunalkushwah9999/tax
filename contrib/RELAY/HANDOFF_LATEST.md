@@ -1,28 +1,29 @@
-# TAXDESK RELAY HANDOFF - LATEST (R11, 27 Dec 2026, relay/integrate-r12)
+# TaxDesk RELAY HANDOFF (`contrib/RELAY/HANDOFF_LATEST.md`)
 
-Read this first, then read `contrib/RELAY/MASTER_PROMPT.md` (version M3) completely.
-Hard rules (H1-H20): NEVER claim CA-approved, verified or filing-ready; independent CA counts stay `0/30` (golden) and `0/12` (ITR-form) and all 8 `claims.*` flags stay `false`. Synthetic data only (4 placeholder PANs, `example.invalid` emails). Sealed `taxdesk/` tree seal hash stays byte-identical (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`). Money is `Decimal`, never float. Push `relay/*` branches only (never `main`, never force-push).
+- **Master Spec:** `contrib/RELAY/MASTER_PROMPT.md` | **Queue:** `contrib/RELAY/STATE.md`
+- **Hard Rules (`H1–H20`):** `taxdesk/` seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` untouched. Practicing CA approvals remain honestly **`0/30` golden & `0/12` ITR**; all `8` `claims.*` flags remain `false`; benchmarks **`NOT_REPRESENTATIVE`**; `ALLOWED_WARNING_CODES = frozenset()`. Core (`rulepacks/`, `integration/engine/`, `integration/assurance/`) stays stdlib + `Decimal`. Synthetic data only.
 
-## 1. How to run (offline; Windows: `python` instead of `python3`)
-- Dev server: `python3 -I -B tools/run_dev.py` (Windows: `tools\run_dev.cmd`; `--check` to verify prereqs)
-- Full safety net: `python3 -I -B integration/run_all_tests.py`
-- Dual-engine matrix: `python3 -I -B integration/engine/dual_matrix.py --ci` (`124` cases: `106` agree, `18` both_gated, `0` disagree)
-- Param reading audit: `python3 -I -B docs/ca_review/make_param_levels.py` (`369` params, `0` non-H7)
-- Scanner: `python3 -I -B integration/scan_repo.py` (`CLEAN`, `0` findings)
-- Privacy probe: `python3 -I -B contrib/RELAY/starter/egress_probe.py <base url>` (`CLEAN`, `0` findings over `11` responses)
-- Differential fuzz: `python3 -I -B integration/assurance/fuzz/fuzzer.py --long --seed 20261227` (`20,000/20,000` match, `0` mismatches)
+## 1. How to Run
+- All suites: `python3 -I -B integration/run_all_tests.py`
+- Red-team (84 attacks): `python3 -I -B app/redteam/run_redteam.py`
+- DB parity/migrations: `python3 -I -B app/db/test_migrations_and_parity.py` & `app/db/check_mutations.py`
+- Release gate check: `python3 -I -B qa/release_gates.py` (honest `GATE_CLOSED` / `DRAFT ONLY`)
+- Repo scan: `python3 -I -B integration/scan_repo.py <dirs>`
 
-## 2. Progress: `54/88` WPs `DONE_UNVERIFIED` (ALL `13/13` P0 + ALL `26/26` P1 + `15` P2/P3!)
-- **Lane A (`17/20`):** `A00`, `A01`, `A02`, `A03`, `A04`, `A05`, `A06`, `A07`, `A08`, `A09`, `A10`, `A11`, `A12`, `A13`, `A15` (a+b), `A16`, `A18`, `A19`.
-- **Lane B (NEW packs all `pack_intake 7/7`):** `B00`, `B01` (`OSRC`), `B02` (`DOCS_CANON`), `B03` (`DOCCHK`), `B04` (`CHECKLIST`), `B05` (`RECON_AIS`), `B06` (`NOTICE`), `B07` (`PRIVACY_DPDP`), `B09` (`RESIDENCY`), `B10` (`FOREIGN`), `B11` (`AGRI`), `B12` (`ARREARS`), `B13` (`CLUBBING`), `B14` (`BUSINESS_BP`), `B15` (`AMT`).
-- **Lane C:** `C17` (egress + session hardening).
-- **Lane D:** `D07`, `D08`, `D09`, `D10`, `D11`, `D12`, `D13`, `D14`, `D15`.
-- **Lane E:** `E04`, `E07`, `E08` (plus `G-INT-06` closed: `app/tests` `181/181` OK).
-- **Lane F / S:** `F01`, `F02`, `F03`, `F04`, `F06`, `F07`, `F08`, `S03`.
+## 2. Progress (`78/88` `DONE_UNVERIFIED`, `2` `BLOCKED`, `8` `PENDING`)
+- **ALL `13/13` [P0] + ALL `26/26` [P1] + ALL `16/16` Lane B rule packs (`pack_intake 7/7`) DONE_UNVERIFIED.**
+- **Latest Closure Wave (branch `relay/integrate-r12`):**
+  - `A14` (`qa/golden_candidates/`, 25 synthetic candidates across 22 families, `0/30` & `0/12` untouched)
+  - `B08` (`contrib/R11/GAP_SWEEP.md`, 7 core packs) & `F05` (`contrib/R11/REVIEW_F05.md`: located `SURCHARGE_FY2526` `L_SPECIAL_FLAT_RATES["DIVIDEND"]="0.30"`)
+  - `C01` (`app/redteam/`, 84 attacks: **82 PASS, 2 uniform RBAC 403 notes `RT-25`/`RT-26`**)
+  - `C07` (`app/db/`, `0001_initial_sqlite.sql` byte-exact, transactional migrations, MySQL 8 parity diff: 18 vs 16 tables, **6/6 mut**)
+  - `C03` (`services/notifications/`, fake sink, EN/HI anti-phishing, single-use backup codes), `C04` (`app/security/key_provider.py`, 0600 keyring, KMS hook), `C05`/`C11` (`ops/` anchor/restore/deploy/rollback, real `systemd-analyze verify` PASS, **5/5 mut**), `C09` (`docs/security/RECONCILIATION_C09.md`), `C10` (`docs/privacy/DPDP_OPERATIONS_C10.md`), `C12` (`services/billing/`), `C14` (`ops/loadtest/evaluate_triggers.py`), `C15` (`integration/platform/chaos/test_chaos.py`), `C16` (`team/ADR-015_stage-b-options.md`)
+  - `D05` (`web/tools/check_budgets.py`: `129161/250000` B), `D06` (`web/site/` honest draft), `D16` (`docs/release/PLAY_PATH.md`)
+  - `E01` (`qa/namespaces.json` schema 2), `E02` (`qa/check_ci_workflow.py`), `E03` (`qa/coverage_map.py`, 34 packs), `E05` (`VERSION`, `CHANGELOG.md`, `qa/release_gates.py`)
+  - `S01` (`services/docextract/`, wraps `doc_parser.py`, **5/5 mut**), `S02` (`services/assist/`, default-off LLM + redaction + injection block, **4/4 mut**)
+- **Honest `BLOCKED` (`2`):** `A17` (needs `H-2` official CBDT schemas), `E06` (`dev-09/work` absent on GitHub API).
+- **Remaining `PENDING` (`8`):** `C02` (`RT-25/26` uniform `403` vs `404` & quotas), `C06` (ClamAV/upload route wiring), `C08` (structured log PII grep), `C13` (expanded role matrix), `D01`–`D04` (`web/` legacy UI parity).
 
-## 3. External Blockers (honestly open)
-- Practicing CA sign-offs (`0/30` golden & `0/12` ITR; all `8` `claims.*` flags `false`).
-- Official bare Gazette PDFs (`PRIMARY_TEXT_READ`), CBDT ERI registration & ITR JSON utility schemas (`H-2`).
-- Oracle MySQL 8.4 testing, cloud KMS/TLS/HSTS/backups/prod benchmarks, Docker daemon (`DOCKER_DAEMON_DOWN`).
-- DPDP counsel review (`SL1-12` Grievance Officer/Terms/Privacy/Hindi wording `H-7`), scanned PDF OCR, live payments/WhatsApp/GSTN/TRACES (`H-5`).
-- Brand name decision `H-15` (`LowTax` currently kept; `ReduceTaxPe` flagged high trademark risk due to active `reducetax.in`).
+## 3. External Launch Blockers & Founder Decisions
+- `H-1` practicing CA sign-offs (`0/30` golden & `0/12` ITR), `H-2` official CBDT schemas/ERI, `H-3` human pentest, `H-4` DPDP/Terms legal counsel (`SL1-12` Grievance Officer), `H-5` OCI/MySQL 8.4/KMS/TLS/SMTP/payments/GSTN/TRACES, `H-6` target-VM load test, `H-7` Hindi translator, `H-15` brand choice (`LowTax` / `ShuddhKar` / `ReduceTaxPe` — high trademark risk on `-Pe` vs active `reducetax.in`).
+- **DO NOT merge to `main`** without explicit founder confirmation.

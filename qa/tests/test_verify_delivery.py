@@ -163,7 +163,7 @@ class Security(unittest.TestCase):
 class Config(unittest.TestCase):
     def test_real_namespaces_cover_all_nine_developers(self):
         namespaces, waivers = vd.load_config(QA / "namespaces.json", QA / "waivers.json")
-        self.assertEqual(sorted(namespaces["developers"]), [f"DEV-0{n}" for n in range(1, 10)])
+        self.assertEqual(sorted(namespaces["developers"]), [f"DEV-{n:02d}" for n in range(1, 12)])
         self.assertEqual(namespaces["developers"]["DEV-09"], ["qa/", ".github/workflows/", "contrib/DEV-09/"])
         for dev, entries in namespaces["developers"].items():
             self.assertIn(f"contrib/{dev}/", entries)
