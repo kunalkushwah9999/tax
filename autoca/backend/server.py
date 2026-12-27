@@ -43,6 +43,46 @@ from autoca.backend.egress import (  # noqa: E402
     serialize_user,
 )
 from autoca.backend.engine_pool import CppEngineRegistry, EngineError  # noqa: E402
+from integration.engine.autoca_orchestrator import orchestrate_tax_case  # noqa: E402
+
+ORCHESTRATE_ALLOWED_KEYS = frozenset({
+    "period",
+    "filing_type",
+    "age_years",
+    "savings_interest",
+    "deductions_claimed",
+    "has_salary_arrears",
+    "has_current_year_capital_loss",
+    "has_current_year_business_loss",
+    "has_ltcg_property_or_equity",
+    "dividend_income",
+    "total_income_est",
+    "explicit_capped_15_income",
+    "explicit_order_dependent",
+    "has_unverified_facts",
+    "statutory_ca_attestation_required",
+    "return_input",
+    "complex_ctx",
+    "cg_ctx",
+    "pres_context",
+    "trader_context",
+    "business_bp_input",
+    "clubbing_input",
+    "amt_input",
+    "arrears_input",
+    "checklist_input",
+    "recon_ais_input",
+    "notice_input",
+})
+
+
+def _validate_orchestrate_payload(obj: Any) -> dict[str, Any]:
+    if not isinstance(obj, dict):
+        raise ValueError("orchestrate payload must be a JSON object")
+    unknown = sorted(set(obj.keys()) - ORCHESTRATE_ALLOWED_KEYS)
+    if unknown:
+        raise ValueError(f"Unknown field(s): {', '.join(unknown[:5])}")
+    return dict(obj)
 from autoca.backend.eri_adapter import MockEriSandbox, validate_itr_preflight  # noqa: E402
 from autoca.backend.export_html import EXPORT_CSP, render_a4_report  # noqa: E402
 from autoca.backend.gst_engine import (  # noqa: E402
@@ -788,6 +828,12 @@ class _Handler(BaseHTTPRequestHandler):
                     self._validate_non_negative_salary(body["return_data"])
                 self._json(200, run_critical_advisor(body, self.server.registry))
                 return
+            if path == "/api/v2/orchestrate/deep-check" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                case_obj = _validate_orchestrate_payload(body)
+                out = orchestrate_tax_case(case_obj)
+                self._json(200, scrub_nested(out))
+                return
             if path == "/api/v2/complex/demo" and self.command == "GET":
                 self._json(200, {"ok": True, "demo": DEMO_COMPLEX_PAYLOAD})
                 return
@@ -1308,6 +1354,58 @@ class _Handler(BaseHTTPRequestHandler):
                 dedup = _parse_opt_str_id(body.get("dedup_key"), "dedup_key")
                 job = self.server.store.jobs.enqueue(u["tenant_id"], "BULK_PORTFOLIO_AUDIT", body, dedup_key=dedup)
                 self._json(202, {"ok": True, "job": job})
+                return
+            if path == "/api/v2/firm/triage-batch" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                if u["role"] not in ("FIRM_OWNER", "FIRM_ADMIN", "STAFF"):
+                    raise AuthError(403, "FORBIDDEN", "Firm role required for bulk client triage")
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                if set(body.keys()) - {"cases"}:
+                    raise ValueError("Only 'cases' key is allowed")
+                cases = body.get("cases")
+                if not isinstance(cases, list) or not (1 <= len(cases) <= 200):
+                    raise ValueError("cases must be a JSON array with 1..200 draft items")
+                buckets: dict[str, int] = {
+                    "AUTO_DRAFT_VERIFIED_MATH": 0,
+                    "ORDER_DEPENDENT_REVIEW": 0,
+                    "NEEDS_INFO": 0,
+                    "CA_REQUIRED_BY_LAW": 0,
+                }
+                items: list[dict[str, Any]] = []
+                for idx, entry in enumerate(cases, start=1):
+                    if not isinstance(entry, dict):
+                        raise ValueError(f"cases[{idx - 1}] must be an object")
+                    ref = str(entry.get("case_ref") or f"CASE-{idx:03d}")[:40]
+                    raw_case = entry.get("case")
+                    validated = _validate_orchestrate_payload(raw_case)
+                    res = orchestrate_tax_case(validated)
+                    route = str(res["route"])
+                    buckets[route] = buckets.get(route, 0) + 1
+                    items.append({
+                        "case_ref": ref,
+                        "status": res["status"],
+                        "route": route,
+                        "risk_flags": res["risk_flags"],
+                        "ca_required_reasons": res["ca_required_reasons"],
+                        "needs_info_reasons": res["needs_info_reasons"],
+                        "opportunity_count": len(res["tax_optimizer"]["opportunities"]),
+                        "plan_hash": res["plan_hash"],
+                    })
+                total_n = len(items)
+                auto_n = buckets.get("AUTO_DRAFT_VERIFIED_MATH", 0)
+                ratio_str = f"{(Decimal(auto_n) * Decimal('100') / Decimal(total_n)).quantize(Decimal('0.01')):.2f}"
+                self._json(200, {
+                    "ok": True,
+                    "draft_only": True,
+                    "label": "DRAFT_UNAPPROVED_NOT_CA_SIGNED",
+                    "total_cases": total_n,
+                    "buckets": buckets,
+                    "auto_draft_ratio_pct": ratio_str,
+                    "items": items,
+                    "claims": {"approved": False, "filing_ready": False, "ca_reviewed": False, "production_ready": False},
+                })
                 return
             if path.startswith("/api/v2/jobs/"):
                 u, _tok, _src = self._auth_user(require=True)

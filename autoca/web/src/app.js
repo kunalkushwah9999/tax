@@ -1894,6 +1894,32 @@ async function init() {
       $("audit-status").textContent = err.message;
     }
   });
+async function runOrchestrateDeepCheck() {
+  await withButtonLock("deep-check-btn", async () => {
+    const outEl = $("deep-check-result");
+    if (!outEl) return;
+    try {
+      const invRaw = String($("easy-invest")?.value || "0").replace(/,/g, "").trim() || "0";
+      const invNum = /^\d+(\.\d{1,2})?$/.test(invRaw) ? invRaw : "0.00";
+      const payload = {
+        period: "FY2025-26",
+        filing_type: "ORIGINAL",
+        deductions_claimed: { "80C": invNum.includes(".") ? invNum : `${invNum}.00` },
+      };
+      const r = await apiJson("POST", "/api/v2/orchestrate/deep-check", payload);
+      const opts = (r.tax_optimizer && r.tax_optimizer.opportunities) || [];
+      const optSummary = opts.slice(0, 3).map((o) => `${o.id}: ${o.headroom_inr === "0.00" ? o.section : formatInr(o.headroom_inr)}`).join(" | ");
+      const flags = (r.risk_flags || []).join(", ") || "none";
+      outEl.textContent = `DRAFT ROUTE: ${r.route} · stages=${r.stage_count} · opportunities=${opts.length} (${optSummary || "none"}) · flags=${flags} · plan_hash=${String(r.plan_hash || "").slice(0, 12)}... · CA signed=0/30`;
+      outEl.className = r.route === "CA_REQUIRED_BY_LAW" ? "alert alert-warn mt-sm mono" : "alert alert-ok mt-sm mono";
+    } catch (err) {
+      outEl.className = "alert alert-warn mt-sm mono";
+      renderError(outEl, err.message);
+    }
+  });
+}
+
+  $("deep-check-btn")?.addEventListener("click", runOrchestrateDeepCheck);
   $("btn-verify-audit").addEventListener("click", async () => {
     try {
       const r = await apiJson("GET", "/api/v2/audit/verify");
