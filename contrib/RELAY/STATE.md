@@ -35,7 +35,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | A06 | DIFFERENTIAL FUZZING AND REGRESSION CORPUS | A | [P0, after A05] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: 20000/20000 fuzz seed=20261227 (0 mismatches, 55.4s NOT_REPRESENTATIVE) |
 | A19 | DUAL-ENGINE COMPLEX-CASE MATRIX | A | [P1, after A18 unit 1 and A06] | PENDING | - |
 | A07 | CONTRACT v1.1 FREEZE (PRE-AUTHORISED BY THE TEAM LEAD, 23 Dec 2026) | A | [P1, after A00] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: ADR-017, C1-C6 verified, ENGINE_ACCEPT_V1_1=False default, all 3 v1.1 proposals 2/2 OK, 2/2 tests, 4/4 mutants |
-| A08 | ITR FORM SELECTION (founder item B) | A | [P1, after A07] | PENDING | - |
+| A08 | ITR FORM SELECTION (founder item B) | A | [P1, after A07] | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: form_selection_hook.py (advisory, never mutates tax), 50L boundary, F01..F12 12/12 CALCULATED_UNAPPROVED (F02 ADR-011 ORDER_DEPENDENT), 2/2 tests, 5/5 mutants |
 | A09 | CAPITAL-GAINS FAMILY WIRING (founder item D1) | A | [P1, after A07 and A08] | PENDING | - |
 | A10 | PRESUMPTIVE AND TRADER WIRING (founder item D2) | A | [P1, after A07 and A09 units 1-2] | PENDING | - |
 | A11 | COMPLIANCE STAGE: 234A, 234B, 234C, 234F, 140A, 244A (founder item D3) | A | [P1, after A07] | PENDING | - |
