@@ -78,7 +78,7 @@ Rows are in the order in which a lane works. Statuses: PENDING, IN_PROGRESS, DON
 | C14 | CAPACITY AND LOAD-TEST RUNBOOK | C | [P3, after C08]  (ops/loadtest G-LT-01..04) | PENDING | - |
 | C15 | FAULT INJECTION, CONCURRENCY AND RECOVERY SUITE | C | [P2, after C01] | PENDING | - |
 | C16 | STAGE B DECISION: PLATFORM LANGUAGE, DATABASE AND SERVICES (ADR-015) | C | [P2, after C07; uses the evidence of C14] | PENDING | - |
-| D08 | UX AUDIT, TARGET JOURNEYS AND THE ONE-FRONTEND DECISION | D | [P0, no dependency]  (founder directive of 25 Dec 2026) | PENDING | - |
+| D08 | UX AUDIT, TARGET JOURNEYS AND THE ONE-FRONTEND DECISION | D | [P0, no dependency]  (founder directive of 25 Dec 2026) | DONE_UNVERIFIED | R11, 2026-12-27, relay/integrate-r12: Chromium 156 shots (360/768/1366) of both UIs, U1-U12 table, F1-F5 confirmed + D08-N1..N4, docs/ux/{UX_AUDIT,JOURNEYS,DECISION_ONE_FRONTEND,BRIEF}.md |
 | D09 | SIMPLE MODE SHELL AND NAVIGATION | D | [P0, after D08] | PENDING | - |
 | D10 | GUIDED "CHECK MY TAX" FLOW IN PLAIN LANGUAGE | D | [P0, after D09] | PENDING | - |
 | D11 | PRIVACY-BY-DEFAULT SCREENS | D | [P0, with C17 (server first)]  (5.9 P1 to P12) | PENDING | - |
