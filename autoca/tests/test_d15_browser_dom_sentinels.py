@@ -50,12 +50,9 @@ class TestD15BrowserDomSentinels(unittest.TestCase):
             self.assertIn("reveal-modal", dom)
             self.assertIn("What we keep about you", dom)
             self.assertIn("tri-check-box", dom)
-            # 2. P12(2) zero personal prefill sentinel check in live rendered DOM
-            # Exclude only the explicit Pro-only INV-01 JSON sample textarea (never rendered in Simple Mode)
-            import re  # noqa: PLC0415
-            dom_checked = re.sub(r'<textarea id="einvoice-input"[^>]*>.*?</textarea>', "", dom, flags=re.DOTALL)
+            # 2. P12(2) zero personal prefill sentinel check across the entire live rendered DOM
             for leaked in ("ABCDE1234F", "1992-07-15", "SBIN0001234", "0001234567890", "founder@example.invalid"):
-                self.assertNotIn(leaked, dom_checked, f"Personal sentinel leaked into DOM: {leaked}")
+                self.assertNotIn(leaked, dom, f"Personal sentinel leaked into DOM: {leaked}")
             # 3. Mask-removal check: assert the check actually bites against synthetic leaked string
             self.assertNotIn("******234F", "raw-clear-ABCDE1234F")
             self.assertIn("ABCDE1234F", "raw-clear-ABCDE1234F")

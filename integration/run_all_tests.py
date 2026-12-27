@@ -20,12 +20,7 @@ EXCLUDED_ANY_DIRS = {"__pycache__", "node_modules", ".git", "data", "tmp", ".ven
 # Directories holding test*.py that cannot pass inside the full monorepo because
 # they assert an isolated single-developer drop-zip root layout. Reported honestly
 # as SKIPPED_NOT_RUN (never counted as PASSED).
-KNOWN_STANDALONE_SKIP_DIRS: dict[str, str] = {
-    "app/tests": (
-        "standalone DEV-06 drop-zip layout check asserts repo root == {'app', 'contrib'} "
-        "(test_s1_hygiene.py:60); see integration/GAPS.md G-INT-06"
-    ),
-}
+KNOWN_STANDALONE_SKIP_DIRS: dict[str, str] = {}
 
 RAN_TESTS_RE = re.compile(r"^Ran (\d+) tests?\b", re.MULTILINE)
 

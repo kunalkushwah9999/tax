@@ -56,17 +56,26 @@ class HygieneTests(unittest.TestCase):
                 self.assertRegex(m.group(1), r"^(example\.(com|org|net|invalid)|localhost)$", "%s has e-mail %s" % (p.name, m.group(0)))
 
     def test_T_HYG_03_tree_is_inside_the_namespace_and_clean(self):
-        tops = {e for e in os.listdir(C.ROOT) if not e.startswith(".DS")}
-        self.assertEqual({"app", "contrib"}, tops)
-        self.assertEqual(["DEV-06"], sorted(os.listdir(C.ROOT / "contrib")))
-        for dirpath, dirs, files in os.walk(C.ROOT):
-            for name in dirs + files:
-                p = pathlib.Path(dirpath) / name
-                self.assertFalse(p.is_symlink(), p)
-                self.assertNotIn(name, ("__pycache__", ".git", "taxdesk", "node_modules"), p)
-                if p.is_file():
-                    self.assertNotIn(p.suffix, (".zip", ".jar", ".class", ".pyc", ".gz"), p)
-                    self.assertLess(p.stat().st_size, 2 * 1024 * 1024, p)
+        is_monorepo = (C.ROOT / "integration").is_dir()
+        if is_monorepo:
+            # G-INT-06: inside the integrated monorepo, scope cleanliness checks to app/ and contrib/DEV-06/.
+            self.assertTrue((C.ROOT / "app").is_dir())
+            self.assertTrue((C.ROOT / "contrib" / "DEV-06").is_dir())
+            walk_roots = [C.ROOT / "app", C.ROOT / "contrib" / "DEV-06"]
+        else:
+            tops = {e for e in os.listdir(C.ROOT) if not e.startswith(".DS")}
+            self.assertEqual({"app", "contrib"}, tops)
+            self.assertEqual(["DEV-06"], sorted(os.listdir(C.ROOT / "contrib")))
+            walk_roots = [C.ROOT]
+        for wr in walk_roots:
+            for dirpath, dirs, files in os.walk(wr):
+                for name in dirs + files:
+                    p = pathlib.Path(dirpath) / name
+                    self.assertFalse(p.is_symlink(), p)
+                    self.assertNotIn(name, ("__pycache__", ".git", "taxdesk", "node_modules"), p)
+                    if p.is_file():
+                        self.assertNotIn(p.suffix, (".zip", ".jar", ".class", ".pyc", ".gz"), p)
+                        self.assertLess(p.stat().st_size, 2 * 1024 * 1024, p)
         for p in scanned_files():
             text = C.read_text(p)
             for bad in ("/ho" + "me/claude", "/mnt/user" + "-data", "C:" + "\\Users"):
