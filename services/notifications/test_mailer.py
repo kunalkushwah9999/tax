@@ -44,6 +44,9 @@ class NotificationTests(unittest.TestCase):
         ok_empty, rem_empty = consume_backup_code("   ", rem_ws)
         self.assertFalse(ok_empty)
         self.assertEqual(len(rem_empty), 2)
+        ok_nonstr, rem_nonstr = consume_backup_code(None, rem_ws)  # type: ignore[arg-type]
+        self.assertFalse(ok_nonstr)
+        self.assertEqual(len(rem_nonstr), 2)
         with self.assertRaises(ValueError):
             generate_backup_codes(0)
         with self.assertRaises(ValueError):

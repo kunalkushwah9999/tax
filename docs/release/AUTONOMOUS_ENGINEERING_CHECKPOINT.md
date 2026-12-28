@@ -20,6 +20,11 @@
   - `autoca/web/`: wired `DELETE /api/v2/losses/{id}` button, `POST /api/v2/tds/quarterly-draft` accordion (`#btn-run-tds-qtr`, `traces_filed=false`), and `POST /api/v2/ca/signoff-validate` accordion (`#btn-validate-signoff`, `icai_portal_udin_verified=false`, `approved=false`) + `autocomplete` password hygiene (`62/64` routes wired directly in UI; remaining 2 are `advance-tax` via `runCompute` & internal `stats`).
   - Expanded `autoca/tests/test_selenium_e2e.py`: added signoff-validate, quarterly TDS draft, loss lot Add->Delete round-trip, and **all 9 tabs** mobile `360x800` overflow check (`157/157` `autoca/tests` OK; `manifest OK: 100 file(s)`).
   - Full master runner `integration/run_all_tests.py`: **`76/76 suites PASSED; skipped_not_run=0; failed=[]; elapsed=128.9s`** (`web/check_mutations` `44/44`, `web/node_tests` `15/15`, `qa/tests` `173/173`, `taxdesk/` seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` intact, `qa/release_gates.py` honestly `GATE_CLOSED` / `DRAFT ONLY`).
+- **Completed in Wave 3:**
+  - `services/gateway_go/pool.go`: fixed `w.cmd` timeout data race with `atomic.Pointer[os.Process]`; added `TestMetricsMalformedJSONAndTimeoutRaceFree` (`go vet` + `go test -race`: **`4/4 PASS`**, batch 400 = `12.42 ms` `NOT_REPRESENTATIVE`).
+  - `autoca/backend/server.py`: fixed `gst_rate_pct` `Decimal(InvalidOperation)` 500 edge case on `/api/v2/gst/dukaan-monthly` (`"abc"`, `None`, `True`, `18.0` now cleanly return 400/422; `test_dukaan_gst.py` expanded).
+  - Added deterministic mutation suites: `services/billing/check_mutations.py` (**`6/6` killed**), `services/notifications/check_mutations.py` (**`5/5` killed**; added `None` code test).
+  - `autoca/web/index.html` a11y audit: `0` duplicate IDs, `0` images missing `alt`, `0` buttons missing `type`, all 22 checkboxes wrapped in `<label>`.
   - `python3 -I -B integration/run_all_tests.py`
   - `cd services/gateway_go && go vet ./... && go test -race -v ./...`
   - `python3 -I -B integration/scan_repo.py --all`

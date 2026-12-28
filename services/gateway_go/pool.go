@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"sync"
 	"sync/atomic"
@@ -23,6 +24,7 @@ type cppWorker struct {
 	bin    string
 	params string
 	cmd    *exec.Cmd
+	proc   atomic.Pointer[os.Process]
 	stdin  io.WriteCloser
 	stdout *bufio.Reader
 	alive  bool
@@ -53,6 +55,7 @@ func (w *cppWorker) startLocked() error {
 		return err
 	}
 	w.cmd = cmd
+	w.proc.Store(cmd.Process)
 	w.stdin = inPipe
 	w.stdout = bufio.NewReaderSize(outPipe, 64*1024)
 	w.alive = true
@@ -75,6 +78,7 @@ func (w *cppWorker) killLocked() {
 		_ = w.cmd.Process.Kill()
 		_, _ = w.cmd.Process.Wait()
 	}
+	w.proc.Store(nil)
 	w.cmd = nil
 	w.stdout = nil
 	w.alive = false
@@ -145,9 +149,9 @@ func (w *cppWorker) compute(ctx context.Context, payload []byte) ([]byte, error)
 	case r := <-ch:
 		return r.data, r.err
 	case <-ctx.Done():
-		// Best-effort abort so a wedged C++20 daemon unblocks immediately instead of leaking w.mu.
-		if w.cmd != nil && w.cmd.Process != nil {
-			_ = w.cmd.Process.Kill()
+		// Race-free abort via atomic process pointer so a wedged daemon unblocks promptly.
+		if p := w.proc.Load(); p != nil {
+			_ = p.Kill()
 		}
 		return nil, ctx.Err()
 	}

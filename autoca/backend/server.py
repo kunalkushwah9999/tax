@@ -1013,8 +1013,13 @@ class _Handler(BaseHTTPRequestHandler):
                     raise ValueError(f"Unknown field(s): {', '.join(extra_k[:5])}")
                 sales = _parse_money_strict(body.get("sales_taxable"), "sales_taxable")
                 rate_raw = body.get("gst_rate_pct", "18")
-                rate_d = Decimal(str(rate_raw))
-                if isinstance(rate_raw, (bool, float)) or rate_d not in (Decimal("0"), Decimal("5"), Decimal("12"), Decimal("18"), Decimal("28"), Decimal("40")):
+                if isinstance(rate_raw, bool) or not isinstance(rate_raw, (str, int)):
+                    raise ValueError("gst_rate_pct must be one of 0, 5, 12, 18, 28, 40 (string/int)")
+                try:
+                    rate_d = Decimal(str(rate_raw).strip())
+                except Exception as exc:
+                    raise ValueError("gst_rate_pct must be a valid GST slab number") from exc
+                if rate_d not in (Decimal("0"), Decimal("5"), Decimal("12"), Decimal("18"), Decimal("28"), Decimal("40")):
                     raise ValueError("gst_rate_pct must be one of 0, 5, 12, 18, 28, 40 (string/int)")
                 inter_state = _parse_strict_bool(body.get("inter_state"), False)
                 is_qrmp = _parse_strict_bool(body.get("is_qrmp"), False)
