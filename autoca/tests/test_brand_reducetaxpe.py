@@ -57,6 +57,14 @@ class TestReduceTaxPeBrandAndPwa(unittest.TestCase):
         assetlinks = json.loads((REPO_ROOT / "autoca" / "web" / ".well-known" / "assetlinks.json.template").read_text(encoding="utf-8"))
         self.assertEqual(assetlinks[0]["target"]["namespace"], "android_app")
 
+        app_js = (REPO_ROOT / "autoca" / "web" / "src" / "app.js").read_text(encoding="utf-8")
+        self.assertIn('serviceWorker.register("/sw.js"', app_js)
+
+        nginx_cfg = (REPO_ROOT / "autoca" / "deploy" / "nginx.conf.example").read_text(encoding="utf-8")
+        self.assertIn("client_max_body_size 8m;", nginx_cfg)
+        self.assertIn("/.well-known/assetlinks.json", nginx_cfg)
+        self.assertIn("Service-Worker-Allowed", nginx_cfg)
+
     def test_stdlib_png_icon_generator_dimensions(self) -> None:
         spec = importlib.util.spec_from_file_location("gen_icons", REPO_ROOT / "autoca" / "deploy" / "generate_pwa_icons.py")
         assert spec is not None and spec.loader is not None

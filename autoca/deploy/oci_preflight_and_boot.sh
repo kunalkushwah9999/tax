@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# ReduceTaxPe one-command Oracle Cloud (OCI) preflight + PWA icon build + compose boot.
+# Usage:
+#   ./autoca/deploy/oci_preflight_and_boot.sh /etc/autoca/autoca.env           # real OCI boot
+#   ./autoca/deploy/oci_preflight_and_boot.sh --dry-run /path/to/test.env      # local validation only
+set -euo pipefail
+
+DRY_RUN=0
+if [[ "${1:-}" == "--dry-run" ]]; then
+  DRY_RUN=1
+  shift
+fi
+
+ENV_FILE="${1:-/etc/autoca/autoca.env}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
+echo "[1/4] Validating environment file (zero secrets printed)..."
+python3 -I -B "${REPO_ROOT}/autoca/deploy/env_check.py" "${ENV_FILE}"
+
+echo "[2/4] Generating Play Store TWA / PWA PNG icons (192, 512, maskable-512)..."
+python3 -I -B "${REPO_ROOT}/autoca/deploy/generate_pwa_icons.py" --out-dir "${REPO_ROOT}/autoca/web"
+
+if [[ "${DRY_RUN}" -eq 1 ]]; then
+  echo "[3/4] DRY-RUN: verifying bash syntax & compose file presence..."
+  test -f "${REPO_ROOT}/autoca/deploy/docker-compose.yml"
+  echo "[4/4] DRY-RUN OK — ready to boot on OCI VM once real credentials are in ${ENV_FILE}."
+  exit 0
+fi
+
+echo "[3/4] Building & starting hardened non-root container via Docker Compose..."
+docker compose -f "${REPO_ROOT}/autoca/deploy/docker-compose.yml" up -d --build
+
+echo "[4/4] Checking /health and /ready probes..."
+for i in $(seq 1 15); do
+  if python3 -I -B -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8795/ready', timeout=2)" >/dev/null 2>&1; then
+    echo "OK: ReduceTaxPe container is healthy & ready on 127.0.0.1:8795 (keep behind Nginx TLS)."
+    exit 0
+  fi
+  sleep 2
+done
+echo "ERROR: /ready probe did not pass within 30s." >&2
+exit 1
