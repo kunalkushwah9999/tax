@@ -16,10 +16,18 @@ ZERO = Decimal("0.00")
 def _d(val: Any) -> Decimal:
     if val is None or val == "":
         return ZERO
-    try:
-        return Decimal(str(val))
-    except Exception:
+    if isinstance(val, bool):
+        raise ValueError(f"Boolean is not a valid monetary value: {val!r}")
+    s = str(val).replace(",", "").strip()
+    if s == "":
         return ZERO
+    try:
+        d = Decimal(s)
+    except (InvalidOperation, ValueError) as exc:
+        raise ValueError(f"Invalid decimal amount: {val!r}") from exc
+    if not d.is_finite():
+        raise ValueError(f"Non-finite decimal amount rejected: {val!r}")
+    return d
 
 
 def _m(val: Decimal) -> str:
