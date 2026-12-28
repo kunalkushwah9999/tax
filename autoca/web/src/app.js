@@ -1845,6 +1845,40 @@ async function init() {
       }
     });
   });
+  $("btn-saas-entitlement")?.addEventListener("click", async () => {
+    await withButtonLock("btn-saas-entitlement", async () => {
+      const host = $("saas-entitlement-result");
+      if (!host) return;
+      try {
+        const feat = $("saas-feature-select")?.value || "BULK_TRIAGE";
+        const usage = feat === "RETURNS_QUOTA" ? 2 : 0;
+        const r = await apiJson("POST", "/api/v2/saas/entitlement-check", {
+          plan_id: $("saas-plan-select")?.value || "FREE",
+          feature: feat,
+          current_usage: usage,
+        });
+        const e = r.entitlement;
+        host.className = `alert ${e.allowed ? "alert-ok" : "alert-warn"} mono mt-sm`;
+        host.textContent = `${e.plan_id} · ${e.feature} -> allowed=${e.allowed} (${e.reason})${e.upgrade_to ? ` · upgrade_to=${e.upgrade_to}` : ""}`;
+      } catch (err) {
+        renderError(host, err.message);
+      }
+    });
+  });
+  $("btn-saas-metrics")?.addEventListener("click", async () => {
+    await withButtonLock("btn-saas-metrics", async () => {
+      const host = $("saas-metrics-result");
+      if (!host) return;
+      try {
+        const r = await apiJson("GET", "/api/v2/saas/metrics");
+        const m = r.metrics;
+        host.className = "alert alert-info mono mt-sm";
+        host.textContent = `source=${m.data_source} · projected=${m.projected} · active=${m.active_accounts} · MRR=${formatInr(m.mrr_inr)} · ARR=${formatInr(m.arr_inr)} · refunded=${formatInr(m.refunded_inr)} · live_payments_enabled=${m.live_payments_enabled}`;
+      } catch (err) {
+        renderError(host, err.message);
+      }
+    });
+  });
   $("btn-validate-signoff")?.addEventListener("click", () => runJsonTool("/api/v2/ca/signoff-validate", "signoff-val-input", "signoff-val-result", (r) => `Format/Hash Valid: ${r.validation.format_and_hash_valid} · ICAI Verified: ${r.validation.icai_portal_udin_verified} · approved=${r.validation.claims.approved} · Issues: ${(r.validation.issues || []).join("; ") || "none"}`, "btn-validate-signoff"));
   $("btn-advisor-demo").addEventListener("click", async () => {
     try {

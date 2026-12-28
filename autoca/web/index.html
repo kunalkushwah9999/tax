@@ -909,9 +909,11 @@
             <button id="btn-add-client" type="button" class="btn btn-primary btn-sm">Add Client</button>
             <button id="btn-verify-audit" type="button" class="btn btn-secondary btn-sm">Verify Audit Hash Chain</button>
             <button id="btn-bulk-recompute" type="button" class="btn btn-ghost btn-sm">Queue Bulk Portfolio Audit Job</button>
+            <button id="btn-saas-metrics" type="button" class="btn btn-ghost btn-sm">Refresh Billing Metrics (Owner)</button>
           </div>
           <div id="audit-status" class="mt-sm"></div>
           <div id="bulk-job-status" class="mt-sm"></div>
+          <div id="saas-metrics-result" class="alert hidden mt-sm mono" role="status" aria-live="polite"></div>
 
           <div class="card mt-md" id="triage-batch-panel" role="region" aria-labelledby="triage-batch-heading">
             <h3 id="triage-batch-heading">Bulk Client Triage Queue (1–200 Draft Cases)</h3>
@@ -1137,6 +1139,22 @@
           </div>
         </div>
         <div id="saas-preview-result" class="alert hidden mt-sm mono" role="status" aria-live="polite"></div>
+        <div class="grid-3 mt-sm">
+          <div class="field">
+            <label for="saas-feature-select">Check Feature / Quota Gate</label>
+            <select id="saas-feature-select">
+              <option value="BULK_TRIAGE" selected>BULK_TRIAGE (CA Firm)</option>
+              <option value="DUKAAN_GST_MONTHLY">DUKAAN_GST_MONTHLY (SMB)</option>
+              <option value="FOREIGN_RSU_TTBR">FOREIGN_RSU_TTBR (Pro)</option>
+              <option value="RETURNS_QUOTA">RETURNS_QUOTA (usage=2)</option>
+              <option value="CLIENTS_QUOTA">CLIENTS_QUOTA (usage=0)</option>
+            </select>
+          </div>
+          <div class="action-bar">
+            <button id="btn-saas-entitlement" type="button" class="btn btn-ghost btn-sm">Check Server Entitlement</button>
+          </div>
+        </div>
+        <div id="saas-entitlement-result" class="alert hidden mt-sm mono" role="status" aria-live="polite"></div>
       </div>
     </section>
   </main>
