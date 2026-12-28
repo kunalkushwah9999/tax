@@ -17,12 +17,49 @@ Safety guarantees:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import base64
+from email.message import EmailMessage
 import hashlib
 import hmac
+import json
 import os
-from typing import Any, Mapping
+import smtplib
+import ssl
+from typing import Any, Callable, Mapping
+import urllib.error
+import urllib.request
 
 from .saas_billing import verify_webhook_event
+
+ANTI_PHISHING_FOOTER_EN = "ReduceTaxPe will never ask for your e-filing password or OTP over phone or chat."
+ANTI_PHISHING_FOOTER_HI = "ReduceTaxPe kabhi bhi phone ya chat par aapka e-filing password ya OTP nahi maangega."
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        return None
+
+
+def _has_crlf(value: str) -> bool:
+    return "\r" in value or "\n" in value or "\x00" in value
+
+
+def _default_https_post(
+    url: str,
+    *,
+    headers: Mapping[str, str],
+    body: bytes,
+    timeout_s: float = 10.0,  # not money
+    opener: Callable[..., Any] | None = None,
+) -> tuple[int, bytes]:
+    if not url.startswith("https://"):
+        raise ValueError("HTTPS_REQUIRED")
+    req = urllib.request.Request(url, data=body, method="POST", headers=dict(headers))
+    if opener is not None:
+        return opener(req, timeout_s)
+    built = urllib.request.build_opener(_NoRedirectHandler())
+    with built.open(req, timeout=timeout_s) as resp:
+        return int(resp.status), resp.read(65536)
 
 
 def _is_real(env: Mapping[str, str], key: str) -> bool:
@@ -189,11 +226,89 @@ def handle_pg_webhook(raw_payload: bytes, signature_hex: str, seen_events: set[s
     return {**res, "adapter": "PAYMENT_GATEWAY", "external_call_made": False}
 
 
-def send_whatsapp_alert(to_phone: str, template_id: str, *, consent_granted: bool, env: Mapping[str, str] | None = None) -> dict[str, Any]:
+def verify_razorpay_payment_signature(
+    order_id: str,
+    payment_id: str,
+    signature_hex: str,
+    env: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    src = os.environ if env is None else env
+    blocked = _gate_result("PAYMENT_GATEWAY", src, action="VERIFY_PAYMENT_SIGNATURE")
+    if blocked:
+        return blocked
+    oid = str(order_id or "").strip()
+    pid = str(payment_id or "").strip()
+    sig = str(signature_hex or "").strip().lower()
+    if not oid or not pid or "|" in oid or "|" in pid or len(sig) != 64:
+        return {"ok": False, "code": "INVALID_SIGNATURE_INPUT", "adapter": "PAYMENT_GATEWAY", "external_call_made": False}
+    key_sec = str(src.get("PG_KEY_SECRET") or "").encode("utf-8")
+    expected = hmac.new(key_sec, f"{oid}|{pid}".encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        return {"ok": False, "code": "INVALID_PAYMENT_SIGNATURE", "adapter": "PAYMENT_GATEWAY", "external_call_made": False}
+    return {"ok": True, "code": "PAYMENT_SIGNATURE_VERIFIED", "adapter": "PAYMENT_GATEWAY", "external_call_made": False}
+
+
+def create_pg_order(
+    amount_paise: int,
+    receipt: str,
+    *,
+    currency: str = "INR",
+    env: Mapping[str, str] | None = None,
+    http_opener: Callable[..., Any] | None = None,
+) -> dict[str, Any]:
+    src = os.environ if env is None else env
+    if isinstance(amount_paise, bool) or not isinstance(amount_paise, int) or amount_paise < 100:
+        return {"ok": False, "code": "INVALID_AMOUNT_PAISE", "external_call_made": False}
+    cur = str(currency or "").strip().upper()
+    rcpt = str(receipt or "").strip()
+    if cur != "INR" or not rcpt or len(rcpt) > 40 or _has_crlf(rcpt):
+        return {"ok": False, "code": "INVALID_ORDER_PARAMS", "external_call_made": False}
+    blocked = _gate_result("PAYMENT_GATEWAY", src, action="CREATE_ORDER")
+    if blocked:
+        return blocked
+    if str(src.get("PG_PROVIDER") or "").strip().lower() != "razorpay":
+        return {"ok": False, "code": "UNSUPPORTED_PG_PROVIDER", "adapter": "PAYMENT_GATEWAY", "external_call_made": False}
+    creds = f"{src['PG_KEY_ID'].strip()}:{src['PG_KEY_SECRET'].strip()}".encode("utf-8")
+    auth = "Basic " + base64.b64encode(creds).decode("ascii")
+    payload = json.dumps({"amount": amount_paise, "currency": "INR", "receipt": rcpt}).encode("utf-8")
+    try:
+        status, raw = _default_https_post(
+            "https://api.razorpay.com/v1/orders",
+            headers={"Authorization": auth, "Content-Type": "application/json"},
+            body=payload,
+            opener=http_opener,
+        )
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return {"ok": False, "code": "PG_TRANSPORT_ERROR", "adapter": "PAYMENT_GATEWAY", "external_call_made": True}
+    if status < 200 or status >= 300:
+        return {"ok": False, "code": "PG_HTTP_ERROR", "http_status": status, "adapter": "PAYMENT_GATEWAY", "external_call_made": True}
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except ValueError:
+        return {"ok": False, "code": "PG_INVALID_RESPONSE", "adapter": "PAYMENT_GATEWAY", "external_call_made": True}
+    return {
+        "ok": bool(data.get("id")),
+        "code": "ORDER_CREATED" if data.get("id") else "PG_MISSING_ORDER_ID",
+        "adapter": "PAYMENT_GATEWAY",
+        "order_id": str(data.get("id") or ""),
+        "amount_paise": amount_paise,
+        "external_call_made": True,
+    }
+
+
+def send_whatsapp_alert(
+    to_phone: str,
+    template_id: str,
+    *,
+    consent_granted: bool,
+    env: Mapping[str, str] | None = None,
+    http_opener: Callable[..., Any] | None = None,
+) -> dict[str, Any]:
     src = os.environ if env is None else env
     if consent_granted is not True:
         return {"ok": False, "code": "EXPLICIT_CONSENT_REQUIRED", "external_call_made": False}
-    if not str(template_id or "").strip():
+    tpl = str(template_id or "").strip()
+    if not tpl or _has_crlf(tpl):
         return {"ok": False, "code": "TEMPLATE_ID_REQUIRED", "external_call_made": False}
     digits = "".join(ch for ch in str(to_phone or "") if ch.isdigit())
     if len(digits) < 10 or len(digits) > 15:
@@ -201,28 +316,112 @@ def send_whatsapp_alert(to_phone: str, template_id: str, *, consent_granted: boo
     blocked = _gate_result("WHATSAPP_WABA", src, action="SEND_TEMPLATE")
     if blocked:
         return blocked
+    phone_id = str(src["WABA_PHONE_NUMBER_ID"]).strip()
+    if not phone_id.isdigit():
+        return {"ok": False, "code": "INVALID_WABA_PHONE_ID", "adapter": "WHATSAPP_WABA", "external_call_made": False}
+    lang = str(src["WABA_TEMPLATE_LANG"]).strip() or "en"
+    payload = json.dumps({
+        "messaging_product": "whatsapp",
+        "to": digits,
+        "type": "template",
+        "template": {"name": tpl, "language": {"code": lang}},
+    }).encode("utf-8")
+    try:
+        status, raw = _default_https_post(
+            f"https://graph.facebook.com/v21.0/{phone_id}/messages",
+            headers={
+                "Authorization": f"Bearer {src['WABA_TOKEN'].strip()}",
+                "Content-Type": "application/json",
+            },
+            body=payload,
+            opener=http_opener,
+        )
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return {"ok": False, "code": "WABA_TRANSPORT_ERROR", "adapter": "WHATSAPP_WABA", "to_masked": f"***{digits[-4:]}", "external_call_made": True}
+    if status < 200 or status >= 300:
+        return {"ok": False, "code": "WABA_HTTP_ERROR", "http_status": status, "adapter": "WHATSAPP_WABA", "to_masked": f"***{digits[-4:]}", "external_call_made": True}
+    msg_id = ""
+    try:
+        parsed = json.loads(raw.decode("utf-8"))
+        msgs = parsed.get("messages") or []
+        if msgs and isinstance(msgs[0], dict):
+            msg_id = str(msgs[0].get("id") or "")
+    except ValueError:
+        msg_id = ""
     return {
-        "ok": False,
-        "code": "HTTP_TRANSPORT_PENDING_META_WABA_APPROVAL",
+        "ok": True,
+        "code": "WABA_ACCEPTED",
         "adapter": "WHATSAPP_WABA",
         "to_masked": f"***{digits[-4:]}",
-        "external_call_made": False,
+        "message_id": msg_id,
+        "external_call_made": True,
     }
 
 
-def send_smtp_notice(to_email: str, subject: str, *, env: Mapping[str, str] | None = None) -> dict[str, Any]:
+def send_smtp_notice(
+    to_email: str,
+    subject: str,
+    *,
+    body: str = "",
+    lang: str = "en",
+    env: Mapping[str, str] | None = None,
+    smtp_factory: Callable[..., Any] | None = None,
+) -> dict[str, Any]:
     src = os.environ if env is None else env
-    if "@" not in str(to_email or "") or not str(subject or "").strip():
+    to_s = str(to_email or "").strip()
+    subj_s = str(subject or "").strip()
+    if "@" not in to_s or not subj_s:
         return {"ok": False, "code": "INVALID_EMAIL_OR_SUBJECT", "external_call_made": False}
+    if _has_crlf(to_s) or _has_crlf(subj_s):
+        return {"ok": False, "code": "HEADER_INJECTION_BLOCKED", "external_call_made": False}
     blocked = _gate_result("SMTP_EMAIL", src, action="SEND_EMAIL")
     if blocked:
-        return {**blocked, "to_masked": _mask_email(to_email)}
+        return {**blocked, "to_masked": _mask_email(to_s)}
+    from_s = str(src["SMTP_FROM"]).strip()
+    if "@" not in from_s or _has_crlf(from_s):
+        return {"ok": False, "code": "INVALID_SMTP_FROM", "adapter": "SMTP_EMAIL", "to_masked": _mask_email(to_s), "external_call_made": False}
+    try:
+        port = int(str(src["SMTP_PORT"]).strip())
+    except ValueError:
+        return {"ok": False, "code": "INVALID_SMTP_PORT", "adapter": "SMTP_EMAIL", "to_masked": _mask_email(to_s), "external_call_made": False}
+    if port < 1 or port > 65535:
+        return {"ok": False, "code": "INVALID_SMTP_PORT", "adapter": "SMTP_EMAIL", "to_masked": _mask_email(to_s), "external_call_made": False}
+    footer = ANTI_PHISHING_FOOTER_HI if lang == "hi" else ANTI_PHISHING_FOOTER_EN
+    msg = EmailMessage()
+    msg["From"] = from_s
+    msg["To"] = to_s
+    msg["Subject"] = subj_s
+    msg.set_content(f"{body}\n\n--\n{footer}" if body else footer)
+    host = str(src["SMTP_HOST"]).strip()
+    use_ssl = port == 465
+    ctx = ssl.create_default_context()
+    factory = smtp_factory or (smtplib.SMTP_SSL if use_ssl else smtplib.SMTP)
+    try:
+        if use_ssl:
+            client = factory(host, port, timeout=10, context=ctx)
+        else:
+            client = factory(host, port, timeout=10)
+        try:
+            client.ehlo()
+            if not use_ssl:
+                client.starttls(context=ctx)
+                client.ehlo()
+            client.login(str(src["SMTP_USER"]).strip(), str(src["SMTP_PASSWORD"]))
+            client.send_message(msg)
+        finally:
+            try:
+                client.quit()
+            except Exception:
+                pass
+    except Exception:
+        return {"ok": False, "code": "SMTP_SEND_FAILED", "adapter": "SMTP_EMAIL", "to_masked": _mask_email(to_s), "external_call_made": True}
     return {
-        "ok": False,
-        "code": "SMTP_TRANSPORT_PENDING_HOST_VERIFY",
+        "ok": True,
+        "code": "SMTP_SENT",
         "adapter": "SMTP_EMAIL",
-        "to_masked": _mask_email(to_email),
-        "external_call_made": False,
+        "to_masked": _mask_email(to_s),
+        "tls": "SSL" if use_ssl else "STARTTLS",
+        "external_call_made": True,
     }
 
 

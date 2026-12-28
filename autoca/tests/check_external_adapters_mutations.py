@@ -17,6 +17,9 @@ MUTANTS = [
     ("M04_DROP_KMS_URI_CHECK", "if pref is None or not uri.startswith(pref):", "if False:", True),
     ("M05_MASK_EMAIL_LEAK", 'return (local[:1] + "***@" + dom) if (sep and dom) else "***"', "return addr", True),
     ("M06_FLIP_PROD_VERIFIED", '"production_verified": False,', '"production_verified": True,', True),
+    ("M07_DROP_SMTP_CRLF_GUARD", "if _has_crlf(to_s) or _has_crlf(subj_s):", "if False:", True),
+    ("M08_DROP_PG_PAISE_INT_CHECK", "if isinstance(amount_paise, bool) or not isinstance(amount_paise, int) or amount_paise < 100:", "if False:", True),
+    ("M09_DROP_RZP_SIG_CHECK", "if not hmac.compare_digest(expected, sig):", "if False:", True),
 ]
 
 

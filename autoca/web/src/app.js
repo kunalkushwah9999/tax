@@ -1879,6 +1879,52 @@ async function init() {
       }
     });
   });
+  $("btn-int-readiness")?.addEventListener("click", async () => {
+    await withButtonLock("btn-int-readiness", async () => {
+      const host = $("int-readiness-result");
+      if (!host) return;
+      try {
+        const r = await apiJson("GET", "/api/v2/integrations/readiness");
+        const rd = r.readiness;
+        host.replaceChildren();
+        host.className = "card mt-sm";
+        const summary = document.createElement("div");
+        summary.className = "alert alert-info mono";
+        summary.textContent = `configured=${rd.credentials_configured}/${rd.total_adapters} · missing=${rd.credentials_missing} · production_verified=${rd.production_verified} · live_filing_verified=${rd.claims.live_filing_verified}`;
+        host.appendChild(summary);
+        const wrap = document.createElement("div");
+        wrap.className = "table-wrap mt-sm";
+        const tbl = document.createElement("table");
+        const thead = document.createElement("thead");
+        const htr = document.createElement("tr");
+        for (const h of ["Adapter", "Gate", "Status", "Live Flag", "Missing Env Vars"]) {
+          const th = document.createElement("th");
+          th.textContent = h;
+          htr.appendChild(th);
+        }
+        thead.appendChild(htr);
+        tbl.appendChild(thead);
+        const tbody = document.createElement("tbody");
+        for (const a of (rd.adapters || [])) {
+          const tr = document.createElement("tr");
+          const vals = [a.name, a.external_gate, a.status, `${a.live_flag}=${a.live_enabled}`, (a.missing_env_vars || []).join(", ") || "none"];
+          for (const v of vals) {
+            const td = document.createElement("td");
+            td.className = "mono";
+            td.textContent = v;
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        tbl.appendChild(tbody);
+        wrap.appendChild(tbl);
+        host.appendChild(wrap);
+      } catch (err) {
+        host.className = "mt-sm";
+        renderError(host, err.message);
+      }
+    });
+  });
   $("btn-validate-signoff")?.addEventListener("click", () => runJsonTool("/api/v2/ca/signoff-validate", "signoff-val-input", "signoff-val-result", (r) => `Format/Hash Valid: ${r.validation.format_and_hash_valid} · ICAI Verified: ${r.validation.icai_portal_udin_verified} · approved=${r.validation.claims.approved} · Issues: ${(r.validation.issues || []).join("; ") || "none"}`, "btn-validate-signoff"));
   $("btn-advisor-demo").addEventListener("click", async () => {
     try {

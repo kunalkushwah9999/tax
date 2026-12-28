@@ -15,6 +15,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from autoca.backend.external_adapters import (  # noqa: E402
+    create_pg_order,
     handle_pg_webhook,
     integrations_readiness,
     send_smtp_notice,
@@ -23,6 +24,7 @@ from autoca.backend.external_adapters import (  # noqa: E402
     submit_itr_via_cbdt_eri,
     submit_tds_via_traces,
     verify_cloud_kms_uri,
+    verify_razorpay_payment_signature,
 )
 from autoca.backend.server import create_server  # noqa: E402
 
@@ -60,13 +62,72 @@ class TestExternalAdaptersFailClosed(unittest.TestCase):
             "WABA_TEMPLATE_LANG": "en",
         }
         self.assertEqual(send_whatsapp_alert("0000000000", "due_reminder", consent_granted=False, env=w_env)["code"], "EXPLICIT_CONSENT_REQUIRED")
-        r_wa = send_whatsapp_alert("0000000000", "due_reminder", consent_granted=True, env=w_env)
-        self.assertFalse(r_wa["external_call_made"])
+        captured_wa: dict = {}
+
+        def _fake_wa_opener(req, timeout_s):
+            captured_wa["url"] = req.full_url
+            captured_wa["auth"] = req.get_header("Authorization")
+            captured_wa["body"] = json.loads(req.data.decode("utf-8"))
+            captured_wa["timeout"] = timeout_s
+            return 200, json.dumps({"messages": [{"id": "wamid.synth1"}]}).encode("utf-8")
+
+        r_wa = send_whatsapp_alert("0000000000", "due_reminder", consent_granted=True, env=w_env, http_opener=_fake_wa_opener)
+        self.assertTrue(r_wa["ok"])
+        self.assertTrue(r_wa["external_call_made"])
         self.assertEqual(r_wa["to_masked"], "***0000")
+        self.assertEqual(r_wa["message_id"], "wamid.synth1")
+        self.assertEqual(captured_wa["url"], "https://graph.facebook.com/v21.0/123456/messages")
+        self.assertEqual(captured_wa["auth"], "Bearer synth_tok_only")
+        self.assertEqual(captured_wa["body"]["template"]["name"], "due_reminder")
 
         r_sm = send_smtp_notice("alice@example.invalid", "Draft notice", env={})
         self.assertEqual(r_sm["to_masked"], "a***@example.invalid")
         self.assertNotIn("alice@example.invalid", json.dumps(r_sm))
+        self.assertEqual(send_smtp_notice("alice@example.invalid", "Line1\r\nBcc: x@example.invalid", env={})["code"], "HEADER_INJECTION_BLOCKED")
+
+        smtp_events: list[str] = []
+
+        class _FakeSMTP:
+            def __init__(self, host, port, timeout=10, context=None):
+                smtp_events.append(f"init:{host}:{port}:{context is not None}")
+
+            def ehlo(self):
+                smtp_events.append("ehlo")
+
+            def starttls(self, context=None):
+                smtp_events.append(f"starttls:{context is not None}")
+
+            def login(self, user, pwd):
+                smtp_events.append(f"login:{user}")
+
+            def send_message(self, msg):
+                smtp_events.append(f"send:{msg['Subject']}")
+                self.body = msg.get_content()
+
+            def quit(self):
+                smtp_events.append("quit")
+
+        s_env = {
+            "SMTP_ENABLED": "true",
+            "SMTP_HOST": "smtp.unit-test.test",
+            "SMTP_PORT": "587",
+            "SMTP_USER": "mailer",
+            "SMTP_PASSWORD": "unit-only-value",
+            "SMTP_FROM": "noreply@unit-test.test",
+        }
+        r_sm_ok = send_smtp_notice("bob@example.invalid", "Test Notice", body="Hello", env=s_env, smtp_factory=_FakeSMTP)
+        self.assertTrue(r_sm_ok["ok"])
+        self.assertEqual(r_sm_ok["tls"], "STARTTLS")
+        self.assertEqual(r_sm_ok["to_masked"], "b***@example.invalid")
+        self.assertEqual(smtp_events, ["init:smtp.unit-test.test:587:False", "ehlo", "starttls:True", "ehlo", "login:mailer", "send:Test Notice", "quit"])
+        self.assertEqual(send_smtp_notice("bob@example.invalid", "Bad port", env={**s_env, "SMTP_PORT": "99999"}, smtp_factory=_FakeSMTP)["code"], "INVALID_SMTP_PORT")
+
+        def _boom_smtp(*args, **kwargs):
+            raise OSError("unit-only-value leaked?")
+
+        r_sm_err = send_smtp_notice("bob@example.invalid", "Err Notice", env=s_env, smtp_factory=_boom_smtp)
+        self.assertEqual(r_sm_err["code"], "SMTP_SEND_FAILED")
+        self.assertNotIn("unit-only-value", json.dumps(r_sm_err))
 
         k_bad = {"CLOUD_KMS_ENABLED": "true", "KMS_PROVIDER": "OCI_VAULT", "KMS_KEY_URI": "bad-uri"}
         self.assertEqual(verify_cloud_kms_uri(k_bad)["code"], "INVALID_KMS_PROVIDER_OR_URI")
@@ -93,6 +154,24 @@ class TestExternalAdaptersFailClosed(unittest.TestCase):
         self.assertEqual(handle_pg_webhook(raw, "00" * 32, seen, live_env)["code"], "INVALID_SIGNATURE")
         self.assertEqual(handle_pg_webhook(raw, sig, seen, live_env)["code"], "VERIFIED")
         self.assertEqual(handle_pg_webhook(raw, sig, seen, live_env)["code"], "DUPLICATE_IGNORED")
+
+        # Razorpay checkout signature verification & order creation guards
+        good_sig = hmac.new(b"synth_key_sec", b"order_123|pay_456", hashlib.sha256).hexdigest()
+        self.assertEqual(verify_razorpay_payment_signature("order_123", "pay_456", good_sig, base_env)["code"], "LIVE_FLAG_DISABLED")
+        self.assertTrue(verify_razorpay_payment_signature("order_123", "pay_456", good_sig, live_env)["ok"])
+        self.assertEqual(verify_razorpay_payment_signature("order_123", "pay_456", "11" * 32, live_env)["code"], "INVALID_PAYMENT_SIGNATURE")
+        self.assertEqual(create_pg_order(True, "rcpt_1", env=live_env)["code"], "INVALID_AMOUNT_PAISE")  # type: ignore[arg-type]
+        self.assertEqual(create_pg_order(float("199.5"), "rcpt_1", env=live_env)["code"], "INVALID_AMOUNT_PAISE")  # not money; asserts rejection
+
+        def _fake_pg_opener(req, timeout_s):
+            self.assertEqual(req.full_url, "https://api.razorpay.com/v1/orders")
+            self.assertTrue(req.get_header("Authorization").startswith("Basic "))
+            return 200, json.dumps({"id": "order_synth_1"}).encode("utf-8")
+
+        r_ord = create_pg_order(49900, "rcpt_1", env=live_env, http_opener=_fake_pg_opener)
+        self.assertTrue(r_ord["ok"])
+        self.assertEqual(r_ord["order_id"], "order_synth_1")
+        self.assertEqual(r_ord["amount_paise"], 49900)
 
     def test_integrations_readiness_endpoint_owner_only(self) -> None:
         srv = create_server(host="127.0.0.1", port=0, db_path=":memory:", pool_size=1, pbkdf2_iterations=500, secure_cookies=False)
