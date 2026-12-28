@@ -72,9 +72,16 @@ class TestOrchestrateV2Endpoints(unittest.TestCase):
         self.assertEqual(st_a, 200)
         self.assertEqual(json.loads(raw_a)["route"], "CA_REQUIRED_BY_LAW")
 
-        # Closed schema rejects unknown key (e.g., PAN injected)
-        st_bad, _, _ = self._req("POST", "/api/v2/orchestrate/deep-check", {"period": "FY2025-26", "pan": "AAAAA0000A"})
-        self.assertIn(st_bad, (400, 422))
+        # Closed schema rejects unknown key (e.g., PAN injected) & malformed age/deductions/NaN
+        for bad_body in (
+            {"period": "FY2025-26", "pan": "AAAAA0000A"},
+            {"period": "FY2025-26", "deductions_claimed": "bad"},
+            {"period": "FY2025-26", "age_years": 200},
+            {"period": "FY2025-26", "age_years": True},
+            {"period": "FY2025-26", "deductions_claimed": {"80C": "NaN"}},
+        ):
+            st_bad, _, _ = self._req("POST", "/api/v2/orchestrate/deep-check", bad_body)
+            self.assertIn(st_bad, (400, 422), f"Should reject {bad_body}")
 
         # TY2026-27 strictly SCOPE_BLOCKED
         st_ty, _, raw_ty = self._req("POST", "/api/v2/orchestrate/deep-check", {"period": "TY2026-27"})

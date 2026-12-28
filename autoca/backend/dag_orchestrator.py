@@ -240,7 +240,7 @@ class TaxDagOrchestrator:
         period: str,
     ) -> dict[str, Any]:
         """Read-only FIFO-by-expiry statutory LossLedger evaluation (never mutates persisted DB rows)."""
-        from decimal import Decimal
+        from decimal import Decimal, InvalidOperation
 
         ledger = LossLedger()
         is_belated = str((req.get("filing") or {}).get("return_type") or "ORIGINAL").upper() == "BELATED"
@@ -262,11 +262,17 @@ class TaxDagOrchestrator:
             )
 
         def _pos_str(val: Any) -> str:
-            try:
-                d = Decimal(str(val or "0.00"))
-                return f"{max(Decimal('0.00'), d):.2f}"
-            except Exception:
+            if val in (None, ""):
                 return "0.00"
+            if isinstance(val, bool):
+                raise ValueError(f"Boolean is not a valid monetary value: {val!r}")
+            try:
+                d = Decimal(str(val).replace(",", "").strip())
+            except (InvalidOperation, ValueError) as exc:
+                raise ValueError(f"Invalid decimal amount: {val!r}") from exc
+            if not d.is_finite():
+                raise ValueError(f"Non-finite decimal amount rejected: {val!r}")
+            return f"{max(Decimal('0.00'), d):.2f}"
 
         cg = req.get("capital_gains") if isinstance(req.get("capital_gains"), dict) else {}
         biz = req.get("business") if isinstance(req.get("business"), dict) else {}

@@ -14,8 +14,8 @@ import os
 import re
 from typing import Any, Callable
 
-RE_PAN = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")
-RE_AADHAAR = re.compile(r"\b[2-9][0-9]{3}\s?[0-9]{4}\s?[0-9]{4}\b")
+RE_PAN = re.compile(r"\b[A-Za-z]{5}[0-9]{4}[A-Za-z]\b")
+RE_AADHAAR = re.compile(r"\b[2-9][0-9]{3}[\s-]?[0-9]{4}[\s-]?[0-9]{4}\b")
 RE_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 RE_PHONE = re.compile(r"\b(?:\+91[-\s]?)?[6-9][0-9]{9}\b")
 RE_ACCT = re.compile(r"\b[0-9]{11,18}\b")

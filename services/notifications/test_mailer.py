@@ -38,6 +38,20 @@ class NotificationTests(unittest.TestCase):
         ok2, rem2 = consume_backup_code(plain[0], rem1)
         self.assertFalse(ok2)
         self.assertEqual(len(rem2), 3)
+        ok_ws, rem_ws = consume_backup_code(f"  {plain[1].lower()}  ", rem1)
+        self.assertTrue(ok_ws)
+        self.assertEqual(len(rem_ws), 2)
+        ok_empty, rem_empty = consume_backup_code("   ", rem_ws)
+        self.assertFalse(ok_empty)
+        self.assertEqual(len(rem_empty), 2)
+        ok_nonstr, rem_nonstr = consume_backup_code(None, rem_ws)  # type: ignore[arg-type]
+        self.assertFalse(ok_nonstr)
+        self.assertEqual(len(rem_nonstr), 2)
+        with self.assertRaises(ValueError):
+            generate_backup_codes(0)
+        with self.assertRaises(ValueError):
+            generate_backup_codes(25)
+        self.assertEqual(s_mask := FakeNotificationSender().send_email(to_email="bad", subject="S", body="B")["to_masked"], "***")
 
 
 if __name__ == "__main__":

@@ -67,7 +67,14 @@ def _d(raw: Any) -> Decimal:
         raise ValueError("Boolean passed where Decimal money string expected")
     if isinstance(raw, float):
         raise ValueError("Float money forbidden; pass exact Decimal string")
-    return Decimal(str(raw)).quantize(CENT, rounding=ROUND_HALF_UP)
+    from decimal import InvalidOperation
+    try:
+        v = Decimal(str(raw))
+    except InvalidOperation as exc:
+        raise ValueError("Invalid Decimal money string") from exc
+    if not v.is_finite():
+        raise ValueError("Non-finite Decimal money forbidden")
+    return v.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
 def _fmt(v: Decimal) -> str:
@@ -94,9 +101,23 @@ def build_tax_savings_opportunities(case: dict[str, Any]) -> dict[str, Any]:
     """Deterministic legal tax-savings checker (never invents illegal deductions)."""
     filing_type = str(case.get("filing_type") or "ORIGINAL").upper()
     is_belated = (filing_type == "BELATED")
-    age = int(case.get("age_years") or 30)
+    raw_age = case.get("age_years")
+    if raw_age is None or raw_age == "":
+        age = 30
+    elif isinstance(raw_age, bool) or not isinstance(raw_age, int):
+        raise ValueError("age_years must be an integer between 0 and 120")
+    else:
+        age = raw_age
+    if age < 0 or age > 120:
+        raise ValueError("age_years must be between 0 and 120")
     is_senior = age >= 60
-    ded = case.get("deductions_claimed") or {}
+    raw_ded = case.get("deductions_claimed")
+    if raw_ded is None:
+        ded: dict[str, Any] = {}
+    elif not isinstance(raw_ded, dict):
+        raise ValueError("deductions_claimed must be a JSON object")
+    else:
+        ded = raw_ded
     opportunities: list[dict[str, Any]] = []
 
     if is_belated:

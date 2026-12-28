@@ -87,6 +87,8 @@ const STRINGS = {
     revealTitle: "Confirm password to show PAN (30s)",
     revealCancel: "Cancel",
     revealConfirm: "Reveal for 30s",
+    deepCheckBtn: "Run Full AutoCA Deep Check",
+    dukaanGstBtn: "Check My Monthly GST Cash",
   },
   hi: {
     langBtn: "English",
@@ -174,6 +176,8 @@ const STRINGS = {
     revealTitle: "PAN देखने के लिए पासवर्ड दर्ज करें (30 सेकंड)",
     revealCancel: "रद्द करें",
     revealConfirm: "30 सेकंड के लिए दिखाएं",
+    deepCheckBtn: "पूरी ऑटो-जाँच चलाएँ (Draft)",
+    dukaanGstBtn: "मासिक GST कैश जाँचें (Draft)",
   },
 };
 

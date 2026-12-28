@@ -1444,6 +1444,8 @@ function applyLang(s) {
   if ($("easy-invest-label")) $("easy-invest-label").textContent = s.easyInvestLabel;
   if ($("easy-tds-label")) $("easy-tds-label").textContent = s.easyTdsLabel;
   if ($("easy-calc-btn")) $("easy-calc-btn").textContent = s.easyCalcBtn;
+  if ($("deep-check-btn")) $("deep-check-btn").textContent = s.deepCheckBtn;
+  if ($("btn-dukaan-gst")) $("btn-dukaan-gst").textContent = s.dukaanGstBtn;
   if ($("easy-trust-1")) $("easy-trust-1").textContent = s.easyTrust1;
   if ($("easy-trust-2")) $("easy-trust-2").textContent = s.easyTrust2;
   if ($("easy-trust-3")) $("easy-trust-3").textContent = s.easyTrust3;
@@ -1559,11 +1561,29 @@ async function refreshLosses() {
     host.className = "";
     for (const it of items) {
       const row = document.createElement("div");
-      row.className = "alert alert-info mono mt-sm";
+      row.className = "alert alert-info mono mt-sm row-between";
       const expTxt = (it.expiry_fy === "INDEFINITE" || Number(it.expiry_fy_start) >= 9999)
         ? "INDEFINITE"
         : `FY${it.expiry_fy_start}-${String(it.expiry_fy_start + 1).slice(-2)}`;
-      row.textContent = `${it.lot_id} · ${it.loss_type} (${it.origin_fy} -> exp ${expTxt}) · Orig ₹${it.original} · Rem ₹${it.remaining} · ${it.rule_section} · OnTime=${it.filed_within_due_date}`;
+      const txt = document.createElement("span");
+      txt.textContent = `${it.lot_id} · ${it.loss_type} (${it.origin_fy} -> exp ${expTxt}) · Orig ₹${it.original} · Rem ₹${it.remaining} · ${it.rule_section} · OnTime=${it.filed_within_due_date}`;
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn btn-ghost btn-sm";
+      del.textContent = "Delete";
+      del.setAttribute("aria-label", `Delete loss lot ${it.lot_id}`);
+      del.addEventListener("click", async () => {
+        del.disabled = true;
+        try {
+          await apiJson("DELETE", `/api/v2/losses/${encodeURIComponent(it.lot_id)}`);
+          await refreshLosses();
+        } catch (err) {
+          del.disabled = false;
+          renderError($("loss-ledger-list"), err.message);
+        }
+      });
+      row.appendChild(txt);
+      row.appendChild(del);
       host.appendChild(row);
     }
   } catch (err) {
@@ -1729,6 +1749,25 @@ async function init() {
   if ($("btn-pdf-discard")) $("btn-pdf-discard").addEventListener("click", clearPendingPdfDraft);
   if ($("btn-reveal-confirm")) $("btn-reveal-confirm").addEventListener("click", submitRevealPan);
   if ($("btn-reveal-cancel")) $("btn-reveal-cancel").addEventListener("click", closeRevealModal);
+  if ($("reveal-modal")) {
+    $("reveal-modal").addEventListener("click", (ev) => {
+      if (ev.target === $("reveal-modal")) closeRevealModal();
+    });
+  }
+  if ($("reveal-modal-pass")) {
+    $("reveal-modal-pass").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        submitRevealPan();
+      }
+    });
+  }
+  document.addEventListener("keydown", (ev) => {
+    const modal = $("reveal-modal");
+    if (ev.key === "Escape" && modal && !modal.classList.contains("hidden")) {
+      closeRevealModal();
+    }
+  });
   $("btn-run-preflight").addEventListener("click", runEriPreflight);
   $("btn-load-signoff").addEventListener("click", loadCaSignoffPacket);
   $("btn-val-gstin").addEventListener("click", runValidateGstin);
@@ -1755,6 +1794,8 @@ async function init() {
   $("btn-run-gstr9").addEventListener("click", () => runJsonTool("/api/v2/gst/gstr9-draft", "gstr9-input", "gstr9-result", (r) => `Table 4 Taxable: ${formatInr(r.summary.table4_outward_gstr1.taxable_value)} · Mismatch: ${r.summary.table9_tax_declared_diff_gstr1_minus_3b.reconciliation_mismatch} · gstn_filed=${r.summary.claims.gstn_filed}`, "btn-run-gstr9"));
   $("btn-run-einvoice").addEventListener("click", () => runJsonTool("/api/v2/gst/einvoice-validate", "einvoice-input", "einvoice-result", (r) => `Valid: ${r.validation.valid} · Errors: ${r.validation.errors.length} · irp_signed=${r.validation.claims.irp_signed}`, "btn-run-einvoice"));
   $("btn-run-fvu").addEventListener("click", () => runJsonTool("/api/v2/tds/fvu-precheck", "fvu-input", "fvu-result", (r) => `Valid: ${r.precheck.valid} · Challan: ${formatInr(r.precheck.total_challan_deposited)} · Deductee: ${formatInr(r.precheck.total_deductee_tax)} · Warnings: ${r.precheck.warnings.length} · fvu_validated=${r.precheck.claims.fvu_validated}`, "btn-run-fvu"));
+  $("btn-run-tds-qtr")?.addEventListener("click", () => runJsonTool("/api/v2/tds/quarterly-draft", "tds-qtr-input", "tds-qtr-result", (r) => `${r.summary.form_type} ${r.summary.quarter} (${r.summary.period}) · Rows: ${r.summary.entry_count} · Gross: ${formatInr(r.summary.total_gross_amount)} · Tax: ${formatInr(r.summary.total_tax_deducted_or_collected)} · traces_filed=${r.summary.claims.traces_filed}`, "btn-run-tds-qtr"));
+  $("btn-validate-signoff")?.addEventListener("click", () => runJsonTool("/api/v2/ca/signoff-validate", "signoff-val-input", "signoff-val-result", (r) => `Format/Hash Valid: ${r.validation.format_and_hash_valid} · ICAI Verified: ${r.validation.icai_portal_udin_verified} · approved=${r.validation.claims.approved} · Issues: ${(r.validation.issues || []).join("; ") || "none"}`, "btn-validate-signoff"));
   $("btn-advisor-demo").addEventListener("click", async () => {
     try {
       const r = await apiJson("GET", "/api/v2/advisor/demo");

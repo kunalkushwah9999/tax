@@ -1012,14 +1012,23 @@ class _Handler(BaseHTTPRequestHandler):
                 if extra_k:
                     raise ValueError(f"Unknown field(s): {', '.join(extra_k[:5])}")
                 sales = _parse_money_strict(body.get("sales_taxable"), "sales_taxable")
+                if sales < Decimal("0"):
+                    raise ValueError("sales_taxable must be non-negative")
                 rate_raw = body.get("gst_rate_pct", "18")
-                rate_d = Decimal(str(rate_raw))
-                if isinstance(rate_raw, (bool, float)) or rate_d not in (Decimal("0"), Decimal("5"), Decimal("12"), Decimal("18"), Decimal("28"), Decimal("40")):
+                if isinstance(rate_raw, bool) or not isinstance(rate_raw, (str, int)):
+                    raise ValueError("gst_rate_pct must be one of 0, 5, 12, 18, 28, 40 (string/int)")
+                try:
+                    rate_d = Decimal(str(rate_raw).strip())
+                except Exception as exc:
+                    raise ValueError("gst_rate_pct must be a valid GST slab number") from exc
+                if rate_d not in (Decimal("0"), Decimal("5"), Decimal("12"), Decimal("18"), Decimal("28"), Decimal("40")):
                     raise ValueError("gst_rate_pct must be one of 0, 5, 12, 18, 28, 40 (string/int)")
                 inter_state = _parse_strict_bool(body.get("inter_state"), False)
                 is_qrmp = _parse_strict_bool(body.get("is_qrmp"), False)
                 itc_books = _parse_money_strict(body.get("itc_books_total", "0.00"), "itc_books_total")
                 itc_2b = _parse_money_strict(body.get("itc_in_2b", "0.00"), "itc_in_2b")
+                if itc_books < Decimal("0") or itc_2b < Decimal("0"):
+                    raise ValueError("itc_books_total and itc_in_2b must be non-negative")
                 month_lbl = str(body.get("month_label") or "Current Month")[:32]
                 out_total = (sales * rate_d / Decimal("100")).quantize(Decimal("0.01"))
                 if inter_state:

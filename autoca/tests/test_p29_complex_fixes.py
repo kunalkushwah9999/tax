@@ -176,6 +176,12 @@ class Phase29ComplexBackendTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             build_gstr9_annual_summary([{}] * 13, [])
+        with self.assertRaises(ValueError):
+            build_gstr9_annual_summary([], [], fy="<script>alert(1)</script>")
+        with self.assertRaises(ValueError):
+            build_gstr9_annual_summary([], [{"itc_igst": "-1.00"}])
+        with self.assertRaises(ValueError):
+            build_gstr9_annual_summary([], [{"cash_paid": "-50.00"}])
 
         fvu_over = validate_tds_fvu_draft_lines(
             "BLRA12345B",

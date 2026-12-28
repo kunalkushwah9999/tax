@@ -74,6 +74,10 @@ class Phase40OptimizerPlannersTests(unittest.TestCase):
         self.assertEqual(sch["assessed_tax"], "150000.00")
         self.assertIn("capital gains", sch["rule"].lower())
 
+        for bad in ("abc", "NaN", "Infinity", True):
+            with self.assertRaises(ValueError):
+                build_advance_tax_schedule({"business": {"ada_gross_receipts": bad}}, eng)
+
 
 if __name__ == "__main__":
     unittest.main()

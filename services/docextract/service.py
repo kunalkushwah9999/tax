@@ -64,8 +64,19 @@ def extract_structured_json(raw: bytes, doc_type: str = "AIS_JSON") -> dict[str,
         return {"ok": False, "code": "FILE_TOO_LARGE", "review_queue": [], "fields": []}
     if not raw.strip():
         return {"ok": False, "code": "EMPTY_FILE", "review_queue": [], "fields": []}
+    def _no_dup_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj: dict[str, Any] = {}
+        for k, v in pairs:
+            if k in obj:
+                raise ValueError(f"DUPLICATE_KEY:{k}")
+            obj[k] = v
+        return obj
+
     try:
-        doc = json.loads(raw.decode("utf-8"))
+        doc = json.loads(raw.decode("utf-8"), object_pairs_hook=_no_dup_pairs)
+    except ValueError as exc:
+        code = "DUPLICATE_JSON_KEY" if "DUPLICATE_KEY:" in str(exc) else "INVALID_JSON"
+        return {"ok": False, "code": code, "review_queue": [], "fields": []}
     except Exception:
         return {"ok": False, "code": "INVALID_JSON", "review_queue": [], "fields": []}
     if not isinstance(doc, dict):
@@ -116,10 +127,10 @@ def extract_broker_csv(raw: bytes) -> dict[str, Any]:
         return {"ok": False, "code": "ROW_LIMIT_EXCEEDED", "review_queue": [], "fields": []}
     fields: list[ExtractedField] = []
     for idx, row in enumerate(rows, start=1):
-        # Flag CSV formula injection attempts for review.
+        # Flag CSV formula injection attempts (including leading whitespace / tab / CR).
         vstat = "VALID"
         for val in row.values():
-            if isinstance(val, str) and val and val[0] in ("=", "+", "-", "@"):
+            if isinstance(val, str) and val and (val[0] in ("=", "+", "-", "@", "\t", "\r") or val.lstrip()[:1] in ("=", "+", "-", "@")):
                 vstat = "FAILED_VALIDATION"
         fields.append(ExtractedField(
             field_name=f"trade_row_{idx}",

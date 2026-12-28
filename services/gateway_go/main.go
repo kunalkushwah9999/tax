@@ -4,15 +4,19 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"io"
 	"log"
 	"net"
 	"net/http"
+	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 )
 
@@ -172,6 +176,11 @@ func (g *Gateway) Handler() http.Handler {
 			writeJSONError(w, http.StatusTooManyRequests, "RATE_LIMITED", "Too many requests")
 			return
 		}
+		if ct := r.Header.Get("Content-Type"); !strings.HasPrefix(strings.ToLower(ct), "application/json") {
+			g.errs.Add(1)
+			writeJSONError(w, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "application/json required")
+			return
+		}
 		body, err := io.ReadAll(io.LimitReader(r.Body, maxBatchBytes+1))
 		if err != nil || len(body) > maxBatchBytes {
 			g.errs.Add(1)
@@ -247,6 +256,21 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    32 * 1024,
 	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		<-ctx.Done()
+		drainCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		log.Printf("taxdesk go gateway draining on shutdown signal")
+		if err := srv.Shutdown(drainCtx); err != nil {
+			log.Printf("graceful shutdown error: %v", err)
+		}
+	}()
+
 	log.Printf("taxdesk go gateway listening on %s (%d warm C++20 workers)", *addr, *workers)
-	log.Fatal(srv.ListenAndServe())
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatalf("server error: %v", err)
+	}
 }

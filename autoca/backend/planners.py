@@ -1,7 +1,7 @@
 """Taxpayer planners & exports: Advance Tax Schedule, CTC Restructure Optimizer, Dynamic Doc Checklist, Draft ITR Schedule JSON."""
 from __future__ import annotations
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any
 
 from .export_html import fmt_inr
@@ -10,10 +10,20 @@ ZERO = Decimal("0.00")
 
 
 def _d(v: Any) -> Decimal:
-    try:
-        return Decimal(str(v if v not in (None, "") else "0.00").replace(",", "").strip())
-    except Exception:
+    if v in (None, ""):
         return ZERO
+    if isinstance(v, bool):
+        raise ValueError(f"Boolean is not a valid monetary value: {v!r}")
+    s = str(v).replace(",", "").strip()
+    if s == "":
+        return ZERO
+    try:
+        d = Decimal(s)
+    except (InvalidOperation, ValueError) as exc:
+        raise ValueError(f"Invalid decimal amount: {v!r}") from exc
+    if not d.is_finite():
+        raise ValueError(f"Non-finite decimal amount rejected: {v!r}")
+    return d
 
 
 def _m(v: Decimal) -> str:

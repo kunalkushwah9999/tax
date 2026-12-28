@@ -928,6 +928,9 @@ def build_gstr9_annual_summary(
         raise ValueError("monthly_gstr1_list and monthly_gstr3b_list must be arrays")
     if len(monthly_gstr1_list) > 12 or len(monthly_gstr3b_list) > 12:
         raise ValueError("Annual GSTR-9 accepts at most 12 monthly periods per return type")
+    fy_norm = str(fy or "FY2025-26").strip().upper()
+    if not re.fullmatch(r"(?:FY|TY)20[1-3][0-9]-[0-9]{2}", fy_norm):
+        raise ValueError(f"Unsupported GSTR-9 fy format: {fy!r}")
 
     g1_taxable = g1_i = g1_c = g1_s = g1_ces = ZERO
     for row in monthly_gstr1_list:
@@ -944,14 +947,24 @@ def build_gstr9_annual_summary(
     for row in monthly_gstr3b_list:
         if not isinstance(row, dict):
             raise ValueError("GSTR-3B month entry must be an object")
-        g3_i += _d(row.get("output_igst"))
-        g3_c += _d(row.get("output_cgst"))
-        g3_s += _d(row.get("output_sgst"))
-        g3_ces += _d(row.get("output_cess"))
-        itc_i += _d(row.get("itc_igst"))
-        itc_c += _d(row.get("itc_cgst"))
-        itc_s += _d(row.get("itc_sgst"))
-        cash_tot += _d(row.get("cash_paid"))
+        o_i = _d(row.get("output_igst"))
+        o_c = _d(row.get("output_cgst"))
+        o_s = _d(row.get("output_sgst"))
+        o_ces = _d(row.get("output_cess"))
+        m_itc_i = _d(row.get("itc_igst"))
+        m_itc_c = _d(row.get("itc_cgst"))
+        m_itc_s = _d(row.get("itc_sgst"))
+        m_cash = _d(row.get("cash_paid"))
+        if any(x < ZERO for x in (o_i, o_c, o_s, o_ces, m_itc_i, m_itc_c, m_itc_s, m_cash)):
+            raise ValueError("GSTR-3B monthly output/ITC/cash_paid values must be non-negative")
+        g3_i += o_i
+        g3_c += o_c
+        g3_s += o_s
+        g3_ces += o_ces
+        itc_i += m_itc_i
+        itc_c += m_itc_c
+        itc_s += m_itc_s
+        cash_tot += m_cash
 
     diff_i = g1_i - g3_i
     diff_c = g1_c - g3_c
@@ -960,7 +973,7 @@ def build_gstr9_annual_summary(
     has_diff = any(abs(x) > Decimal("1.00") for x in (diff_i, diff_c, diff_s, diff_ces))
     return {
         "status": "PREPARATION_DRAFT_NOT_GSTN_FILED",
-        "fy": fy,
+        "fy": fy_norm,
         "months_gstr1": len(monthly_gstr1_list),
         "months_gstr3b": len(monthly_gstr3b_list),
         "table4_outward_gstr1": {
