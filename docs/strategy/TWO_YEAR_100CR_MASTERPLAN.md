@@ -9,15 +9,17 @@
   - **B2C:** *"Reduce unnecessary tax — pay only valid tax"* (PhonePe-simple UI + CA-grade math brain behind it).
   - **B2B2C (The Real Scale Engine):** *"1 practicing CA handles 10x clients with zero spreadsheet errors"* — convert CAs from competitors into distribution partners who handle the 1–5% statutory sign-offs & complex notices!
 
-## 2. Illustrative Unit-Economics Model for Rs 100 Cr Net Profit (`NOT_A_FORECAST`)
-Purely illustrative math to understand **what scale is required** (assumes ~40–50% net margin at software scale -> needs ~Rs 200–250 Cr annual revenue):
+## 2. Illustrative Hybrid Revenue Model for Rs 100 Cr Net Profit (`NOT_A_FORECAST`)
+**Key Founder Insight:** Salaried ITR is **1x/year** (high CAC, July spike, free portal competition). **GST (dukaan-daar, traders, SMEs) is 12-24x/year recurring** + protects real cash via GSTR-2B ITC mismatch alerts! Therefore, **ITR is the acquisition wedge; GST + CA Firms are the profit engine.**
 
-| Channel | Illustrative ARPU / yr | Required Paid Units | Illustrative Revenue |
-|---|---|---|---|
-| B2C Salaried & Investors (Plus/Pro) | Rs 1,000 | 8,00,000 users | Rs 80 Cr |
-| B2C Complex (CG/F&O/NRI/Business) | Rs 3,000 | 1,50,000 users | Rs 45 Cr |
-| B2B2C CA Firm SaaS Seats | Rs 50,000 / firm | 20,000 firms | Rs 100 Cr |
-| **Combined Illustrative Total** | — | — | **Rs 225 Cr** (~Rs 90–112 Cr net profit at 40–50% net margin, pre-tax/post-marketing assumptions vary hugely) |
+Purely illustrative math to see what scale is needed (assumes ~45% net margin at software scale -> ~Rs 222 Cr annual revenue):
+
+| Channel | Frequency | Illustrative ARPU / yr | Required Paid Units | Illustrative Revenue |
+|---|---|---|---|---|
+| **SMB / Dukaan-daar GST + ITR** | 12-24x / yr | Rs 3,600 (`Rs 299/mo`) | 2,50,000 businesses | **Rs 90 Cr** |
+| **B2B2C CA Firm SaaS Seats** | Monthly / Year-round | Rs 48,000 / firm | 15,000 firms | **Rs 72 Cr** |
+| **B2C Complex ITRs** (CG/F&O/NRI/Freelancer) | Annual | Rs 1,500 | 4,00,000 filers | **Rs 60 Cr** |
+| **Combined Illustrative Total** | - | - | - | **Rs 222 Cr** (~Rs 100 Cr net profit @ 45% margin; real CAC, GSP/ERI costs & execution risk apply) |
 
 ## 3. Why Users Switch (Defensible Moat)
 1. **Deterministic Dual-Engine Math:** Independent Python rule packs + C++ engine + linear assurance verifier (`0` disagreements across `124` complex matrix cases).

@@ -80,6 +80,7 @@ ROUTE_EGRESS_POLICY: dict[str, str] = {
     "/api/v2/firm/staff": "schema:staff_one",
     "/api/v2/firm/triage-batch": "kpi_counts",
     "/api/v2/gst/demo": "public_stateless",
+    "/api/v2/gst/dukaan-monthly": "public_stateless",
     "/api/v2/gst/einvoice-validate": "public_stateless",
     "/api/v2/gst/gstr9-draft": "public_stateless",
     "/api/v2/gst/prepare-and-reconcile": "public_stateless",

@@ -699,7 +699,24 @@
 
     <!-- TAB 9: GST & TDS BUSINESS COMPLIANCE SUITE -->
     <section data-panel="gst" class="hidden">
-      <div class="card">
+      <div class="card" id="dukaan-gst-card">
+        <h2>Dukaan-daar Monthly GST &amp; ITC Cash-Saver (Simple Mode)</h2>
+        <p class="muted">Kirana, traders &amp; SMEs ke liye 1-minute check: kitna GST cash bharna hai aur missing GSTR-2B bill se kitna paisa atka hai. Draft only — GSTN par file nahi hota.</p>
+        <div class="grid-2 mt-sm">
+          <div class="field"><label for="dk-sales">Monthly Sales (Taxable, ₹)</label><input id="dk-sales" type="text" inputmode="decimal" value="500000.00" autocomplete="off"></div>
+          <div class="field"><label for="dk-rate">GST Rate (%)</label><select id="dk-rate"><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select></div>
+          <div class="field"><label for="dk-itc-books">Purchase Bills GST / ITC (Books, ₹)</label><input id="dk-itc-books" type="text" inputmode="decimal" value="60000.00" autocomplete="off"></div>
+          <div class="field"><label for="dk-itc-2b">Supplier Uploaded ITC (GSTR-2B, ₹)</label><input id="dk-itc-2b" type="text" inputmode="decimal" value="45000.00" autocomplete="off"></div>
+        </div>
+        <div class="action-bar mt-sm">
+          <label><input id="dk-interstate" type="checkbox"> Inter-state sale (IGST)</label>
+          <label><input id="dk-qrmp" type="checkbox"> QRMP Quarterly</label>
+          <button id="btn-dukaan-gst" type="button" class="btn btn-primary btn-sm">Check My Monthly GST Cash</button>
+        </div>
+        <div id="dukaan-gst-result" class="alert hidden mt-sm mono" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="card mt-md">
         <h2>GSTIN Validator (Mod-36 Checksum &amp; State/Entity Lookup)</h2>
         <p class="muted">Offline exact Mod-36 checksum verification — extracts state code, embedded PAN, and entity type.</p>
         <div class="grid-2 mt-sm">

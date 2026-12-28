@@ -1005,6 +1005,64 @@ class _Handler(BaseHTTPRequestHandler):
                 body = parse_strict_json_bytes(raw)
                 self._json(200, {"ok": True, "result": validate_gstin(str(body.get("gstin") or ""))})
                 return
+            if path == "/api/v2/gst/dukaan-monthly" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                allowed_k = {"sales_taxable", "gst_rate_pct", "inter_state", "itc_books_total", "itc_in_2b", "is_qrmp", "month_label"}
+                extra_k = sorted(set(body.keys()) - allowed_k)
+                if extra_k:
+                    raise ValueError(f"Unknown field(s): {', '.join(extra_k[:5])}")
+                sales = _parse_money_strict(body.get("sales_taxable"), "sales_taxable")
+                rate_raw = body.get("gst_rate_pct", "18")
+                rate_d = Decimal(str(rate_raw))
+                if isinstance(rate_raw, (bool, float)) or rate_d not in (Decimal("0"), Decimal("5"), Decimal("12"), Decimal("18"), Decimal("28"), Decimal("40")):
+                    raise ValueError("gst_rate_pct must be one of 0, 5, 12, 18, 28, 40 (string/int)")
+                inter_state = _parse_strict_bool(body.get("inter_state"), False)
+                is_qrmp = _parse_strict_bool(body.get("is_qrmp"), False)
+                itc_books = _parse_money_strict(body.get("itc_books_total", "0.00"), "itc_books_total")
+                itc_2b = _parse_money_strict(body.get("itc_in_2b", "0.00"), "itc_in_2b")
+                month_lbl = str(body.get("month_label") or "Current Month")[:32]
+                out_total = (sales * rate_d / Decimal("100")).quantize(Decimal("0.01"))
+                if inter_state:
+                    oi, oc, os_ = out_total, Decimal("0.00"), Decimal("0.00")
+                    ci, cc, cs = itc_2b, Decimal("0.00"), Decimal("0.00")
+                else:
+                    half_out = (out_total / Decimal("2")).quantize(Decimal("0.01"))
+                    oi, oc, os_ = Decimal("0.00"), half_out, out_total - half_out
+                    half_itc = (itc_2b / Decimal("2")).quantize(Decimal("0.01"))
+                    ci, cc, cs = Decimal("0.00"), half_itc, itc_2b - half_itc
+                from autoca.backend.gst_engine import apply_rule_88a_itc_setoff as _r88a
+                setoff = _r88a(oi, oc, os_, ci, cc, cs)
+                cash_at_risk = max(Decimal("0.00"), itc_books - itc_2b)
+                due_note = (
+                    "QRMP quarterly: GSTR-3B 22nd/24th of month after quarter (monthly PMT-06 challan by 25th)."
+                    if is_qrmp else
+                    "Monthly: GSTR-1 by 11th, GSTR-3B by 20th of next month (verify notified date on GST portal)."
+                )
+                msg_en = (
+                    f"{month_lbl}: Output GST Rs {out_total:.2f}, net cash payable Rs {setoff['cash_payable']['total']}. "
+                    f"ITC cash-at-risk from missing 2B bills: Rs {cash_at_risk:.2f}."
+                )
+                msg_hi = (
+                    f"{month_lbl}: Kul GST Rs {out_total:.2f}, nakad jama Rs {setoff['cash_payable']['total']}. "
+                    f"GSTR-2B me bill na hone se Rs {cash_at_risk:.2f} ka ITC atka hai — supplier ko yaad dilayein."
+                )
+                self._json(200, {
+                    "ok": True,
+                    "draft_only": True,
+                    "status": "DRAFT_UNFILED_NOT_FILED_WITH_GSTN",
+                    "filed_with_gstn": False,
+                    "month_label": month_lbl,
+                    "output_gst": {"igst": f"{oi:.2f}", "cgst": f"{oc:.2f}", "sgst": f"{os_:.2f}", "total": f"{out_total:.2f}"},
+                    "itc_books_total": f"{itc_books:.2f}",
+                    "itc_verified_2b": f"{itc_2b:.2f}",
+                    "itc_cash_at_risk": f"{cash_at_risk:.2f}",
+                    "rule_88a_setoff": setoff,
+                    "due_date_note": due_note,
+                    "summary_en": msg_en,
+                    "summary_hi": msg_hi,
+                    "claims": {"approved": False, "filing_ready": False, "filed_with_gstn": False, "ca_reviewed": False},
+                })
+                return
             if path == "/api/v2/gst/prepare-and-reconcile" and self.command == "POST":
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
                 sup_gstin = str(body.get("supplier_gstin") or "")

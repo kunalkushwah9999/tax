@@ -1919,7 +1919,36 @@ async function runOrchestrateDeepCheck() {
   });
 }
 
+async function runDukaanMonthly() {
+  await withButtonLock("btn-dukaan-gst", async () => {
+    const outEl = $("dukaan-gst-result");
+    if (!outEl) return;
+    try {
+      const norm = (id) => {
+        const s = String($(id)?.value || "0").replace(/,/g, "").trim() || "0";
+        return s.includes(".") ? s : `${s}.00`;
+      };
+      const r = await apiJson("POST", "/api/v2/gst/dukaan-monthly", {
+        sales_taxable: norm("dk-sales"),
+        gst_rate_pct: String($("dk-rate")?.value || "18"),
+        itc_books_total: norm("dk-itc-books"),
+        itc_in_2b: norm("dk-itc-2b"),
+        inter_state: Boolean($("dk-interstate")?.checked),
+        is_qrmp: Boolean($("dk-qrmp")?.checked),
+      });
+      const lang = (window.__taxdeskLang || "en");
+      const msg = lang === "hi" ? r.summary_hi : r.summary_en;
+      outEl.textContent = `${msg} · Credit c/f: ${formatInr(r.rule_88a_setoff.closing_itc_balance.total)} · ${r.due_date_note} · [DRAFT - not filed with GSTN]`;
+      outEl.className = Number(r.itc_cash_at_risk) > 0 ? "alert alert-warn mt-sm mono" : "alert alert-ok mt-sm mono";
+    } catch (err) {
+      outEl.className = "alert alert-warn mt-sm mono";
+      renderError(outEl, err.message);
+    }
+  });
+}
+
   $("deep-check-btn")?.addEventListener("click", runOrchestrateDeepCheck);
+  $("btn-dukaan-gst")?.addEventListener("click", runDukaanMonthly);
   $("btn-verify-audit").addEventListener("click", async () => {
     try {
       const r = await apiJson("GET", "/api/v2/audit/verify");
