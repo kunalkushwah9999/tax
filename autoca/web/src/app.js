@@ -2209,6 +2209,12 @@ async function runTriageBatch() {
   await runTdsCalc();
   await refreshCalendar();
   await refreshVerifierMetrics();
+  if ("serviceWorker" in navigator) {
+    const isLocal = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+    if (location.protocol === "https:" || isLocal) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    }
+  }
 }
 
 init().catch((err) => renderError($("hero-card"), err.message));
