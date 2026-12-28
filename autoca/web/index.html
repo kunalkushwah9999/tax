@@ -892,6 +892,22 @@
           </div>
           <div id="audit-status" class="mt-sm"></div>
           <div id="bulk-job-status" class="mt-sm"></div>
+
+          <div class="card mt-md" id="triage-batch-panel" role="region" aria-labelledby="triage-batch-heading">
+            <h3 id="triage-batch-heading">Bulk Client Triage Queue (1–200 Draft Cases)</h3>
+            <p class="muted">Sort client drafts into <code>AUTO_DRAFT_VERIFIED_MATH</code>, <code>ORDER_DEPENDENT_REVIEW</code>, <code>NEEDS_INFO</code>, and <code>CA_REQUIRED_BY_LAW</code> in one call. No PII required — draft output only (0/30 golden &amp; 0/12 ITR CA signed).</p>
+            <div class="field mt-sm">
+              <label for="triage-batch-input">Batch JSON Payload (<code>{"cases": [{"case_ref": "...", "case": {...}}]}</code>)</label>
+              <textarea id="triage-batch-input" rows="5" class="mono-area" placeholder='Click "Load 4-Case Synthetic Demo" or paste 1..200 draft cases...' autocomplete="off"></textarea>
+            </div>
+            <div class="action-bar mt-sm">
+              <button id="btn-load-triage-demo" type="button" class="btn btn-secondary btn-sm">Load 4-Case Synthetic Demo</button>
+              <button id="btn-run-triage-batch" type="button" class="btn btn-primary btn-sm">Run Bulk AutoCA Triage</button>
+              <button id="btn-clear-triage-batch" type="button" class="btn btn-ghost btn-sm">Clear</button>
+            </div>
+            <div id="triage-batch-result" class="mt-sm" role="status" aria-live="polite"></div>
+          </div>
+
           <div class="grid-3 mt-md">
             <div class="field"><label for="cli-search">Search Clients</label><input id="cli-search" type="text" placeholder="Name, masked PAN, notes..."></div>
             <div class="field">

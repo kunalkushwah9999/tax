@@ -1947,8 +1947,102 @@ async function runDukaanMonthly() {
   });
 }
 
+const DEMO_TRIAGE_BATCH = {
+  cases: [
+    { case_ref: "SYNTH-SAL-01", case: { period: "FY2025-26", filing_type: "ORIGINAL", deductions_claimed: { "80C": "50000.00" } } },
+    { case_ref: "SYNTH-AIS-02", case: { period: "FY2025-26", recon_ais_input: { period: "FY2025-26", act: "ITA_1961", ais_entries: [{ key: "TDS_1", amount: "10000.00" }], return_entries: [] } } },
+    { case_ref: "SYNTH-44AB-03", case: { period: "FY2025-26", business_bp_input: { period: "FY2025-26", act: "ITA_1961", net_profit_books: "2500000.00", turnover: "150000000.00" } } },
+    { case_ref: "SYNTH-N148-04", case: { period: "FY2025-26", notice_input: { period: "FY2025-26", act: "ITA_1961", section: "148", as_of_date: "2026-08-10", response_due_date: "2026-08-05" } } },
+  ],
+};
+
+function renderTriageBatchOutput(host, resp) {
+  host.textContent = "";
+  const summary = document.createElement("div");
+  const bk = resp.buckets || {};
+  summary.className = "alert alert-ok mono";
+  summary.textContent = `[${resp.label || "DRAFT_UNAPPROVED_NOT_CA_SIGNED"}] total=${resp.total_cases} · auto=${bk.AUTO_DRAFT_VERIFIED_MATH || 0} (${resp.auto_draft_ratio_pct}%) · order_dep=${bk.ORDER_DEPENDENT_REVIEW || 0} · needs_info=${bk.NEEDS_INFO || 0} · ca_required=${bk.CA_REQUIRED_BY_LAW || 0} · approved=false`;
+  host.appendChild(summary);
+  const items = Array.isArray(resp.items) ? resp.items : [];
+  if (items.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "muted mt-sm";
+    empty.textContent = "No batch items returned.";
+    host.appendChild(empty);
+    return;
+  }
+  const tbl = document.createElement("table");
+  tbl.className = "data-table mt-sm";
+  const thead = document.createElement("thead");
+  const hr = document.createElement("tr");
+  for (const h of ["Case Ref", "Route", "Status", "Flags / Reasons", "Opps", "Plan Hash"]) {
+    const th = document.createElement("th");
+    th.textContent = h;
+    hr.appendChild(th);
+  }
+  thead.appendChild(hr);
+  tbl.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  for (const it of items) {
+    const tr = document.createElement("tr");
+    const reasons = [].concat(it.ca_required_reasons || [], it.needs_info_reasons || [], it.risk_flags || []).join(", ") || "none";
+    for (const val of [it.case_ref, it.route, it.status, reasons, String(it.opportunity_count ?? 0), String(it.plan_hash || "").slice(0, 12)]) {
+      const td = document.createElement("td");
+      td.textContent = String(val);
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  host.appendChild(tbl);
+}
+
+async function runTriageBatch() {
+  await withButtonLock("btn-run-triage-batch", async () => {
+    const host = $("triage-batch-result");
+    if (!host) return;
+    const raw = String($("triage-batch-input")?.value || "").trim();
+    if (!raw) {
+      renderError(host, "Load the 4-case synthetic demo or paste a JSON payload with 1..200 draft cases.");
+      return;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (_e) {
+      renderError(host, "Invalid JSON syntax. Please check commas, quotes, and brackets.");
+      return;
+    }
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.cases) || parsed.cases.length < 1 || parsed.cases.length > 200) {
+      renderError(host, "Payload must be an object containing 'cases' array with 1..200 draft items.");
+      return;
+    }
+    host.textContent = "Running bulk triage across draft cases...";
+    host.className = "muted mt-sm";
+    try {
+      const resp = await apiJson("POST", "/api/v2/firm/triage-batch", parsed);
+      host.className = "mt-sm";
+      renderTriageBatchOutput(host, resp);
+    } catch (err) {
+      host.className = "mt-sm";
+      renderError(host, err.message);
+    }
+  });
+}
+
   $("deep-check-btn")?.addEventListener("click", runOrchestrateDeepCheck);
   $("btn-dukaan-gst")?.addEventListener("click", runDukaanMonthly);
+  $("btn-load-triage-demo")?.addEventListener("click", () => {
+    const ta = $("triage-batch-input");
+    if (ta) ta.value = JSON.stringify(DEMO_TRIAGE_BATCH, null, 2);
+  });
+  $("btn-clear-triage-batch")?.addEventListener("click", () => {
+    const ta = $("triage-batch-input");
+    const out = $("triage-batch-result");
+    if (ta) ta.value = "";
+    if (out) { out.textContent = ""; out.className = "mt-sm"; }
+  });
+  $("btn-run-triage-batch")?.addEventListener("click", runTriageBatch);
   $("btn-verify-audit").addEventListener("click", async () => {
     try {
       const r = await apiJson("GET", "/api/v2/audit/verify");
