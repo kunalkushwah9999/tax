@@ -529,6 +529,45 @@ class CaReviewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             self.assertEqual(extract_rulepack_catalog(Path(td)), [])
 
+    def test_28_verifier_refuses_self_approval_non_alpha_name_and_unicode_digits(self) -> None:
+        bad_names = ("TaxDesk", "AUTOCA", "LLM", "AI", "SELF", "SYSTEM", "BOT", "Claude", "Gemini", "Antigravity", "12345", "...")
+        for bn in bad_names:
+            with tempfile.TemporaryDirectory() as td:
+                out = Path(td)
+                self._run_syn(out)
+                bad = out / "self.csv"
+                def _mark(row: dict, name=bn) -> None:
+                    if row["case_id"] == "G01":
+                        row["ca_verdict"] = "AGREE"
+                        row["ca_name"] = name
+                        row["ca_membership_number"] = "".join(["41", "9876"])
+                _fill_csv(out / "ca_golden_cases.csv", bad, _mark)
+                with self.assertRaises(ReviewVerificationError) as ctx:
+                    verify_ca_reviews(golden_csv=bad)
+                self.assertEqual(ctx.exception.findings[0]["code"], "MISSING_CA_NAME", f"Failed to block ca_name={bn!r}")
+
+        # Unicode digits (Devanagari / Arabic-Indic) must never count as real ICAI digits
+        for bm in ("CA-\u0967\u0968\u0969\u096a", "CA-\u0661\u0662\u0663\u0664"):
+            with tempfile.TemporaryDirectory() as td:
+                out = Path(td)
+                self._run_syn(out)
+                bad = out / "uni.csv"
+                def _mark_m(row: dict, mem=bm) -> None:
+                    if row["case_id"] == "G01":
+                        row["ca_verdict"] = "AGREE"
+                        row["ca_name"] = "Priya Mehta"
+                        row["ca_membership_number"] = mem
+                _fill_csv(out / "ca_golden_cases.csv", bad, _mark_m)
+                with self.assertRaises(ReviewVerificationError) as ctx:
+                    verify_ca_reviews(golden_csv=bad)
+                self.assertEqual(ctx.exception.findings[0]["code"], "MISSING_OR_INVALID_CA_MEMBERSHIP")
+
+        # Direct unit check against helper if mixed with ASCII prefix/zeros
+        from verify_review import _has_real_digits
+        self.assertFalse(_has_real_digits("0000\u0967\u0968\u0969\u096a"))
+        self.assertFalse(_has_real_digits("\u00b2\u00b2\u00b2\u00b2"))
+        self.assertTrue(_has_real_digits("".join(["41", "9876"])))
+
 
 if __name__ == "__main__":
     unittest.main()

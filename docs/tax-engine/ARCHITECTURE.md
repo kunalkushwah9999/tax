@@ -37,3 +37,4 @@ User Input (HTTP / JSON / CSV / Local PDF)
 3. Missing/unknown data (`income_completeness=UNKNOWN`) is never coerced to `0.00`.
 4. `claims.independent_ca_approved`, `claims.approved`, `claims.filing_ready`, and `claims.production_ready` remain `false` regardless of mathematical verification status.
 5. `POST /api/v2/compute/verified` exposes dual-engine verification; `GET /api/v2/verifier/metrics` reports measured zero-PII counts only.
+6. Phase 22 high-complexity modules: `rule_registry.py` (`GET /api/v2/rules/catalog`), `dag_orchestrator.py` (15-node Kahn DAG, selective execution, tenant-scoped LRU memoization, fault isolation, `POST /api/v2/dag/execute`), `loss_ledger.py` (statutory expiry, `s.80`, anti-double-claim), and `tds_recon.py` (`O(N)` multi-source Form 16/16A/26AS/AIS deduplicating reconciler). See `COMPUTATION_GRAPH.md`, `PERFORMANCE.md`, and `SECURITY_MODEL.md`.

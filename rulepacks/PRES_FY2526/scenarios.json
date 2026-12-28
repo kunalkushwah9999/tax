@@ -1,0 +1,163 @@
+{
+  "pack_id": "PRES_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "scenarios": [
+    {
+      "id": "PRES-01",
+      "description": "44AD zero receipts -> 0.00 business_net, ITR-4 hint.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "0.00", "cash_receipts": "0.00"},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "0.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-02",
+      "description": "44AD all digital 10L (6%) -> 60000.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "1000000.00", "cash_receipts": "0.00"},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "60000.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-03",
+      "description": "44AD all cash 10L (8%) -> 80000.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "0.00", "cash_receipts": "1000000.00"},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "80000.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-04",
+      "description": "44AD mixed 80L digital (4.8L) + 20L cash (1.6L) -> 640000.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "OLD", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "8000000.00", "cash_receipts": "2000000.00"},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "640000.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-05",
+      "description": "44AD exact 2Cr all-cash ceiling (8%) -> 1600000.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "0.00", "cash_receipts": "20000000.00"},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "1600000.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-06",
+      "description": "44AD 2Cr+0.01 with >5% cash -> SCOPE_BLOCKED TURNOVER_ABOVE_LIMIT.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "18000000.00", "cash_receipts": "2000000.01"},
+      "expected": {"status": "SCOPE_BLOCKED", "reason_codes": ["TURNOVER_ABOVE_LIMIT"]}
+    },
+    {
+      "id": "PRES-07",
+      "description": "44AD exact 3Cr enhanced ceiling with exact 5.00% cash (15L cash, 2.85Cr digital) -> 1830000.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "28500000.00", "cash_receipts": "1500000.00"},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "1830000.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-08",
+      "description": "44AD 2.5Cr turnover with 5%+0.01 cash disqualifies 3Cr tier -> TURNOVER_ABOVE_LIMIT.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "23749999.99", "cash_receipts": "1250000.01"},
+      "expected": {"status": "SCOPE_BLOCKED", "reason_codes": ["TURNOVER_ABOVE_LIMIT"]}
+    },
+    {
+      "id": "PRES-09",
+      "description": "44AD 3Cr+0.01 all digital -> TURNOVER_ABOVE_LIMIT.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "30000000.01", "cash_receipts": "0.00"},
+      "expected": {"status": "SCOPE_BLOCKED", "reason_codes": ["TURNOVER_ABOVE_LIMIT"]}
+    },
+    {
+      "id": "PRES-10",
+      "description": "44AD declared_profit higher than 6% floor -> uses declared_profit 100000.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "1000000.00", "cash_receipts": "0.00", "declared_profit": "100000.00"},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "100000.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-11",
+      "description": "44AD opt_out=true -> SCOPE_BLOCKED PRESUMPTIVE_EXIT_NOT_MODELLED.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "1000000.00", "cash_receipts": "0.00", "opt_out": true},
+      "expected": {"status": "SCOPE_BLOCKED", "reason_codes": ["PRESUMPTIVE_EXIT_NOT_MODELLED"]}
+    },
+    {
+      "id": "PRES-12",
+      "description": "44AD declared_profit 59999.99 < 60000.00 floor -> PRESUMPTIVE_EXIT_NOT_MODELLED.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "1000000.00", "cash_receipts": "0.00", "declared_profit": "59999.99"},
+      "expected": {"status": "SCOPE_BLOCKED", "reason_codes": ["PRESUMPTIVE_EXIT_NOT_MODELLED"]}
+    },
+    {
+      "id": "PRES-13",
+      "description": "44AD excluded commission/brokerage business -> INELIGIBLE_44AD_BUSINESS.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "1000000.00", "cash_receipts": "0.00", "excluded_business_44ad_6": true},
+      "expected": {"status": "SCOPE_BLOCKED", "reason_codes": ["INELIGIBLE_44AD_BUSINESS"]}
+    },
+    {
+      "id": "PRES-14",
+      "description": "NON_RESIDENT ineligible for 44ADA -> NON_RESIDENT_INELIGIBLE_PRESUMPTIVE.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "NON_RESIDENT"}, "scheme": "44ADA", "digital_receipts": "2000000.00", "cash_receipts": "0.00"},
+      "expected": {"status": "SCOPE_BLOCKED", "reason_codes": ["NON_RESIDENT_INELIGIBLE_PRESUMPTIVE"]}
+    },
+    {
+      "id": "PRES-15",
+      "description": "44ADA 50L receipts (RNOR resident) -> 2500000.00 net, itr_form_hint ITR-3.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "RNOR"}, "scheme": "44ADA", "digital_receipts": "4000000.00", "cash_receipts": "1000000.00"},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "2500000.00", "itr_form_hint": "ITR-3", "order_dependent": false}
+    },
+    {
+      "id": "PRES-16",
+      "description": "44ADA enhanced 75L exact limit with 5% cash (3.75L cash, 71.25L digital) -> 3750000.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44ADA", "digital_receipts": "7125000.00", "cash_receipts": "375000.00"},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "3750000.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-17",
+      "description": "44ADA 50L+0.01 with >5% cash -> TURNOVER_ABOVE_LIMIT.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44ADA", "digital_receipts": "4000000.00", "cash_receipts": "1000000.01"},
+      "expected": {"status": "SCOPE_BLOCKED", "reason_codes": ["TURNOVER_ABOVE_LIMIT"]}
+    },
+    {
+      "id": "PRES-18",
+      "description": "44ADA 75L+0.01 all digital -> TURNOVER_ABOVE_LIMIT.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44ADA", "digital_receipts": "7500000.01", "cash_receipts": "0.00"},
+      "expected": {"status": "SCOPE_BLOCKED", "reason_codes": ["TURNOVER_ABOVE_LIMIT"]}
+    },
+    {
+      "id": "PRES-19",
+      "description": "44AE 2 light vehicles (12m + 5m part year) -> 90000 + 37500 = 127500.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AE", "vehicles": [{"id": "V1", "vehicle_kind": "LIGHT", "months_owned": 12}, {"id": "V2", "vehicle_kind": "LIGHT", "months_owned": 5}]},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "127500.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-20",
+      "description": "44AE mixed heavy (15.00 MT x 12m = 180000) + light (7m = 52500) -> 232500.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AE", "vehicles": [{"id": "H1", "vehicle_kind": "HEAVY", "gross_vehicle_weight_tons": "15.00", "months_owned": 12}, {"id": "L1", "vehicle_kind": "LIGHT", "months_owned": 7}]},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "232500.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-21",
+      "description": "44AE boundary 12.00 MT light (90000) + 12.01 MT heavy x 10m (120100 vs alt ceil 130000 -> RD-PRES-02).",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AE", "vehicles": [{"id": "L12", "vehicle_kind": "LIGHT", "gross_vehicle_weight_tons": "12.00", "months_owned": 12}, {"id": "H12", "vehicle_kind": "HEAVY", "gross_vehicle_weight_tons": "12.01", "months_owned": 10}]},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "210100.00", "itr_form_hint": "ITR-4", "order_dependent": true, "alternative_total": "220000.00"}
+    },
+    {
+      "id": "PRES-22",
+      "description": "44AE exact 10 carriages (1m each, DUAL) -> 75000.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "DUAL", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AE", "vehicles": [{"id": "C1", "vehicle_kind": "LIGHT", "months_owned": 1}, {"id": "C2", "vehicle_kind": "LIGHT", "months_owned": 1}, {"id": "C3", "vehicle_kind": "LIGHT", "months_owned": 1}, {"id": "C4", "vehicle_kind": "LIGHT", "months_owned": 1}, {"id": "C5", "vehicle_kind": "LIGHT", "months_owned": 1}, {"id": "C6", "vehicle_kind": "LIGHT", "months_owned": 1}, {"id": "C7", "vehicle_kind": "LIGHT", "months_owned": 1}, {"id": "C8", "vehicle_kind": "LIGHT", "months_owned": 1}, {"id": "C9", "vehicle_kind": "LIGHT", "months_owned": 1}, {"id": "C10", "vehicle_kind": "LIGHT", "months_owned": 1}]},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "75000.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-23",
+      "description": "44AE 11 carriages owned during year -> TURNOVER_ABOVE_LIMIT.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AE", "vehicles": [{"id": "C1", "vehicle_kind": "LIGHT", "months_owned": 6}], "max_vehicles_owned_during_year": 11},
+      "expected": {"status": "SCOPE_BLOCKED", "reason_codes": ["TURNOVER_ABOVE_LIMIT"]}
+    },
+    {
+      "id": "PRES-24",
+      "description": "RD-PRES-01 sub-paisa floor rounding (digital=100.05 -> 6.003: HALF_UP=6.00 vs CEILING=6.01).",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AD", "digital_receipts": "100.05", "cash_receipts": "0.00"},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "6.00", "itr_form_hint": "ITR-4", "order_dependent": true, "alternative_total": "6.01"}
+    },
+    {
+      "id": "PRES-25",
+      "description": "44AE per-vehicle declared_income 100000 > floor 90000 -> 100000.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AE", "vehicles": [{"id": "V1", "vehicle_kind": "LIGHT", "months_owned": 12, "declared_income": "100000.00"}]},
+      "expected": {"status": "CALCULATED_UNAPPROVED", "business_net": "100000.00", "itr_form_hint": "ITR-4", "order_dependent": false}
+    },
+    {
+      "id": "PRES-26",
+      "description": "44AE per-vehicle declared_income 89999.99 < floor 90000.00 -> PRESUMPTIVE_EXIT_NOT_MODELLED.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"}, "scheme": "44AE", "vehicles": [{"id": "V1", "vehicle_kind": "LIGHT", "months_owned": 12, "declared_income": "89999.99"}]},
+      "expected": {"status": "SCOPE_BLOCKED", "reason_codes": ["PRESUMPTIVE_EXIT_NOT_MODELLED"]}
+    }
+  ]
+}

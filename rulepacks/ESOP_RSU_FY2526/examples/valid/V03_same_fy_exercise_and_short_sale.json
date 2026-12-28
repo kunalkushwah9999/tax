@@ -1,0 +1,25 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "allotments": [
+    {
+      "id": "V03_A",
+      "award_type": "RSU",
+      "share_type": "LISTED_INDIA",
+      "exercise_date": "2025-07-01",
+      "shares": "100",
+      "exercise_price_per_share_inr": "0.00",
+      "fmv_at_exercise_per_share_inr": "1000.00"
+    }
+  ],
+  "sales": [
+    {
+      "id": "V03_S",
+      "allotment_id": "V03_A",
+      "sale_date": "2025-07-15",
+      "shares_sold": "50",
+      "sale_price_per_share_inr": "1050.00",
+      "stt_paid": true
+    }
+  ]
+}

@@ -39,6 +39,7 @@ def _fake_runner_factory(overrides: dict[str, tuple[int, str, str]] | None = Non
             rc, out, err = ov.get("manifest", (0, "manifest OK\n", ""))
             return subprocess.CompletedProcess(cmd, rc, out, err)
         if "scan_repo.py" in joined:
+            assert "--all" in cmd, f"scan_repo.py must use --all: {cmd}"
             rc, out, err = ov.get("scan", (0, "scan_repo: CLEAN (0 findings)\n", ""))
             return subprocess.CompletedProcess(cmd, rc, out, err)
         if "run_all_tests.py" in joined:

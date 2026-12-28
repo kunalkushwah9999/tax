@@ -226,7 +226,7 @@ class DeepAdversarialV10Tests(unittest.TestCase):
             u = st.register(f"t{idx}@example.invalid", f"Test_Conc_Synth!{idx}9", f"Firm {idx}", "FIRM")
             tid, uid = u["user"]["tenant_id"], u["user"]["id"]
             c = st.create_client(tid, uid, f"Cli {idx}", "ABCDE1234F", "SALARIED")
-            st.update_client_status(tid, uid, c["id"], "AUTO_SOLVED", expected_version=1)
+            st.update_client_status(tid, uid, c["id"], "DRAFT_COMPUTED", expected_version=1)
             st.create_task(tid, uid, f"Task {idx}", client_id=c["id"])
             return st.verify_audit_chain(tid)["ok"]
 
@@ -578,6 +578,64 @@ class DeepAdversarialV10Tests(unittest.TestCase):
         # 3. render_a4_report handles explicit None values cleanly without InvalidOperation
         html = render_a4_report({"engine_result": {"by_regime": {"NEW": {"gross_total_income": None}, "OLD": {}}}})
         self.assertIn("DRAFT", html)
+
+    def test_blocker2_draft_itr_schema_validation_and_unsupported_block(self) -> None:
+        from autoca.backend.eri_adapter import MockEriSandbox, validate_draft_itr_schedule_schema, validate_itr_preflight
+        from autoca.backend.planners import build_draft_itr_schedule_json
+
+        # Unsupported period / form explicitly blocked at preflight
+        bad_bundle = {
+            "engine_result": {
+                "period": "FY2099-00",
+                "itr_form": "ITR-5",
+                "comparison": {"cheaper_regime": "NEW"},
+                "by_regime": {"NEW": {"total_income_rounded": "1000000.00", "total_tax": "50000.00"}},
+            }
+        }
+        pf_bad = validate_itr_preflight(
+            {},
+            bad_bundle,
+            {"pan": "AAAAA0000A", "aadhaar_linked": True, "bank_ifsc": "SBIN0001234", "bank_account": "123456789012"},
+            allow_synthetic_pan=True,
+        )
+        codes = [b["code"] for b in pf_bad["blockers"]]
+        self.assertIn("UNSUPPORTED_PERIOD_SCHEMA", codes)
+        self.assertIn("UNSUPPORTED_ITR_FORM", codes)
+
+        # Build a genuine draft schedule JSON via live engine compute + builder
+        eng_res = self.srv.registry.get("FY2025-26").compute(
+            {"regime": "BOTH", "employers": [{"gross_salary": "1200000.00"}]}
+        )
+        bundle = {"engine_result": eng_res, "ca_escalation": {"tier": "AUTO", "ca_required": False}}
+        draft = build_draft_itr_schedule_json({"filing": {"filing_date": "2026-07-15", "due_date": "2026-07-31"}}, bundle)
+        ok_res = validate_draft_itr_schedule_schema(draft)
+        self.assertTrue(ok_res["valid"], msg=ok_res)
+        self.assertFalse(ok_res["claims"]["official_cbdt_schema"])
+        self.assertFalse(ok_res["claims"]["filing_ready"])
+
+        # Negative schema mutations MUST fail closed
+        cases = []
+        m_missing = json.loads(json.dumps(draft)); del m_missing["PartB_TTI"]; cases.append(("MISSING_SECTION", m_missing))
+        m_extra = json.loads(json.dumps(draft)); m_extra["SurpriseField"] = 1; cases.append(("EXTRA_KEY", m_extra))
+        m_claim = json.loads(json.dumps(draft)); m_claim["claims"]["approved"] = True; cases.append(("CLAIM_FLIP", m_claim))
+        m_stat = json.loads(json.dumps(draft)); m_stat["schema_status"] = "OFFICIAL_CBDT"; cases.append(("BAD_STATUS", m_stat))
+        m_nan = json.loads(json.dumps(draft)); m_nan["Schedule_S"]["gross_salary"] = "NaN"; cases.append(("NAN_MONEY", m_nan))
+        m_round = json.loads(json.dumps(draft)); m_round["PartB_TTI"]["total_tax_288B"] = "12345.00"; cases.append(("ROUND_288B", m_round))
+        m_form = json.loads(json.dumps(draft)); m_form["meta"]["recommended_form"] = "ITR-6"; cases.append(("BAD_FORM", m_form))
+        m_per = json.loads(json.dumps(draft)); m_per["meta"]["period"] = "FY2024-25"; cases.append(("BAD_PERIOD", m_per))
+
+        sandbox = MockEriSandbox()
+        for label, bad_doc in cases:
+            v = validate_draft_itr_schedule_schema(bad_doc)
+            self.assertFalse(v["valid"], msg=f"{label} unexpectedly passed: {v}")
+            sub = sandbox.submit_draft(bad_doc, {"preflight_ok_for_sandbox": True})
+            self.assertFalse(sub["accepted"], msg=label)
+            self.assertEqual(sub["status"], "SCHEMA_VALIDATION_FAILED", msg=label)
+
+        # Valid draft + passing preflight succeeds in OFFLINE sandbox only (official_filing=False)
+        sub_ok = sandbox.submit_draft(draft, {"preflight_ok_for_sandbox": True})
+        self.assertTrue(sub_ok["accepted"])
+        self.assertFalse(sub_ok["official_filing"])
 
 
 if __name__ == "__main__":

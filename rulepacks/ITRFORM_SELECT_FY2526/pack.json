@@ -1,0 +1,41 @@
+{
+  "pack_id": "ITRFORM_SELECT_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "DEV-04",
+  "description": "FY2025-26 (AY2026-27) ITR form eligibility & minimum-complexity selection (ITR-1, ITR-2, ITR-3, ITR-4) for INDIVIDUAL taxpayers.",
+  "entrypoints": {
+    "python": "reference_model.py",
+    "functions": ["run", "compute", "run_json", "from_return_input", "to_ici_part"]
+  },
+  "parameters": {
+    "legal": {
+      "L_ITR1_4_MAX_TOTAL_INCOME": {"value": "5000000.00", "citations": {"IT_ACT_1961": "Rule 12(1)(a)/(ca)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_ITR1_4_MAX_AGRO_INCOME": {"value": "5000.00", "citations": {"IT_ACT_1961": "Rule 12(1)(a)/(ca)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_ITR1_4_MAX_112A_LTCG": {"value": "125000.00", "citations": {"IT_ACT_1961": "Rule 12(1)(a)/(ca) & s.112A", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44AD_MAX_TURNOVER_STD": {"value": "20000000.00", "citations": {"IT_ACT_1961": "s.44AD Expl.(b)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44AD_MAX_TURNOVER_DIGITAL": {"value": "30000000.00", "citations": {"IT_ACT_1961": "s.44AD(6) Proviso (cash <= 5%)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44ADA_MAX_RECEIPTS_STD": {"value": "5000000.00", "citations": {"IT_ACT_1961": "s.44ADA(1)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44ADA_MAX_RECEIPTS_DIGITAL": {"value": "7500000.00", "citations": {"IT_ACT_1961": "s.44ADA(1) Proviso (cash <= 5%)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44AE_MAX_CARRIAGES": {"value": 10, "citations": {"IT_ACT_1961": "s.44AE(1)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"}
+    },
+    "reading": {
+      "RD-ITR-01": {"value": "TWO_HOUSE_PROPERTIES", "citations": {"IT_ACT_1961": "Rule 12 via Notif 45/2026", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"},
+      "RD-ITR-02": {"value": "ALLOW_ITR4_FOR_PRESUMPTIVE", "citations": {"IT_ACT_1961": "Rule 12(1)(ca) & s.194N", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"}
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

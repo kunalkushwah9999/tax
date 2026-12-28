@@ -26,20 +26,82 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from autoca.backend.ca_signoff import build_ca_review_packet, compute_expected_case_sha256, verify_signoff_record  # noqa: E402
+from autoca.backend.advanced_tax_ai import DEMO_ADVISOR_PAYLOAD, run_critical_advisor  # noqa: E402
+from autoca.backend.complex_solver import DEMO_COMPLEX_PAYLOAD, solve_complex_tax_case  # noqa: E402
+from autoca.backend.dag_orchestrator import TaxDagOrchestrator  # noqa: E402
+from autoca.backend.rule_registry import RuleRegistry  # noqa: E402
 from autoca.backend.doc_parser import extract_text_from_pdf_bytes, parse_cas_text, parse_form16_text  # noqa: E402
+from autoca.backend.egress import (  # noqa: E402
+    IDLE_TIMEOUT_MS,
+    build_session_cookie,
+    filter_response,
+    format_error_body,
+    scrub_nested,
+    serialize_client,
+    serialize_dpdp_export,
+    serialize_staff,
+    serialize_user,
+)
 from autoca.backend.engine_pool import CppEngineRegistry, EngineError  # noqa: E402
+from integration.engine.autoca_orchestrator import orchestrate_tax_case  # noqa: E402
+
+ORCHESTRATE_ALLOWED_KEYS = frozenset({
+    "period",
+    "filing_type",
+    "age_years",
+    "savings_interest",
+    "deductions_claimed",
+    "has_salary_arrears",
+    "has_current_year_capital_loss",
+    "has_current_year_business_loss",
+    "has_ltcg_property_or_equity",
+    "dividend_income",
+    "total_income_est",
+    "explicit_capped_15_income",
+    "explicit_order_dependent",
+    "has_unverified_facts",
+    "statutory_ca_attestation_required",
+    "return_input",
+    "complex_ctx",
+    "cg_ctx",
+    "pres_context",
+    "trader_context",
+    "business_bp_input",
+    "clubbing_input",
+    "amt_input",
+    "arrears_input",
+    "checklist_input",
+    "recon_ais_input",
+    "notice_input",
+})
+
+
+def _validate_orchestrate_payload(obj: Any) -> dict[str, Any]:
+    if not isinstance(obj, dict):
+        raise ValueError("orchestrate payload must be a JSON object")
+    unknown = sorted(set(obj.keys()) - ORCHESTRATE_ALLOWED_KEYS)
+    if unknown:
+        raise ValueError(f"Unknown field(s): {', '.join(unknown[:5])}")
+    return dict(obj)
 from autoca.backend.eri_adapter import MockEriSandbox, validate_itr_preflight  # noqa: E402
 from autoca.backend.export_html import EXPORT_CSP, render_a4_report  # noqa: E402
 from autoca.backend.gst_engine import (  # noqa: E402
     DEMO_GST_PAYLOAD,
+    build_gstr9_annual_summary,
+    build_quarterly_tds_summary,
+    compute_tcs_compliance,
     compute_tds_compliance,
     prepare_gstr1,
     reconcile_gstr2b_and_3b,
+    validate_einvoice_inv01_draft,
     validate_gstin,
+    validate_tds_fvu_draft_lines,
 )
 from autoca.backend.importers import (  # noqa: E402
     DEMO_BROKER_CSV,
     DEMO_FIFO_TRADEBOOK_CSV,
+    apply_corporate_actions_to_lots,
+    compute_foreign_rsu_ttbr,
     parse_ais_statement,
     parse_bank_interest_csv,
     parse_broker_pnl_csv,
@@ -68,6 +130,8 @@ from autoca.backend.verifier import EscalationLedger, cross_verify_return  # noq
 MAX_HEADER_BYTES = 16384
 MAX_BODY_BYTES = 8_388_608  # 8 MB for base64 PDFs & broker CSV imports
 SESSION_COOKIE = "ac_sid"
+SECURE_SESSION_COOKIE = "__Host-ac_sid"
+RE_SAFE_REQ_ID = re.compile(r"^[A-Za-z0-9._\-]{4,64}$")
 
 RE_ASCII_DIGITS = re.compile(r"^[0-9]+$")
 RE_STRICT_MONEY = re.compile(r"^-?(?:0|[1-9][0-9]{0,16})(?:\.[0-9]{1,2})?$")
@@ -165,6 +229,8 @@ def _host_allowed(raw_host: str | None) -> bool:
 API_HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Resource-Policy": "same-origin",
@@ -172,7 +238,7 @@ API_HEADERS = {
 
 UI_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; "
-    "img-src 'self' data:; font-src 'self'; connect-src 'self'; "
+    "img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; "
     "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 )
 
@@ -181,6 +247,9 @@ MIME_MAP = {
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
+    ".xml": "application/xml; charset=utf-8",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
 }
@@ -217,17 +286,21 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 128
 
-    def __init__(self, addr: tuple[str, int], registry: CppEngineRegistry, store: AutoCAStoreV3, web_dir: Path = WEB_DIR) -> None:
+    def __init__(self, addr: tuple[str, int], registry: CppEngineRegistry, store: AutoCAStoreV3, web_dir: Path = WEB_DIR, *, secure_cookies: bool = True) -> None:
         self.registry = registry
         self.pool = registry  # backwards-compatible close handle
         self.store = store
         self.web_dir = web_dir
+        self.secure_cookies = secure_cookies
         self.req_total = 0
         self.err_total = 0
         self._stats_lock = threading.Lock()
         self.eri_sandbox = MockEriSandbox()
         self.verifier_ledger = EscalationLedger()
+        self.rule_registry = RuleRegistry()
+        self.dag_orchestrator = TaxDagOrchestrator(self.registry, rule_registry=self.rule_registry)
         self.rate_limiter = SlidingWindowRateLimiter(max_requests=600, window_s=60.0)  # not money
+        self.reveal_limiter = SlidingWindowRateLimiter(max_requests=10, window_s=60.0)  # not money
         # Register durable background jobs & start daemon worker ONLY after socket bind succeeds!
         super().__init__(addr, _Handler)
         self.store.jobs.register("BULK_PORTFOLIO_AUDIT", self._job_bulk_portfolio_audit)
@@ -291,7 +364,8 @@ class _Handler(BaseHTTPRequestHandler):
                     raise AuthError(401, "UNAUTHENTICATED", "Invalid or expired session token")
                 return u, tok, "bearer"
             raise AuthError(401, "UNAUTHENTICATED", "Malformed Authorization header")
-        ck = self._extract_cookie(SESSION_COOKIE)
+        ck_name = SECURE_SESSION_COOKIE if self.server.secure_cookies else SESSION_COOKIE
+        ck = self._extract_cookie(ck_name)
         if ck:
             u = self.server.store.authenticate(ck)
             if u is None:
@@ -307,9 +381,13 @@ class _Handler(BaseHTTPRequestHandler):
                 raise AuthError(403, "CSRF_REQUIRED", "Custom CSRF header required on cookie-authenticated mutations")
 
     def _set_cookie(self, tok: str, clear: bool = False) -> str:
-        if clear:
-            return f"{SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict"
-        return f"{SESSION_COOKIE}={tok}; Path=/; HttpOnly; SameSite=Strict"
+        return build_session_cookie(tok, secure=self.server.secure_cookies, clear=clear)
+
+    def _auth_response_headers(self, tok: str) -> dict[str, str]:
+        hdrs = {"Set-Cookie": self._set_cookie(tok)}
+        if (self._hdr("X-Auth-Mode") or "").strip().lower() == "bearer":
+            hdrs["X-Session-Token"] = tok
+        return hdrs
 
     def _send(self, status: int, body: bytes, ctype: str, extra: dict[str, str] | None = None, *, is_api: bool = True) -> None:
         try:
@@ -317,11 +395,14 @@ class _Handler(BaseHTTPRequestHandler):
             hdrs = dict(API_HEADERS) if is_api else {
                 "Content-Security-Policy": UI_CSP,
                 "X-Content-Type-Options": "nosniff",
+                "X-Frame-Options": "DENY",
+                "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
                 "Referrer-Policy": "no-referrer",
                 "Cross-Origin-Resource-Policy": "same-origin",
                 "Cache-Control": "no-store",
             }
             hdrs["Content-Type"] = ctype
+            hdrs["X-Request-Id"] = getattr(self, "_req_id", secrets.token_hex(8))
             if extra:
                 hdrs.update(extra)
             for k, v in hdrs.items():
@@ -347,14 +428,17 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(status, json.dumps(obj, separators=(",", ":"), ensure_ascii=True).encode("utf-8"), "application/json; charset=utf-8", extra)
 
     def _err(self, status: int, code: str, message: str) -> None:
+        req_id = getattr(self, "_req_id", None) or secrets.token_hex(8)
+        self._req_id = req_id
         self._send(
             status,
-            json.dumps({"ok": False, "code": code, "message": message[:400]}, separators=(",", ":")).encode("utf-8"),
+            json.dumps(format_error_body(code, message, req_id), separators=(",", ":")).encode("utf-8"),
             "application/problem+json; charset=utf-8",
             {"Connection": "close"} if status in (400, 408, 413, 431) else None,
         )
 
     def handle_one_request(self) -> None:
+        self._req_id = secrets.token_hex(8)
         try:
             self.raw_requestline = self.rfile.readline(MAX_HEADER_BYTES + 1)
             if len(self.raw_requestline) > MAX_HEADER_BYTES:
@@ -378,6 +462,9 @@ class _Handler(BaseHTTPRequestHandler):
                 self.rfile = orig
             if not ok:
                 return
+            incoming_rid = (self._hdr("X-Request-Id") or "").strip()
+            if incoming_rid and RE_SAFE_REQ_ID.fullmatch(incoming_rid):
+                self._req_id = incoming_rid
             self._route()
         except TimeoutError:
             self.close_connection = True
@@ -437,11 +524,75 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(200, target.read_bytes(), MIME_MAP.get(target.suffix.lower(), "application/octet-stream"), is_api=False)
         return True
 
+    @staticmethod
+    def _assert_non_neg_money(val: Any, field: str) -> None:
+        if val in (None, ""):
+            return
+        if isinstance(val, bool) or isinstance(val, float):
+            raise ValueError(f"{field} must be a non-negative decimal string")
+        try:
+            d = Decimal(str(val).strip())
+        except (InvalidOperation, ValueError) as exc:
+            raise ValueError(f"Invalid {field}: {val!r}") from exc
+        if not d.is_finite() or d < 0:
+            raise ValueError(f"{field} must be finite and >= 0")
+
+    @classmethod
+    def _validate_non_negative_salary(cls, payload: dict[str, Any]) -> None:
+        tp = payload.get("taxpayer")
+        if tp is not None:
+            if not isinstance(tp, dict):
+                raise ValueError("taxpayer must be a JSON object")
+            res = tp.get("residency")
+            if res not in (None, ""):
+                if not isinstance(res, str) or res.strip().upper() not in ("ROR", "RNOR", "NR", "NON_RESIDENT"):
+                    raise ValueError(f"Invalid taxpayer.residency {res!r} (expected ROR, RNOR, NR, or NON_RESIDENT)")
+            age_cat = tp.get("age_category")
+            if age_cat not in (None, ""):
+                if not isinstance(age_cat, str) or age_cat.strip().upper() not in ("NORMAL", "SENIOR", "SUPER_SENIOR"):
+                    raise ValueError(f"Invalid taxpayer.age_category {age_cat!r} (expected NORMAL, SENIOR, or SUPER_SENIOR)")
+        emps = payload.get("employers")
+        if emps is not None:
+            if not isinstance(emps, list):
+                raise ValueError("employers must be a JSON array")
+            for emp in emps:
+                if not isinstance(emp, dict):
+                    raise ValueError("Each employer entry must be a JSON object")
+                for k in ("gross_salary", "perquisites", "basic_plus_da", "hra_received", "rent_paid", "professional_tax", "employer_nps_80ccd2"):
+                    cls._assert_non_neg_money(emp.get(k), f"employers[].{k}")
+        os_obj = payload.get("other_sources")
+        if isinstance(os_obj, dict):
+            for k in ("interest_savings", "interest_deposits", "dividends", "family_pension", "winnings_115bb", "online_games_115bbj"):
+                cls._assert_non_neg_money(os_obj.get(k), f"other_sources.{k}")
+        ded_obj = payload.get("deductions")
+        if isinstance(ded_obj, dict):
+            ded_bool_keys = {"parents_senior", "severe_disability", "ddb_senior", "is_govt_employer"}
+            for dk, dv in ded_obj.items():
+                if dk in ded_bool_keys:
+                    if dv is not None and not isinstance(dv, bool):
+                        raise ValueError(f"deductions.{dk} must be a boolean")
+                    continue
+                if not isinstance(dv, (dict, list)):
+                    cls._assert_non_neg_money(dv, f"deductions.{dk}")
+        cr_obj = payload.get("credits")
+        if isinstance(cr_obj, dict):
+            for k in ("tds", "tcs", "advance_q1", "advance_q2", "advance_q3", "advance_q4", "advance_tax", "self_assessment", "relief_89_1", "ftc_form67"):
+                cls._assert_non_neg_money(cr_obj.get(k), f"credits.{k}")
+        cg_obj = payload.get("capital_gains")
+        if isinstance(cg_obj, dict):
+            for k in ("vda_proceeds", "vda_cost", "buyback_proceeds", "buyback_cost"):
+                cls._assert_non_neg_money(cg_obj.get(k), f"capital_gains.{k}")
+        biz_obj = payload.get("business")
+        if isinstance(biz_obj, dict):
+            for k in ("ad_digital_turnover", "ad_cash_turnover", "ada_gross_receipts", "ada_cash_receipts", "regular_turnover", "regular_digital_receipts", "fno_turnover"):
+                cls._assert_non_neg_money(biz_obj.get(k), f"business.{k}")
+
     def _compute_bundle(self, body: dict[str, Any]) -> dict[str, Any]:
         period = str(body.get("period") or "FY2025-26")
         payload = body.get("return_data") if "return_data" in body else body
         if not isinstance(payload, dict):
             raise ValueError("return_data must be a JSON object")
+        self._validate_non_negative_salary(payload)
         if "period" not in body and isinstance(payload.get("period"), str):
             period = payload["period"]
         pool = self.server.registry.get(period)
@@ -521,7 +672,7 @@ class _Handler(BaseHTTPRequestHandler):
             ip = str(self.client_address[0]) if self.client_address else "local"
             ok_rl, retry_s = self.server.rate_limiter.allow(ip)
             if not ok_rl:
-                self._json(429, {"error": "RATE_LIMITED", "message": f"Too many requests; retry in {retry_s}s"}, {"Retry-After": str(retry_s)})
+                self._json(429, format_error_body("RATE_LIMITED", f"Too many requests; retry in {retry_s}s", self._req_id), {"Retry-After": str(retry_s)})
                 return
 
             if path == "/api/v2/stats" and self.command == "GET":
@@ -541,12 +692,24 @@ class _Handler(BaseHTTPRequestHandler):
                     account_kind=str(body.get("account_kind") or "INDIVIDUAL"),
                     workspace_name=_parse_opt_str_id(body.get("workspace_name"), "workspace_name"),
                 )
-                self._json(201, {"ok": True, **res}, {"Set-Cookie": self._set_cookie(res["access_token"])})
+                out = filter_response("auth_session", {
+                    "ok": True,
+                    "user": serialize_user(res["user"]),
+                    "idle_timeout_s": IDLE_TIMEOUT_MS // 1000,
+                    "step_up_active": False,
+                })
+                self._json(201, out, self._auth_response_headers(res["access_token"]))
                 return
             if path == "/api/v2/auth/login" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
                 res = self.server.store.login(str(body.get("email") or ""), str(body.get("password") or ""))
-                self._json(200, {"ok": True, **res}, {"Set-Cookie": self._set_cookie(res["access_token"])})
+                out = filter_response("auth_session", {
+                    "ok": True,
+                    "user": serialize_user(res["user"]),
+                    "idle_timeout_s": IDLE_TIMEOUT_MS // 1000,
+                    "step_up_active": False,
+                })
+                self._json(200, out, self._auth_response_headers(res["access_token"]))
                 return
             if path == "/api/v2/auth/logout" and self.command == "POST":
                 _u, tok, src = self._auth_user(require=False)
@@ -557,16 +720,52 @@ class _Handler(BaseHTTPRequestHandler):
             if path == "/api/v2/auth/me" and self.command == "GET":
                 u, _tok, _src = self._auth_user(require=False)
                 if u is None:
-                    self._json(200, {"authenticated": False, "user": None})
+                    self._json(200, filter_response("auth_me", {
+                        "authenticated": False,
+                        "user": None,
+                        "idle_timeout_s": IDLE_TIMEOUT_MS // 1000,
+                        "step_up_active": False,
+                    }))
                 else:
-                    self._json(200, {"authenticated": True, "user": {k: v for k, v in u.items() if k != "token_hash"}})
+                    self._json(200, filter_response("auth_me", {
+                        "authenticated": True,
+                        "user": serialize_user(u),
+                        "idle_timeout_s": IDLE_TIMEOUT_MS // 1000,
+                        "step_up_active": bool(u.get("step_up_active")),
+                    }))
+                return
+            if path == "/api/v2/reveal" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                ok_rv, retry_rv = self.server.reveal_limiter.allow(f"rv:{u['id']}:{ip}")
+                if not ok_rv:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many reveal requests; retry in {retry_rv}s", self._req_id), {"Retry-After": str(retry_rv)})
+                    return
+                body = parse_strict_json_bytes(raw)
+                unknown = set(body.keys()) - {"field_class", "record_id", "password"}
+                if unknown:
+                    raise ValueError(f"Unexpected fields in reveal request: {sorted(unknown)}")
+                pw = body.get("password")
+                if pw is not None and not isinstance(pw, str):
+                    raise ValueError("password must be a string")
+                res = self.server.store.reveal_pii(
+                    u["tenant_id"],
+                    u["id"],
+                    u["role"],
+                    u["token_hash"],
+                    field_class=str(body.get("field_class") or ""),
+                    record_id=str(body.get("record_id") or ""),
+                    password=pw,
+                )
+                self._json(200, filter_response("reveal", res), {"X-Contains-Personal-Data": "true"})
                 return
 
             # --- Public Core Engine, Optimizer, Importers, Planners & Notice Doctor (F9 Free Preview) ---
             if path == "/api/v2/compute" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
                 res = self._compute_bundle(body)
-                self._json(200 if res.get("ok") else 422, res)
+                self._json(200 if res.get("ok") else 422, scrub_nested(res))
                 return
             if path == "/api/v2/compute/verified" and self.command == "POST":
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
@@ -576,6 +775,7 @@ class _Handler(BaseHTTPRequestHandler):
                 req_obj = body.get("return_data") if "return_data" in body else (ri_v1 if ri_v1 is not None else body)
                 if not isinstance(req_obj, dict):
                     raise ValueError("return_data must be a JSON object")
+                self._validate_non_negative_salary(req_obj)
                 per = body.get("period")
                 if per is not None and not isinstance(per, str):
                     raise ValueError("period must be a string")
@@ -591,6 +791,91 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/v2/verifier/metrics" and self.command == "GET":
                 self._json(200, self.server.verifier_ledger.snapshot())
+                return
+            if path == "/api/v2/rules/catalog" and self.command == "GET":
+                self._json(200, self.server.rule_registry.catalog_summary())
+                return
+            if path == "/api/v2/complex/solve" and self.command == "POST":
+                u, _, _ = self._auth_user(require=False)
+                tenant_scope = str(u["tenant_id"]) if u is not None else "demo_public"
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                if isinstance(body.get("return_data"), dict):
+                    self._validate_non_negative_salary(body["return_data"])
+                explicit_lots = body.get("loss_ledger_lots")
+                if explicit_lots is not None:
+                    if not isinstance(explicit_lots, list):
+                        raise ValueError("loss_ledger_lots must be a JSON array")
+                    lots_arg = explicit_lots
+                elif u is not None:
+                    lots_arg = self.server.store.list_loss_entries(tenant_scope)
+                else:
+                    lots_arg = None
+                res = solve_complex_tax_case(
+                    body,
+                    self.server.registry,
+                    self.server.dag_orchestrator,
+                    tenant_scope=tenant_scope,
+                    loss_ledger_lots=lots_arg,
+                )
+                self._json(200 if res.get("ok") else 422, res)
+                return
+            if path == "/api/v2/advisor/demo" and self.command == "GET":
+                self._json(200, {"ok": True, "demo": DEMO_ADVISOR_PAYLOAD})
+                return
+            if path == "/api/v2/advisor/critical-check" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                if isinstance(body.get("return_data"), dict):
+                    self._validate_non_negative_salary(body["return_data"])
+                self._json(200, run_critical_advisor(body, self.server.registry))
+                return
+            if path == "/api/v2/orchestrate/deep-check" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                case_obj = _validate_orchestrate_payload(body)
+                out = orchestrate_tax_case(case_obj)
+                self._json(200, scrub_nested(out))
+                return
+            if path == "/api/v2/complex/demo" and self.command == "GET":
+                self._json(200, {"ok": True, "demo": DEMO_COMPLEX_PAYLOAD})
+                return
+            if path == "/api/v2/dag/execute" and self.command == "POST":
+                u, _, _ = self._auth_user(require=False)
+                # Server-derived tenant_scope prevents cross-tenant cache probing!
+                tenant_scope = str(u["tenant_id"]) if u is not None else "demo_public"
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                ri_v1 = body.get("return_input_v1")
+                if ri_v1 is not None and not isinstance(ri_v1, dict):
+                    raise ValueError("return_input_v1 must be a JSON object")
+                req_obj = body.get("return_data") if "return_data" in body else (ri_v1 if ri_v1 is not None else body)
+                if not isinstance(req_obj, dict):
+                    raise ValueError("return_data must be a JSON object")
+                self._validate_non_negative_salary(req_obj)
+                per = body.get("period")
+                inc_dt = body.get("income_date")
+                if per is not None and not isinstance(per, str):
+                    raise ValueError("period must be a string")
+                if inc_dt is not None and not isinstance(inc_dt, str):
+                    raise ValueError("income_date must be a string")
+                # Auto-hydrate persistent tenant loss_ledger_entries for authenticated callers
+                # (never mixes anonymous demo rows across tenants unless caller explicitly passes loss_ledger_lots).
+                explicit_lots = body.get("loss_ledger_lots")
+                if explicit_lots is not None:
+                    if not isinstance(explicit_lots, list):
+                        raise ValueError("loss_ledger_lots must be a JSON array")
+                    lots_for_dag = explicit_lots
+                elif u is not None:
+                    lots_for_dag = self.server.store.list_loss_entries(tenant_scope)
+                else:
+                    lots_for_dag = None
+                dag_res = self.server.dag_orchestrator.execute(
+                    req_obj,
+                    tenant_scope=tenant_scope,
+                    period=per,
+                    income_date=inc_dt,
+                    return_input_v1=ri_v1,
+                    loss_ledger_lots=lots_for_dag,
+                )
+                code = 200 if dag_res.get("case_state") in ("VERIFIED_AUTOMATED", "CALCULATED_UNAPPROVED", "CA_REVIEW_REQUIRED") else 422
+                self._json(code, dag_res)
                 return
             if path == "/api/v2/ais/reconcile" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
@@ -629,6 +914,14 @@ class _Handler(BaseHTTPRequestHandler):
             if path == "/api/v2/import/bank-interest" and self.command == "POST":
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
                 self._json(200, {"ok": True, "imported": parse_bank_interest_csv(str(body.get("csv_text") or ""))})
+                return
+            if path == "/api/v2/import/corporate-actions" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "result": apply_corporate_actions_to_lots(body.get("lots"), body.get("actions"))})
+                return
+            if path == "/api/v2/import/foreign-rsu-ttbr" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "result": compute_foreign_rsu_ttbr(body.get("events"))})
                 return
             if path == "/api/v2/import/document-pdf" and self.command == "POST":
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
@@ -684,12 +977,21 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/v2/ca/signoff-validate" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
-                cid = str(body.get("case_id") or "").strip()
-                per = str(body.get("period") or "FY2025-26").strip()
+                raw_cid = body.get("case_id")
+                raw_per = body.get("period")
+                raw_exp = body.get("expected_output_sha256")
+                if raw_cid is not None and not isinstance(raw_cid, str):
+                    raise ValueError("case_id must be a string")
+                if raw_per is not None and not isinstance(raw_per, str):
+                    raise ValueError("period must be a string")
+                if raw_exp is not None and not isinstance(raw_exp, str):
+                    raise ValueError("expected_output_sha256 must be a string")
+                cid = (raw_cid or "").strip()
+                per = (raw_per or "FY2025-26").strip()
                 expected_sha = (
                     compute_expected_case_sha256(self.server.registry, cid, per)
                     if cid
-                    else str(body.get("expected_output_sha256") or "")
+                    else (raw_exp or "")
                 )
                 res = verify_signoff_record(body, expected_sha)
                 self._json(200, {"ok": True, "validation": res})
@@ -702,6 +1004,64 @@ class _Handler(BaseHTTPRequestHandler):
             if path == "/api/v2/gst/validate-gstin" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
                 self._json(200, {"ok": True, "result": validate_gstin(str(body.get("gstin") or ""))})
+                return
+            if path == "/api/v2/gst/dukaan-monthly" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                allowed_k = {"sales_taxable", "gst_rate_pct", "inter_state", "itc_books_total", "itc_in_2b", "is_qrmp", "month_label"}
+                extra_k = sorted(set(body.keys()) - allowed_k)
+                if extra_k:
+                    raise ValueError(f"Unknown field(s): {', '.join(extra_k[:5])}")
+                sales = _parse_money_strict(body.get("sales_taxable"), "sales_taxable")
+                rate_raw = body.get("gst_rate_pct", "18")
+                rate_d = Decimal(str(rate_raw))
+                if isinstance(rate_raw, (bool, float)) or rate_d not in (Decimal("0"), Decimal("5"), Decimal("12"), Decimal("18"), Decimal("28"), Decimal("40")):
+                    raise ValueError("gst_rate_pct must be one of 0, 5, 12, 18, 28, 40 (string/int)")
+                inter_state = _parse_strict_bool(body.get("inter_state"), False)
+                is_qrmp = _parse_strict_bool(body.get("is_qrmp"), False)
+                itc_books = _parse_money_strict(body.get("itc_books_total", "0.00"), "itc_books_total")
+                itc_2b = _parse_money_strict(body.get("itc_in_2b", "0.00"), "itc_in_2b")
+                month_lbl = str(body.get("month_label") or "Current Month")[:32]
+                out_total = (sales * rate_d / Decimal("100")).quantize(Decimal("0.01"))
+                if inter_state:
+                    oi, oc, os_ = out_total, Decimal("0.00"), Decimal("0.00")
+                    ci, cc, cs = itc_2b, Decimal("0.00"), Decimal("0.00")
+                else:
+                    half_out = (out_total / Decimal("2")).quantize(Decimal("0.01"))
+                    oi, oc, os_ = Decimal("0.00"), half_out, out_total - half_out
+                    half_itc = (itc_2b / Decimal("2")).quantize(Decimal("0.01"))
+                    ci, cc, cs = Decimal("0.00"), half_itc, itc_2b - half_itc
+                from autoca.backend.gst_engine import apply_rule_88a_itc_setoff as _r88a
+                setoff = _r88a(oi, oc, os_, ci, cc, cs)
+                cash_at_risk = max(Decimal("0.00"), itc_books - itc_2b)
+                due_note = (
+                    "QRMP quarterly: GSTR-3B 22nd/24th of month after quarter (monthly PMT-06 challan by 25th)."
+                    if is_qrmp else
+                    "Monthly: GSTR-1 by 11th, GSTR-3B by 20th of next month (verify notified date on GST portal)."
+                )
+                msg_en = (
+                    f"{month_lbl}: Output GST Rs {out_total:.2f}, net cash payable Rs {setoff['cash_payable']['total']}. "
+                    f"ITC cash-at-risk from missing 2B bills: Rs {cash_at_risk:.2f}."
+                )
+                msg_hi = (
+                    f"{month_lbl}: Kul GST Rs {out_total:.2f}, nakad jama Rs {setoff['cash_payable']['total']}. "
+                    f"GSTR-2B me bill na hone se Rs {cash_at_risk:.2f} ka ITC atka hai — supplier ko yaad dilayein."
+                )
+                self._json(200, {
+                    "ok": True,
+                    "draft_only": True,
+                    "status": "DRAFT_UNFILED_NOT_FILED_WITH_GSTN",
+                    "filed_with_gstn": False,
+                    "month_label": month_lbl,
+                    "output_gst": {"igst": f"{oi:.2f}", "cgst": f"{oc:.2f}", "sgst": f"{os_:.2f}", "total": f"{out_total:.2f}"},
+                    "itc_books_total": f"{itc_books:.2f}",
+                    "itc_verified_2b": f"{itc_2b:.2f}",
+                    "itc_cash_at_risk": f"{cash_at_risk:.2f}",
+                    "rule_88a_setoff": setoff,
+                    "due_date_note": due_note,
+                    "summary_en": msg_en,
+                    "summary_hi": msg_hi,
+                    "claims": {"approved": False, "filing_ready": False, "filed_with_gstn": False, "ca_reviewed": False},
+                })
                 return
             if path == "/api/v2/gst/prepare-and-reconcile" and self.command == "POST":
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
@@ -718,12 +1078,15 @@ class _Handler(BaseHTTPRequestHandler):
                 ):
                     raise ValueError("Each invoice entry must be a JSON object")
                 g1 = prepare_gstr1(sup_gstin, out_invs)
-                tol = _parse_money_strict(body.get("tolerance_inr") or "10.00", "tolerance_inr")
+                raw_tol = body.get("tolerance_inr")
+                tol = _parse_money_strict("10.00" if raw_tol in (None, "") else raw_tol, "tolerance_inr")
                 g3 = reconcile_gstr2b_and_3b(g1["totals"], pb_invs, g2b_invs, tolerance_inr=tol)
                 self._json(200, {"ok": True, "gstr1": g1, "gstr3b_recon": g3})
                 return
             if path == "/api/v2/tds/compute" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
+                raw_sb = body.get("single_bill_amount")
+                sb = _parse_money_strict(raw_sb, "single_bill_amount") if raw_sb not in (None, "") else None
                 res = compute_tds_compliance(
                     str(body.get("section") or "194J_PROF"),
                     _parse_money_strict(body.get("amount"), "amount"),
@@ -731,8 +1094,85 @@ class _Handler(BaseHTTPRequestHandler):
                     months_late_deduct=_parse_strict_int(body.get("months_late_deduct"), "months_late_deduct", 0),
                     months_late_deposit=_parse_strict_int(body.get("months_late_deposit"), "months_late_deposit", 0),
                     days_late_return_234e=_parse_strict_int(body.get("days_late_return_234e"), "days_late_return_234e", 0),
+                    single_bill_amount=sb,
+                    is_specified_person=_parse_strict_bool(body.get("is_specified_person"), True),
                 )
                 self._json(200, {"ok": True, "tds": res})
+                return
+            if path == "/api/v2/tcs/compute" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                res = compute_tcs_compliance(
+                    str(body.get("section") or "206C_1G_LRS_OTHER"),
+                    _parse_money_strict(body.get("amount"), "amount"),
+                    period=str(body.get("period") or "FY2025-26"),
+                    pan_available=_parse_strict_bool(body.get("pan_available"), True),
+                )
+                self._json(200, {"ok": True, "tcs": res})
+                return
+            if path == "/api/v2/tds/quarterly-draft" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                res = build_quarterly_tds_summary(
+                    str(body.get("form_type") or "26Q"),
+                    str(body.get("quarter") or "Q1"),
+                    str(body.get("period") or "FY2025-26"),
+                    body.get("deductions") if body.get("deductions") is not None else [],
+                )
+                self._json(200, {"ok": True, "summary": res})
+                return
+            if path == "/api/v2/gst/einvoice-validate" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                doc = body.get("invoice") if "invoice" in body else body
+                self._json(200, {"ok": True, "validation": validate_einvoice_inv01_draft(doc)})
+                return
+            if path == "/api/v2/gst/gstr9-draft" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "summary": build_gstr9_annual_summary(
+                    body.get("monthly_gstr1") if body.get("monthly_gstr1") is not None else [],
+                    body.get("monthly_gstr3b") if body.get("monthly_gstr3b") is not None else [],
+                    fy=str(body.get("fy") or "FY2025-26"),
+                )})
+                return
+            if path == "/api/v2/tds/fvu-precheck" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                self._json(200, {"ok": True, "precheck": validate_tds_fvu_draft_lines(
+                    str(body.get("deductor_tan") or ""),
+                    body.get("challans") if body.get("challans") is not None else [],
+                    body.get("deductee_lines") if body.get("deductee_lines") is not None else [],
+                    form_type=str(body.get("form_type") or "26Q"),
+                )})
+                return
+            if path == "/api/v2/losses":
+                u, _tok, src = self._auth_user(require=False)
+                self._enforce_csrf(src)
+                tid = u["tenant_id"] if u else "ten_local_demo"
+                uid = u["id"] if u else None
+                if self.command == "GET":
+                    self._json(200, {"ok": True, "items": self.server.store.list_loss_entries(tid), "tenant_scope": "PRIVATE" if u else "DEMO_PUBLIC"})
+                    return
+                if self.command == "POST":
+                    body = parse_strict_json_bytes(raw)
+                    entry = self.server.store.add_loss_entry(
+                        tid,
+                        uid,
+                        origin_fy=str(body.get("origin_fy") or "FY2024-25"),
+                        loss_type=str(body.get("loss_type") or "LTCL"),
+                        amount=str(body.get("amount") if body.get("amount") is not None else ""),
+                        filed_within_due_date=_parse_strict_bool(body.get("filed_within_due_date"), True),
+                    )
+                    self._json(201, {"ok": True, "entry": entry})
+                    return
+            if path.startswith("/api/v2/losses/") and self.command == "DELETE":
+                u, _tok, src = self._auth_user(require=False)
+                self._enforce_csrf(src)
+                if u is not None and u["role"] == "STAFF":
+                    raise AuthError(403, "FORBIDDEN", "Only workspace owner can delete loss ledger entries")
+                tid = u["tenant_id"] if u else "ten_local_demo"
+                uid = u["id"] if u else None
+                lot_id = path.split("/", 4)[4]
+                if not self.server.store.delete_loss_entry(tid, uid, lot_id):
+                    self._err(404, "NOT_FOUND", "Loss ledger entry not found")
+                    return
+                self._send(204, b"", "application/json")
                 return
             if path == "/api/v2/compliance/calendar" and self.command == "GET":
                 per = (qs.get("period") or ["FY2025-26"])[0]
@@ -766,20 +1206,20 @@ class _Handler(BaseHTTPRequestHandler):
                 body = parse_strict_json_bytes(raw)
                 bundle = self._compute_bundle(body)
                 if not bundle.get("ok"):
-                    self._json(422, bundle)
+                    self._json(422, scrub_nested(bundle))
                     return
                 payload = body.get("return_data") if "return_data" in body else body
-                self._json(200, build_draft_itr_schedule_json(payload, bundle))
+                self._json(200, scrub_nested(build_draft_itr_schedule_json(payload, bundle)))
                 return
             if path == "/api/v2/export/preview" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
                 bundle = self._compute_bundle(body)
                 if not bundle.get("ok"):
-                    self._json(422, bundle)
+                    self._json(422, scrub_nested(bundle))
                     return
                 bundle["id"] = "preview"
                 bundle["label"] = str(body.get("label") or "Live Draft Preview")[:120]
-                self._send(200, render_a4_report(bundle).encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": EXPORT_CSP})
+                self._send(200, render_a4_report(scrub_nested(bundle)).encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": EXPORT_CSP})
                 return
 
             # --- Returns Vault (uses authenticated tenant OR frictionless ten_local_demo when anon) ---
@@ -815,7 +1255,7 @@ class _Handler(BaseHTTPRequestHandler):
                         if rec is None:
                             self._err(404, "NOT_FOUND", "Return not found")
                             return
-                        self._json(200, rec)
+                        self._json(200, scrub_nested(rec))
                         return
                     if self.command == "DELETE":
                         if u is not None and u["role"] == "STAFF":
@@ -833,12 +1273,12 @@ class _Handler(BaseHTTPRequestHandler):
                         return
                     fmt = (qs.get("format") or ["html"])[0].lower()
                     if fmt == "json":
-                        self._json(200, rec)
+                        self._json(200, scrub_nested(rec))
                         return
                     if fmt == "itr_draft":
-                        self._json(200, build_draft_itr_schedule_json(rec.get("return_data") or {}, rec))
+                        self._json(200, scrub_nested(build_draft_itr_schedule_json(rec.get("return_data") or {}, rec)))
                         return
-                    self._send(200, render_a4_report(rec).encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": EXPORT_CSP})
+                    self._send(200, render_a4_report(scrub_nested(rec)).encode("utf-8"), "text/html; charset=utf-8", {"Content-Security-Policy": EXPORT_CSP})
                     return
 
             # --- Authenticated CA Firm Workspace, Tasks, Jobs, Audit Chain & DPDP ---
@@ -856,7 +1296,12 @@ class _Handler(BaseHTTPRequestHandler):
                         limit=_parse_qs_ascii_int(qs, "limit", 50),
                         offset=_parse_qs_ascii_int(qs, "offset", 0),
                     )
-                    self._json(200, paged)
+                    self._json(200, filter_response("clients_page", {
+                        "items": [serialize_client(c) for c in paged["items"]],
+                        "total": paged["total"],
+                        "limit": paged["limit"],
+                        "offset": paged["offset"],
+                    }))
                     return
                 if self.command == "POST":
                     idem = (self.headers.get("Idempotency-Key") or "").strip() or None
@@ -873,7 +1318,7 @@ class _Handler(BaseHTTPRequestHandler):
                         request_sha256=hashlib.sha256(raw).hexdigest(),
                     )
                     replayed = bool(cli.pop("_replayed", False))
-                    self._json(201, {"ok": True, "client": cli}, {"X-Idempotent-Replay": "true"} if replayed else None)
+                    self._json(201, filter_response("client_one", {"ok": True, "client": serialize_client(cli)}), {"X-Idempotent-Replay": "true"} if replayed else None)
                     return
             if path == "/api/v2/clients/bulk-status" and self.command == "POST":
                 u, _tok, src = self._auth_user(require=True)
@@ -910,7 +1355,7 @@ class _Handler(BaseHTTPRequestHandler):
                         if upd is None:
                             self._err(404, "NOT_FOUND", "Client not found")
                             return
-                        self._json(200, {"ok": True, "client": upd})
+                        self._json(200, filter_response("client_one", {"ok": True, "client": serialize_client(upd)}))
                         return
                     if self.command == "DELETE":
                         if u["role"] == "STAFF":
@@ -968,6 +1413,58 @@ class _Handler(BaseHTTPRequestHandler):
                 job = self.server.store.jobs.enqueue(u["tenant_id"], "BULK_PORTFOLIO_AUDIT", body, dedup_key=dedup)
                 self._json(202, {"ok": True, "job": job})
                 return
+            if path == "/api/v2/firm/triage-batch" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                if u["role"] not in ("FIRM_OWNER", "FIRM_ADMIN", "STAFF"):
+                    raise AuthError(403, "FORBIDDEN", "Firm role required for bulk client triage")
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                if set(body.keys()) - {"cases"}:
+                    raise ValueError("Only 'cases' key is allowed")
+                cases = body.get("cases")
+                if not isinstance(cases, list) or not (1 <= len(cases) <= 200):
+                    raise ValueError("cases must be a JSON array with 1..200 draft items")
+                buckets: dict[str, int] = {
+                    "AUTO_DRAFT_VERIFIED_MATH": 0,
+                    "ORDER_DEPENDENT_REVIEW": 0,
+                    "NEEDS_INFO": 0,
+                    "CA_REQUIRED_BY_LAW": 0,
+                }
+                items: list[dict[str, Any]] = []
+                for idx, entry in enumerate(cases, start=1):
+                    if not isinstance(entry, dict):
+                        raise ValueError(f"cases[{idx - 1}] must be an object")
+                    ref = str(entry.get("case_ref") or f"CASE-{idx:03d}")[:40]
+                    raw_case = entry.get("case")
+                    validated = _validate_orchestrate_payload(raw_case)
+                    res = orchestrate_tax_case(validated)
+                    route = str(res["route"])
+                    buckets[route] = buckets.get(route, 0) + 1
+                    items.append({
+                        "case_ref": ref,
+                        "status": res["status"],
+                        "route": route,
+                        "risk_flags": res["risk_flags"],
+                        "ca_required_reasons": res["ca_required_reasons"],
+                        "needs_info_reasons": res["needs_info_reasons"],
+                        "opportunity_count": len(res["tax_optimizer"]["opportunities"]),
+                        "plan_hash": res["plan_hash"],
+                    })
+                total_n = len(items)
+                auto_n = buckets.get("AUTO_DRAFT_VERIFIED_MATH", 0)
+                ratio_str = f"{(Decimal(auto_n) * Decimal('100') / Decimal(total_n)).quantize(Decimal('0.01')):.2f}"
+                self._json(200, {
+                    "ok": True,
+                    "draft_only": True,
+                    "label": "DRAFT_UNAPPROVED_NOT_CA_SIGNED",
+                    "total_cases": total_n,
+                    "buckets": buckets,
+                    "auto_draft_ratio_pct": ratio_str,
+                    "items": items,
+                    "claims": {"approved": False, "filing_ready": False, "ca_reviewed": False, "production_ready": False},
+                })
+                return
             if path.startswith("/api/v2/jobs/"):
                 u, _tok, _src = self._auth_user(require=True)
                 assert u is not None
@@ -998,7 +1495,7 @@ class _Handler(BaseHTTPRequestHandler):
                     str(body.get("password") or ""),
                     str(body.get("display_name") or "Staff Member"),
                 )
-                self._json(201, {"ok": True, "staff": stf})
+                self._json(201, filter_response("staff_one", {"ok": True, "staff": serialize_staff(stf)}))
                 return
             if path == "/api/v2/audit/verify" and self.command == "GET":
                 u, _tok, _src = self._auth_user(require=True)
@@ -1010,7 +1507,15 @@ class _Handler(BaseHTTPRequestHandler):
                 assert u is not None
                 if u["role"] == "STAFF":
                     raise AuthError(403, "FORBIDDEN", "Only workspace owner can export full tenant data")
-                self._json(200, self.server.store.export_tenant_data(u["tenant_id"]))
+                raw_exp = self.server.store.export_tenant_data(u["tenant_id"], actor_uid=u["id"])
+                self._json(
+                    200,
+                    serialize_dpdp_export(raw_exp),
+                    {
+                        "Content-Disposition": 'attachment; filename="dpdp-export.json"',
+                        "X-Contains-Personal-Data": "true",
+                    },
+                )
                 return
             if path == "/api/v2/me/erase" and self.command == "DELETE":
                 u, _tok, src = self._auth_user(require=True)
@@ -1019,7 +1524,7 @@ class _Handler(BaseHTTPRequestHandler):
                 if u["role"] == "STAFF":
                     raise AuthError(403, "FORBIDDEN", "Only workspace owner can erase the tenant")
                 res = self.server.store.erase_tenant_account(u["tenant_id"], u["id"])
-                self._json(200, {"ok": True, **res}, {"Set-Cookie": self._set_cookie("", clear=True)})
+                self._json(200, filter_response("dpdp_erase", {"ok": True, **res}), {"Set-Cookie": self._set_cookie("", clear=True)})
                 return
 
             self._err(404, "NOT_FOUND", "Endpoint not found")
@@ -1035,11 +1540,11 @@ class _Handler(BaseHTTPRequestHandler):
             self._err(500, "INTERNAL", "Internal server error")
 
 
-def create_server(host: str = "127.0.0.1", port: int = 8795, db_path: str = ":memory:", pool_size: int = 2, pbkdf2_iterations: int = 210_000) -> AutoCAHTTPServer:
+def create_server(host: str = "127.0.0.1", port: int = 8795, db_path: str = ":memory:", pool_size: int = 2, pbkdf2_iterations: int = 210_000, *, secure_cookies: bool = True) -> AutoCAHTTPServer:
     reg = CppEngineRegistry(size_per_period=pool_size)
     reg.warm()
     store = AutoCAStoreV3(db_path=db_path, pbkdf2_iterations=pbkdf2_iterations)
-    return AutoCAHTTPServer((host, port), reg, store, web_dir=WEB_DIR)
+    return AutoCAHTTPServer((host, port), reg, store, web_dir=WEB_DIR, secure_cookies=secure_cookies)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1048,8 +1553,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--port", type=int, default=8795)
     ap.add_argument("--db", default=":memory:")
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--insecure-local-cookies", action="store_true", help="Local plain-HTTP dev only: drop __Host- and Secure on session cookies")
     args = ap.parse_args(argv)
-    srv = create_server(host=args.host, port=args.port, db_path=args.db, pool_size=args.workers)
+    srv = create_server(host=args.host, port=args.port, db_path=args.db, pool_size=args.workers, secure_cookies=not args.insecure_local_cookies)
     print(f"AUTOCA_LISTENING http://{srv.server_address[0]}:{srv.server_address[1]}/", flush=True)
     try:
         srv.serve_forever()

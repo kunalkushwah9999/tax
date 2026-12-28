@@ -1,0 +1,18 @@
+{
+  "pack_id": "WHATIF_FY2526",
+  "period": "FY2025-26",
+  "sources": [
+    {
+      "source_id": "ITD_115BAC_TIMELY_OPT_OUT",
+      "title": "Income Tax Department Guidance - s.115BAC(6) Timely Return (s.139(1)) Opt-Out Requirement",
+      "citation": "Income-tax Act, 1961 ss.115BAC(1A), 115BAC(6), 139(1), 139(4)",
+      "reading_level": "OFFICIAL_SUMMARY_READ"
+    },
+    {
+      "source_id": "DEV03_COUNTERFACTUAL_DESIGN_NOTES",
+      "title": "DEV-03 Counterfactual Delta & Scenario Integrity Policy (R8 Belated Guard, MAX_SCENARIOS Cap)",
+      "citation": "TaxDesk Architecture R8 & Counterfactual Purity Specification",
+      "reading_level": "SECONDARY_SOURCE"
+    }
+  ]
+}

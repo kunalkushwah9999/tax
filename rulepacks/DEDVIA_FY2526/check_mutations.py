@@ -255,10 +255,10 @@ def main(argv):
             count = apply(work, mutation)
             if count != 1:
                 shutil.rmtree(work, ignore_errors=True)
-                return ("bad_patch", mutation, count, "", 0.0)
+                return ("bad_patch", mutation, count, "", 0.0)  # not money: elapsed seconds
             if check_only:
                 shutil.rmtree(work, ignore_errors=True)
-                return ("patch_ok", mutation, 1, "", 0.0)
+                return ("patch_ok", mutation, 1, "", 0.0)  # not money: elapsed seconds
             ok, killer, seconds = run_suite(work, 300)
             shutil.rmtree(work, ignore_errors=True)
             return ("survived" if ok else "killed", mutation, 1, killer, seconds)

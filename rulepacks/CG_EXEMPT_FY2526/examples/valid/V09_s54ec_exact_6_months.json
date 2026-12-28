@@ -1,0 +1,19 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "buckets": {
+    "LTCG_112_INDEXED_OPTION": "6000000.00"
+  },
+  "claims": [
+    {
+      "id": "V09_54EC",
+      "section": "54EC",
+      "bucket": "LTCG_112_INDEXED_OPTION",
+      "transfer_date": "2025-05-15",
+      "gain_amount": "6000000.00",
+      "reinvestment_mode": "SPECIFIED_BONDS",
+      "invested_amount": "4000000.00",
+      "investment_date": "2025-11-15"
+    }
+  ]
+}

@@ -146,7 +146,7 @@ export function renderFirmKpis(container, kpis) {
   }
 }
 
-export function renderFirmClients(container, items, onStatus, onDelete) {
+export function renderFirmClients(container, items, onStatus, onDelete, onReveal = null) {
   clear(container);
   if (!items || items.length === 0) {
     container.appendChild(el("div", "alert alert-info", "No clients yet. Add your first client above to track status & isolate returns."));
@@ -165,11 +165,22 @@ export function renderFirmClients(container, items, onStatus, onDelete) {
   for (const c of items) {
     const tr = el("tr");
     tr.appendChild(el("td", "", c.display_name));
-    tr.appendChild(el("td", "mono", c.pan_masked || "-"));
+    const ptd = el("td", "mono");
+    const panSpan = el("span", "", c.pan_masked || "-");
+    panSpan.setAttribute("data-pan-masked", c.pan_masked || "-");
+    ptd.appendChild(panSpan);
+    if (onReveal && c.pan_masked && c.pan_masked !== "-") {
+      const rbtn = el("button", "btn btn-ghost btn-sm reveal-inline-btn", "Show");
+      rbtn.type = "button";
+      rbtn.setAttribute("aria-label", `Reveal PAN for ${c.display_name} for 30 seconds`);
+      rbtn.addEventListener("click", () => onReveal(c.id, panSpan, c.pan_masked));
+      ptd.appendChild(rbtn);
+    }
+    tr.appendChild(ptd);
     tr.appendChild(el("td", "", c.category));
     const std = el("td");
     const sel = document.createElement("select");
-    for (const st of ["INTAKE", "DOCS_PENDING", "AUTO_SOLVED", "NEEDS_CA_REVIEW", "READY_FOR_FILING"]) {
+    for (const st of ["INTAKE", "DOCS_PENDING", "DRAFT_COMPUTED", "NEEDS_CA_REVIEW", "DRAFT_READY_FOR_REVIEW"]) {
       const opt = document.createElement("option");
       opt.value = st;
       opt.textContent = st;

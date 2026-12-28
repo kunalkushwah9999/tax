@@ -1,0 +1,21 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "current_year_gains": {},
+  "brought_forward_losses": [
+    {
+      "id": "DUP1",
+      "loss_ay": "AY2022-23",
+      "loss_type": "STCL",
+      "amount": "1000.00",
+      "filing_timeliness": "ON_TIME"
+    },
+    {
+      "id": "DUP1",
+      "loss_ay": "AY2023-24",
+      "loss_type": "LTCL",
+      "amount": "2000.00",
+      "filing_timeliness": "ON_TIME"
+    }
+  ]
+}

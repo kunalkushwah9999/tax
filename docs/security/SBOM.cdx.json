@@ -1,0 +1,23 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "taxdesk-monorepo-draft",
+      "version": "draft-unapproved"
+    },
+    "properties": [
+      {
+        "name": "policy_sha256",
+        "sha256": "2af5b546b006b701fb11f0eecea91cdd09fb7617f3e8b12ec2d6b0fa6d022a28"
+      },
+      {
+        "name": "third_party_core_packages",
+        "value": "0"
+      }
+    ]
+  },
+  "components": []
+}

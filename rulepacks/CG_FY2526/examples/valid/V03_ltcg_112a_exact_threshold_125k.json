@@ -1,0 +1,16 @@
+{
+  "act": "ITA_1961",
+  "period": "FY2025-26",
+  "rows": [
+    {
+      "asset_class": "LISTED_EQUITY",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "lot_date": "2020-01-01",
+      "proceeds": "225000.00",
+      "sale_date": "2025-07-01",
+      "stt_paid": true,
+      "stt_paid_on_acquisition": true
+    }
+  ]
+}

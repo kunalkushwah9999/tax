@@ -1,0 +1,40 @@
+# QA Pack Traceability Coverage Map (`qa/COVERAGE_MAP.md`, WP E03)
+
+- Packs indexed: **34** | Practicing CA approvals: **0/30** golden & **0/12** ITR.
+
+| Pack | SPEC | Params | Tests | Mutants | Manifest |
+|---|---|---|---|---|---|
+| `AGRI_FY2526` | YES | YES | YES | YES | YES |
+| `AMT_FY2526` | YES | YES | YES | YES | YES |
+| `ARREARS_FY2526` | YES | YES | YES | YES | YES |
+| `ASSEMBLER_FY2526` | YES | NO | YES | YES | YES |
+| `BFCL_FY2526` | YES | YES | YES | YES | YES |
+| `BUSINESS_BP_FY2526` | YES | YES | YES | YES | YES |
+| `CG_EXEMPT_FY2526` | YES | YES | YES | YES | YES |
+| `CG_FY2526` | YES | YES | YES | YES | YES |
+| `CG_PROPERTY_FY2526` | YES | YES | YES | YES | YES |
+| `CHECKLIST_FY2526` | YES | YES | YES | YES | YES |
+| `CLUBBING_FY2526` | YES | YES | YES | YES | YES |
+| `COMPLIANCE_FY2526` | YES | YES | YES | YES | YES |
+| `DEDVIA_FY2526` | YES | NO | YES | YES | YES |
+| `DOCCHK_FY2526` | YES | YES | YES | YES | YES |
+| `DOCS_CANON_FY2526` | YES | YES | YES | YES | YES |
+| `ESOP_RSU_FY2526` | YES | YES | YES | YES | YES |
+| `FOREIGN_FY2526` | YES | YES | YES | YES | YES |
+| `HPOS_FY2526` | YES | NO | YES | YES | YES |
+| `ITRFORM_SELECT_FY2526` | YES | YES | YES | YES | YES |
+| `LIABILITY_FY2526` | YES | NO | YES | YES | YES |
+| `LOTMATCH_FY2526` | YES | YES | YES | YES | YES |
+| `NOTICE_FY2526` | YES | YES | YES | YES | YES |
+| `OSRC_FY2526` | YES | YES | YES | YES | YES |
+| `PRES_FY2526` | YES | YES | YES | YES | YES |
+| `PRIVACY_DPDP` | YES | NO | YES | NO | YES |
+| `RECON_AIS_FY2526` | YES | YES | YES | YES | YES |
+| `RESIDENCY_FY2526` | YES | YES | YES | YES | YES |
+| `SALEXEMP_FY2526` | YES | YES | YES | YES | YES |
+| `SALPERQ_FY2526` | YES | YES | YES | YES | YES |
+| `SETOFF_FY2526` | YES | NO | YES | YES | YES |
+| `SURCHARGE_FY2526` | YES | YES | YES | YES | YES |
+| `TRADER_FY2526` | YES | YES | YES | YES | YES |
+| `VDA_FY2526` | YES | YES | YES | YES | YES |
+| `WHATIF_FY2526` | YES | YES | YES | YES | YES |

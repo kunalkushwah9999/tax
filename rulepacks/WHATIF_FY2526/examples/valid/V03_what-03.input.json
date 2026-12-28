@@ -1,0 +1,60 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "filing_timeliness": "ON_TIME",
+  "base_input": {
+    "regime": "NEW",
+    "salary": "1200000.00",
+    "deductions": {
+      "80C": "50000.00",
+      "80D": "0.00"
+    },
+    "credits": {
+      "tds": "50000.00"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "SWITCH_OLD",
+      "kind": "REGIME_SWITCH",
+      "changes": [
+        {
+          "op": "SET",
+          "path": [
+            "regime"
+          ],
+          "value": "OLD"
+        }
+      ]
+    },
+    {
+      "id": "EXTRA_INC",
+      "kind": "INCOME_MOVE",
+      "changes": [
+        {
+          "op": "ADD_MONEY",
+          "path": [
+            "salary"
+          ],
+          "amount": "100000.00"
+        }
+      ]
+    }
+  ],
+  "precomputed": {
+    "base": {
+      "net_tax_payable": "80000.00",
+      "regime": "NEW"
+    },
+    "by_scenario": {
+      "SWITCH_OLD": {
+        "net_tax_payable": "65000.00",
+        "regime": "OLD"
+      },
+      "EXTRA_INC": {
+        "net_tax_payable": "100800.00",
+        "regime": "NEW"
+      }
+    }
+  }
+}

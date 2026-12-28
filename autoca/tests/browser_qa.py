@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import threading
 
 from selenium import webdriver
@@ -48,6 +49,16 @@ def main() -> int:
     opts.add_argument("--disable-gpu")
     opts.add_argument("--window-size=1440,900")
     opts.set_capability("goog:loggingPrefs", {"browser": "ALL"})
+    dl_tmp = tempfile.TemporaryDirectory(prefix="autoca_bqa_dl_")
+    opts.add_experimental_option(
+        "prefs",
+        {
+            "download.default_directory": dl_tmp.name,
+            "download.prompt_for_download": False,
+            "download.directory_upgrade": True,
+            "safebrowsing.enabled": True,
+        },
+    )
 
     driver = None
     try:
@@ -215,6 +226,17 @@ def main() -> int:
         wait.until(lambda d: "s.80 BFLA Guard" in d.find_element(By.ID, "compliance-card").text)
         _rec("v5_job_switcher_and_bfla_s80_guard", True)
 
+        # Phase 21: Live Dual-Engine Cross-Check & Escalation Metrics card
+        driver.find_element(By.ID, "btn-dual-verify").click()
+        wait.until(lambda d: "DUAL_ENGINE_MATCH" in d.find_element(By.ID, "verifier-result").text and "processed (live)" in d.find_element(By.ID, "verifier-metrics-host").text.lower())
+        v_txt = driver.find_element(By.ID, "verifier-result").text
+        m_txt = driver.find_element(By.ID, "verifier-metrics-host").text
+        _rec(
+            "p21_live_verifier_card_and_metrics",
+            ("DUAL_ENGINE_MATCH_EXTENDED" in v_txt) and ("independent_ca_approved=false" in v_txt) and ("processed (live)" in m_txt.lower()),
+            v_txt[:120],
+        )
+
         driver.find_element(By.ID, "lang-btn").click()
         _rec("hindi_toggle", "स्मार्ट इम्पोर्ट" in driver.find_element(By.ID, "tab-lbl-import").text)
         driver.find_element(By.ID, "lang-btn").click()
@@ -246,6 +268,7 @@ def main() -> int:
     finally:
         if driver is not None:
             driver.quit()
+        dl_tmp.cleanup()
         srv.shutdown()
         srv.server_close()
         srv.registry.close()

@@ -24,6 +24,7 @@ from typing import Any
 
 from .engine_pool import CppEngineRegistry, from_return_input_v1
 from .intelligence import route_ca_escalation
+from .py_verifier_v2 import EXTENDED_VERIFIED_FIELDS, compute_independent_py_v2
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -186,8 +187,16 @@ class EscalationLedger:
 
 def classify_tax_case(req: dict[str, Any], period: str = "FY2025-26") -> dict[str, Any]:
     """Deterministically classify taxpayer income heads, complexity flags, and legal framework."""
-    norm_p = str(period or req.get("period") or "FY2025-26").strip().upper()
-    act = "ITA_2025" if norm_p in ("TY2026-27", "2026-27", "ITA_2025") else "ITA_1961"
+    raw_p = period if period is not None else req.get("period")
+    if isinstance(raw_p, dict):
+        raw_p = raw_p.get("income_fy") or raw_p.get("tax_year") or raw_p.get("act")
+    norm_p = str(raw_p if raw_p is not None else "FY2025-26").strip().upper()
+    if norm_p in ("FY2025-26", "FY 2025-26", "2025-26", "FY2526", "AY2026-27", "ITA_1961"):
+        act = "ITA_1961"
+    elif norm_p in ("TY2026-27", "TY 2026-27", "2026-27", "TY2627", "ITA_2025"):
+        act = "ITA_2025"
+    else:
+        raise ValueError(f"Unsupported tax period: {raw_p!r}")
     emps = req.get("employers") or []
     hps = req.get("house_properties") or []
     cg = req.get("capital_gains") or {}
@@ -227,8 +236,25 @@ def classify_tax_case(req: dict[str, Any], period: str = "FY2025-26") -> dict[st
         flags.append("CHAPTER_VIA_CLAIMS")
 
     incomplete_reason = None
-    if str(scr.get("income_completeness") or "").upper() == "UNKNOWN":
+    top_ic = str(req.get("income_completeness") or scr.get("income_completeness") or "").upper()
+    if top_ic == "UNKNOWN":
         incomplete_reason = "CORE_INCOME_COMPLETENESS_UNKNOWN"
+    fs = req.get("fact_status")
+    if incomplete_reason is None and isinstance(fs, dict):
+        if any(str(fs.get(k) or "").upper() == "UNKNOWN" for k in ("salary", "interest")):
+            incomplete_reason = "CORE_FACT_STATUS_UNKNOWN"
+
+    # BUG-P29-01 (G30): Incomplete OLD deduction inventory must suppress best-regime comparison.
+    ded_incomplete = False
+    comp_meta = req.get("completeness") if isinstance(req.get("completeness"), dict) else {}
+    if req.get("deduction_inventory_complete") is False or comp_meta.get("deduction_inventory_complete") is False:
+        ded_incomplete = True
+    if isinstance(fs, dict) and str(fs.get("deductions") or "").upper() == "UNKNOWN":
+        ded_incomplete = True
+    if isinstance(ded, dict) and any(ded.get(k) is None and k in ded for k in ("80C", "80D", "80CCD_1B")):
+        ded_incomplete = True
+    req_regime = str(req.get("regime") or "BOTH").strip().upper()
+    deduction_incomplete_blocks_comparison = bool(ded_incomplete and req_regime in ("OLD", "BOTH"))
 
     return {
         "period": "TY2026-27" if act == "ITA_2025" else "FY2025-26",
@@ -238,6 +264,7 @@ def classify_tax_case(req: dict[str, Any], period: str = "FY2025-26") -> dict[st
         "house_property_count": len(hps),
         "complexity_flags": flags,
         "incomplete_reason": incomplete_reason,
+        "deduction_inventory_incomplete": deduction_incomplete_blocks_comparison,
     }
 
 
@@ -253,8 +280,8 @@ def _lazy_load_python_orchestrator(repo_root: Path = REPO_ROOT) -> Any:
     return Orchestrator(repo_root=repo_root)
 
 
-def _compare_dual_outputs(cpp_res: dict[str, Any], py_env: dict[str, Any]) -> tuple[list[dict[str, str]], int]:
-    """Strictly compare all 8 statutory fields per shared regime; fail closed on missing fields."""
+def _compare_dual_outputs(cpp_res: dict[str, Any], py_env: dict[str, Any], fields: tuple[str, ...] = VERIFIED_FIELDS) -> tuple[list[dict[str, str]], int]:
+    """Strictly compare all statutory fields per shared regime; fail closed on missing fields."""
     py_br = py_env.get("by_regime") or {}
     cpp_br = cpp_res.get("by_regime") or {}
     discrepancies: list[dict[str, str]] = []
@@ -265,7 +292,7 @@ def _compare_dual_outputs(cpp_res: dict[str, Any], py_env: dict[str, Any]) -> tu
         cb = cpp_br.get(rg)
         if not (isinstance(pb, dict) and isinstance(cb, dict)):
             continue
-        for fld in VERIFIED_FIELDS:
+        for fld in fields:
             if fld not in pb or fld not in cb:
                 discrepancies.append({
                     "field": f"{rg}.{fld}",
@@ -304,12 +331,15 @@ def cross_verify_return(
 ) -> dict[str, Any]:
     """Execute full deterministic pipeline: Classify -> Path A (C++20) -> Path B (Python) -> Cross-Check -> State Machine."""
     calc_id = f"calc_{secrets.token_hex(8)}"
-    eff_period = str(period or req.get("period") or "FY2025-26").strip()
+    raw_eff = period if period is not None else req.get("period")
+    if isinstance(raw_eff, dict):
+        raw_eff = raw_eff.get("income_fy") or raw_eff.get("tax_year") or raw_eff.get("act")
+    eff_period = str(raw_eff if raw_eff is not None else "FY2025-26").strip()
     input_sha = _canonical_sha256({"period": eff_period, "req": req, "ri_v1": return_input_v1})
     state_history: list[str] = []
     transition_case_state(state_history, "INTAKE_PENDING")
 
-    classification = classify_tax_case(req, period=eff_period)
+    classification = classify_tax_case(return_input_v1 if return_input_v1 is not None else req, period=eff_period)
     if classification["incomplete_reason"] is not None:
         transition_case_state(state_history, "DATA_INCOMPLETE")
         transition_case_state(state_history, "CA_REVIEW_REQUIRED")
@@ -331,7 +361,7 @@ def cross_verify_return(
             "classification": classification,
             "case_state": state_history[-1],
             "state_history": state_history,
-            "verification": {"status": "SKIPPED_INCOMPLETE_INPUT", "fields_checked": 0, "discrepancies": []},
+            "verification": {"status": "SKIPPED_INCOMPLETE_INPUT", "path_b_engine": "NONE", "dual_engine_matched": False, "fields_checked": 0, "discrepancies": []},
             "escalation": {"required": True, "reasons": reasons},
             "claims": _locked_claims(dual_engine_matched=False, mathematically_cross_checked=False),
         }
@@ -376,13 +406,85 @@ def cross_verify_return(
                 "resolution": "Obtain practicing CA review (ICAI COP + UDIN) before filing.",
             })
 
-    # Path B: Independent Python Decimal modular rulepack pipeline (only when RETURN_INPUT_V1 supplied for FY2025-26)
+    # BUG-P24-11: Finance Act 2026 promoter share-buyback additional tax (22%/30% + 12% surcharge)
+    # is NOT yet modeled; route TY2026-27 promoter buybacks deterministically to CA review.
+    cg_obj = path_a_req.get("capital_gains") if isinstance(path_a_req.get("capital_gains"), dict) else {}
+    bb_raw = cg_obj.get("buyback_proceeds")
+    bb_pos = False
+    if bb_raw not in (None, "", "0", "0.00"):
+        try:
+            bb_pos = Decimal(str(bb_raw)) > Decimal("0")
+        except Exception:
+            bb_pos = False
+    if (
+        classification["applicable_act"] == "ITA_2025"
+        and cg_obj.get("buyback_is_promoter") is True
+        and bb_pos
+    ):
+        esc_reasons.append({
+            "code": "PROMOTER_BUYBACK_FA2026",
+            "rule_id": "FA2026_BUYBACK_PROMOTER",
+            "reason": "Promoter share buyback u/s 68 from 2026-04-01 attracts additional tax (22% domestic co / 30% other + 12% surcharge) not yet modeled.",
+            "evidence": [f"period={classification['period']}", f"buyback_proceeds={bb_raw}"],
+            "financial_impact": "ADDITIONAL_PROMOTER_TAX_UNMODELED",
+            "resolution": "Escalate to practicing CA to compute promoter additional tax u/s 68 / FA 2026.",
+        })
+
+    # BUG-P29-01 (G30): When OLD/BOTH deduction inventory is incomplete/UNKNOWN, suppress
+    # definitive regime comparison & escalate to USER_CONFIRMATION / CA review.
+    if classification.get("deduction_inventory_incomplete"):
+        cpp_res["comparison"] = {
+            "cheaper_regime": None,
+            "difference_rupees": None,
+            "recommendation_suppressed": True,
+            "suppression_reason": "INCOMPLETE_DEDUCTION_INVENTORY",
+        }
+        esc_reasons.append({
+            "code": "DEDUCTION_INVENTORY_INCOMPLETE",
+            "rule_id": "CORE_COMPLETENESS_GATE",
+            "reason": "OLD-regime deduction inventory is UNKNOWN/incomplete; definitive regime comparison suppressed.",
+            "evidence": ["fact_status.deductions=UNKNOWN or deduction_inventory_complete=false"],
+            "financial_impact": "REGIME_COMPARISON_DEFERRED",
+            "resolution": "Confirm 80C/80D/80CCD(1B) amounts explicitly (or confirm nil) before choosing OLD vs NEW.",
+        })
+
+    # BUG-P29-02 (G27): Unmapped screening.capital_gains flag must never silently vanish.
+    src_scr = (return_input_v1 or req).get("screening") if isinstance((return_input_v1 or req).get("screening"), dict) else {}
+    if src_scr.get("capital_gains") is True:
+        cg_mapped = path_a_req.get("capital_gains") if isinstance(path_a_req.get("capital_gains"), dict) else {}
+        has_cg_val = any(
+            str(v) not in ("", "0", "0.00", "None", "False", "[]", "{}")
+            for v in cg_mapped.values()
+        )
+        if not has_cg_val:
+            esc_reasons.append({
+                "code": "UNMODELED_CAPITAL_GAINS_FLAG",
+                "rule_id": "CORE_COMPLETENESS_GATE",
+                "reason": "screening.capital_gains=true was supplied without mapped capital-gains amounts.",
+                "evidence": ["screening.capital_gains=true"],
+                "financial_impact": "UNDETERMINED",
+                "resolution": "Supply explicit capital gains schedule (e.g. s.111A/112A/112) before relying on ITR form or tax.",
+            })
+
+    # BUG-P24-09: Warn clearly when filing_date > due_date while return_type stays ORIGINAL.
+    fl_obj = path_a_req.get("filing") if isinstance(path_a_req.get("filing"), dict) else {}
+    fd_str = str(fl_obj.get("filing_date") or "").strip()
+    dd_str = str(fl_obj.get("due_date") or "").strip()
+    rt_str = str(fl_obj.get("return_type") or "ORIGINAL").strip().upper()
+    if len(fd_str) == 10 and len(dd_str) == 10 and fd_str > dd_str and rt_str == "ORIGINAL":
+        classification = {**classification, "filing_type_mismatch": f"filing_date ({fd_str}) > due_date ({dd_str}) while return_type='ORIGINAL'; pass return_type='BELATED' for s.139(4) labeling."}
+
+    # Path B: Independent Python cross-check
+    #   - Primary (Path B v1): integration/engine/orchestrator.py (ASSEMBLER_FY2526 rulepacks) when RETURN_INPUT_V1 supplied for ITA 1961
+    #   - Fallback / Complex (Path B v2): py_verifier_v2.py (pure-Python exact-paise covering surcharge, CG, VDA, 44AD/44ADA, TY2026-27)
     ver_status = "SCOPE_OUTSIDE_PATH_B"
+    path_b_engine = "NONE"
     discrepancies: list[dict[str, str]] = []
     fields_checked = 0
     path_b_scope_blocked: list[str] = []
     dual_matched = False
 
+    ran_path_b_v1_match = False
     if return_input_v1 is not None and classification["applicable_act"] == "ITA_1961":
         orch = py_orchestrator
         if orch is None:
@@ -401,8 +503,9 @@ def cross_verify_return(
         if orch is not None:
             py_env = orch.compute(return_input_v1, openapi=False, include_workings=False)
             py_st = py_env.get("status")
+            path_b_engine = "ASSEMBLER_FY2526_RULEPACKS"
             if py_st == "CALCULATED_UNAPPROVED":
-                discrepancies, fields_checked = _compare_dual_outputs(cpp_res, py_env)
+                discrepancies, fields_checked = _compare_dual_outputs(cpp_res, py_env, VERIFIED_FIELDS)
                 if fields_checked < 8:
                     ver_status = "VERIFICATION_INCOMPLETE"
                     discrepancies.append({
@@ -416,6 +519,7 @@ def cross_verify_return(
                 else:
                     ver_status = "DUAL_ENGINE_MATCH"
                     dual_matched = True
+                    ran_path_b_v1_match = True
             elif py_st == "SCOPE_BLOCKED":
                 path_b_scope_blocked = [str(b.get("code") or "SCOPE_BLOCKED") for b in (py_env.get("scope_blocked") or [])]
                 ver_status = "PATH_B_SCOPE_BLOCKED"
@@ -429,6 +533,39 @@ def cross_verify_return(
                     "financial_impact": "UNDETERMINED",
                     "resolution": "Inspect RETURN_INPUT_V1 schema constraints.",
                 })
+
+    # Automatically run Path B v2 when Path B v1 was not applicable OR scope-blocked (never masks a v1 discrepancy!)
+    # Never run or promote to VERIFIED_AUTOMATED if Path B v1 flagged INFORMATION_REQUIRED (missing/UNKNOWN input!).
+    info_missing = "INFORMATION_REQUIRED" in path_b_scope_blocked
+    if not ran_path_b_v1_match and not discrepancies and not info_missing and ver_status in ("SCOPE_OUTSIDE_PATH_B", "PATH_B_SCOPE_BLOCKED"):
+        try:
+            py2_env = compute_independent_py_v2(path_a_req, period=classification["period"])
+            path_b_engine = "PY_VERIFIER_V2_DECIMAL"
+            discrepancies, fields_checked = _compare_dual_outputs(cpp_res, py2_env, EXTENDED_VERIFIED_FIELDS)
+            if fields_checked < len(EXTENDED_VERIFIED_FIELDS):
+                ver_status = "VERIFICATION_INCOMPLETE"
+                discrepancies.append({
+                    "field": "COVERAGE",
+                    "path_a_cpp20": f"{fields_checked}",
+                    "path_b_python_rulepacks": f">={len(EXTENDED_VERIFIED_FIELDS)} expected",
+                    "delta": "INSUFFICIENT_FIELDS",
+                })
+            elif discrepancies:
+                ver_status = "CROSS_ENGINE_DISCREPANCY"
+            else:
+                ver_status = "DUAL_ENGINE_MATCH_EXTENDED"
+                dual_matched = True
+        except Exception as exc:
+            ver_status = "PATH_B_V2_ERROR"
+            path_b_engine = "PY_VERIFIER_V2_DECIMAL"
+            esc_reasons.append({
+                "code": "PATH_B_UNAVAILABLE",
+                "rule_id": "DUAL_ENGINE_V2_GATE",
+                "reason": f"Independent Python verifier v2 failed: {type(exc).__name__}",
+                "evidence": [],
+                "financial_impact": "UNDETERMINED",
+                "resolution": "Inspect input fields and re-verify.",
+            })
 
     # Final state decision (NEVER conflate mathematical match with CA approval!)
     if discrepancies:
@@ -478,7 +615,11 @@ def cross_verify_return(
         "input_sha256": input_sha,
         "engine_versions": {
             "path_a": str(cpp_res.get("engine") or "autoca_cpp20_int128"),
-            "path_b": "integration.engine.orchestrator/ASSEMBLER_FY2526",
+            "path_b": (
+                "autoca.backend.py_verifier_v2/exact_paise"
+                if path_b_engine == "PY_VERIFIER_V2_DECIMAL"
+                else "integration.engine.orchestrator/ASSEMBLER_FY2526"
+            ),
         },
         "classification": classification,
         "case_state": final_state,
@@ -486,6 +627,7 @@ def cross_verify_return(
         "engine_result": cpp_res,
         "verification": {
             "status": ver_status,
+            "path_b_engine": path_b_engine,
             "dual_engine_matched": dual_matched,
             "fields_checked": fields_checked,
             "discrepancies": discrepancies,

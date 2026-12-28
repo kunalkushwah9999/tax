@@ -1,0 +1,62 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "DUAL",
+  "taxpayer": {
+    "taxpayer_type": "INDIVIDUAL",
+    "residency": "ROR"
+  },
+  "scheme": "44AE",
+  "vehicles": [
+    {
+      "id": "C1",
+      "vehicle_kind": "LIGHT",
+      "months_owned": 1
+    },
+    {
+      "id": "C2",
+      "vehicle_kind": "LIGHT",
+      "months_owned": 1
+    },
+    {
+      "id": "C3",
+      "vehicle_kind": "LIGHT",
+      "months_owned": 1
+    },
+    {
+      "id": "C4",
+      "vehicle_kind": "LIGHT",
+      "months_owned": 1
+    },
+    {
+      "id": "C5",
+      "vehicle_kind": "LIGHT",
+      "months_owned": 1
+    },
+    {
+      "id": "C6",
+      "vehicle_kind": "LIGHT",
+      "months_owned": 1
+    },
+    {
+      "id": "C7",
+      "vehicle_kind": "LIGHT",
+      "months_owned": 1
+    },
+    {
+      "id": "C8",
+      "vehicle_kind": "LIGHT",
+      "months_owned": 1
+    },
+    {
+      "id": "C9",
+      "vehicle_kind": "LIGHT",
+      "months_owned": 1
+    },
+    {
+      "id": "C10",
+      "vehicle_kind": "LIGHT",
+      "months_owned": 1
+    }
+  ]
+}

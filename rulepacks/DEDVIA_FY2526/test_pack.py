@@ -343,7 +343,7 @@ class T2_Hostile(unittest.TestCase):
         return env
 
     def test_not_an_object(self):
-        for payload in ("[]", "null", "123", '"x"', "true", [], None, 5, 1.5, "not json at all"):
+        for payload in ("[]", "null", "123", '"x"', "true", [], None, 5, 1.5, "not json at all"):  # not money: invalid type fixture
             env = ENG.run(payload)
             self.assertEqual(env["status"], "SCOPE_BLOCKED")
             self.assertTrue(self.codes(env) & {"INPUT_NOT_OBJECT", "INPUT_BAD_JSON"}, repr(payload))
@@ -405,7 +405,7 @@ class T2_Hostile(unittest.TestCase):
         doc = full_doc()
         set_path(doc, ("house_property", "net"), "-0.00")
         self.expect_block(doc, "INPUT_MONEY_NEGATIVE_ZERO", "negative zero in a signed field")
-        for value in (1500, 1500.5, True, None, [], {}, b"1.00"):
+        for value in (1500, 1500.5, True, None, [], {}, b"1.00"):  # not money: invalid type fixture
             doc = full_doc()
             set_path(doc, ("salary", "net"), value)
             self.expect_block(doc, "INPUT_MONEY_NOT_STRING", repr(value))
@@ -420,7 +420,7 @@ class T2_Hostile(unittest.TestCase):
             (("chapter_via", "claims", "80DD", "disability"), 7, "INPUT_TYPE"),
             (("chapter_via", "claims", "80DD", "disability"), "MILD", "INPUT_ENUM"),
             (("taxpayer", "age_category"), "OLD_AGE", "INPUT_ENUM"),
-            (("chapter_via", "claims", "80E", "deduction_year_index"), 1.0, "INPUT_FLOAT_NOT_ALLOWED"),
+            (("chapter_via", "claims", "80E", "deduction_year_index"), 1.0, "INPUT_FLOAT_NOT_ALLOWED"),  # not money: invalid type fixture
             (("chapter_via", "claims", "80E", "deduction_year_index"), True, "INPUT_TYPE"),
             (("chapter_via", "claims", "80E", "deduction_year_index"), "3", "INPUT_TYPE"),
             (("chapter_via", "claims", "80E", "deduction_year_index"), 0, "INPUT_INT_RANGE"),
@@ -488,7 +488,7 @@ class T2_Hostile(unittest.TestCase):
 
     def test_junk_in_every_position_never_crashes(self):
         base = full_doc()
-        junk = [None, True, 0, -1, 1.5, "", "x", "-0.00", [], {}, "9" * 70, 10 ** 30, float("nan"), float("inf")]
+        junk = [None, True, 0, -1, 1.5, "", "x", "-0.00", [], {}, "9" * 70, 10 ** 30, float("nan"), float("inf")]  # not money: invalid type fixture
         count = 0
         for path in all_paths(base):
             for value in junk:
@@ -504,7 +504,7 @@ class T2_Hostile(unittest.TestCase):
 
     def test_seeded_fuzz_of_valid_documents(self):
         rng = random.Random(20261212)
-        junk = [None, True, "", "x", "1.00", "-5.00", 7, 2.5, [], {}, ["a"], {"b": 1}, "9" * 30, "NaN"]
+        junk = [None, True, "", "x", "1.00", "-5.00", 7, 2.5, [], {}, ["a"], {"b": 1}, "9" * 30, "NaN"]  # not money: invalid type fixture
         for _ in range(300):
             doc = full_doc()
             for _hit in range(rng.randint(1, 4)):
@@ -893,7 +893,7 @@ INTERESTING = ["0.00", "0.01", "1999.99", "2000.00", "2000.01", "4999.99", "5000
 
 
 def rmoney(rng, high=400000):
-    if rng.random() < 0.55:
+    if rng.random() < 0.55:  # not money: fuzz probability
         return rng.choice(INTERESTING)
     return "%d.%02d" % (rng.randint(0, high), rng.choice([0, 0, 1, 25, 50, 99]))
 
@@ -901,10 +901,10 @@ def rmoney(rng, high=400000):
 def rbody(rng):
     def maybe(p, hi):
         return rmoney(rng, hi) if rng.random() < p else "0.00"
-    cg = dict((k, maybe(0.25, 600000)) for k in M.CG_BUCKETS)
-    return {"salary": rmoney(rng, 3000000) if rng.random() < 0.9 else "0.00", "hp": maybe(0.3, 300000),
-            "bp": maybe(0.2, 800000), "bps": maybe(0.1, 100000), "cg": cg, "other": maybe(0.4, 200000),
-            "win": maybe(0.1, 300000)}
+    cg = dict((k, maybe(0.25, 600000)) for k in M.CG_BUCKETS)  # not money: fuzz probability
+    return {"salary": rmoney(rng, 3000000) if rng.random() < 0.9 else "0.00", "hp": maybe(0.3, 300000),  # not money: fuzz probability
+            "bp": maybe(0.2, 800000), "bps": maybe(0.1, 100000), "cg": cg, "other": maybe(0.4, 200000),  # not money: fuzz probability
+            "win": maybe(0.1, 300000)}  # not money: fuzz probability
 
 
 def rclaims(rng, proof=None):
@@ -914,55 +914,55 @@ def rclaims(rng, proof=None):
     def p(prob):
         return rng.random() < prob
     claims = {}
-    if p(0.6):
+    if p(0.6):  # not money: fuzz probability
         kinds = sorted(PACK["item_types"])
         claims.update(SRC.c80c(*[(rng.choice(kinds), rmoney(rng)) for _ in range(rng.randint(1, 4))], proof=pr()))
-    if p(0.25):
+    if p(0.25):  # not money: fuzz probability
         claims.update(SRC.amt("80CCC", rmoney(rng), pr()))
-    if p(0.4):
+    if p(0.4):  # not money: fuzz probability
         claims.update(SRC.amt("80CCD_1", rmoney(rng), pr(), basis=rng.choice(["EMPLOYEE", "SELF_EMPLOYED"])))
-    if p(0.4):
+    if p(0.4):  # not money: fuzz probability
         claims.update(SRC.amt("80CCD_1B", rmoney(rng), pr()))
-    if p(0.4):
+    if p(0.4):  # not money: fuzz probability
         claims.update(SRC.amt("80CCD_2", rmoney(rng), pr()))
-    if p(0.55):
-        sf = SRC.bucket(premium=rmoney(rng), cash=rmoney(rng) if p(0.2) else "0.00",
-                        prev=rmoney(rng) if p(0.5) else "0.00", med=rmoney(rng) if p(0.3) else "0.00",
-                        flag=p(0.3), proof=pr()) if p(0.8) else None
-        pa = SRC.pbucket(premium=rmoney(rng), cash=rmoney(rng) if p(0.2) else "0.00",
-                         prev=rmoney(rng) if p(0.5) else "0.00", med=rmoney(rng) if p(0.3) else "0.00",
-                         flag=p(0.4), proof=pr()) if p(0.7) else None
+    if p(0.55):  # not money: fuzz probability
+        sf = SRC.bucket(premium=rmoney(rng), cash=rmoney(rng) if p(0.2) else "0.00",  # not money: fuzz probability
+                        prev=rmoney(rng) if p(0.5) else "0.00", med=rmoney(rng) if p(0.3) else "0.00",  # not money: fuzz probability
+                        flag=p(0.3), proof=pr()) if p(0.8) else None  # not money: fuzz probability
+        pa = SRC.pbucket(premium=rmoney(rng), cash=rmoney(rng) if p(0.2) else "0.00",  # not money: fuzz probability
+                         prev=rmoney(rng) if p(0.5) else "0.00", med=rmoney(rng) if p(0.3) else "0.00",  # not money: fuzz probability
+                         flag=p(0.4), proof=pr()) if p(0.7) else None  # not money: fuzz probability
         if sf is not None or pa is not None:
             claims.update(SRC.d80(sf, pa))
-    if p(0.2):
-        claims.update(SRC.dd(rng.choice(["NORMAL", "SEVERE"]), p(0.8), p(0.2), p(0.8), pr()))
-    if p(0.2):
-        claims.update(SRC.ddb(rmoney(rng), rmoney(rng) if p(0.4) else "0.00", p(0.5), p(0.9), p(0.9), pr()))
-    if p(0.25):
-        claims.update(SRC.e80(rmoney(rng), rng.randint(1, 10), p(0.9), p(0.9), pr()))
-    if p(0.35):
+    if p(0.2):  # not money: fuzz probability
+        claims.update(SRC.dd(rng.choice(["NORMAL", "SEVERE"]), p(0.8), p(0.2), p(0.8), pr()))  # not money: fuzz probability
+    if p(0.2):  # not money: fuzz probability
+        claims.update(SRC.ddb(rmoney(rng), rmoney(rng) if p(0.4) else "0.00", p(0.5), p(0.9), p(0.9), pr()))  # not money: fuzz probability
+    if p(0.25):  # not money: fuzz probability
+        claims.update(SRC.e80(rmoney(rng), rng.randint(1, 10), p(0.9), p(0.9), pr()))  # not money: fuzz probability
+    if p(0.35):  # not money: fuzz probability
         rows = []
         for _ in range(rng.randint(1, 3)):
             rows.append(SRC.don(rng.choice(sorted(PACK["donation_classes"])), rmoney(rng),
                                 rng.choice(["CASH", "NON_CASH", "NON_CASH"]), proof=pr(),
                                 txn=rng.choice(["TXN1", None]), ifsc=rng.choice([SRC.IFSC, None, "BAD"])))
         claims.update(SRC.g80(*rows))
-    if p(0.15):
+    if p(0.15):  # not money: fuzz probability
         claims.update({"80GGC": {"contributions": [SRC.pol(rmoney(rng), rng.choice(["CASH", "NON_CASH"]), proof=pr())
                                                    for _ in range(rng.randint(1, 2))]}})
-    if p(0.25):
+    if p(0.25):  # not money: fuzz probability
         claims.update(SRC.tt("80TTA", rmoney(rng), pr()))
-    if p(0.25):
+    if p(0.25):  # not money: fuzz probability
         claims.update(SRC.tt("80TTB", rmoney(rng), pr()))
-    if p(0.15):
-        claims.update(SRC.u80(rng.choice(["NORMAL", "SEVERE"]), p(0.85), pr()))
-    if p(0.25):
-        claims.update(SRC.gg80(rmoney(rng), rng.randint(1, 12), p(0.1), p(0.1), p(0.1), p(0.9), pr()))
-    if p(0.2):
+    if p(0.15):  # not money: fuzz probability
+        claims.update(SRC.u80(rng.choice(["NORMAL", "SEVERE"]), p(0.85), pr()))  # not money: fuzz probability
+    if p(0.25):  # not money: fuzz probability
+        claims.update(SRC.gg80(rmoney(rng), rng.randint(1, 12), p(0.1), p(0.1), p(0.1), p(0.9), pr()))  # not money: fuzz probability
+    if p(0.2):  # not money: fuzz probability
         claims.update(SRC.eeb(rmoney(rng),
                               rng.choice(["2019-03-31", "2019-04-01", "2021-06-15", "2023-03-31", "2023-04-01"]),
-                              p(0.85), p(0.85), pr()))
-    if p(0.05):
+                              p(0.85), p(0.85), pr()))  # not money: fuzz probability
+    if p(0.05):  # not money: fuzz probability
         claims.update(SRC.amt(rng.choice(["80EE", "80EEA", "80GGA", "80QQB", "80RRB"]), rmoney(rng), pr()))
     return claims
 

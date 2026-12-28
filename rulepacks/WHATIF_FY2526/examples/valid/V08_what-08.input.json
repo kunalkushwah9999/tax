@@ -1,0 +1,44 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "filing_timeliness": "ON_TIME",
+  "base_input": {
+    "regime": "NEW",
+    "salary": "1200000.00",
+    "deductions": {
+      "80C": "50000.00",
+      "80D": "0.00"
+    },
+    "credits": {
+      "tds": "50000.00"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "CRED",
+      "kind": "CUSTOM",
+      "changes": [
+        {
+          "op": "ADD_MONEY",
+          "path": [
+            "credits",
+            "tds"
+          ],
+          "amount": "10000.00"
+        }
+      ]
+    }
+  ],
+  "precomputed": {
+    "base": {
+      "net_tax_payable": "30000.00",
+      "gross_tax_before_credits": "80000.00"
+    },
+    "by_scenario": {
+      "CRED": {
+        "net_tax_payable": "20000.00",
+        "gross_tax_before_credits": "80000.00"
+      }
+    }
+  }
+}

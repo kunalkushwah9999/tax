@@ -1,0 +1,7 @@
+{
+  "status": "SCOPE_BLOCKED",
+  "violates_rule": "UNSUPPORTED_PERIOD",
+  "reason_codes": [
+    "UNSUPPORTED_PERIOD"
+  ]
+}

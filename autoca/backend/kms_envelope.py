@@ -181,3 +181,35 @@ class AwsKmsAdapterStub(KmsProvider):
             "cloud_kms_configured": False,
             "status": "NOT_CONFIGURED",
         }
+
+
+class OciVaultKmsAdapterStub(KmsProvider):
+    """Production Oracle Cloud Infrastructure (OCI) Vault/KMS adapter blueprint (NOT_CONFIGURED on localhost)."""
+
+    def __init__(self, key_ocid: str = "", crypto_endpoint: str = "") -> None:
+        self._key_ocid = key_ocid or os.environ.get("AUTOCA_OCI_KMS_KEY_OCID", "")
+        self._endpoint = crypto_endpoint or os.environ.get("AUTOCA_OCI_KMS_CRYPTO_ENDPOINT", "")
+
+    @property
+    def key_id(self) -> str:
+        return self._key_ocid or "UNCONFIGURED_OCI_VAULT_KMS"
+
+    @property
+    def active_version(self) -> int:
+        return 1
+
+    def wrap_dek(self, dek: bytes, tenant_id: str) -> str:
+        raise KmsError("OCI Vault KMS adapter not configured — attach Instance Principal / oci SDK + key OCID in production.")
+
+    def unwrap_dek(self, wrapped: str, tenant_id: str) -> bytes:
+        raise KmsError("OCI Vault KMS adapter not configured — attach Instance Principal / oci SDK + key OCID in production.")
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "provider": "OCI_VAULT_KMS_STUB",
+            "key_id": self.key_id,
+            "crypto_endpoint_configured": bool(self._endpoint),
+            "active_version": 1,
+            "cloud_kms_configured": False,
+            "status": "NOT_CONFIGURED",
+        }

@@ -1,0 +1,284 @@
+{
+  "schema_version": "0.1.0",
+  "pack_id": "LOTMATCH_FY2526",
+  "period": {
+    "act": "ITA_1961",
+    "income_fy": "2025-26",
+    "assessment_year": "2026-27",
+    "tax_year": null
+  },
+  "legal": {
+    "L_HOLDING_MONTHS_LISTED_EQUITY": {
+      "id": "L_HOLDING_MONTHS_LISTED_EQUITY",
+      "value": "12",
+      "unit": "calendar months (held > 12 months is LONG)",
+      "applies_from": "2024-07-23",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.2(42A) first proviso (as amended by Finance (No. 2) Act, 2024)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "SRC_PIB_BUDGET2024_CG",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Listed equity shares held for not more than 12 months are short-term; more than 12 months are long-term."
+    },
+    "L_HOLDING_MONTHS_EQUITY_MF_UNITS": {
+      "id": "L_HOLDING_MONTHS_EQUITY_MF_UNITS",
+      "value": "12",
+      "unit": "calendar months (held > 12 months is LONG)",
+      "applies_from": "2024-07-23",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.2(42A) first proviso",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "SRC_PIB_BUDGET2024_CG",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Units of equity-oriented mutual funds held for more than 12 months are long-term."
+    },
+    "L_HOLDING_MONTHS_LISTED_UNITS": {
+      "id": "L_HOLDING_MONTHS_LISTED_UNITS",
+      "value": "12",
+      "unit": "calendar months (held > 12 months is LONG)",
+      "applies_from": "2024-07-23",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.2(42A) first proviso (Finance (No. 2) Act, 2024)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "SRC_PIB_BUDGET2024_CG",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Listed units of UTI or business trusts (REIT/InvIT) held for more than 12 months are long-term."
+    },
+    "L_HOLDING_MONTHS_LISTED_OTHER_SECURITY": {
+      "id": "L_HOLDING_MONTHS_LISTED_OTHER_SECURITY",
+      "value": "12",
+      "unit": "calendar months (held > 12 months is LONG)",
+      "applies_from": "2024-07-23",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.2(42A) first proviso (Finance (No. 2) Act, 2024)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "SRC_PIB_BUDGET2024_CG",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Other listed securities (except unlisted / special debt exclusions) held > 12 months are long-term."
+    },
+    "L_HOLDING_MONTHS_UNLISTED_SHARES": {
+      "id": "L_HOLDING_MONTHS_UNLISTED_SHARES",
+      "value": "24",
+      "unit": "calendar months (held > 24 months is LONG)",
+      "applies_from": "2024-07-23",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.2(42A) (Finance (No. 2) Act, 2024)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "SRC_PIB_BUDGET2024_CG",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Unlisted shares held for more than 24 months are long-term."
+    },
+    "L_HOLDING_MONTHS_OTHER_UNITS_24M": {
+      "id": "L_HOLDING_MONTHS_OTHER_UNITS_24M",
+      "value": "24",
+      "unit": "calendar months (held > 24 months is LONG)",
+      "applies_from": "2024-07-23",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.2(42A) (Finance (No. 2) Act, 2024)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "SRC_PIB_BUDGET2024_CG",
+      "reading_level": "NEEDS_VERIFICATION",
+      "note": "Non-equity / unlisted units not subject to s.50AA deemed-short-term rule; s.50AA applicability must be screened by user/CA."
+    },
+    "L_DEFAULT_MATCHING_METHOD": {
+      "id": "L_DEFAULT_MATCHING_METHOD",
+      "value": "FIFO",
+      "unit": "method enum",
+      "applies_from": "1998-06-24",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.45(2A); CBDT Circular No. 704 (1995) and Circular No. 768 (1998)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "SRC_ITD_CIRC_FIFO",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "FIFO is mandatory for fungible/demat securities per Circular 768 and s.45(2A)."
+    },
+    "L_ALLOWED_MATCHING_METHODS": {
+      "id": "L_ALLOWED_MATCHING_METHODS",
+      "value": ["FIFO", "SPECIFIC_ID"],
+      "unit": "list of method enums",
+      "applies_from": "2025-04-01",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.45(2A); CBDT Circular No. 704 and Circular No. 768",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "SRC_ITD_CIRC_FIFO",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "SPECIFIC_ID applies only where lots are legally distinct (non-demat physical certificates); AVERAGE_COST is controlled by L_AVERAGE_COST_ALLOWED_CLASSES."
+    },
+    "L_AVERAGE_COST_ALLOWED_CLASSES": {
+      "id": "L_AVERAGE_COST_ALLOWED_CLASSES",
+      "value": [],
+      "unit": "list of asset classes",
+      "applies_from": "2025-04-01",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.45(2A); CBDT Circular No. 768",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "SRC_ITD_CIRC_FIFO",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Empty for FY2025-26: Indian capital gains law mandates FIFO for demat securities and does not permit moving-average cost for shares/units."
+    },
+    "L_GRANDFATHERING_CUTOFF_ACQ_DATE": {
+      "id": "L_GRANDFATHERING_CUTOFF_ACQ_DATE",
+      "value": "2018-01-31",
+      "unit": "YYYY-MM-DD inclusive acquisition cutoff",
+      "applies_from": "2018-04-01",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.55(2)(ac) (acquired before 1st day of February, 2018)",
+      "citation_2025": "s.90 (exact sub-section NEEDS_VERIFICATION)",
+      "source_ref": "SRC_ITD_55_2_AC",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Applies to eligible assets acquired on or before 2018-01-31."
+    },
+    "L_GRANDFATHERING_SALE_MIN_DATE": {
+      "id": "L_GRANDFATHERING_SALE_MIN_DATE",
+      "value": "2018-04-01",
+      "unit": "YYYY-MM-DD inclusive transfer start date",
+      "applies_from": "2018-04-01",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.112A(1) read with s.55(2)(ac)",
+      "citation_2025": "s.90, s.198 (exact sub-sections NEEDS_VERIFICATION)",
+      "source_ref": "SRC_ITD_55_2_AC",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Grandfathered cost applies on transfers on or after 2018-04-01."
+    },
+    "L_GRANDFATHERING_ELIGIBLE_CLASSES": {
+      "id": "L_GRANDFATHERING_ELIGIBLE_CLASSES",
+      "value": ["LISTED_EQUITY", "EQUITY_MF_UNITS", "LISTED_UNITS"],
+      "unit": "list of asset class enums",
+      "applies_from": "2018-04-01",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.55(2)(ac) read with s.112A",
+      "citation_2025": "s.90, s.198",
+      "source_ref": "SRC_ITD_55_2_AC",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Only equity shares, equity-oriented mutual fund units, and business trust units referred to in s.112A qualify."
+    },
+    "L_GRANDFATHERING_RULE": {
+      "id": "L_GRANDFATHERING_RULE",
+      "value": "HIGHER_OF_ACTUAL_AND_LOWER_OF_FMV_AND_SALE",
+      "unit": "formula id",
+      "applies_from": "2018-04-01",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.55(2)(ac)",
+      "citation_2025": "s.90",
+      "source_ref": "SRC_ITD_55_2_AC",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Cost = max(actual_cost, min(fmv_2018_01_31, full_value_of_consideration))."
+    },
+    "L_GRANDFATHERING_REQUIRES_LONG_TERM": {
+      "id": "L_GRANDFATHERING_REQUIRES_LONG_TERM",
+      "value": true,
+      "unit": "boolean",
+      "applies_from": "2018-04-01",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.55(2)(ac)",
+      "citation_2025": "s.90",
+      "source_ref": "SRC_ITD_55_2_AC",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Grandfathering applies only to long-term capital assets referred to in s.112A."
+    },
+    "L_HOLDING_DAYS_THRESHOLD_ALT": {
+      "id": "L_HOLDING_DAYS_THRESHOLD_ALT",
+      "value": {
+        "12": "365",
+        "24": "730"
+      },
+      "unit": "map calendar_months -> days threshold for RD-LM-01 alternative",
+      "applies_from": "2024-07-23",
+      "applies_to": "2026-03-31",
+      "citation_1961": "s.2(42A) day-count interpretation (contrasted with calendar months)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "SRC_MEMORY_HOLDING_DAYS",
+      "reading_level": "NEEDS_VERIFICATION",
+      "note": "Used solely to compute ADR-011 alternative_total when a holding spans leap-year days (> 365/730 days) within 12/24 calendar months."
+    }
+  },
+  "asset_classes": {
+    "LISTED_EQUITY": {
+      "holding_months_param": "L_HOLDING_MONTHS_LISTED_EQUITY",
+      "grandfathering_eligible": true
+    },
+    "EQUITY_MF_UNITS": {
+      "holding_months_param": "L_HOLDING_MONTHS_EQUITY_MF_UNITS",
+      "grandfathering_eligible": true
+    },
+    "LISTED_UNITS": {
+      "holding_months_param": "L_HOLDING_MONTHS_LISTED_UNITS",
+      "grandfathering_eligible": true
+    },
+    "LISTED_OTHER_SECURITY": {
+      "holding_months_param": "L_HOLDING_MONTHS_LISTED_OTHER_SECURITY",
+      "grandfathering_eligible": false
+    },
+    "UNLISTED_SHARES": {
+      "holding_months_param": "L_HOLDING_MONTHS_UNLISTED_SHARES",
+      "grandfathering_eligible": false
+    },
+    "OTHER_UNITS_24M": {
+      "holding_months_param": "L_HOLDING_MONTHS_OTHER_UNITS_24M",
+      "grandfathering_eligible": false
+    }
+  },
+  "reading": {
+    "RD-LM-01": {
+      "id": "RD-LM-01",
+      "name": "HOLDING_PERIOD_BASIS",
+      "values": ["CALENDAR_MONTHS", "EXACT_DAYS_365_730"],
+      "default": "CALENDAR_MONTHS",
+      "alternative": "EXACT_DAYS_365_730",
+      "warning_code": "ORDER_DEPENDENT",
+      "citation_1961": "s.2(42A)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "SRC_MEMORY_HOLDING_DAYS",
+      "reading_level": "NEEDS_VERIFICATION",
+      "question": "In a leap year (e.g. buy 2024-02-15, sell 2025-02-15: 366 days but exactly 12 calendar months), is SHORT/LONG governed strictly by calendar months (default) or >365/730 days?"
+    }
+  },
+  "product_policy": {
+    "PP_ROUNDING_MODE": {
+      "value": "ROUND_HALF_UP",
+      "note": "Cost per unit and proportional ratios are never rounded mid-way; only final rupee amounts per matched pair are rounded to 2 decimals half-up."
+    },
+    "PP_MONEY_PLACES": {
+      "value": 2
+    },
+    "PP_QTY_MAX_DECIMALS": {
+      "value": 3
+    },
+    "PP_RATE_MAX_DECIMALS": {
+      "value": 8
+    },
+    "PP_DECIMAL_PRECISION": {
+      "value": 60
+    },
+    "PP_MAX_INPUT_BYTES": {
+      "value": 2097152
+    },
+    "PP_MAX_JSON_DEPTH": {
+      "value": 32
+    },
+    "PP_MAX_MONEY_INT_DIGITS": {
+      "value": 15
+    },
+    "PP_MAX_LIST_ITEMS": {
+      "value": 5000
+    },
+    "PP_MAX_STRING_LENGTH": {
+      "value": 64
+    },
+    "PP_MAX_REPORTED_ERRORS": {
+      "value": 25
+    },
+    "PP_MONTHS_PER_YEAR": {
+      "value": 12
+    },
+    "PP_MONTH_START_INDEX": {
+      "value": 1
+    },
+    "PP_FY_START_DATE": {
+      "value": "2025-04-01"
+    },
+    "PP_FY_END_DATE": {
+      "value": "2026-03-31"
+    }
+  }
+}

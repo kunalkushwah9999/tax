@@ -1,0 +1,40 @@
+{
+  "pack_id": "NOTICE_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "R11",
+  "depends_on_contracts": [],
+  "description": "Structured notice triage (143(1), 139(9), 142(1), 148/148A, 156); always EXPERT_REVIEW (not legal representation).",
+  "entrypoints": {
+    "python": "reference_model.py",
+    "functions": [
+      "run",
+      "compute"
+    ]
+  },
+  "parameters": {
+    "product": {
+      "P_URGENT_DAYS": {
+        "id": "P_URGENT_DAYS",
+        "kind": "PRODUCT",
+        "value": 7,
+        "source_ref": "SRC_POLICY",
+        "reading_level": "MEMORY_ONLY"
+      }
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

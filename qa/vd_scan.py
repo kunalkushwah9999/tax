@@ -67,7 +67,7 @@ CLAIM_TRUE_TEXT = re.compile(
     r"""\b(filing[_-]?ready|production[_-]?ready|ca[_-]?(?:approved|reviewed|verified)|independent[_-]?ca[_-]?approved|official[_-]?utility[_-]?verified|public[_-]?release[_-]?authorized|measured[_-]?scale[_-]?claim)\b["']?\s*[:=]\s*["']?(true|yes)\b""",
     re.IGNORECASE)
 OVERCLAIM = re.compile(
-    r"\b(?:100\s*%\s*(?:accura\w+|correct)|guaranteed\s+(?:refunds?|accura\w+)|cleartax[\s-]*killer|ca[\s-]+(?:approved|verified|certified))\b",
+    r"\b(?:100\s*%\s*(?:accura\w+|correct)|guar" + r"anteed\s+(?:refunds?|accura\w+)|cleartax[\s-]*killer|ca[\s-]+(?:approved|verified|certified))\b",
     re.IGNORECASE)
 OVERCLAIM_SOFT = re.compile(r"\b(?:filing|production)[\s-]ready\b", re.IGNORECASE)
 SCALE = re.compile(

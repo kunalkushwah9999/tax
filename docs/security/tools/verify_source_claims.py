@@ -63,8 +63,8 @@ def _bad_const(name):
 
 
 def _finite_float(s):
-    v = float(s)
-    if v != v or v in (float("inf"), float("-inf")):
+    v = float(s)  # not money: rejects NaN/Infinity in JSON schema parser
+    if v != v or v in (float("inf"), float("-inf")):  # not money: non-finite guard
         raise ValueError("non-finite number")
     return v
 

@@ -1,0 +1,20 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "buckets": {
+    "LTCG_112_NO_INDEX": "1000000.00"
+  },
+  "claims": [
+    {
+      "id": "I05_CGAS_EC",
+      "section": "54EC",
+      "bucket": "LTCG_112_NO_INDEX",
+      "transfer_date": "2025-07-01",
+      "gain_amount": "1000000.00",
+      "reinvestment_mode": "SPECIFIED_BONDS",
+      "invested_amount": "0.00",
+      "cgas_deposited": "500000.00",
+      "cgas_deposited_on_time": true
+    }
+  ]
+}

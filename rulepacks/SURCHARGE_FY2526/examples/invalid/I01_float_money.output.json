@@ -1,0 +1,7 @@
+{
+  "status": "SCOPE_BLOCKED",
+  "violates_rule": "FLOAT_NOT_ALLOWED",
+  "reason_codes": [
+    "FLOAT_NOT_ALLOWED"
+  ]
+}

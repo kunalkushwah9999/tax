@@ -1,0 +1,119 @@
+[
+  {
+    "checked_on": "2026-12-07",
+    "citation": "TAXDESK PROJECT CONTEXT v1.0 (2026-12-06), Drive 01-CONTROL-CENTER/PROJECT-CONTEXT_v1",
+    "id": "S-team-context-v1",
+    "kind": "OTHER",
+    "note": "Team document, not law. Source of every 5.5.0 fact in the inventory. Where it says VERIFY it is the Team Lead's understanding.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-07",
+    "citation": "TAXDESK ENGINEERING STANDARDS v1.0 (2026-12-06), Drive 01-CONTROL-CENTER/STANDARDS_v1",
+    "id": "S-team-standards-v1",
+    "kind": "STANDARD",
+    "note": "Team document, not law.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-07",
+    "citation": "DEV-07 TASK-INSTRUCTIONS S1 v1, Drive 08-DEVELOPERS/DEV-07/ASSIGNED-TASKS",
+    "id": "S-team-task-dev07-s1",
+    "kind": "OTHER",
+    "note": "Team document, not law.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Digital Personal Data Protection Act, 2023",
+    "id": "S-dpdp-act-2023",
+    "kind": "STATUTE",
+    "note": "India Code copy headed 'As on the 19th November, 2025', read in full on 2026-12-09 through the fetch tool, including the commencement footnote. Not compared with the Gazette original; amendments after 19 November 2025 not checked. Clause map: contrib/DEV-07/DPDP_ACT_CLAUSE_MAP.md.",
+    "reading": "PRIMARY_TEXT_READ",
+    "url": "https://www.indiacode.nic.in/bitstream/123456789/22037/2/a2023-22.pdf"
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "Digital Personal Data Protection Rules, 2025",
+    "id": "S-dpdp-rules-2025",
+    "kind": "RULE",
+    "note": "Whole Gazette text of G.S.R. 846(E) dated 13 November 2025, read on 2026-12-09 in a copy hosted on a third-party site. The official MeitY PDF named in the PIB backgrounder could not be fetched. Upgrade to PRIMARY_TEXT_READ after comparing with the official PDF. Rule map: contrib/DEV-07/DPDP_RULES_CLAUSE_MAP.md.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://dpdpa.com/DPDP_Rules_2025_English_only.pdf"
+  },
+  {
+    "checked_on": "2026-12-10",
+    "citation": "CERT-In directions of 28 April 2022",
+    "id": "S-certin-directions-2022",
+    "kind": "NOTIFICATION",
+    "note": "Whole text of the directions (No. 20(3)/2022-CERT-In, 28 April 2022) with Annexures I to III, read on 2026-12-10 in a copy on a third-party site. The official PDF at cert-in.org.in could not be fetched. Upgrade after comparison with the official PDF. Map: contrib/DEV-07/CERTIN_DIRECTIONS_MAP.md.",
+    "reading": "SECONDARY_SOURCE",
+    "url": "https://taxguru.in/corporate-law/cert-in-issues-directions-relating-information-security-practices.html"
+  },
+  {
+    "checked_on": null,
+    "citation": "Information Technology Act, 2000, sections 43A and 72A",
+    "id": "S-it-act-43a-72a",
+    "kind": "STATUTE",
+    "note": "Current status (including any change after DPDP commencement) not checked yet.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": null,
+    "citation": "IT (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011",
+    "id": "S-spdi-rules-2011",
+    "kind": "RULE",
+    "note": "Current status not checked yet.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": null,
+    "citation": "Income-tax Act, 1961: record-keeping and retention provisions (sections to be identified)",
+    "id": "S-ita-1961-record-duties",
+    "kind": "STATUTE",
+    "note": "CONTEXT s5 says these duties apply to TaxDesk (VERIFY). Which sections, and on whom they fall, is not identified.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": null,
+    "citation": "CGST Act, 2017: record-keeping provisions (sections to be identified)",
+    "id": "S-cgst-record-duties",
+    "kind": "STATUTE",
+    "note": "Relevant only once real fees are invoiced.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": null,
+    "citation": "OWASP Application Security Verification Standard",
+    "id": "S-owasp-asvs",
+    "kind": "STANDARD",
+    "note": "Not used in this chunk.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": null,
+    "citation": "NIST SP 800-63B, Digital Identity Guidelines: Authentication and Lifecycle Management",
+    "id": "S-nist-800-63b",
+    "kind": "STANDARD",
+    "note": "Not used in this chunk.",
+    "reading": "MEMORY_ONLY",
+    "url": null
+  },
+  {
+    "checked_on": "2026-12-09",
+    "citation": "PIB backgrounder 'DPDP Rules, 2025 Notified', 17 November 2025",
+    "id": "S-pib-dpdp-rules-backgrounder",
+    "kind": "OFFICIAL_PAGE",
+    "note": "Search excerpt only. It says the Rules were notified on 14 November 2025, while the Gazette text is dated 13 November 2025.",
+    "reading": "EXCERPT",
+    "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251117695301.pdf"
+  }
+]

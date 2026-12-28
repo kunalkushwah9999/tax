@@ -1,0 +1,6 @@
+# SURCHARGE_FY2526 - DECISIONS
+
+- **`D-SUR-01` (Hard monotonicity guard after paise quantization):** Caps quantized `surcharge_amount` at `floor((boundary_payable + excess - total_basic_tax) * 100) / 100` whenever marginal relief binds so rounded tax + surcharge never violates `<= boundary_payable + excess_income` even by 0.01 rupee.
+- **`D-SUR-02` (Finance Act First Schedule exclusion proviso):** When `capped_15_income` is supplied (or inferred via `RD-SUR-01`), uncapped rate checks `total_income - capped_15_income` against the `2Cr` / `5Cr` thresholds rather than blindly charging `25%`/`37%` when `111A`/`112`/`112A`/dividend pushed income past `2Cr`.
+- **`D-SUR-03` (`NEW` regime 25% cap & 5Cr threshold):** Under `NEW` regime (`s.115BAC(1A)`), surcharge above Rs 2Cr stays 25% even past Rs 5Cr (`L_NEW_SURCHARGE_MAX_RATE = 0.25`); documented cleanly in `OPEN_QUESTIONS.md` (`OQ-SUR-01`).
+- **`D-SUR-04` (`RD-SUR-02` standalone boundary tax inference):** When caller calls `SURCHARGE` directly without `tax_at_thresholds`, `NORMAL_ON_TOP` (subtracting 30% from `normal_rate_tax` down to `total_income = boundary`) is default, while `SPECIAL_ON_TOP` is computed into `alternative_total["SURCHARGE:RD-SUR-02"]`.

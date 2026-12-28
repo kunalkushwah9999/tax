@@ -1,4 +1,4 @@
-# SETOFF_FY2526 - SPEC (version 0.1.0, DRAFT_UNAPPROVED)
+# SETOFF_FY2526 - SPEC (version 0.3.0, DRAFT_UNAPPROVED)
 
 Claim flags: approved, filing_ready, ca_reviewed, production_ready are all false (pack.json and every envelope).
 Nothing here is CA-reviewed. Legal citations are MEMORY_ONLY or NEEDS_VERIFICATION (see pack.json, sources.json).
@@ -96,3 +96,7 @@ Legal (each with a 1961 and a 2025 citation and a reading level): HP_INTER_HEAD_
 ## 9. Non-claims
 
 Speed: p95 compute time is printed by test_pack.py as MEASURED on the build sandbox only. Nothing is claimed about users, concurrency, the Oracle VM or REST (this slice has no interface: no authz or tenant surface). Outputs are CALCULATED_UNAPPROVED, never filing-ready.
+
+## 10. M3 Updates (0.3.0)
+- Fixed four Step 0 defects (`SO-01..04`) on `ICI 0.1` wrapper: sum `applied_dict` across multiple sub-buckets under the same head, reject duplicate special buckets (`DUPLICATE_BUCKET`), convert `alternative_document` to `ICI 0.1` shape, and run `_plain` + non-negative `_money` checks across pass-through `credits`, `deductions`, `exempt_income_for_rate`, and `set_off`.
+- Exposed all `181` registered tests individually under `unittest discover` (`>= 164`), extended `scenarios.json` (`S36..S45`) for `DUAL` HP restrictions, business loss vs salary refusal, speculative isolation, ADR-012 capital-loss boundary refusal, brought-forward ordering blocks, and multi-bucket CG absorption, plus `10+10` valid/invalid `examples/` (`pack_intake.py -> PASS`).

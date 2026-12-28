@@ -1,0 +1,25 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "allotments": [
+    {
+      "id": "V09_A",
+      "award_type": "ESOP",
+      "share_type": "LISTED_INDIA",
+      "exercise_date": "2025-05-10",
+      "shares": "10",
+      "exercise_price_per_share_inr": "500.00",
+      "fmv_at_exercise_per_share_inr": "300.00"
+    }
+  ],
+  "sales": [
+    {
+      "id": "V09_S",
+      "allotment_id": "V09_A",
+      "sale_date": "2025-09-10",
+      "shares_sold": "10",
+      "sale_price_per_share_inr": "450.00",
+      "stt_paid": true
+    }
+  ]
+}

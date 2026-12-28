@@ -9,7 +9,7 @@ const PERIOD_FY2526 = {
   tax_year: null,
 };
 
-const BANNED_BELATED_PHRASES = ["saves", "cheaper", "lower tax", "lower figure", "switch to", "opt for"];
+const BANNED_BELATED_PHRASES = ["saves", "save", "saving", "cheaper", "lower tax", "lower figure", "switch to", "opt for", "better", "recommended", "choose"];
 
 export const BASE_SCREENING_KEYS = [
   "business_income",
@@ -53,7 +53,7 @@ export function buildQuickCalcPayload(form) {
   const paidNorm = paidRaw === "" ? null : normalizeMoneyInput(paidRaw, { allowBlankZero: false });
 
   if ([sal, sav, fd, c80, d80, nps1b].some((v) => v === null) || (paidRaw !== "" && paidNorm === null)) {
-    throw new Error("All entered rupee fields must be valid non-negative amounts with at most 2 decimals.");
+    throw new Error("All entered rupee fields must be non-negative amounts with either no decimals or exactly 2 decimals.");
   }
 
   const dob = String(form.dob || "").trim();

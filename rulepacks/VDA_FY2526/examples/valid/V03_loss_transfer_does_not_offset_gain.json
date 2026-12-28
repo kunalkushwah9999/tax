@@ -1,0 +1,24 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "transfers": [
+    {
+      "id": "V03_BTC",
+      "transfer_date": "2025-06-01",
+      "asset_symbol": "BTC",
+      "currency": "INR",
+      "full_value_of_consideration": "100000.00",
+      "cost_of_acquisition": "60000.00",
+      "tds_194s": "1000.00"
+    },
+    {
+      "id": "V03_ETH",
+      "transfer_date": "2025-07-01",
+      "asset_symbol": "ETH",
+      "currency": "INR",
+      "full_value_of_consideration": "50000.00",
+      "cost_of_acquisition": "90000.00",
+      "tds_194s": "500.00"
+    }
+  ]
+}

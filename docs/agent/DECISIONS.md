@@ -621,3 +621,130 @@ Format follows Master Prompt Section 16 (A–K) for money, tax, authentication, 
   4. Orchestrator import mutates `sys.path` or fails in isolated mode -> Guard: lazy-load `Orchestrator` with explicit repo root, record `PATH_B_UNAVAILABLE` if ever absent (never silently mark matched).
   5. Unbounded telemetry memory growth -> Guard: counters + capped fixed-key `reason_counts` dict (zero raw inputs/PII stored).
 - **K. Failure analysis:** Any Path A/B exception or discrepancy fails closed (`VERIFICATION_FAILED` / `CA_REVIEW_REQUIRED`), never releasing an unverified result as `VERIFIED_AUTOMATED`.
+
+---
+
+## DR-023: Phase 20 — Blocker-Closure Hardening (`B1..B7`), MariaDB 11.8 vs MySQL 8.4 Finding & STAFF Policy Documentation
+
+- **A. Problem statement:** Execute every safe local engineering, security, testing, and documentation action across Blockers 1–7 in strict order while keeping every real external blocker honestly `BLOCKED` and never weakening result gates or modifying sealed `taxdesk/`.
+- **B. Facts verified from code & live execution:**
+  - Blocker 1: `docs/ca_review/verify_review.py:52` accepted Unicode digits (`ch.isdigit()`) and self-approval names; `autoca/backend/ca_signoff.py` accepted `"000000"` membership and omitted `ca_name` checks.
+  - Blocker 2: `autoca/backend/eri_adapter.py` lacked a strict draft ITR schedule JSON schema validator; official `Schema.zip` checksums and TY 2026-27 final schemas are not archived locally.
+  - Blocker 3: Local sandbox provides **`mysqld 11.8.9-MariaDB-4`** (NOT Oracle MySQL `8.4`). Naive `REPEATABLE-READ` concurrent read-modify-write threw `OperationalError(1020)` (`innodb_snapshot_isolation=ON`), differing from MySQL `8.4` silent overwrite; singleton `control_lock FOR UPDATE` + optimistic `version` prevented all lost updates (`20/20`).
+  - Blocker 4: `LocalEnvKekProvider` verified (`v1->v2` + cross-tenant `KmsError`); `AwsKmsAdapterStub` stays `cloud_kms_configured: false`; `autoca/deploy/nginx.conf.example` tightened to match `ops/nginx_taxdesk.conf.template`.
+  - Blocker 5: No automated check blocked placeholder `grievance-placeholder@example.invalid` or `DRAFT_NOT_LAUNCHED` from passing launch checks -> added `integration/platform/launch_gate_check.py` (exits `1` / `LAUNCH_BLOCKED`).
+  - Blocker 6: `autoca/backend/doc_parser.py` silently zeroed missing Form 16/CAS fields and fabricated `basic_plus_da = 50%`; `autoca/web/src/app.js` auto-ran `runCompute()` after PDF parse. Both fixed; `tesseract` is missing locally.
+  - Blocker 7: Re-verified `test_slice1_pricing_ops.py` (`4/4` OK); live payment gateway, CA fulfilment, and WhatsApp Business API remain disabled.
+  - **`autoca/` `STAFF` policy decision (preserved, documented):** Permanent deletes (`DELETE /api/v2/clients/{cid}`, `DELETE /api/v2/returns/{rid}`) remain `403` for `STAFF`; own-firm client status updates (`PATCH /api/v2/clients/{cid}`, `bulk-status`) remain permitted so junior firm staff can advance intake/docs workflow; cross-firm access stays `404`. Policy is unchanged pending explicit founder sign-off.
+- **C. Invariants:** `taxdesk/` git tree SHA-1 unchanged (`d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`), `0/30` golden & `0/12` ITR blank, `mysql_evidence_current_for_this_jar: false`, `cloud_kms_configured: false`, `live_payments_released: false`, `production_ready: false`.
+
+---
+
+## DR-024: Phase 21 — Independent Python Verifier v2 (Surcharge/CG/44AD/44ADA/TY26-27) & Live UI Verifier Transparency Card
+
+- **A. Problem statement:** After Phase 19, `ASSEMBLER_FY2526` only covered M1 salary/interest cases (`25/30` golden), leaving surcharge cliffs, Capital Gains (`111A`/`112A`/`112`/`VDA`/buyback), presumptive business (`44AD`/`44ADA`), and `TY2026-27` (`ITA 2025`) with single-engine coverage (`SCOPE_OUTSIDE_PATH_B`). Also `autoca/web/` did not expose live `/api/v2/verifier/metrics` or a one-click dual-engine cross-check.
+- **B. Design:**
+  - New `autoca/backend/py_verifier_v2.py`: pure-Python exact integer-paise verifier reading ONLY versioned JSON params (`params_fy2526.json` / `params_ty2627.json`) with zero calls to the C++20 binary; checks **14 statutory fields per regime (`28` in `BOTH`)**.
+  - `autoca/backend/verifier.py`: preserves `ASSEMBLER_FY2526_RULEPACKS` as primary Path B v1 (`25/25`), runs `PY_VERIFIER_V2_DECIMAL` automatically for `PATH_B_SCOPE_BLOCKED` (excluding `INFORMATION_REQUIRED`) and `SCOPE_OUTSIDE_PATH_B`, and checks `income_completeness == "UNKNOWN"` + `fact_status.{salary,interest} == "UNKNOWN"` so `G29` routes strictly to `CA_REVIEW_REQUIRED` (`DATA_INCOMPLETE`), while keeping `G30` (`deductions: UNKNOWN`) compatible with `ADR-011`.
+  - `autoca/web/`: CSP-safe live card (`#verifier-card`) showing `GET /api/v2/verifier/metrics` (`Processed (Live)`, `Dual-Engine Matched`, `Verification Failed`, `CA Review Rate`, `0.001%` aspirational target, `independent_ca_approved=false`) and `#btn-dual-verify` invoking `POST /api/v2/compute/verified` with EN/HI (`DRAFT_TRANSLATION`) labels.
+- **C. Invariants:** `claims.independent_ca_approved`, `approved`, `filing_ready`, `production_ready` remain `false`; any mismatch >= ₹0.01 trips `VERIFICATION_FAILED` + `CA_REVIEW_REQUIRED`; `G29` never promoted to `VERIFIED_AUTOMATED`.
+- **D. Evidence:** `30/30` golden (`25` v1 + `4` v2 + `1` `G29` `CA_REVIEW_REQUIRED`, `0` diff), `12/12` complex scenarios (`28/28` fields, `0` diff), `200/200` complex fuzz (`0` diff), surcharge fault injection -> `VERIFICATION_FAILED`, `80/80` `autoca/tests`, `32/32` `browser_qa.py`, `57` manifest files, `scan_repo: CLEAN`.
+
+---
+
+## DR-025: Phase 22 — Extreme Backend Architecture (RuleRegistry, 15-Node DAG Orchestrator, LossLedger & O(N) TDS Reconciler)
+
+- **A. Problem statement:** Phases 19–21 delivered dual-engine verification across complex Indian tax rules, but lacked (1) an immutable versioned rule-set registry with snapshot diffing, (2) a DAG-based case decomposition orchestrator with cycle detection, selective head execution, tenant-scoped memoization, fault isolation, and first-diverging-node localization, (3) a standalone exact-paise loss ledger with statutory expiry & duplicate-claim prevention, and (4) an `O(N)` multi-source Form 16/16A/26AS/AIS TDS/TCS reconciler.
+- **B. Design:**
+  - `autoca/backend/rule_registry.py`: frozen `RuleSetRecord`/`RuleEntry`, canonical `ruleset_sha256` (`parse_float=Decimal`), Asia/Kolkata `income_date` resolution, explicit 12-stage `STATUTORY_ORDER`, `diff_computation_snapshots()`.
+  - `autoca/backend/dag_orchestrator.py`: 15-node Kahn topological DAG, `CircularDependencyError`, selective optional-head skipping, bounded LRU `DagNodeCache` (`4096` entries, strictly keyed by server-derived `tenant_scope` + `period` + `ruleset_sha256` + `engine_version` + `node_id` + `slice_sha256` + `upstream_hashes`), fault isolation (`DAG_NODE_FAILURE` -> `BLOCKED`, zero trace leak), `locate_first_diverging_node()`.
+  - `autoca/backend/loss_ledger.py`: exact-paise FIFO-by-expiry ledger (`8`-yr HP/Biz/STCL/LTCL, `4`-yr Speculative, `0`-yr VDA u/s `115BBH`, `s.80` belated lock except HP, `s.71(2A)` no salary offset, unique `claim_id`).
+  - `autoca/backend/tds_recon.py`: `O(N)` exact deduplication, PAN/TAN/period validation, `unmatched_credits_auto_confirmed: false`; unresolved anomalies downgrade DAG `VERIFIED_AUTOMATED` -> `CA_REVIEW_REQUIRED`.
+  - Wired `GET /api/v2/rules/catalog` and `POST /api/v2/dag/execute` (server-derived `tenant_scope` from authenticated user or `"demo_public"`, never caller-spoofable!) into `autoca/backend/server.py` and locked all **47** routes in `test_authz_matrix_autoca.py`.
+- **C. Invariants:** Zero LLM involvement, zero float money, zero cross-tenant cache hits, `production_eligible_rules == 0`, `claims.independent_ca_approved == false`, sealed `taxdesk/` untouched (same tree SHA-1 as baseline `d7a3622e...`).
+
+---
+
+## DR-026: Phase 23 — 1,950-Case Autonomous HTTP Simulation Bug Fixes (`BUG-P23-01/02/03`)
+
+- **A. Problem statement:** Large-scale real-HTTP simulation (`simulate_1950_cases.py`, seed `20261224`) caught two silent-coercion bugs missed by static review: `POST /api/v2/compute/verified` silently fell back `FY2099-00` to `FY2025-26` (`200`), and `/compute`, `/compute/verified`, `/dag/execute` silently clamped negative `gross_salary: "-100.00"` to `0.00` (`200 VERIFIED_AUTOMATED`).
+- **B. Root-cause fix:**
+  - `verifier.py:classify_tax_case` and `cross_verify_return`: strict period allowlist (`ValueError` -> `422`), unpacking `RETURN_INPUT_V1` dict `period` (`income_fy`/`tax_year`/`act`) cleanly (`BUG-P23-01` & `BUG-P23-03`).
+  - `server.py:_validate_non_negative_salary` + `py_verifier_v2.py`: reject negative salary components (`gross_salary`, `perquisites`, `basic_plus_da`, `hra_received`, `rent_paid`, `professional_tax`, `employer_nps_80ccd2`) with `422`, while keeping business/CG losses signed.
+- **C. Evidence:** `88/88` `autoca/tests` OK (`8.449s`), **`1,950/1,950` simulation PASS (`0` failed, `19.162s`)**, 7 reports written under `docs/testing/`.
+
+---
+
+## DR-027: Phase 24 — Complete Indian Tax Domain Audit (`BUG-P24-01..08`) & GST Hot-Path Tuning
+
+- **A. Problem statement:** Domain-level audit (`audit_tax_domains_p24.py`, `1,650` cases across GST/TDS/ITR/CG/44AD/Regime/Complex/Invalid) exposed silent coercions across `gst_engine.py` (negative taxable/rates/ITC/tolerance/TDS, B2C CN routed to `CDNR`, omitted `duplicate_books_skipped`, clamped excess CN), `importers.py` (negative broker/Form 16/AIS amounts, falsy `0` fallthrough, missing realized-PnL date warnings), and `server.py` (`tolerance_inr: 0` override, unvalidated non-salary heads and `taxpayer.residency`).
+- **B. Root-cause fix & regression guard:** Hardened all 3 modules to fail closed (`422`) while preserving legitimate negative CG/business/F&O losses, the `NON_RESIDENT` alias, and the 4 boolean `deductions` flags (`parents_senior`, `severe_disability`, `ddb_senior`, `is_govt_employer`). Confirmed GST 2.0 `40%` slab (56th Council eff. `2025-09-22`), statutory `s.288A/B` truncation-before-rounding, and `RNOR` `s.87A` eligibility. Added per-call buyer GSTIN cache, ASCII `_norm_inv` fast path, and tuple `idx_2b` cache in `gst_engine.py`.
+- **C. Evidence:** `1,650/1,650` Phase 24 audit PASS, `1,950/1,950` Phase 23 regression PASS, `93/93` `autoca/tests` OK, 10k GST prepare `161.36ms` / recon `77.03ms` / TDS recon `43.10ms` (`NOT_REPRESENTATIVE`), 11 reports in `docs/tax-audit/`. `0/30` golden & `0/12` ITR remain `DRAFT_UNAPPROVED`.
+
+---
+
+## DR-028: Phase 25 — Final Completion Closure & Local-Only Commit Boundary
+
+- **A. Scope:** UI↔API cross-check flagged `/api/v2/dag/execute` and `/api/v2/rules/catalog` unconnected in `autoca/web/`, plus open Phase 24 items `BUG-P24-09`, `BUG-P24-10`, `BUG-P24-11`, and `194S` non-specified threshold.
+- **B. Changes:** Fixed all 4 backend items cleanly (escalating `TY2026-27` promoter buybacks to `CA_REVIEW_REQUIRED` rather than fabricating unverified FA 2026 additional-tax math), wired live CSP-safe `#btn-run-dag` & `#btn-load-rules` buttons using exact API keys (`dag_stats.nodes_total`, `rulesets[period].ruleset_sha256`), added `<select>` `aria-label`, and authored `FINAL_COMPLETION_MATRIX.md` + `FINAL_APPLICATION_READINESS_REPORT.md`.
+- **C. Governance:** Per Phase 25 change-management rule ("Do not push or merge without explicit authorization"), Phase 25 changes are committed locally on `feat/blocker-closure-b1-b7` only (no push, no PR merge, sealed `taxdesk/` untouched at `d7a3622e...`).
+
+---
+
+## DR-029: Phase 26 — Final Release Certification (`BUG-P26-01/02`) & Verdict
+
+- **A. Findings fixed:** `8790` (`integration/platform/router.py`) and `8795` (`autoca/backend/server.py`) lacked `X-Frame-Options: DENY` and `Permissions-Policy: camera=(), microphone=(), geolocation=()` (`BUG-P26-01`); `autoca/web/index.html` lacked an `<h1>` landmark and `aria-label` on 3 textareas (`BUG-P26-02`).
+- **B. Certification evidence:** Executed `certify_release_p26.py` covering SQLite WAL restart durability, `10/10` hand-worked `FY2025-26` `NEW` checks, RBAC/cross-firm/fake-CA checks, **Chromium `156`** (`9/9` tabs, `6/6` viewports `0 px`, a11y pass, reload session persistence `true`), and **Firefox `153.8.0esr`** (`PASS`, `0 px` at `390px`). Found zero Android/PWA/CI workflow files.
+- **C. Final verdict:** **`NOT_READY_FOR_PUBLIC_RELEASE`** (`LAUNCH_BLOCKED` pending 7 external dependencies: `0/30` golden & `0/12` ITR CA sign-offs, official CBDT `Schema.zip`/ERI, Oracle MySQL `8.4`, cloud KMS/prod infra, DPDP legal/Grievance Officer/Hindi review, local OCR, live PG/WhatsApp). Committed locally only (no push/merge).
+
+---
+
+## DR-030: Phase 27 — Remaining Local Backlog Closure (`KI-01`, `KI-02`, `KI-06`, `KI-08`)
+
+- **A. Changes:** Implemented `.github/workflows/ci.yml` (`contents: read`), persistent tenant-isolated `loss_ledger_entries` SQLite WAL table + `/api/v2/losses` API (DPDP erasure wired, `STAFF` `DELETE` `403`), verified FA 2025/2026 `compute_tcs_compliance()` (`206C(1G)`/`(1F)`/`(1)`/`(1H)` abolished) + `build_quarterly_tds_summary()`, PWA `manifest.webmanifest` + `icon.svg` (no private-data SW cache), Bulk Client Status UI, and compact `.tab-btn` styling.
+- **B. Bug caught & fixed during execution:** Initial `store_v3.py` draft called `self._append_audit` instead of `self._audit_locked`; caught immediately by `test_p27_remaining_work.py` (`500` -> `201`), fixed, and re-verified.
+- **C. Evidence:** `102/102` `autoca/tests` (all `51` routes in AuthZ matrix), `1,650/1,650`, `1,950/1,950`, `certify_release_p26.py` PASS, `browser_qa.py` `32/32`, live `#btn-run-tcs` & `#btn-add-loss` OK, `scan_repo.py` `CLEAN`, `AUTOCA_MANIFEST` `70` files. Only the 7 real external blockers remain before `PUBLIC_RELEASE`.
+
+---
+
+## DR-031: Phase 28 — OCI Deployment Artifacts, Draft-Safe SEO & Official Play Policy Check
+
+- **A. Changes:** Added `.dockerignore`, `autoca/deploy/{.env.example,backup.sh,restore.sh,healthcheck.sh}`, `:80->:443` + `Permissions-Policy` in `nginx.conf.example`, CI seal/`bash -n`/`launch_gate_check` steps, `autoca/web/{robots.txt,sitemap.xml}`, and `.txt`/`.xml` MIME mappings.
+- **B. Hygiene fix:** Initial draft `<link rel="canonical" href="https://tax.example.invalid/">` failed `test_web_static_csp_hygiene` & `test_v3_web_files_csp_and_no_external_urls`; removed from draft `index.html` and moved to launch-day checklist in `GOOGLE_SEARCH_READINESS.md` (zero tests weakened; `noindex, nofollow` kept active).
+- **C. Evidence:** `nginx -t` OK, `backup.sh`/`restore.sh`/tamper-reject OK, `healthcheck.sh` OK, `102/102` `autoca/tests`, `32/32` `browser_qa.py`. Verified Play API 36 deadline (`2026-08-31`) via `developer.android.com`. `docker` build honestly `NOT_RUN`. Committed locally only (no push/merge/deploy).
+
+---
+
+## DR-032: Phase 29 — Deep 30-Golden/12-ITR Audit (`BUG-P29-01..04`) & High-Complexity Backend Upgrades
+
+- **A. Statutory bugs caught & fixed (`RED -> GREEN`):**
+  1. `BUG-P29-01` (`G30`): Incomplete `OLD` deduction inventory (`fact_status.deductions=UNKNOWN` / `None` core keys / `deduction_inventory_complete=false`) now suppresses `comparison.cheaper_regime` and escalates `CA_REVIEW_REQUIRED` (`DEDUCTION_INVENTORY_INCOMPLETE`).
+  2. `BUG-P29-02` (`G27`): `from_return_input_v1` now maps `unmodelled_income.112A_LTCG` instead of dropping to `0.00`; unmapped `screening.capital_gains=true` escalates (`UNMODELED_CAPITAL_GAINS_FLAG`).
+  3. `BUG-P29-03` (`F02`): CBDT Notification No. 45/2026 (G.S.R. 226(E), `2026-03-30`) expanded AY 2026-27 `ITR-1`/`ITR-4` to **<=2 house properties** (`hp_count > 2` pushes to `ITR-2`/`ITR-3`).
+  4. `BUG-P29-04` (`F10`): Fixed dead `ITR-4` branch for presumptive `44AD`/`44ADA` + `LTCG 112A <= Rs 1.25L` and added missing `ROR`/agri/`115BB`/`115BBJ`/`hp_cf_out` guards.
+- **B. Complex backend upgrades:** Persistent `LossLedger` auto-hydration inside authenticated `POST /api/v2/dag/execute` (read-only FIFO preview, tenant-isolated cache), corporate actions (`BONUS`/`SPLIT`/`RIGHTS`/`DEMERGER s.49(2C)/(2D)`), Rule 115 `TTBR` FX helper (zero fabricated FX rates), GST cess + `GSTR-9` annual summary + `INV-01 v1.1` draft validator (`irp_signed=false`), and TDS pre-FVU check (`fvu_validated=false`).
+- **C. Evidence & honesty:** `30/30` golden (`24/24` 3-way match, `G29`/`G30` escalated), `12/12 + 6` ITR, `600/600` extreme multi-head (`1,493.9 RPS`), `108/108` unit (56/56 AuthZ routes), `ASan CLEAN`, `1,650/1,650`, `1,950/1,950`. `0/30` golden & `0/12` ITR remain `PENDING` / blank for external practicing CA sign-off pre-deploy.
+
+---
+
+## DR-033: Phase 30 — Unified Complex Auto-Solver & CSP-Safe UI Wiring for Phase 29/30 Tools
+
+- **A. Scope:** User requested backend code solving very-high-complexity tax problems automatically while skipping true `0.001%` CA cases (without fabricating ICAI COP/UDIN sign-offs).
+- **B. Implementation:** Added `autoca/backend/complex_solver.py` (`compute_relief_89_1_rule21a` FY 2020-21..2025-26 slabs + explicit override, `optimize_cg_exemptions` `s.54`/`54EC` Rs 50L/`54F` Rs 10Cr, `estimate_fa2026_promoter_buyback` `22%/30%` effective rate while keeping `CA_REVIEW_REQUIRED` locked, and `solve_complex_tax_case` chaining corporate actions + broker FIFO + Rule 115 `TTBR` + `s.89(1)` + CG exemptions + persistent `LossLedger` hydration + 15-node dual-engine DAG + AIS). Wired `POST /api/v2/complex/solve` + `GET /api/v2/complex/demo` (**58/58** AuthZ routes) and CSP-safe UI controls for all 6 Phase 29/30 tools inside `import` & `gst` tabs (preserving single-row 9-tab layout).
+- **C. Live browser fix:** Live Chromium click caught wrong Mod-36 check digit (`29ABCDE1234F1Z5`) in default `#einvoice-input` JSON textarea; replaced with exact `29ABCDE1234F1ZW` / `29AAAAA0000A1ZY`. `0/30` golden & `0/12` ITR remain `PENDING`.
+
+---
+
+## DR-034: Phase 31 — Deterministic Critical-Thinking Advisor & Push of `feat/blocker-closure-b1-b7`
+
+- **A. Scope:** Implement remaining deterministic CA-grade critical-thinking planning/risk engines locally (`zero LLM`) and push `feat/blocker-closure-b1-b7` (`P25..P31`) to GitHub per user authorization (no push/merge to `main`).
+- **B. Implementation:** Added `autoca/backend/advanced_tax_ai.py` (`plan_3yr_regime_lockin_10iea`, `optimize_tax_loss_and_112a_harvesting`, `classify_gifts_56_2_x`, `check_clubbing_64_traps`, `check_15g_15h_and_197`, `audit_prefiling_red_flags` 12-rule `s.143(1)/148A/270A` risk score). Wired `POST /api/v2/advisor/critical-check` & `GET /api/v2/advisor/demo` (**60/60** AuthZ routes) + CSP-safe UI card in Tax Saver tab.
+- **C. External blockers preserved honestly:** `0/30` golden & `0/12` ITR CA sign-offs, official CBDT `Schema.zip`/ERI, Oracle MySQL `8.4`, Cloud KMS/TLS/prod benchmarks, legal counsel/Grievance Officer/`hi.json`, local Tesseract OCR (`tesseract`/`docker`/`podman` confirmed absent), live PG/WhatsApp/GSTN/TRACES, and Play Store native app remain external/blocked.
+
+---
+
+## DR-035: Phase 32 — Final RC Closure, Fail-Closed OCI/OCR/UI Guards & CI-Prepared MySQL `8.4`/Container Jobs
+
+- **A. Scope:** Close final locally achievable engineering items before external launch blockers: `OciVaultKmsAdapterStub`, `doc_parser.py` page provenance + `ocr_engine_available`, `Dockerfile` `STOPSIGNAL SIGTERM`, CI jobs `mysql-84-integration` and `container-build-smoke` (with optional TCP CI mode in `test_mariadb_innodb_concurrency.py`), `withButtonLock` anti-double-click guard on Phase 29/30/31 UI tools, 15-category extreme HTTP suite (`EX-01..EX-15`), and 12 final release reports.
+- **B. Key honesty decisions:** Because `docker`, `podman`, `tesseract`, and Oracle MySQL `8.4` are absent locally, both new CI jobs are recorded as `NOT_RUN` (awaiting authorized push to a GitHub Actions runner), `OciVaultKmsAdapterStub` fails closed (`cloud_kms_configured: false`), and `EXT-01..EXT-10` keep the verdict strictly **`NOT_READY_FOR_PUBLIC_RELEASE`** (`LAUNCH_BLOCKED`, `launch_gate_check.py` `rc=1`, `15` blockers).
+- **C. Evidence:** `118/118` `autoca/tests` (`60/60` routes), `15/15` extreme, `30/30` golden (`24/24` 3-way match, `G29`/`G30` escalated), `12/12+6` ITR, `600/600` complex, `1,650/1,650` domain audit, `1,950/1,950` sim, `46/46` `integration/platform`, `27/27 (2 skip)` `integration/tests`, `2/2` `web/tests`, `3/3` `ops/tests`, `28/28` `docs/ca_review`, `350/350` `docs/security`, `fuzz_asan.py` `CLEAN`, `32/32` `browser_qa.py`, `FINAL_P32_BROWSER_OK`, `taxdesk/manage.py doctor` (`739` files, `d7a3622e...`). Committed locally only; push/PR awaits explicit authorization & git credentials.

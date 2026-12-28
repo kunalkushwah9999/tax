@@ -1,0 +1,11 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "OLD",
+  "total_income": "30000000.00",
+  "normal_rate_tax": "4312500.00",
+  "special_rate_tax_by_bucket": {
+    "STCG_111A": "3000000.00"
+  },
+  "capped_15_income": "15000000.00"
+}

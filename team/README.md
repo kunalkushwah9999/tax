@@ -1,6 +1,6 @@
-# team/ — how the nine-developer programme is run
+# team/ -- how the 11-developer programme is run
 
-This repository is **public**. The programme's working documents — master prompt, standards, project context, team rules, review protocol, sprint plan, task board, each developer's task/README/HANDOFF/prompt files and the full decision log — live in the shared Google Drive folder `AI-DEVELOPMENT-TEAM`, where the developers and the Team Lead work. They are deliberately not copied here (they change daily). This folder keeps a summary and the decision records the code depends on.
+This repository is **public**. Working architecture decisions (`ADR-011`, `ADR-012`, `ADR-014`), workflow norms, and per-developer specs live in git (`team/` and `contrib/DEV-XX/`) rather than any external cloud folder (no Google Drive is used).
 
 ## Roles
 
@@ -8,7 +8,8 @@ This repository is **public**. The programme's working documents — master prom
 |---|---|
 | Founder (Kunal Kushwah) | decides; supplies official inputs; arranges the independent CA; is the **only one who pushes to GitHub** |
 | Team Lead | architecture, standards, review, integration; writes **no project code** |
-| DEV-01 … DEV-09 | all code and specs — nine AI developers who work only through Drive and deliver zips |
+| DEV-01 .. DEV-10 | module specialists delivering isolated, gate-checked zips (`DEV-0X_<UNIT>_M#_r#.zip`) |
+| DEV-11 | integration, Stage A platform/engine/contracts, working on branch `neon/work` |
 
 Review pairs (maker ↔ checker): DEV-01 ↔ DEV-02, DEV-03 ↔ DEV-04, DEV-05 ↔ DEV-06, DEV-07 ↔ DEV-08, DEV-09 ↔ Team Lead.
 
@@ -16,7 +17,8 @@ Review pairs (maker ↔ checker): DEV-01 ↔ DEV-02, DEV-03 ↔ DEV-04, DEV-05 �
 
 | Developer | Work |
 |---|---|
-| DEV-01 | `HPOS_FY2526` (house property), `DEDVIA_FY2526` (Chapter VI-A deductions), `SALEXEMP_FY2526` (salary exemptions) |
+| DEV-01 .. DEV-10 | module specialists delivering isolated, gate-checked zips (`DEV-0X_<UNIT>_M#_r#.zip`) |
+| DEV-11 | integration, Stage A platform/engine/contracts, working on branch `neon/work` |
 | DEV-02 | `CG_FY2526` (capital gains, core and extended), virtual digital assets and ESOP |
 | DEV-03 | `PRES_FY2526` (presumptive income), `TRADER_FY2526`, `SETOFF_FY2526` |
 | DEV-04 | `ICI_0_1` (shared bucket contract) and `LIABILITY_FY2526`, `COMPLIANCE_FY2526` |
@@ -26,7 +28,7 @@ Review pairs (maker ↔ checker): DEV-01 ↔ DEV-02, DEV-03 ↔ DEV-04, DEV-05 �
 | DEV-08 | `PAY_ADAPTER`, `ITR_JSON`, `ERI_ADAPTER` |
 | DEV-09 | validator, test runner and safe unpack; master builder, differential harness and case generator; `PLATFORM_OPS` |
 
-## Decisions in force (summary; the full text is the decision log on Drive)
+## Decisions in force (summary)
 
 - **One master tree, one owner per folder:** `rulepacks/<PACK_ID>/` belongs to the pack's developer, `contrib/DEV-0X/` to that developer, `taxdesk/` is sealed.
 - **The contract is the hand-derived test vector.** A Python reference implementation comes first; the Java port follows in Sprint 2 against the same vectors.
@@ -39,4 +41,4 @@ Review pairs (maker ↔ checker): DEV-01 ↔ DEV-02, DEV-03 ↔ DEV-04, DEV-05 �
 
 ## Review loop
 
-Developers upload a deliverable zip (`DEV-0X_<PACK>_M<k>_r<n>.zip`) and a report to Drive. The Team Lead quarantines and hashes it, verifies the manifest, runs tests and mutation checks, reviews claims, contracts and sources, and writes a verdict — `ACCEPT`, `ACCEPT_WITH_CHANGES`, `REWORK` or `HOLD` — with the reasons. Accepted work is merged into the master tree; the founder is told which bundle or zip to push (`../GITHUB_PUSH_GUIDE.md`). No approval is ever faked: independent approvals stand at 0/30 golden cases and 0/12 ITR-form cases.
+`DEV-01` .. `DEV-10` package reproducible unit zips (`DEV-0X_<UNIT>_M#_r#.zip`), and `DEV-11` commits to branch `neon/work`. Every submission passes automated gate checks (namespace check, manifests, unittest discovery, mutation suites, hygiene scans) and Team Lead review (`ACCEPT`, `ACCEPT_WITH_CHANGES`, `REWORK`, or `HOLD`). Accepted work is merged into `main` only by the founder (`../GITHUB_PUSH_GUIDE.md`). Independent CA approvals stand at 0/30 golden cases and 0/12 ITR-form cases.

@@ -18,20 +18,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "0.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "0.00",
           "total_income_rounded": "0.00"
         },
@@ -128,20 +136,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "400000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "400000.00",
           "total_income_rounded": "400000.00"
         },
@@ -238,20 +254,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "800000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "20000.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "20000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "800000.00",
           "total_income_rounded": "800000.00"
         },
@@ -348,20 +372,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1200000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "60000.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "60000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1200000.00",
           "total_income_rounded": "1200000.00"
         },
@@ -458,27 +490,39 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {
+        "NEW:R-LIAB-08:PRE_288A": "0.00"
+      },
+      "order_dependent": true,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1200004.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "60000.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "60000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1200004.00",
           "total_income_rounded": "1200000.00"
         },
         "regime_comparison": null
       },
       "status": "CALCULATED_UNAPPROVED",
-      "warning_codes": []
+      "warning_codes": [
+        "REBATE_288A_THRESHOLD_NOTE"
+      ]
     },
     "input": {
       "credits": {
@@ -568,20 +612,28 @@
       "[R-LIAB-13] tax liability 10.40: paise ignored gives 10; last figure 0 so it is already a multiple of ten; rounded 10.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.40",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1200005.00",
           "marginal_relief": "59991.50",
+          "net_payable_or_refund": "10.00",
+          "net_tax_payable": "10.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "10.00",
           "tax_liability_before_rounding": "10.40",
           "tax_liability_rounded": "10.00",
           "tax_on_normal_income": "60001.50",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1200005.00",
           "total_income_rounded": "1200010.00"
         },
@@ -678,20 +730,28 @@
       "[R-LIAB-13] tax liability 10.40: paise ignored gives 10; last figure 0 so it is already a multiple of ten; rounded 10.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.40",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1200010.00",
           "marginal_relief": "59991.50",
+          "net_payable_or_refund": "10.00",
+          "net_tax_payable": "10.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "10.00",
           "tax_liability_before_rounding": "10.40",
           "tax_liability_rounded": "10.00",
           "tax_on_normal_income": "60001.50",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1200010.00",
           "total_income_rounded": "1200010.00"
         },
@@ -787,27 +847,39 @@
       "[R-LIAB-13] tax liability 10400.00: paise ignored gives 10400; last figure 0 so it is already a multiple of ten; rounded 10400.00."
     ],
     "expected": {
+      "alternative_total": {
+        "NEW:R-LIAB-09:POST_CESS_CAPPED": "10000.00"
+      },
+      "order_dependent": true,
       "results": {
         "NEW": {
           "cess": "400.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1210000.00",
           "marginal_relief": "51500.00",
+          "net_payable_or_refund": "10400.00",
+          "net_tax_payable": "10400.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "10000.00",
           "tax_liability_before_rounding": "10400.00",
           "tax_liability_rounded": "10400.00",
           "tax_on_normal_income": "61500.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1210000.00",
           "total_income_rounded": "1210000.00"
         },
         "regime_comparison": null
       },
       "status": "CALCULATED_UNAPPROVED",
-      "warning_codes": []
+      "warning_codes": [
+        "REBATE_MR_POST_CESS_NOTE"
+      ]
     },
     "input": {
       "credits": {
@@ -897,27 +969,39 @@
       "[R-LIAB-13] tax liability 73403.20: paise ignored gives 73403; last figure 3 is below five so it falls to the previous multiple of ten; rounded 73400.00."
     ],
     "expected": {
+      "alternative_total": {
+        "NEW:R-LIAB-09:POST_CESS_CAPPED": "70580.00"
+      },
+      "order_dependent": true,
       "results": {
         "NEW": {
           "cess": "2823.20",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1270580.00",
           "marginal_relief": "7.00",
+          "net_payable_or_refund": "73400.00",
+          "net_tax_payable": "73400.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "70580.00",
           "tax_liability_before_rounding": "73403.20",
           "tax_liability_rounded": "73400.00",
           "tax_on_normal_income": "70587.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1270580.00",
           "total_income_rounded": "1270580.00"
         },
         "regime_comparison": null
       },
       "status": "CALCULATED_UNAPPROVED",
-      "warning_codes": []
+      "warning_codes": [
+        "REBATE_MR_POST_CESS_NOTE"
+      ]
     },
     "input": {
       "credits": {
@@ -1007,20 +1091,28 @@
       "[R-LIAB-13] tax liability 73412.04: paise ignored gives 73412; last figure 2 is below five so it falls to the previous multiple of ten; rounded 73410.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "2823.54",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1270590.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "73410.00",
+          "net_tax_payable": "73410.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "70588.50",
           "tax_liability_before_rounding": "73412.04",
           "tax_liability_rounded": "73410.00",
           "tax_on_normal_income": "70588.50",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1270590.00",
           "total_income_rounded": "1270590.00"
         },
@@ -1116,20 +1208,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "500000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "12500.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "12500.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "500000.00",
           "total_income_rounded": "500000.00"
         },
@@ -1229,20 +1329,28 @@
       "[R-LIAB-13] tax liability 13002.08: paise ignored gives 13002; last figure 2 is below five so it falls to the previous multiple of ten; rounded 13000.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "500.08",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "500005.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "13000.00",
+          "net_tax_payable": "13000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "12502.00",
           "tax_liability_before_rounding": "13002.08",
           "tax_liability_rounded": "13000.00",
           "tax_on_normal_income": "12502.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "500005.00",
           "total_income_rounded": "500010.00"
         },
@@ -1342,20 +1450,28 @@
       "[R-LIAB-13] tax liability 13002.08: paise ignored gives 13002; last figure 2 is below five so it falls to the previous multiple of ten; rounded 13000.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "500.08",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "500010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "13000.00",
+          "net_tax_payable": "13000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "12502.00",
           "tax_liability_before_rounding": "13002.08",
           "tax_liability_rounded": "13000.00",
           "tax_on_normal_income": "12502.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "500010.00",
           "total_income_rounded": "500010.00"
         },
@@ -1455,20 +1571,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "500000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "5000.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "5000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "500000.00",
           "total_income_rounded": "500000.00"
         },
@@ -1563,20 +1687,28 @@
       "[R-LIAB-13] tax liability 33800.00: paise ignored gives 33800; last figure 0 so it is already a multiple of ten; rounded 33800.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "1300.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "600000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "33800.00",
+          "net_tax_payable": "33800.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "32500.00",
           "tax_liability_before_rounding": "33800.00",
           "tax_liability_rounded": "33800.00",
           "tax_on_normal_income": "32500.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "600000.00",
           "total_income_rounded": "600000.00"
         },
@@ -1675,20 +1807,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "10000.00",
+          "credits_total": "0.00",
           "gross_total_income": "11000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1000.00",
           "total_income_rounded": "1000.00"
         },
@@ -1788,20 +1928,28 @@
       "[R-LIAB-13] tax liability 34840.00: paise ignored gives 34840; last figure 0 so it is already a multiple of ten; rounded 34840.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "1340.00",
           "chapter_via_deductions": "10000.00",
+          "credits_total": "0.00",
           "gross_total_income": "615000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "34840.00",
+          "net_tax_payable": "34840.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "33500.00",
           "tax_liability_before_rounding": "34840.00",
           "tax_liability_rounded": "34840.00",
           "tax_on_normal_income": "33500.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "605000.00",
           "total_income_rounded": "605000.00"
         },
@@ -1901,20 +2049,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "50000.00",
+          "credits_total": "0.00",
           "gross_total_income": "75000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "25000.00",
           "total_income_rounded": "25000.00"
         },
@@ -2015,27 +2171,39 @@
       "[R-LIAB-13] tax liability 20800.00: paise ignored gives 20800; last figure 0 so it is already a multiple of ten; rounded 20800.00."
     ],
     "expected": {
+      "alternative_total": {
+        "OLD:R-LIAB-18:BIRTHDAY_ITSELF": "23400.00"
+      },
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "800.00",
           "chapter_via_deductions": "50000.00",
+          "credits_total": "0.00",
           "gross_total_income": "600000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "20800.00",
+          "net_tax_payable": "20800.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "20000.00",
           "tax_liability_before_rounding": "20800.00",
           "tax_liability_rounded": "20800.00",
           "tax_on_normal_income": "20000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "550000.00",
           "total_income_rounded": "550000.00"
         },
         "regime_comparison": null
       },
       "status": "CALCULATED_UNAPPROVED",
-      "warning_codes": []
+      "warning_codes": [
+        "AGE_ATTAINMENT_BOUNDARY_NOTE"
+      ]
     },
     "input": {
       "credits": {
@@ -2129,20 +2297,28 @@
       "[R-LIAB-13] tax liability 33800.00: paise ignored gives 33800; last figure 0 so it is already a multiple of ten; rounded 33800.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "1300.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "600000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "33800.00",
+          "net_tax_payable": "33800.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "32500.00",
           "tax_liability_before_rounding": "33800.00",
           "tax_liability_rounded": "33800.00",
           "tax_on_normal_income": "32500.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "600000.00",
           "total_income_rounded": "600000.00"
         },
@@ -2242,27 +2418,39 @@
       "[R-LIAB-13] tax liability 10400.00: paise ignored gives 10400; last figure 0 so it is already a multiple of ten; rounded 10400.00."
     ],
     "expected": {
+      "alternative_total": {
+        "OLD:R-LIAB-18:BIRTHDAY_ITSELF": "20800.00"
+      },
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "400.00",
           "chapter_via_deductions": "50000.00",
+          "credits_total": "0.00",
           "gross_total_income": "600000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "10400.00",
+          "net_tax_payable": "10400.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SUPER_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "10000.00",
           "tax_liability_before_rounding": "10400.00",
           "tax_liability_rounded": "10400.00",
           "tax_on_normal_income": "10000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "550000.00",
           "total_income_rounded": "550000.00"
         },
         "regime_comparison": null
       },
       "status": "CALCULATED_UNAPPROVED",
-      "warning_codes": []
+      "warning_codes": [
+        "AGE_ATTAINMENT_BOUNDARY_NOTE"
+      ]
     },
     "input": {
       "credits": {
@@ -2356,20 +2544,28 @@
       "[R-LIAB-13] tax liability 20800.00: paise ignored gives 20800; last figure 0 so it is already a multiple of ten; rounded 20800.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "800.00",
           "chapter_via_deductions": "50000.00",
+          "credits_total": "0.00",
           "gross_total_income": "600000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "20800.00",
+          "net_tax_payable": "20800.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "20000.00",
           "tax_liability_before_rounding": "20800.00",
           "tax_liability_rounded": "20800.00",
           "tax_on_normal_income": "20000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "550000.00",
           "total_income_rounded": "550000.00"
         },
@@ -2470,20 +2666,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "565000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "8250.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "8250.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "565000.00",
           "total_income_rounded": "565000.00"
         },
@@ -2580,20 +2784,28 @@
       "[R-LIAB-13] tax liability 1123200.00: paise ignored gives 1123200; last figure 0 so it is already a multiple of ten; rounded 1123200.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "43200.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "5000000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "1123200.00",
+          "net_tax_payable": "1123200.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "1080000.00",
           "tax_liability_before_rounding": "1123200.00",
           "tax_liability_rounded": "1123200.00",
           "tax_on_normal_income": "1080000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "5000000.00",
           "total_income_rounded": "5000000.00"
         },
@@ -2683,13 +2895,34 @@
       "[note] Gross salary 5075010.00 less the new-regime standard deduction 75000.00 gives total income 5000010.00, which is above the surcharge-free limit."
     ],
     "expected": {
-      "scope_blocked": {
-        "code": "SURCHARGE_RANGE_NOT_IN_M1",
-        "reason_codes": [
-          "SURCHARGE_RANGE_NOT_IN_M1"
-        ]
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "43200.40",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "5000010.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "1123210.00",
+          "net_tax_payable": "1123210.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "7.00",
+          "surcharge_marginal_relief": "107993.30",
+          "tax_after_rebate": "1080003.00",
+          "tax_liability_before_rounding": "1123210.40",
+          "tax_liability_rounded": "1123210.00",
+          "tax_on_normal_income": "1080003.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "5000010.00",
+          "total_income_rounded": "5000010.00"
+        },
+        "regime_comparison": null
       },
-      "status": "SCOPE_BLOCKED",
+      "status": "CALCULATED_UNAPPROVED",
       "warning_codes": []
     },
     "input": {
@@ -2748,7 +2981,8 @@
     "kind": "SCOPE_BLOCKED",
     "rule_ids": [
       "R-LIAB-01",
-      "R-LIAB-02"
+      "R-LIAB-02",
+      "R-LIAB-11"
     ],
     "title": "Golden G25: Total income above supported cap",
     "vector_id": "V-LIAB-025"
@@ -2843,13 +3077,43 @@
       "[R-LIAB-02] NEW: special-rate bucket LTCG_112A has the non-zero amount 5000.00: SPECIAL_RATE_INCOME_NOT_IN_M1."
     ],
     "expected": {
-      "scope_blocked": {
-        "code": "SPECIAL_RATE_INCOME_NOT_IN_M1",
-        "reason_codes": [
-          "SPECIAL_RATE_INCOME_NOT_IN_M1"
-        ]
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "25.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "830000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "650.00",
+          "net_tax_payable": "650.00",
+          "rebate_87a": "22500.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "625.00",
+          "tax_liability_before_rounding": "650.00",
+          "tax_liability_rounded": "650.00",
+          "tax_on_normal_income": "22500.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "5000.00",
+              "bucket": "LTCG_112A",
+              "rate_percent": "12.5",
+              "shortfall_adjusted": "0.00",
+              "tax": "625.00",
+              "taxable_amount": "5000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "625.00",
+          "total_income_before_rounding": "830000.00",
+          "total_income_rounded": "830000.00"
+        },
+        "regime_comparison": null
       },
-      "status": "SCOPE_BLOCKED",
+      "status": "CALCULATED_UNAPPROVED",
       "warning_codes": []
     },
     "input": {
@@ -2913,7 +3177,9 @@
     "kind": "SCOPE_BLOCKED",
     "rule_ids": [
       "R-LIAB-01",
-      "R-LIAB-02"
+      "R-LIAB-02",
+      "R-LIAB-15",
+      "R-LIAB-17"
     ],
     "title": "Golden G27: Capital gain inside possible ITR-1 allowance",
     "vector_id": "V-LIAB-027"
@@ -2938,20 +3204,28 @@
       "[note] Company director is an ITR-1 form exclusion, not a tax-arithmetic limit: LIABILITY computes the arithmetic and the product layer must block the form. Difference to the Team Lead's scope-limit hint, recorded in OPEN_QUESTIONS."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "825000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "22500.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "22500.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "825000.00",
           "total_income_rounded": "825000.00"
         },
@@ -3235,20 +3509,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "399990.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "399990.00",
           "total_income_rounded": "399990.00"
         },
@@ -3341,20 +3623,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "400010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.50",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.50",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "400010.00",
           "total_income_rounded": "400010.00"
         },
@@ -3447,20 +3737,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "799990.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "19999.50",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "19999.50",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "799990.00",
           "total_income_rounded": "799990.00"
         },
@@ -3553,20 +3851,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "800010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "20001.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "20001.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "800010.00",
           "total_income_rounded": "800010.00"
         },
@@ -3659,20 +3965,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1199990.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "59999.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "59999.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1199990.00",
           "total_income_rounded": "1199990.00"
         },
@@ -3765,20 +4079,28 @@
       "[R-LIAB-13] tax liability 124800.00: paise ignored gives 124800; last figure 0 so it is already a multiple of ten; rounded 124800.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "4800.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1600000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "124800.00",
+          "net_tax_payable": "124800.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "120000.00",
           "tax_liability_before_rounding": "124800.00",
           "tax_liability_rounded": "124800.00",
           "tax_on_normal_income": "120000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1600000.00",
           "total_income_rounded": "1600000.00"
         },
@@ -3871,20 +4193,28 @@
       "[R-LIAB-13] tax liability 124802.08: paise ignored gives 124802; last figure 2 is below five so it falls to the previous multiple of ten; rounded 124800.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "4800.08",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1600010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "124800.00",
+          "net_tax_payable": "124800.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "120002.00",
           "tax_liability_before_rounding": "124802.08",
           "tax_liability_rounded": "124800.00",
           "tax_on_normal_income": "120002.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1600010.00",
           "total_income_rounded": "1600010.00"
         },
@@ -3977,20 +4307,28 @@
       "[R-LIAB-13] tax liability 208000.00: paise ignored gives 208000; last figure 0 so it is already a multiple of ten; rounded 208000.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "8000.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "2000000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "208000.00",
+          "net_tax_payable": "208000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "200000.00",
           "tax_liability_before_rounding": "208000.00",
           "tax_liability_rounded": "208000.00",
           "tax_on_normal_income": "200000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "2000000.00",
           "total_income_rounded": "2000000.00"
         },
@@ -4083,20 +4421,28 @@
       "[R-LIAB-13] tax liability 208002.60: paise ignored gives 208002; last figure 2 is below five so it falls to the previous multiple of ten; rounded 208000.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "8000.10",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "2000010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "208000.00",
+          "net_tax_payable": "208000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "200002.50",
           "tax_liability_before_rounding": "208002.60",
           "tax_liability_rounded": "208000.00",
           "tax_on_normal_income": "200002.50",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "2000010.00",
           "total_income_rounded": "2000010.00"
         },
@@ -4189,20 +4535,28 @@
       "[R-LIAB-13] tax liability 312000.00: paise ignored gives 312000; last figure 0 so it is already a multiple of ten; rounded 312000.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "12000.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "2400000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "312000.00",
+          "net_tax_payable": "312000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "300000.00",
           "tax_liability_before_rounding": "312000.00",
           "tax_liability_rounded": "312000.00",
           "tax_on_normal_income": "300000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "2400000.00",
           "total_income_rounded": "2400000.00"
         },
@@ -4295,20 +4649,28 @@
       "[R-LIAB-13] tax liability 312003.12: paise ignored gives 312003; last figure 3 is below five so it falls to the previous multiple of ten; rounded 312000.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "12000.12",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "2400010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "312000.00",
+          "net_tax_payable": "312000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "300003.00",
           "tax_liability_before_rounding": "312003.12",
           "tax_liability_rounded": "312000.00",
           "tax_on_normal_income": "300003.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "2400010.00",
           "total_income_rounded": "2400010.00"
         },
@@ -4401,20 +4763,28 @@
       "[R-LIAB-13] tax liability 1123200.00: paise ignored gives 1123200; last figure 0 so it is already a multiple of ten; rounded 1123200.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "43200.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "4999995.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "1123200.00",
+          "net_tax_payable": "1123200.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "1080000.00",
           "tax_liability_before_rounding": "1123200.00",
           "tax_liability_rounded": "1123200.00",
           "tax_on_normal_income": "1080000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "4999995.00",
           "total_income_rounded": "5000000.00"
         },
@@ -4507,20 +4877,28 @@
       "[R-LIAB-13] tax liability 1123196.88: paise ignored gives 1123196; last figure 6 is five or more so it rises to the next multiple of ten; rounded 1123200.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "43199.88",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "4999994.99",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "1123200.00",
+          "net_tax_payable": "1123200.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "1079997.00",
           "tax_liability_before_rounding": "1123196.88",
           "tax_liability_rounded": "1123200.00",
           "tax_on_normal_income": "1079997.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "4999994.99",
           "total_income_rounded": "4999990.00"
         },
@@ -4605,13 +4983,34 @@
       "[R-LIAB-02] rounded total income 5000010.00 is above the surcharge-free limit 5000000.00; surcharge is milestone M2, so the input is SCOPE_BLOCKED (SURCHARGE_RANGE_NOT_IN_M1)."
     ],
     "expected": {
-      "scope_blocked": {
-        "code": "SURCHARGE_RANGE_NOT_IN_M1",
-        "reason_codes": [
-          "SURCHARGE_RANGE_NOT_IN_M1"
-        ]
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "43200.40",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "5000005.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "1123210.00",
+          "net_tax_payable": "1123210.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "7.00",
+          "surcharge_marginal_relief": "107993.30",
+          "tax_after_rebate": "1080003.00",
+          "tax_liability_before_rounding": "1123210.40",
+          "tax_liability_rounded": "1123210.00",
+          "tax_on_normal_income": "1080003.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "5000005.00",
+          "total_income_rounded": "5000010.00"
+        },
+        "regime_comparison": null
       },
-      "status": "SCOPE_BLOCKED",
+      "status": "CALCULATED_UNAPPROVED",
       "warning_codes": []
     },
     "input": {
@@ -4670,7 +5069,8 @@
     "kind": "SCOPE_BLOCKED",
     "rule_ids": [
       "R-LIAB-01",
-      "R-LIAB-02"
+      "R-LIAB-02",
+      "R-LIAB-11"
     ],
     "title": "New regime, 5000005.00 rounds up above the surcharge-free limit",
     "vector_id": "V-LIAB-044"
@@ -4690,20 +5090,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "249990.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "249990.00",
           "total_income_rounded": "249990.00"
         },
@@ -4795,20 +5203,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "250000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "250000.00",
           "total_income_rounded": "250000.00"
         },
@@ -4900,20 +5316,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "250010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.50",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.50",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "250010.00",
           "total_income_rounded": "250010.00"
         },
@@ -5005,20 +5429,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "499990.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "12499.50",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "12499.50",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "499990.00",
           "total_income_rounded": "499990.00"
         },
@@ -5110,20 +5542,28 @@
       "[R-LIAB-13] tax liability 117000.00: paise ignored gives 117000; last figure 0 so it is already a multiple of ten; rounded 117000.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "4500.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1000000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "117000.00",
+          "net_tax_payable": "117000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "112500.00",
           "tax_liability_before_rounding": "117000.00",
           "tax_liability_rounded": "117000.00",
           "tax_on_normal_income": "112500.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1000000.00",
           "total_income_rounded": "1000000.00"
         },
@@ -5215,20 +5655,28 @@
       "[R-LIAB-13] tax liability 117003.12: paise ignored gives 117003; last figure 3 is below five so it falls to the previous multiple of ten; rounded 117000.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "4500.12",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1000010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "117000.00",
+          "net_tax_payable": "117000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "112503.00",
           "tax_liability_before_rounding": "117003.12",
           "tax_liability_rounded": "117000.00",
           "tax_on_normal_income": "112503.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1000010.00",
           "total_income_rounded": "1000010.00"
         },
@@ -5320,20 +5768,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "300000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "300000.00",
           "total_income_rounded": "300000.00"
         },
@@ -5425,20 +5881,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "300010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.50",
+          "refund_due": "0.00",
           "slab_table": "OLD_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.50",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "300010.00",
           "total_income_rounded": "300010.00"
         },
@@ -5530,20 +5994,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "500000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "10000.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "10000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "500000.00",
           "total_income_rounded": "500000.00"
         },
@@ -5635,20 +6107,28 @@
       "[R-LIAB-13] tax liability 10402.08: paise ignored gives 10402; last figure 2 is below five so it falls to the previous multiple of ten; rounded 10400.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "400.08",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "500010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "10400.00",
+          "net_tax_payable": "10400.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "10002.00",
           "tax_liability_before_rounding": "10402.08",
           "tax_liability_rounded": "10400.00",
           "tax_on_normal_income": "10002.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "500010.00",
           "total_income_rounded": "500010.00"
         },
@@ -5740,20 +6220,28 @@
       "[R-LIAB-13] tax liability 114400.00: paise ignored gives 114400; last figure 0 so it is already a multiple of ten; rounded 114400.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "4400.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1000000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "114400.00",
+          "net_tax_payable": "114400.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "110000.00",
           "tax_liability_before_rounding": "114400.00",
           "tax_liability_rounded": "114400.00",
           "tax_on_normal_income": "110000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1000000.00",
           "total_income_rounded": "1000000.00"
         },
@@ -5845,20 +6333,28 @@
       "[R-LIAB-13] tax liability 114403.12: paise ignored gives 114403; last figure 3 is below five so it falls to the previous multiple of ten; rounded 114400.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "4400.12",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1000010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "114400.00",
+          "net_tax_payable": "114400.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "110003.00",
           "tax_liability_before_rounding": "114403.12",
           "tax_liability_rounded": "114400.00",
           "tax_on_normal_income": "110003.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1000010.00",
           "total_income_rounded": "1000010.00"
         },
@@ -5950,20 +6446,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "500000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SUPER_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "500000.00",
           "total_income_rounded": "500000.00"
         },
@@ -6055,20 +6559,28 @@
       "[R-LIAB-13] tax liability 2.08: paise ignored gives 2; last figure 2 is below five so it falls to the previous multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.08",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "500010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SUPER_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "2.00",
           "tax_liability_before_rounding": "2.08",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "2.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "500010.00",
           "total_income_rounded": "500010.00"
         },
@@ -6160,20 +6672,28 @@
       "[R-LIAB-13] tax liability 104000.00: paise ignored gives 104000; last figure 0 so it is already a multiple of ten; rounded 104000.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "4000.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1000000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "104000.00",
+          "net_tax_payable": "104000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SUPER_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "100000.00",
           "tax_liability_before_rounding": "104000.00",
           "tax_liability_rounded": "104000.00",
           "tax_on_normal_income": "100000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1000000.00",
           "total_income_rounded": "1000000.00"
         },
@@ -6265,20 +6785,28 @@
       "[R-LIAB-13] tax liability 104003.12: paise ignored gives 104003; last figure 3 is below five so it falls to the previous multiple of ten; rounded 104000.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "4000.12",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1000010.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "104000.00",
+          "net_tax_payable": "104000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_SUPER_SENIOR",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "100003.00",
           "tax_liability_before_rounding": "104003.12",
           "tax_liability_rounded": "104000.00",
           "tax_on_normal_income": "100003.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1000010.00",
           "total_income_rounded": "1000010.00"
         },
@@ -6370,20 +6898,28 @@
       "[R-LIAB-13] tax liability 13035.36: paise ignored gives 13035; last figure 5 is five or more so it rises to the next multiple of ten; rounded 13040.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "501.36",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "500170.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "13040.00",
+          "net_tax_payable": "13040.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "12534.00",
           "tax_liability_before_rounding": "13035.36",
           "tax_liability_rounded": "13040.00",
           "tax_on_normal_income": "12534.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "500170.00",
           "total_income_rounded": "500170.00"
         },
@@ -6475,20 +7011,28 @@
       "[R-LIAB-13] tax liability 13014.56: paise ignored gives 13014; last figure 4 is below five so it falls to the previous multiple of ten; rounded 13010.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "500.56",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "500070.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "13010.00",
+          "net_tax_payable": "13010.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "12514.00",
           "tax_liability_before_rounding": "13014.56",
           "tax_liability_rounded": "13010.00",
           "tax_on_normal_income": "12514.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "500070.00",
           "total_income_rounded": "500070.00"
         },
@@ -6580,20 +7124,28 @@
       "[R-LIAB-13] tax liability 13039.52: paise ignored gives 13039; last figure 9 is five or more so it rises to the next multiple of ten; rounded 13040.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "501.52",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "500190.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "13040.00",
+          "net_tax_payable": "13040.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "12538.00",
           "tax_liability_before_rounding": "13039.52",
           "tax_liability_rounded": "13040.00",
           "tax_on_normal_income": "12538.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "500190.00",
           "total_income_rounded": "500190.00"
         },
@@ -6684,20 +7236,28 @@
       "[R-LIAB-13] tax liability 39000.00: paise ignored gives 39000; last figure 0 so it is already a multiple of ten; rounded 39000.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "1500.00",
           "chapter_via_deductions": "175000.00",
+          "credits_total": "0.00",
           "gross_total_income": "800000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "39000.00",
+          "net_tax_payable": "39000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "37500.00",
           "tax_liability_before_rounding": "39000.00",
           "tax_liability_rounded": "39000.00",
           "tax_on_normal_income": "37500.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "625000.00",
           "total_income_rounded": "625000.00"
         },
@@ -6792,20 +7352,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "150000.00",
+          "credits_total": "0.00",
           "gross_total_income": "100000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "0.00",
           "total_income_rounded": "0.00"
         },
@@ -6901,20 +7469,28 @@
       "[R-LIAB-13] tax liability 166400.00: paise ignored gives 166400; last figure 0 so it is already a multiple of ten; rounded 166400.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "6400.00",
           "chapter_via_deductions": "100000.00",
+          "credits_total": "0.00",
           "gross_total_income": "1900000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "166400.00",
+          "net_tax_payable": "166400.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "160000.00",
           "tax_liability_before_rounding": "166400.00",
           "tax_liability_rounded": "166400.00",
           "tax_on_normal_income": "160000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1800000.00",
           "total_income_rounded": "1800000.00"
         },
@@ -7019,36 +7595,50 @@
       "[R-LIAB-14] Rounded liabilities: NEW 109200.00, OLD 202800.00; difference 93600.00; cheaper = NEW."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "4200.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1500000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "109200.00",
+          "net_tax_payable": "109200.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "105000.00",
           "tax_liability_before_rounding": "109200.00",
           "tax_liability_rounded": "109200.00",
           "tax_on_normal_income": "105000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1500000.00",
           "total_income_rounded": "1500000.00"
         },
         "OLD": {
           "cess": "7800.00",
           "chapter_via_deductions": "225000.00",
+          "credits_total": "0.00",
           "gross_total_income": "1500000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "202800.00",
+          "net_tax_payable": "202800.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "195000.00",
           "tax_liability_before_rounding": "202800.00",
           "tax_liability_rounded": "202800.00",
           "tax_on_normal_income": "195000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1275000.00",
           "total_income_rounded": "1275000.00"
         },
@@ -7206,36 +7796,50 @@
       "[R-LIAB-14] Rounded liabilities: NEW 78000.00, OLD 49400.00; difference 28600.00; cheaper = OLD."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "3000.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "1300000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "78000.00",
+          "net_tax_payable": "78000.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "75000.00",
           "tax_liability_before_rounding": "78000.00",
           "tax_liability_rounded": "78000.00",
           "tax_on_normal_income": "75000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "1300000.00",
           "total_income_rounded": "1300000.00"
         },
         "OLD": {
           "cess": "1900.00",
           "chapter_via_deductions": "625000.00",
+          "credits_total": "0.00",
           "gross_total_income": "1300000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "49400.00",
+          "net_tax_payable": "49400.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "47500.00",
           "tax_liability_before_rounding": "49400.00",
           "tax_liability_rounded": "49400.00",
           "tax_on_normal_income": "47500.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "675000.00",
           "total_income_rounded": "675000.00"
         },
@@ -7394,36 +7998,50 @@
       "[R-LIAB-14] Rounded liabilities: NEW 0.00, OLD 0.00; difference 0.00; cheaper = EQUAL."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "0.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "0.00",
           "total_income_rounded": "0.00"
         },
         "OLD": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "0.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "OLD_BELOW_60",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "0.00",
           "total_income_rounded": "0.00"
         },
@@ -7569,13 +8187,67 @@
       "[R-LIAB-13] OLD: tax liability 1318200.00: paise ignored gives 1318200; last figure 0 so it is already a multiple of ten; rounded 1318200.00."
     ],
     "expected": {
-      "scope_blocked": {
-        "code": "SURCHARGE_RANGE_NOT_IN_M1",
-        "reason_codes": [
-          "SURCHARGE_RANGE_NOT_IN_M1"
-        ]
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "47200.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "5100000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "1227200.00",
+          "net_tax_payable": "1227200.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "70000.00",
+          "surcharge_marginal_relief": "41000.00",
+          "tax_after_rebate": "1110000.00",
+          "tax_liability_before_rounding": "1227200.00",
+          "tax_liability_rounded": "1227200.00",
+          "tax_on_normal_income": "1110000.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "5100000.00",
+          "total_income_rounded": "5100000.00"
+        },
+        "OLD": {
+          "cess": "50700.00",
+          "chapter_via_deductions": "250000.00",
+          "credits_total": "0.00",
+          "gross_total_income": "5100000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "1318200.00",
+          "net_tax_payable": "1318200.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_BELOW_60",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "1267500.00",
+          "tax_liability_before_rounding": "1318200.00",
+          "tax_liability_rounded": "1318200.00",
+          "tax_on_normal_income": "1267500.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "4850000.00",
+          "total_income_rounded": "4850000.00"
+        },
+        "regime_comparison": {
+          "cheaper": "NEW",
+          "difference": "91000.00",
+          "explanation": [
+            "Tax liability after rounding: NEW 1227200.00, OLD 1318200.00.",
+            "The NEW regime gives the lower figure by 91000.00.",
+            "Total income after rounding: NEW 5100000.00, OLD 4850000.00.",
+            "Chapter VI-A deductions subtracted: NEW 0.00, OLD 250000.00.",
+            "Rebate under section 87A: NEW 0.00, OLD 0.00; marginal relief: NEW 0.00, OLD 0.00.",
+            "This is arithmetic on the supplied figures only; it is not advice."
+          ]
+        }
       },
-      "status": "SCOPE_BLOCKED",
+      "status": "CALCULATED_UNAPPROVED",
       "warning_codes": []
     },
     "input": {
@@ -7673,7 +8345,8 @@
     "kind": "SCOPE_BLOCKED",
     "rule_ids": [
       "R-LIAB-01",
-      "R-LIAB-02"
+      "R-LIAB-02",
+      "R-LIAB-11"
     ],
     "title": "Dual document: new-regime total income 5100000 is above the limit although old-regime total income is not",
     "vector_id": "V-LIAB-070"
@@ -7983,14 +8656,48 @@
       "[R-LIAB-02] NEW: special-rate bucket STCG_111A has the non-zero amount 10000.00: SPECIAL_RATE_INCOME_NOT_IN_M1."
     ],
     "expected": {
-      "scope_blocked": {
-        "code": "SPECIAL_RATE_INCOME_NOT_IN_M1",
-        "reason_codes": [
-          "SPECIAL_RATE_INCOME_NOT_IN_M1"
-        ]
+      "alternative_total": {
+        "NEW:R-LIAB-17:ALLOW_NON_112A_SPECIAL_87A": "0.00"
       },
-      "status": "SCOPE_BLOCKED",
-      "warning_codes": []
+      "order_dependent": true,
+      "results": {
+        "NEW": {
+          "cess": "80.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "710000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "2080.00",
+          "net_tax_payable": "2080.00",
+          "rebate_87a": "15000.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "2000.00",
+          "tax_liability_before_rounding": "2080.00",
+          "tax_liability_rounded": "2080.00",
+          "tax_on_normal_income": "15000.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "10000.00",
+              "bucket": "STCG_111A",
+              "rate_percent": "20",
+              "shortfall_adjusted": "0.00",
+              "tax": "2000.00",
+              "taxable_amount": "10000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "2000.00",
+          "total_income_before_rounding": "710000.00",
+          "total_income_rounded": "710000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "ORDER_DEPENDENT"
+      ]
     },
     "input": {
       "credits": {
@@ -8053,7 +8760,9 @@
     "kind": "SCOPE_BLOCKED",
     "rule_ids": [
       "R-LIAB-01",
-      "R-LIAB-02"
+      "R-LIAB-02",
+      "R-LIAB-15",
+      "R-LIAB-17"
     ],
     "title": "Non-zero STCG 111A bucket is blocked in M1",
     "vector_id": "V-LIAB-075"
@@ -8073,20 +8782,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
           "gross_total_income": "0.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "0.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "0.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "0.00",
           "total_income_rounded": "0.00"
         },
@@ -8190,20 +8907,28 @@
       "[R-LIAB-13] tax liability 0.00: paise ignored gives 0; last figure 0 so it is already a multiple of ten; rounded 0.00."
     ],
     "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
       "results": {
         "NEW": {
           "cess": "0.00",
           "chapter_via_deductions": "150000.00",
+          "credits_total": "0.00",
           "gross_total_income": "1000000.00",
           "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
           "rebate_87a": "25000.00",
+          "refund_due": "0.00",
           "slab_table": "NEW",
           "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
           "tax_after_rebate": "0.00",
           "tax_liability_before_rounding": "0.00",
           "tax_liability_rounded": "0.00",
           "tax_on_normal_income": "25000.00",
           "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
           "total_income_before_rounding": "850000.00",
           "total_income_rounded": "850000.00"
         },
@@ -8638,5 +9363,3493 @@
     ],
     "title": "Wrong ICI version is rejected",
     "vector_id": "V-LIAB-082"
+  },
+  {
+    "derivation": [
+      "New tax=105000 + 20% 111A=40000 = 145000 + 4% cess 5800 = 150800.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "5800.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "1700000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "150800.00",
+          "net_tax_payable": "150800.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "145000.00",
+          "tax_liability_before_rounding": "150800.00",
+          "tax_liability_rounded": "150800.00",
+          "tax_on_normal_income": "105000.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "200000.00",
+              "bucket": "STCG_111A",
+              "rate_percent": "20",
+              "shortfall_adjusted": "0.00",
+              "tax": "40000.00",
+              "taxable_amount": "200000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "40000.00",
+          "total_income_before_rounding": "1700000.00",
+          "total_income_rounded": "1700000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "200000.00",
+              "bucket": "STCG_111A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "1500000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-06",
+      "R-LIAB-15",
+      "R-LIAB-12",
+      "R-LIAB-13"
+    ],
+    "title": "NEW salary 15L + STCG 111A 2L",
+    "vector_id": "V-LIAB-083"
+  },
+  {
+    "derivation": [
+      "4L basic exemption shortfall leaves 2L 112A @12.5%=25000 + cess 1000 = 26000.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "1000.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "600000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "26000.00",
+          "net_tax_payable": "26000.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "25000.00",
+          "tax_liability_before_rounding": "26000.00",
+          "tax_liability_rounded": "26000.00",
+          "tax_on_normal_income": "0.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "600000.00",
+              "bucket": "LTCG_112A",
+              "rate_percent": "12.5",
+              "shortfall_adjusted": "400000.00",
+              "tax": "25000.00",
+              "taxable_amount": "200000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "25000.00",
+          "total_income_before_rounding": "600000.00",
+          "total_income_rounded": "600000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "600000.00",
+              "bucket": "LTCG_112A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "0.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-15",
+      "R-LIAB-16",
+      "R-LIAB-17"
+    ],
+    "title": "NEW zero normal + LTCG 112A 6L shortfall offset",
+    "vector_id": "V-LIAB-084"
+  },
+  {
+    "derivation": [
+      "1L shortfall leaves 1L 111A=20000 - 12500 87A = 7500 + cess = 7800.00"
+    ],
+    "expected": {
+      "alternative_total": {
+        "OLD:R-LIAB-17:EXCLUDE_ALL_SPECIAL_87A": "20800.00"
+      },
+      "order_dependent": true,
+      "results": {
+        "OLD": {
+          "cess": "300.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "350000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "7800.00",
+          "net_tax_payable": "7800.00",
+          "rebate_87a": "12500.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_BELOW_60",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "7500.00",
+          "tax_liability_before_rounding": "7800.00",
+          "tax_liability_rounded": "7800.00",
+          "tax_on_normal_income": "0.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "200000.00",
+              "bucket": "STCG_111A",
+              "rate_percent": "20",
+              "shortfall_adjusted": "100000.00",
+              "tax": "20000.00",
+              "taxable_amount": "100000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "20000.00",
+          "total_income_before_rounding": "350000.00",
+          "total_income_rounded": "350000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "ORDER_DEPENDENT"
+      ]
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "200000.00",
+              "bucket": "STCG_111A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "150000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-07",
+      "R-LIAB-15",
+      "R-LIAB-16",
+      "R-LIAB-17"
+    ],
+    "title": "OLD below-60 salary 1.5L + STCG 111A 2L shortfall + 87A ORDER_DEPENDENT",
+    "vector_id": "V-LIAB-085"
+  },
+  {
+    "derivation": [
+      "5L threshold - 1L = 4L shortfall -> 1L @12.5% = 12500 + cess = 13000.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "OLD": {
+          "cess": "500.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "600000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "13000.00",
+          "net_tax_payable": "13000.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_SUPER_SENIOR",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "12500.00",
+          "tax_liability_before_rounding": "13000.00",
+          "tax_liability_rounded": "13000.00",
+          "tax_on_normal_income": "0.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "500000.00",
+              "bucket": "LTCG_112_NO_INDEX",
+              "rate_percent": "12.5",
+              "shortfall_adjusted": "400000.00",
+              "tax": "12500.00",
+              "taxable_amount": "100000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "12500.00",
+          "total_income_before_rounding": "600000.00",
+          "total_income_rounded": "600000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "500000.00",
+              "bucket": "LTCG_112_NO_INDEX"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "100000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "SUPER_SENIOR",
+        "dob": "1945-01-01",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-07",
+      "R-LIAB-15",
+      "R-LIAB-16"
+    ],
+    "title": "OLD super-senior salary 1L + LTCG 112 no-index 5L shortfall",
+    "vector_id": "V-LIAB-086"
+  },
+  {
+    "derivation": [
+      "VDA/115BB ineligible for 4L shortfall -> 30% of 3L = 90000 + cess = 93600.00"
+    ],
+    "expected": {
+      "alternative_total": {
+        "NEW:R-LIAB-17:ALLOW_NON_112A_SPECIAL_87A": "31200.00"
+      },
+      "order_dependent": true,
+      "results": {
+        "NEW": {
+          "cess": "3600.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "300000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "93600.00",
+          "net_tax_payable": "93600.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "90000.00",
+          "tax_liability_before_rounding": "93600.00",
+          "tax_liability_rounded": "93600.00",
+          "tax_on_normal_income": "0.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "200000.00",
+              "bucket": "VDA_115BBH",
+              "rate_percent": "30",
+              "shortfall_adjusted": "0.00",
+              "tax": "60000.00",
+              "taxable_amount": "200000.00"
+            },
+            {
+              "amount": "100000.00",
+              "bucket": "WINNINGS_115BB",
+              "rate_percent": "30",
+              "shortfall_adjusted": "0.00",
+              "tax": "30000.00",
+              "taxable_amount": "100000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "90000.00",
+          "total_income_before_rounding": "300000.00",
+          "total_income_rounded": "300000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "ORDER_DEPENDENT"
+      ]
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "200000.00",
+              "bucket": "VDA_115BBH"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "100000.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        },
+        "salary": {
+          "net": "0.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-15",
+      "R-LIAB-16",
+      "R-LIAB-17"
+    ],
+    "title": "NEW VDA 2L + winnings 1L ineligible for basic exemption shortfall",
+    "vector_id": "V-LIAB-087"
+  },
+  {
+    "derivation": [
+      "3L shortfall hits 20% 112 indexed first -> 4L 112A @12.5%=50000 + cess = 52000.00"
+    ],
+    "expected": {
+      "alternative_total": {
+        "NEW:R-LIAB-16:LOWEST_RATE_FIRST": "75400.00"
+      },
+      "order_dependent": true,
+      "results": {
+        "NEW": {
+          "cess": "2000.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "800000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "52000.00",
+          "net_tax_payable": "52000.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "50000.00",
+          "tax_liability_before_rounding": "52000.00",
+          "tax_liability_rounded": "52000.00",
+          "tax_on_normal_income": "0.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "400000.00",
+              "bucket": "LTCG_112A",
+              "rate_percent": "12.5",
+              "shortfall_adjusted": "0.00",
+              "tax": "50000.00",
+              "taxable_amount": "400000.00"
+            },
+            {
+              "amount": "300000.00",
+              "bucket": "LTCG_112_INDEXED_OPTION",
+              "rate_percent": "20",
+              "shortfall_adjusted": "300000.00",
+              "tax": "0.00",
+              "taxable_amount": "0.00"
+            }
+          ],
+          "tax_on_special_rate_total": "50000.00",
+          "total_income_before_rounding": "800000.00",
+          "total_income_rounded": "800000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "ORDER_DEPENDENT"
+      ]
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "300000.00",
+              "bucket": "LTCG_112_INDEXED_OPTION"
+            },
+            {
+              "amount": "400000.00",
+              "bucket": "LTCG_112A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "100000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-15",
+      "R-LIAB-16"
+    ],
+    "title": "NEW shortfall stacking ambiguity 20% 112 indexed vs 12.5% 112A",
+    "vector_id": "V-LIAB-088"
+  },
+  {
+    "derivation": [
+      "Salary net 1.5L -> shortfall 2.5L -> 2.5L 112A @12.5%=31250 + cess=32500.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "1250.00",
+          "chapter_via_deductions": "150000.00",
+          "credits_total": "0.00",
+          "gross_total_income": "800000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "32500.00",
+          "net_tax_payable": "32500.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "31250.00",
+          "tax_liability_before_rounding": "32500.00",
+          "tax_liability_rounded": "32500.00",
+          "tax_on_normal_income": "0.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "500000.00",
+              "bucket": "LTCG_112A",
+              "rate_percent": "12.5",
+              "shortfall_adjusted": "250000.00",
+              "tax": "31250.00",
+              "taxable_amount": "250000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "31250.00",
+          "total_income_before_rounding": "650000.00",
+          "total_income_rounded": "650000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {
+          "80CCD_2": "150000.00"
+        },
+        "chapter_via_allowed": "150000.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "500000.00",
+              "bucket": "LTCG_112A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "300000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-03",
+      "R-LIAB-15",
+      "R-LIAB-16"
+    ],
+    "title": "NEW deductions reduce only salary before shortfall on 112A",
+    "vector_id": "V-LIAB-089"
+  },
+  {
+    "derivation": [
+      "Normal clamped 0 -> 4L shortfall leaves 1L 112A = 12500 + cess = 13000.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "500.00",
+          "chapter_via_deductions": "250000.00",
+          "credits_total": "0.00",
+          "gross_total_income": "600000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "13000.00",
+          "net_tax_payable": "13000.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "12500.00",
+          "tax_liability_before_rounding": "13000.00",
+          "tax_liability_rounded": "13000.00",
+          "tax_on_normal_income": "0.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "500000.00",
+              "bucket": "LTCG_112A",
+              "rate_percent": "12.5",
+              "shortfall_adjusted": "400000.00",
+              "tax": "12500.00",
+              "taxable_amount": "100000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "12500.00",
+          "total_income_before_rounding": "500000.00",
+          "total_income_rounded": "500000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "DEDUCTIONS_EXCEED_NORMAL_INCOME"
+      ]
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {
+          "80CCD_2": "250000.00"
+        },
+        "chapter_via_allowed": "250000.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "500000.00",
+              "bucket": "LTCG_112A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "100000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "NEGATIVE",
+    "rule_ids": [
+      "R-LIAB-03",
+      "R-LIAB-15",
+      "R-LIAB-16"
+    ],
+    "title": "NEW deductions > normal cannot reduce 112A (DEDUCTIONS_EXCEED_NORMAL_INCOME)",
+    "vector_id": "V-LIAB-090"
+  },
+  {
+    "boundary_of": "surcharge 50L exact",
+    "derivation": [
+      "Tax 1080000 + sur 0 + cess 43200 = 1123200.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "43200.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "5000000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "1123200.00",
+          "net_tax_payable": "1123200.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "1080000.00",
+          "tax_liability_before_rounding": "1123200.00",
+          "tax_liability_rounded": "1123200.00",
+          "tax_on_normal_income": "1080000.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "5000000.00",
+          "total_income_rounded": "5000000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "5000000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-06",
+      "R-LIAB-11",
+      "R-LIAB-12",
+      "R-LIAB-13"
+    ],
+    "title": "NEW exact 5000000.00 zero surcharge boundary",
+    "vector_id": "V-LIAB-091"
+  },
+  {
+    "boundary_of": "surcharge 50L + 1000",
+    "derivation": [
+      "Tax 1080300 + MR sur 700 = 1081000 + 4% cess 43240 = 1124240.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "43240.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "5001000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "1124240.00",
+          "net_tax_payable": "1124240.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "700.00",
+          "surcharge_marginal_relief": "107330.00",
+          "tax_after_rebate": "1080300.00",
+          "tax_liability_before_rounding": "1124240.00",
+          "tax_liability_rounded": "1124240.00",
+          "tax_on_normal_income": "1080300.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "5001000.00",
+          "total_income_rounded": "5001000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "5001000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-06",
+      "R-LIAB-11",
+      "R-LIAB-12",
+      "R-LIAB-13"
+    ],
+    "title": "NEW 5001000.00 surcharge MR at 50L boundary",
+    "vector_id": "V-LIAB-092"
+  },
+  {
+    "derivation": [
+      "Tax 1380000 + 10% sur 138000 = 1518000 + 4% cess 60720 = 1578720.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "60720.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "6000000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "1578720.00",
+          "net_tax_payable": "1578720.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "138000.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "1380000.00",
+          "tax_liability_before_rounding": "1578720.00",
+          "tax_liability_rounded": "1578720.00",
+          "tax_on_normal_income": "1380000.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "6000000.00",
+          "total_income_rounded": "6000000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "6000000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-06",
+      "R-LIAB-11",
+      "R-LIAB-12"
+    ],
+    "title": "NEW 6000000.00 full 10% surcharge without MR",
+    "vector_id": "V-LIAB-093"
+  },
+  {
+    "boundary_of": "surcharge 1Cr + 1000",
+    "derivation": [
+      "Tax 2812800 + MR sur 281950 = 3094750 + 4% cess 123790 = 3218540.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "OLD": {
+          "cess": "123790.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "10001000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "3218540.00",
+          "net_tax_payable": "3218540.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_BELOW_60",
+          "surcharge": "281950.00",
+          "surcharge_marginal_relief": "139970.00",
+          "tax_after_rebate": "2812800.00",
+          "tax_liability_before_rounding": "3218540.00",
+          "tax_liability_rounded": "3218540.00",
+          "tax_on_normal_income": "2812800.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "10001000.00",
+          "total_income_rounded": "10001000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "10001000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-07",
+      "R-LIAB-11",
+      "R-LIAB-12"
+    ],
+    "title": "OLD 10001000.00 surcharge MR at 1Cr boundary",
+    "vector_id": "V-LIAB-094"
+  },
+  {
+    "boundary_of": "surcharge 2Cr + 1000",
+    "derivation": [
+      "Tax 5580300 + MR sur 837700 = 6418000 + 4% cess 256720 = 6674720.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "256720.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "20001000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "6674720.00",
+          "net_tax_payable": "6674720.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "837700.00",
+          "surcharge_marginal_relief": "557375.00",
+          "tax_after_rebate": "5580300.00",
+          "tax_liability_before_rounding": "6674720.00",
+          "tax_liability_rounded": "6674720.00",
+          "tax_on_normal_income": "5580300.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "20001000.00",
+          "total_income_rounded": "20001000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "20001000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-06",
+      "R-LIAB-11",
+      "R-LIAB-12"
+    ],
+    "title": "NEW 20001000.00 surcharge MR at 2Cr boundary",
+    "vector_id": "V-LIAB-095"
+  },
+  {
+    "boundary_of": "surcharge 5Cr + 1000 OLD",
+    "derivation": [
+      "Tax 14812800 + MR sur 3703825 = 18516625 + cess 740665 = 19257290.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "OLD": {
+          "cess": "740665.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "50001000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "19257290.00",
+          "net_tax_payable": "19257290.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_BELOW_60",
+          "surcharge": "3703825.00",
+          "surcharge_marginal_relief": "1776911.00",
+          "tax_after_rebate": "14812800.00",
+          "tax_liability_before_rounding": "19257290.00",
+          "tax_liability_rounded": "19257290.00",
+          "tax_on_normal_income": "14812800.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "50001000.00",
+          "total_income_rounded": "50001000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "50001000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-07",
+      "R-LIAB-11",
+      "R-LIAB-12"
+    ],
+    "title": "OLD 50001000.00 surcharge MR jumping 25% to 37% at 5Cr",
+    "vector_id": "V-LIAB-096"
+  },
+  {
+    "boundary_of": "surcharge 5Cr + 1000 NEW cap",
+    "derivation": [
+      "Tax 14580300 + 25% sur 3645075 = 18225375 + cess 729015 = 18954390.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "729015.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "50001000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "18954390.00",
+          "net_tax_payable": "18954390.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "3645075.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "14580300.00",
+          "tax_liability_before_rounding": "18954390.00",
+          "tax_liability_rounded": "18954390.00",
+          "tax_on_normal_income": "14580300.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "50001000.00",
+          "total_income_rounded": "50001000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "50001000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-06",
+      "R-LIAB-11",
+      "R-LIAB-12"
+    ],
+    "title": "NEW 50001000.00 surcharge stays 25% capped u/s 115BAC(1A)",
+    "vector_id": "V-LIAB-097"
+  },
+  {
+    "derivation": [
+      "4L shortfall leaves 2.96Cr 112A -> tax 3700000 + 15% sur 555000 = 4255000 + cess 170200 = 4425200.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "170200.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "30000000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "4425200.00",
+          "net_tax_payable": "4425200.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "555000.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "3700000.00",
+          "tax_liability_before_rounding": "4425200.00",
+          "tax_liability_rounded": "4425200.00",
+          "tax_on_normal_income": "0.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "30000000.00",
+              "bucket": "LTCG_112A",
+              "rate_percent": "12.5",
+              "shortfall_adjusted": "400000.00",
+              "tax": "3700000.00",
+              "taxable_amount": "29600000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "3700000.00",
+          "total_income_before_rounding": "30000000.00",
+          "total_income_rounded": "30000000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "30000000.00",
+              "bucket": "LTCG_112A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "0.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-15",
+      "R-LIAB-16",
+      "R-LIAB-11",
+      "R-LIAB-12"
+    ],
+    "title": "NEW 3Cr pure LTCG 112A capped at 15% surcharge after 4L shortfall",
+    "vector_id": "V-LIAB-098"
+  },
+  {
+    "derivation": [
+      "TI_excl=1.5Cr<=2Cr -> 15% on 7312500 = 1096875 + cess 336375 = 8745750.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "OLD": {
+          "cess": "336375.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "30000000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "8745750.00",
+          "net_tax_payable": "8745750.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_BELOW_60",
+          "surcharge": "1096875.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "7312500.00",
+          "tax_liability_before_rounding": "8745750.00",
+          "tax_liability_rounded": "8745750.00",
+          "tax_on_normal_income": "4312500.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "15000000.00",
+              "bucket": "STCG_111A",
+              "rate_percent": "20",
+              "shortfall_adjusted": "0.00",
+              "tax": "3000000.00",
+              "taxable_amount": "15000000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "3000000.00",
+          "total_income_before_rounding": "30000000.00",
+          "total_income_rounded": "30000000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "15000000.00",
+              "bucket": "STCG_111A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "15000000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-07",
+      "R-LIAB-15",
+      "R-LIAB-11"
+    ],
+    "title": "OLD 3Cr mixed 1.5Cr normal + 1.5Cr 111A exclusion proviso keeps both 15%",
+    "vector_id": "V-LIAB-099"
+  },
+  {
+    "derivation": [
+      "Normal 25% sur 2203125 + 112A 15% sur 562500 = 2765625 sur + cess 613125 = 15941250.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "OLD": {
+          "cess": "613125.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "60000000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "15941250.00",
+          "net_tax_payable": "15941250.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_BELOW_60",
+          "surcharge": "2765625.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "12562500.00",
+          "tax_liability_before_rounding": "15941250.00",
+          "tax_liability_rounded": "15941250.00",
+          "tax_on_normal_income": "8812500.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "30000000.00",
+              "bucket": "LTCG_112A",
+              "rate_percent": "12.5",
+              "shortfall_adjusted": "0.00",
+              "tax": "3750000.00",
+              "taxable_amount": "30000000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "3750000.00",
+          "total_income_before_rounding": "60000000.00",
+          "total_income_rounded": "60000000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "30000000.00",
+              "bucket": "LTCG_112A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "30000000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-07",
+      "R-LIAB-15",
+      "R-LIAB-11"
+    ],
+    "title": "OLD 6Cr mixed 3Cr normal (25%) + 3Cr 112A (15%) exclusion proviso",
+    "vector_id": "V-LIAB-100"
+  },
+  {
+    "derivation": [
+      "VDA uncapped -> 37% of 17812500 = 6590625 sur + cess 976125 = 25379250.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "OLD": {
+          "cess": "976125.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "60000000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "25379250.00",
+          "net_tax_payable": "25379250.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_BELOW_60",
+          "surcharge": "6590625.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "17812500.00",
+          "tax_liability_before_rounding": "25379250.00",
+          "tax_liability_rounded": "25379250.00",
+          "tax_on_normal_income": "11812500.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "20000000.00",
+              "bucket": "VDA_115BBH",
+              "rate_percent": "30",
+              "shortfall_adjusted": "0.00",
+              "tax": "6000000.00",
+              "taxable_amount": "20000000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "6000000.00",
+          "total_income_before_rounding": "60000000.00",
+          "total_income_rounded": "60000000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "20000000.00",
+              "bucket": "VDA_115BBH"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "40000000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-07",
+      "R-LIAB-15",
+      "R-LIAB-11"
+    ],
+    "title": "OLD 6Cr mixed 4Cr normal + 2Cr VDA uncapped 37% on both",
+    "vector_id": "V-LIAB-101"
+  },
+  {
+    "boundary_of": "proviso TI_excl=2Cr+1000",
+    "derivation": [
+      "Proviso MR at TI_excl=2Cr -> basic 6205300 + sur 931450 = 7136750 + cess 285470 = 7422220.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "285470.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "25001000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "7422220.00",
+          "net_tax_payable": "7422220.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "931450.00",
+          "surcharge_marginal_relief": "557375.00",
+          "tax_after_rebate": "6205300.00",
+          "tax_liability_before_rounding": "7422220.00",
+          "tax_liability_rounded": "7422220.00",
+          "tax_on_normal_income": "5580300.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "5000000.00",
+              "bucket": "LTCG_112A",
+              "rate_percent": "12.5",
+              "shortfall_adjusted": "0.00",
+              "tax": "625000.00",
+              "taxable_amount": "5000000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "625000.00",
+          "total_income_before_rounding": "25001000.00",
+          "total_income_rounded": "25001000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "5000000.00",
+              "bucket": "LTCG_112A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "20001000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-06",
+      "R-LIAB-15",
+      "R-LIAB-11"
+    ],
+    "title": "NEW dual proviso boundary MR normal 2Cr+1000 + LTCG 112A 50L",
+    "vector_id": "V-LIAB-102"
+  },
+  {
+    "derivation": [
+      "Liability 109200 - credits 153000 = -43800.00 refund"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "4200.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "153000.00",
+          "gross_total_income": "1500000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "-43800.00",
+          "net_tax_payable": "0.00",
+          "rebate_87a": "0.00",
+          "refund_due": "43800.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "105000.00",
+          "tax_liability_before_rounding": "109200.00",
+          "tax_liability_rounded": "109200.00",
+          "tax_on_normal_income": "105000.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "1500000.00",
+          "total_income_rounded": "1500000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "50000.00",
+        "self_assessment_tax": "1000.00",
+        "tcs": "2000.00",
+        "tds": "100000.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "1500000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-06",
+      "R-LIAB-18"
+    ],
+    "title": "NEW salary 15L with excess credits producing refund",
+    "vector_id": "V-LIAB-103"
+  },
+  {
+    "derivation": [
+      "Liability 109200 - credits 59200 = 50000.00 net payable"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "4200.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "59200.00",
+          "gross_total_income": "1500000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "50000.00",
+          "net_tax_payable": "50000.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "105000.00",
+          "tax_liability_before_rounding": "109200.00",
+          "tax_liability_rounded": "109200.00",
+          "tax_on_normal_income": "105000.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "1500000.00",
+          "total_income_rounded": "1500000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "9200.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "50000.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "1500000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-06",
+      "R-LIAB-18"
+    ],
+    "title": "NEW salary 15L with partial credits producing net tax payable",
+    "vector_id": "V-LIAB-104"
+  },
+  {
+    "boundary_of": "exact zero settlement",
+    "derivation": [
+      "Liability 109200 - credits 109200 = 0.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "4200.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "109200.00",
+          "gross_total_income": "1500000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "105000.00",
+          "tax_liability_before_rounding": "109200.00",
+          "tax_liability_rounded": "109200.00",
+          "tax_on_normal_income": "105000.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "1500000.00",
+          "total_income_rounded": "1500000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "109200.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "1500000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-06",
+      "R-LIAB-18"
+    ],
+    "title": "NEW salary 15L exact matching credits giving 0.00 (no -0.00)",
+    "vector_id": "V-LIAB-105"
+  },
+  {
+    "derivation": [
+      "NEW 109200-115000=-5800 refund; OLD 218400-115000=103400 payable"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "4200.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "115000.00",
+          "gross_total_income": "1500000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "-5800.00",
+          "net_tax_payable": "0.00",
+          "rebate_87a": "0.00",
+          "refund_due": "5800.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "105000.00",
+          "tax_liability_before_rounding": "109200.00",
+          "tax_liability_rounded": "109200.00",
+          "tax_on_normal_income": "105000.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "1500000.00",
+          "total_income_rounded": "1500000.00"
+        },
+        "OLD": {
+          "cess": "8400.00",
+          "chapter_via_deductions": "175000.00",
+          "credits_total": "115000.00",
+          "gross_total_income": "1500000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "103400.00",
+          "net_tax_payable": "103400.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_BELOW_60",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "210000.00",
+          "tax_liability_before_rounding": "218400.00",
+          "tax_liability_rounded": "218400.00",
+          "tax_on_normal_income": "210000.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "1325000.00",
+          "total_income_rounded": "1325000.00"
+        },
+        "regime_comparison": {
+          "cheaper": "NEW",
+          "difference": "109200.00",
+          "explanation": [
+            "Tax liability after rounding: NEW 109200.00, OLD 218400.00.",
+            "The NEW regime gives the lower figure by 109200.00.",
+            "Total income after rounding: NEW 1500000.00, OLD 1325000.00.",
+            "Chapter VI-A deductions subtracted: NEW 0.00, OLD 175000.00.",
+            "Rebate under section 87A: NEW 0.00, OLD 0.00; marginal relief: NEW 0.00, OLD 0.00.",
+            "This is arithmetic on the supplied figures only; it is not advice."
+          ]
+        }
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "by_regime": {
+        "NEW": {
+          "deductions": {
+            "by_section": {},
+            "chapter_via_allowed": "0.00"
+          },
+          "exempt_income_for_rate": {
+            "agricultural": "0.00"
+          },
+          "heads": {
+            "business_profession": {
+              "net": "0.00",
+              "speculative_net": "0.00"
+            },
+            "capital_gains": {
+              "normal_rate": "0.00",
+              "special": []
+            },
+            "house_property": {
+              "net": "0.00"
+            },
+            "other_sources": {
+              "normal_rate": "0.00",
+              "special": []
+            },
+            "salary": {
+              "net": "1500000.00"
+            }
+          },
+          "set_off": {
+            "applied": {},
+            "carry_forward_out": {}
+          }
+        },
+        "OLD": {
+          "deductions": {
+            "by_section": {
+              "80C": "150000.00",
+              "80D": "25000.00"
+            },
+            "chapter_via_allowed": "175000.00"
+          },
+          "exempt_income_for_rate": {
+            "agricultural": "0.00"
+          },
+          "heads": {
+            "business_profession": {
+              "net": "0.00",
+              "speculative_net": "0.00"
+            },
+            "capital_gains": {
+              "normal_rate": "0.00",
+              "special": []
+            },
+            "house_property": {
+              "net": "0.00"
+            },
+            "other_sources": {
+              "normal_rate": "0.00",
+              "special": []
+            },
+            "salary": {
+              "net": "1500000.00"
+            }
+          },
+          "set_off": {
+            "applied": {},
+            "carry_forward_out": {}
+          }
+        }
+      },
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "115000.00"
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-14",
+      "R-LIAB-18"
+    ],
+    "title": "DUAL salary 15L with 115k TDS settling NEW refund vs OLD payable",
+    "vector_id": "V-LIAB-106"
+  },
+  {
+    "boundary_of": "87A MR post-cess boundary",
+    "derivation": [
+      "Pre-cess MR 200 -> +4% cess 208 -> 210.00 > excess 200 -> ORDER_DEPENDENT alt 200.00"
+    ],
+    "expected": {
+      "alternative_total": {
+        "NEW:R-LIAB-09:POST_CESS_CAPPED": "200.00"
+      },
+      "order_dependent": true,
+      "results": {
+        "NEW": {
+          "cess": "8.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "1200200.00",
+          "marginal_relief": "59830.00",
+          "net_payable_or_refund": "210.00",
+          "net_tax_payable": "210.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "200.00",
+          "tax_liability_before_rounding": "208.00",
+          "tax_liability_rounded": "210.00",
+          "tax_on_normal_income": "60030.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "1200200.00",
+          "total_income_rounded": "1200200.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "REBATE_MR_POST_CESS_NOTE"
+      ]
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "1200200.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-09",
+      "R-LIAB-12",
+      "R-LIAB-17"
+    ],
+    "title": "NEW 1200200.00 post-cess 87A MR exceedance ORDER_DEPENDENT (LF-06)",
+    "vector_id": "V-LIAB-107"
+  },
+  {
+    "boundary_of": "OLD 5L 288A vs 87A edge",
+    "derivation": [
+      "Pre-288A 500004 > 5L loses 87A -> alt 13000.00 vs 0.00"
+    ],
+    "expected": {
+      "alternative_total": {
+        "OLD:R-LIAB-08:PRE_288A": "13000.00"
+      },
+      "order_dependent": true,
+      "results": {
+        "OLD": {
+          "cess": "0.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "500004.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "0.00",
+          "net_tax_payable": "0.00",
+          "rebate_87a": "12500.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_BELOW_60",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "0.00",
+          "tax_liability_before_rounding": "0.00",
+          "tax_liability_rounded": "0.00",
+          "tax_on_normal_income": "12500.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "500004.00",
+          "total_income_rounded": "500000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "REBATE_288A_THRESHOLD_NOTE"
+      ]
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "500004.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-04",
+      "R-LIAB-10",
+      "R-LIAB-17"
+    ],
+    "title": "OLD 500004.00 pre-288A vs post-288A 87A cliff ORDER_DEPENDENT (LF-07)",
+    "vector_id": "V-LIAB-108"
+  },
+  {
+    "boundary_of": "60th birthday April 1",
+    "derivation": [
+      "SENIOR 114400.00 vs BELOW_60 alt 117000.00"
+    ],
+    "expected": {
+      "alternative_total": {
+        "OLD:R-LIAB-18:BIRTHDAY_ITSELF": "117000.00"
+      },
+      "order_dependent": false,
+      "results": {
+        "OLD": {
+          "cess": "4400.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "1000000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "114400.00",
+          "net_tax_payable": "114400.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_SENIOR",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "110000.00",
+          "tax_liability_before_rounding": "114400.00",
+          "tax_liability_rounded": "114400.00",
+          "tax_on_normal_income": "110000.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "1000000.00",
+          "total_income_rounded": "1000000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "AGE_ATTAINMENT_BOUNDARY_NOTE"
+      ]
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "1000000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "SENIOR",
+        "dob": "1966-04-01",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-07",
+      "R-LIAB-17"
+    ],
+    "title": "OLD 1000000.00 Q#5 birthday 1966-04-01 age attainment ORDER_DEPENDENT (LF-13)",
+    "vector_id": "V-LIAB-109"
+  },
+  {
+    "derivation": [
+      "SENIOR 3L limit -> 1L shortfall -> 1.5L 112A @12.5%=18750, no 87A u/s 112A(6), +cess=19500.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "OLD": {
+          "cess": "750.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "450000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "19500.00",
+          "net_tax_payable": "19500.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_SENIOR",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "18750.00",
+          "tax_liability_before_rounding": "19500.00",
+          "tax_liability_rounded": "19500.00",
+          "tax_on_normal_income": "0.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "250000.00",
+              "bucket": "LTCG_112A",
+              "rate_percent": "12.5",
+              "shortfall_adjusted": "100000.00",
+              "tax": "18750.00",
+              "taxable_amount": "150000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "18750.00",
+          "total_income_before_rounding": "450000.00",
+          "total_income_rounded": "450000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "250000.00",
+              "bucket": "LTCG_112A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "200000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "SENIOR",
+        "dob": "1960-01-01",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-07",
+      "R-LIAB-15",
+      "R-LIAB-16",
+      "R-LIAB-17"
+    ],
+    "title": "OLD SENIOR 2L normal + 2.5L LTCG 112A (3L shortfall + 112A barred from 87A)",
+    "vector_id": "V-LIAB-110"
+  },
+  {
+    "boundary_of": "12L 87A w/ 111A",
+    "derivation": [
+      "Normal tax 40000 rebated; 111A 40000 excluded + cess = 41600.00 (alt 20800.00)"
+    ],
+    "expected": {
+      "alternative_total": {
+        "NEW:R-LIAB-17:ALLOW_NON_112A_SPECIAL_87A": "20800.00"
+      },
+      "order_dependent": true,
+      "results": {
+        "NEW": {
+          "cess": "1600.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "1200000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "41600.00",
+          "net_tax_payable": "41600.00",
+          "rebate_87a": "40000.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "40000.00",
+          "tax_liability_before_rounding": "41600.00",
+          "tax_liability_rounded": "41600.00",
+          "tax_on_normal_income": "40000.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "200000.00",
+              "bucket": "STCG_111A",
+              "rate_percent": "20",
+              "shortfall_adjusted": "0.00",
+              "tax": "40000.00",
+              "taxable_amount": "200000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "40000.00",
+          "total_income_before_rounding": "1200000.00",
+          "total_income_rounded": "1200000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": [
+        "ORDER_DEPENDENT"
+      ]
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "200000.00",
+              "bucket": "STCG_111A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "1000000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-08",
+      "R-LIAB-15",
+      "R-LIAB-17"
+    ],
+    "title": "NEW 10L normal + 2L STCG 111A (TI=12L) 87A normal only vs alt",
+    "vector_id": "V-LIAB-111"
+  },
+  {
+    "derivation": [
+      "Normal 50000 + 112A 25000 = 75000 + 4% cess = 78000.00 (no 87A since TI=13L>12L)"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "3000.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "1300000.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "78000.00",
+          "net_tax_payable": "78000.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "75000.00",
+          "tax_liability_before_rounding": "78000.00",
+          "tax_liability_rounded": "78000.00",
+          "tax_on_normal_income": "50000.00",
+          "tax_on_special_rate": [
+            {
+              "amount": "200000.00",
+              "bucket": "LTCG_112A",
+              "rate_percent": "12.5",
+              "shortfall_adjusted": "0.00",
+              "tax": "25000.00",
+              "taxable_amount": "200000.00"
+            }
+          ],
+          "tax_on_special_rate_total": "25000.00",
+          "total_income_before_rounding": "1300000.00",
+          "total_income_rounded": "1300000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "200000.00",
+              "bucket": "LTCG_112A"
+            }
+          ]
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "1100000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "TYPICAL",
+    "rule_ids": [
+      "R-LIAB-08",
+      "R-LIAB-15",
+      "R-LIAB-17"
+    ],
+    "title": "NEW 11L normal + 2L LTCG 112A (TI=13L > 12L -> zero 87A even on normal)",
+    "vector_id": "V-LIAB-112"
+  },
+  {
+    "boundary_of": "288A with non-multiple-of-10 special",
+    "derivation": [
+      "TI_rounded=2500000: normal 1999997 (412499.10) + winnings 500003 (150000.90) = 562500 + cess = 585000.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "OLD": {
+          "cess": "22500.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "2500003.00",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "585000.00",
+          "net_tax_payable": "585000.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "OLD_BELOW_60",
+          "surcharge": "0.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "562500.00",
+          "tax_liability_before_rounding": "585000.00",
+          "tax_liability_rounded": "585000.00",
+          "tax_on_normal_income": "412499.10",
+          "tax_on_special_rate": [
+            {
+              "amount": "500003.00",
+              "bucket": "WINNINGS_115BB",
+              "rate_percent": "30",
+              "shortfall_adjusted": "0.00",
+              "tax": "150000.90",
+              "taxable_amount": "500003.00"
+            }
+          ],
+          "tax_on_special_rate_total": "150000.90",
+          "total_income_before_rounding": "2500003.00",
+          "total_income_rounded": "2500000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": [
+            {
+              "amount": "500003.00",
+              "bucket": "WINNINGS_115BB"
+            }
+          ]
+        },
+        "salary": {
+          "net": "2000000.00"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "OLD",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-04",
+      "R-LIAB-15",
+      "R-LIAB-11"
+    ],
+    "title": "OLD 20L salary + 500003.00 WINNINGS 115BB rounding delta + exact paise",
+    "vector_id": "V-LIAB-113"
+  },
+  {
+    "boundary_of": "huge 15-digit max GTI",
+    "derivation": [
+      "TI_rounded=1e13, slab tax=2999999580000, 25% sur=749999895000, +4% cess=3899999454000.00"
+    ],
+    "expected": {
+      "alternative_total": {},
+      "order_dependent": false,
+      "results": {
+        "NEW": {
+          "cess": "149999979000.00",
+          "chapter_via_deductions": "0.00",
+          "credits_total": "0.00",
+          "gross_total_income": "9999999999999.99",
+          "marginal_relief": "0.00",
+          "net_payable_or_refund": "3899999454000.00",
+          "net_tax_payable": "3899999454000.00",
+          "rebate_87a": "0.00",
+          "refund_due": "0.00",
+          "slab_table": "NEW",
+          "surcharge": "749999895000.00",
+          "surcharge_marginal_relief": "0.00",
+          "tax_after_rebate": "2999999580000.00",
+          "tax_liability_before_rounding": "3899999454000.00",
+          "tax_liability_rounded": "3899999454000.00",
+          "tax_on_normal_income": "2999999580000.00",
+          "tax_on_special_rate": [],
+          "tax_on_special_rate_total": "0.00",
+          "total_income_before_rounding": "9999999999999.99",
+          "total_income_rounded": "10000000000000.00"
+        },
+        "regime_comparison": null
+      },
+      "status": "CALCULATED_UNAPPROVED",
+      "warning_codes": []
+    },
+    "input": {
+      "credits": {
+        "advance_tax": "0.00",
+        "self_assessment_tax": "0.00",
+        "tcs": "0.00",
+        "tds": "0.00"
+      },
+      "deductions": {
+        "by_section": {},
+        "chapter_via_allowed": "0.00"
+      },
+      "exempt_income_for_rate": {
+        "agricultural": "0.00"
+      },
+      "heads": {
+        "business_profession": {
+          "net": "0.00",
+          "speculative_net": "0.00"
+        },
+        "capital_gains": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "house_property": {
+          "net": "0.00"
+        },
+        "other_sources": {
+          "normal_rate": "0.00",
+          "special": []
+        },
+        "salary": {
+          "net": "9999999999999.99"
+        }
+      },
+      "ici_version": "0.1",
+      "period": {
+        "act": "ITA_1961",
+        "assessment_year": "2026-27",
+        "income_fy": "2025-26",
+        "tax_year": null
+      },
+      "regime": "NEW",
+      "set_off": {
+        "applied": {},
+        "carry_forward_out": {}
+      },
+      "taxpayer": {
+        "age_category": "BELOW_60",
+        "dob": "1990-01-31",
+        "residency": "ROR",
+        "type": "INDIVIDUAL"
+      }
+    },
+    "kind": "BOUNDARY",
+    "rule_ids": [
+      "R-LIAB-04",
+      "R-LIAB-06",
+      "R-LIAB-11",
+      "R-LIAB-12"
+    ],
+    "title": "NEW huge GTI 9999999999999.99 scales cleanly without overflow",
+    "vector_id": "V-LIAB-114"
   }
 ]

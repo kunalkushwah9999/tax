@@ -515,6 +515,20 @@ def _check_return_input_scope(ri_doc: dict[str, Any], cfg: dict[str, Any]) -> tu
             }
         )
 
+    _emp_type, emp_mixed = _employer_type_for_80ccd2(ri_doc)
+    if emp_mixed and any(
+        Decimal(emp.get("employer_nps_80ccd2") or ZERO_STR) > ZERO for emp in ri_doc["salary_by_employer"]
+    ):
+        warnings.append(
+            {
+                "code": "MIXED_EMPLOYER_TYPES_80CCD2",
+                "severity": "WARNING",
+                "pack_id": PACK_ID,
+                "regime": "OLD",
+                "message": "Employers of different types: the lower old-regime s.80CCD(2) limit is applied to all employer NPS contributions; a per-employer split is not modelled.",
+            }
+        )
+
     return blocks, inputs_complete, warnings
 
 
@@ -714,6 +728,24 @@ def _credits_for_ici(credits_in: dict[str, Any]) -> tuple[dict[str, str], str | 
     return vals, _money_str(total)
 
 
+EMPLOYER_TYPE_GOVT = "CENTRAL_STATE_GOVT"  # enum value of RETURN_INPUT_V1 employer_type
+
+
+def _employer_type_for_80ccd2(ri_doc: dict[str, Any]) -> tuple[str, bool]:
+    """Employer type DEDVIA uses for the s.80CCD(2) rate, plus a 'mixed employer types' flag.
+
+    DEDVIA takes ONE employer_type for the whole return. The higher (govt) rate is used only when
+    EVERY employer is CENTRAL_STATE_GOVT. Mixed or unknown types fall back to OTHER (the lower
+    old-regime rate, i.e. the higher tax; never an under-estimate of tax). The mixed flag lets the
+    caller warn that a per-employer split is not modelled (GAPS G-EMP-1).
+    """
+    types = [emp.get("employer_type") for emp in ri_doc["salary_by_employer"]]
+    govt = [t == EMPLOYER_TYPE_GOVT for t in types]
+    if govt and all(govt):
+        return EMPLOYER_TYPE_GOVT, False
+    return "OTHER", any(govt)
+
+
 def _auto_chapter_via_from_ri(ri_doc: dict[str, Any], age_cat: str) -> dict[str, Any]:
     """Map scalar deductions, employer NPS 80CCD(2), and 80TTA/80TTB into DEDVIA chapter_via block."""
     raw_ded = ri_doc["deductions"]
@@ -742,14 +774,12 @@ def _auto_chapter_via_from_ri(ri_doc: dict[str, Any], age_cat: str) -> dict[str,
 
     basic_total = ZERO
     nps2_total = ZERO
-    emp_type = "OTHER"
     for emp in ri_doc["salary_by_employer"]:
         if emp.get("basic_plus_da"):
             basic_total += Decimal(emp["basic_plus_da"])
         if emp.get("employer_nps_80ccd2"):
             nps2_total += Decimal(emp["employer_nps_80ccd2"])
-        if emp.get("employer_type") in ("CENTRAL_GOVT", "STATE_GOVT"):
-            emp_type = "CENTRAL_STATE_GOVT"
+    emp_type, _mixed = _employer_type_for_80ccd2(ri_doc)
 
     if nps2_total > ZERO:
         claims["80CCD_2"] = {"amount": _money_str(nps2_total), "proof": "UNKNOWN"}

@@ -1,0 +1,25 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "allotments": [
+    {
+      "id": "V10_A",
+      "award_type": "RSU",
+      "share_type": "FOREIGN_SHARE",
+      "exercise_date": "2025-05-01",
+      "shares": "0.3333",
+      "exercise_price_per_share_inr": "0.00",
+      "fmv_at_exercise_per_share_inr": "1000.00",
+      "valuation_source_note": "NYSE SBI TTBR"
+    }
+  ],
+  "sales": [
+    {
+      "id": "V10_S",
+      "allotment_id": "V10_A",
+      "sale_date": "2025-10-01",
+      "shares_sold": "0.3333",
+      "sale_price_per_share_inr": "1300.01"
+    }
+  ]
+}

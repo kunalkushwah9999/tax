@@ -1,0 +1,27 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "apply_112a_exemption": false,
+  "allotments": [
+    {
+      "id": "V12_A",
+      "award_type": "SWEAT_EQUITY",
+      "share_type": "LISTED_INDIA",
+      "grant_date": "2020-01-01",
+      "exercise_date": "2022-06-01",
+      "shares": "1000",
+      "exercise_price_per_share_inr": "0.00",
+      "fmv_at_exercise_per_share_inr": "100.00"
+    }
+  ],
+  "sales": [
+    {
+      "id": "V12_S",
+      "allotment_id": "V12_A",
+      "sale_date": "2025-09-01",
+      "shares_sold": "1000",
+      "sale_price_per_share_inr": "225.00",
+      "stt_paid": true
+    }
+  ]
+}

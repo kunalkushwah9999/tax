@@ -1,0 +1,51 @@
+{
+  "pack_id": "AMT_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "R11",
+  "depends_on_contracts": [
+    "ICI_0_1"
+  ],
+  "description": "FY2025-26 Alternate Minimum Tax (ss.115JC-115JF): 18.5% on Adjusted Total Income > Rs 20L under OLD regime (exempt in NEW s.115BAC), credit created/utilized tracking.",
+  "entrypoints": {
+    "python": "reference_model.py",
+    "functions": [
+      "run",
+      "compute"
+    ]
+  },
+  "parameters": {
+    "legal": {
+      "L_AMT_RATE": {
+        "value": "0.185",
+        "citations": {
+          "IT_ACT_1961": "s.115JC(1)",
+          "IT_ACT_2025": "UNMAPPED"
+        },
+        "reading_level": "SECONDARY_SOURCE"
+      },
+      "L_AMT_THRESHOLD": {
+        "value": "2000000.00",
+        "citations": {
+          "IT_ACT_1961": "s.115JEE(2)",
+          "IT_ACT_2025": "UNMAPPED"
+        },
+        "reading_level": "SECONDARY_SOURCE"
+      }
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

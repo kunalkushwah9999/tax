@@ -1,0 +1,288 @@
+{
+  "schema_version": "1.0",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "status": "OFFICIAL_SUMMARY_READ_PARTIAL",
+  "note": "Figures gathered from official government search summaries (incometaxindia.gov.in, incometax.gov.in, indiabudget.gov.in, pib.gov.in, tdscpc.gov.in) on 2026-12-27. Bare PDF/Gazette text was not downloaded directly; reading_level is honestly set to OFFICIAL_SUMMARY_READ or HAND_DERIVED.",
+  "examples": [
+    {
+      "id": "OE-01",
+      "regime": "NEW",
+      "topic": "Standard deduction s.16(ia) FY 2025-26 new regime",
+      "source_title": "Income Tax Slabs FY 2025-26 / AY 2026-27 (New Tax Regime)",
+      "publisher": "PIB / Income Tax Department / India Budget",
+      "url": "https://www.pib.gov.in/",
+      "date_checked": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "inputs": { "gross_salary": "1275000.00", "interest_savings": "0.00", "residency": "ROR", "age_category": "BELOW_60" },
+      "expected": {
+        "standard_deduction": "75000.00",
+        "rounded_total_income": "1200000.00",
+        "slab_tax": "60000.00",
+        "rebate_87a": "60000.00",
+        "marginal_relief": "0.00",
+        "cess": "0.00",
+        "total_tax": "0.00"
+      },
+      "summary_basis": "Salaried individuals under s.115BAC receive Rs 75,000 standard deduction and up to Rs 60,000 s.87A rebate up to Rs 12,00,000 taxable income, yielding zero tax at Rs 12,75,000 gross salary."
+    },
+    {
+      "id": "OE-02",
+      "regime": "NEW",
+      "topic": "New regime slab tax at Rs 4,00,000 boundary",
+      "source_title": "TDSCPC New Tax Regime Slab Rates FY 2025-26",
+      "publisher": "TRACES / TDSCPC (Income Tax Department)",
+      "url": "https://www.tdscpc.gov.in/",
+      "date_checked": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "inputs": { "gross_salary": "475000.00", "residency": "ROR", "age_category": "BELOW_60" },
+      "expected": { "rounded_total_income": "400000.00", "slab_tax": "0.00", "total_tax": "0.00" },
+      "summary_basis": "Taxable income up to Rs 4,00,000 carries Nil tax rate under FY 2025-26 new tax regime."
+    },
+    {
+      "id": "OE-03",
+      "regime": "NEW",
+      "topic": "New regime slab tax at Rs 8,00,000 boundary (before rebate)",
+      "source_title": "TDSCPC New Tax Regime Slab Rates FY 2025-26",
+      "publisher": "TRACES / TDSCPC (Income Tax Department)",
+      "url": "https://www.tdscpc.gov.in/",
+      "date_checked": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "inputs": { "gross_salary": "875000.00", "residency": "ROR", "age_category": "BELOW_60" },
+      "expected": { "rounded_total_income": "800000.00", "slab_tax": "20000.00", "rebate_87a": "20000.00", "total_tax": "0.00" },
+      "summary_basis": "Slab Rs 4,00,001 to Rs 8,00,000 is taxed at 5% (Rs 20,000 before full s.87A rebate)."
+    },
+    {
+      "id": "OE-04",
+      "regime": "NEW",
+      "topic": "Section 87A marginal relief at Rs 12,10,000 taxable income",
+      "source_title": "Section 87A Rebate & Marginal Relief FY 2025-26",
+      "publisher": "Derived from Finance Bill 2025 slab summary (PIB / incometaxindia.gov.in)",
+      "url": "https://www.incometaxindia.gov.in/",
+      "date_checked": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "inputs": { "gross_salary": "1285000.00", "residency": "ROR", "age_category": "BELOW_60" },
+      "expected": {
+        "rounded_total_income": "1210000.00",
+        "slab_tax": "61500.00",
+        "rebate_87a": "0.00",
+        "marginal_relief": "51500.00",
+        "cess": "400.00",
+        "total_tax": "10400.00"
+      },
+      "summary_basis": "Slab tax on Rs 12,10,000 is Rs 61,500; excess over Rs 12,00,000 is Rs 10,000 so marginal relief is Rs 51,500, plus 4% HEC Rs 400 = Rs 10,400."
+    },
+    {
+      "id": "OE-05",
+      "regime": "NEW",
+      "topic": "New regime full slab ladder at Rs 24,00,000 taxable income",
+      "source_title": "Finance Act 2025 / TDSCPC New Regime Slabs",
+      "publisher": "India Budget / TDSCPC",
+      "url": "https://www.indiabudget.gov.in/",
+      "date_checked": "2026-12-27",
+      "label": "HAND_DERIVED",
+      "reading_level": "MEMORY_ONLY",
+      "inputs": { "gross_salary": "2475000.00", "residency": "ROR", "age_category": "BELOW_60" },
+      "expected": {
+        "rounded_total_income": "2400000.00",
+        "slab_tax": "300000.00",
+        "cess": "12000.00",
+        "total_tax": "312000.00"
+      },
+      "summary_basis": "Hand-derived from summary slabs: 0 + 20,000 + 40,000 + 60,000 + 80,000 + 1,00,000 = Rs 3,00,000 + 4% cess Rs 12,000 = Rs 3,12,000."
+    },
+    {
+      "id": "OE-06",
+      "regime": "NEW",
+      "topic": "Employer NPS s.80CCD(2) at 14% for private employee",
+      "source_title": "Section 80CCD(2) New Tax Regime FY 2025-26",
+      "publisher": "Income Tax Department / Summary",
+      "url": "https://www.incometaxindia.gov.in/",
+      "date_checked": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "inputs": { "gross_salary": "1400000.00", "basic_plus_da": "1000000.00", "employer_type": "PRIVATE", "employer_nps_80ccd2": "140000.00", "residency": "ROR" },
+      "expected": {
+        "standard_deduction": "75000.00",
+        "nps_80ccd2_deduction": "140000.00",
+        "rounded_total_income": "1185000.00",
+        "total_tax": "0.00"
+      },
+      "summary_basis": "Under s.115BAC FY 2025-26, employer NPS u/s 80CCD(2) is deductible up to 14% of Basic+DA for private and government employees alike."
+    },
+    {
+      "id": "OE-07",
+      "regime": "NEW",
+      "topic": "Family pension deduction u/s 57(iia) new regime cap Rs 25,000",
+      "source_title": "Section 57(iia) Family Pension Deduction",
+      "publisher": "Income Tax Department",
+      "url": "https://www.incometaxindia.gov.in/",
+      "date_checked": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "inputs": { "family_pension": "90000.00", "residency": "ROR" },
+      "expected": { "family_pension_deduction": "25000.00", "net_family_pension": "65000.00" },
+      "summary_basis": "Deduction under s.57(iia) in new regime is lower of 1/3rd (Rs 30,000) or Rs 25,000."
+    },
+    {
+      "id": "OE-08",
+      "regime": "OLD",
+      "topic": "Family pension deduction u/s 57(iia) old regime cap Rs 15,000",
+      "source_title": "Section 57(iia) Family Pension Deduction",
+      "publisher": "Income Tax Department",
+      "url": "https://www.incometaxindia.gov.in/",
+      "date_checked": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "inputs": { "family_pension": "90000.00", "residency": "ROR" },
+      "expected": { "family_pension_deduction": "15000.00", "net_family_pension": "75000.00" },
+      "summary_basis": "Deduction under s.57(iia) in old regime is lower of 1/3rd (Rs 30,000) or Rs 15,000."
+    },
+    {
+      "id": "OE-09",
+      "regime": "OLD",
+      "topic": "Old regime standard deduction Rs 50,000 and s.87A rebate Rs 12,500",
+      "source_title": "Old Regime Slabs & Section 87A Rebate",
+      "publisher": "Income Tax Department",
+      "url": "https://www.incometax.gov.in/",
+      "date_checked": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "inputs": { "gross_salary": "550000.00", "residency": "ROR", "age_category": "BELOW_60" },
+      "expected": {
+        "standard_deduction": "50000.00",
+        "rounded_total_income": "500000.00",
+        "slab_tax": "12500.00",
+        "rebate_87a": "12500.00",
+        "total_tax": "0.00"
+      },
+      "summary_basis": "Resident individual under old regime gets Rs 50,000 standard deduction and up to Rs 12,500 s.87A rebate at Rs 5,00,000 taxable income."
+    },
+    {
+      "id": "OE-10",
+      "regime": "OLD",
+      "topic": "Old regime senior citizen (60-79) basic exemption Rs 3,00,000",
+      "source_title": "Old Regime Senior Citizen Slabs",
+      "publisher": "Income Tax Department / Summary",
+      "url": "https://www.incometax.gov.in/",
+      "date_checked": "2026-12-27",
+      "label": "HAND_DERIVED",
+      "reading_level": "MEMORY_ONLY",
+      "inputs": { "gross_salary": "650000.00", "residency": "ROR", "age_category": "SENIOR" },
+      "expected": {
+        "standard_deduction": "50000.00",
+        "rounded_total_income": "600000.00",
+        "slab_tax": "30000.00",
+        "rebate_87a": "0.00",
+        "cess": "1200.00",
+        "total_tax": "31200.00"
+      },
+      "summary_basis": "Hand-derived from summary slabs: 0 up to 3L + 5% on 2L (10,000) + 20% on 1L (20,000) = Rs 30,000 + 4% cess Rs 1,200 = Rs 31,200."
+    },
+    {
+      "id": "OE-11",
+      "regime": "OLD",
+      "topic": "Old regime super senior (80+) basic exemption Rs 5,00,000",
+      "source_title": "Old Regime Super Senior Citizen Slabs",
+      "publisher": "Income Tax Department / Summary",
+      "url": "https://www.incometax.gov.in/",
+      "date_checked": "2026-12-27",
+      "label": "HAND_DERIVED",
+      "reading_level": "MEMORY_ONLY",
+      "inputs": { "gross_salary": "1050000.00", "residency": "ROR", "age_category": "SUPER_SENIOR" },
+      "expected": {
+        "standard_deduction": "50000.00",
+        "rounded_total_income": "1000000.00",
+        "slab_tax": "100000.00",
+        "cess": "4000.00",
+        "total_tax": "104000.00"
+      },
+      "summary_basis": "Hand-derived from summary slabs: 0 up to 5L + 20% on 5L (1,00,000) + 4% cess Rs 4,000 = Rs 1,04,000."
+    },
+    {
+      "id": "OE-12",
+      "regime": "OLD",
+      "topic": "Old regime employer NPS s.80CCD(2) 10% cap for private employer",
+      "source_title": "Section 80CCD(2) Old vs New Regime",
+      "publisher": "Income Tax Department / Summary",
+      "url": "https://www.incometaxindia.gov.in/",
+      "date_checked": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "inputs": { "gross_salary": "1400000.00", "basic_plus_da": "1000000.00", "employer_type": "PRIVATE", "employer_nps_80ccd2": "140000.00", "residency": "ROR" },
+      "expected": { "nps_80ccd2_deduction": "100000.00" },
+      "summary_basis": "Under old regime, private-sector employer NPS u/s 80CCD(2) is capped at 10% of Basic+DA (Rs 1,00,000); central/state govt is 14%."
+    },
+    {
+      "id": "OE-13",
+      "regime": "OLD",
+      "topic": "Old regime self-occupied home loan interest cap Rs 2,00,000 u/s 24(b) & 71(3A)",
+      "source_title": "Section 24(b) and Section 71(3A) House Property Loss",
+      "publisher": "Income Tax Department",
+      "url": "https://www.incometaxindia.gov.in/",
+      "date_checked": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "inputs": { "property_type": "SELF_OCCUPIED", "loan_purpose": "ACQUISITION_OR_CONSTRUCTION", "interest_paid": "250000.00" },
+      "expected": { "hp_income_old": "-200000.00", "hp_income_new": "0.00" },
+      "summary_basis": "Self-occupied interest u/s 24(b) is capped at Rs 2,00,000 under old regime (acquisition/construction within 5 yrs) and Nil under s.115BAC."
+    },
+    {
+      "id": "OE-14",
+      "regime": "NEW",
+      "topic": "Surcharge 10% with marginal relief just above Rs 50,00,000",
+      "source_title": "Finance Act 2025 First Schedule Part III Surcharge & Marginal Relief",
+      "publisher": "India Budget / Income Tax Department",
+      "url": "https://www.indiabudget.gov.in/",
+      "date_checked": "2026-12-27",
+      "label": "HAND_DERIVED",
+      "reading_level": "MEMORY_ONLY",
+      "inputs": { "gross_salary": "5175000.00", "residency": "ROR", "age_category": "BELOW_60" },
+      "expected": {
+        "rounded_total_income": "5100000.00",
+        "slab_tax": "1110000.00",
+        "surcharge_raw": "111000.00",
+        "surcharge_marginal_relief": "41000.00",
+        "surcharge_net": "70000.00",
+        "cess": "47200.00",
+        "total_tax": "1227200.00"
+      },
+      "summary_basis": "Hand-derived: tax at 50L = 10,80,000; tax at 51L = 11,10,000; raw 10% SC = 1,11,000 (total 12,21,000); cap = 10,80,000 + 1,00,000 = 11,80,000; relief = 41,000; net SC = 70,000; 4% cess on 11,80,000 = 47,200; total = Rs 12,27,200."
+    },
+    {
+      "id": "OE-15",
+      "regime": "NEW",
+      "topic": "New regime maximum surcharge capped at 25% above Rs 5,00,00,000",
+      "source_title": "Finance Act 2025 First Schedule Part III (s.115BAC 25% cap)",
+      "publisher": "India Budget / Income Tax Department",
+      "url": "https://www.indiabudget.gov.in/",
+      "date_checked": "2026-12-27",
+      "label": "HAND_DERIVED",
+      "reading_level": "MEMORY_ONLY",
+      "inputs": { "gross_salary": "60075000.00", "residency": "ROR", "age_category": "BELOW_60" },
+      "expected": {
+        "rounded_total_income": "60000000.00",
+        "slab_tax": "17580000.00",
+        "surcharge_rate": "0.25",
+        "surcharge_net": "4395000.00",
+        "cess": "879000.00",
+        "total_tax": "22854000.00"
+      },
+      "summary_basis": "Hand-derived from official summary cap (25% max in s.115BAC vs 37% in old regime): tax on 6 Cr = 3,00,000 + 30% of 5,76,00,000 (1,72,80,000) = 1,75,80,000; 25% SC = 43,95,000; 4% cess on 2,19,75,000 = 8,79,000; total = 2,28,54,000."
+    },
+    {
+      "id": "OE-16",
+      "regime": "NEW",
+      "topic": "Rounding off under sections 288A and 288B (nearest Rs 10)",
+      "source_title": "Sections 288A and 288B Income-tax Act, 1961",
+      "publisher": "Income Tax Department",
+      "url": "https://www.incometaxindia.gov.in/",
+      "date_checked": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "inputs": { "gross_salary": "1375004.00", "residency": "ROR", "age_category": "BELOW_60" },
+      "expected": {
+        "unrounded_total_income": "1300004.00",
+        "rounded_total_income": "1300000.00",
+        "slab_tax": "75000.00",
+        "cess": "3000.00",
+        "total_tax": "78000.00"
+      },
+      "summary_basis": "Ignore paise; last digit < 5 rounds down to multiple of Rs 10, >= 5 rounds up to next multiple of Rs 10."
+    }
+  ]
+}

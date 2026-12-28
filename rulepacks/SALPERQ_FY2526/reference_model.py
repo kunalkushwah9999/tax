@@ -319,7 +319,8 @@ def compute(doc: Any, params: dict[str, Any] | None = None) -> dict[str, Any]:
             fm = emp["free_meals"]
             mp = f"{ep}.free_meals"
             _check_keys(fm, MEAL_REQUIRED, (), mp)
-            mcnt = _parse_int(fm["meal_count"], f"{mp}.meal_count", 0, 2000)
+            MAX_INPUT_MEAL_COUNT = 2000  # engineering limit, not law (D-RL1)
+            mcnt = _parse_int(fm["meal_count"], f"{mp}.meal_count", 0, MAX_INPUT_MEAL_COUNT)
             mcost = _parse_money(fm["employer_cost_total"], f"{mp}.employer_cost_total", max_chars)
             mrec = _parse_money(fm["employee_recovered"], f"{mp}.employee_recovered", max_chars)
             is_exempt_tea = _parse_bool(fm["is_tea_snacks_or_remote"], f"{mp}.is_tea_snacks_or_remote")

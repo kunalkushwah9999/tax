@@ -1,0 +1,6 @@
+# PRES_FY2526 - OPEN QUESTIONS FOR CA
+
+- **OQ-PRES-01 (`RD-PRES-01`, `PC-15`):** Statutory subsections state "a sum equal to ... or higher sum" / "not less than" 6%, 8%, 50%. Should sub-paisa products (e.g., `digital=100.05 -> 6.003`) use `ROUND_HALF_UP` (`6.00`) or `CEILING_PAISE` (`6.01`)? Default: `ROUND_HALF_UP`, emits `ORDER_DEPENDENT` + `alternative_total` whenever `CEILING_PAISE` differs.
+- **OQ-PRES-02 (`RD-PRES-02`):** Under `s.44AE(2)(i)`, does a heavy goods vehicle with fractional tonnage (e.g., `15.40` MT for `10` months) prorate `Rs 1,000 * 15.40 * 10 = 154,000.00` or round fractional tonnage up (`ceil(15.40) = 16 -> 160,000.00`)? Default: `EXACT_PROPORTIONAL_TONS`, emits `ORDER_DEPENDENT` when `CEIL_WHOLE_TON` differs.
+- **OQ-PRES-03 (`44AD(4)`/`44AB(e)` Opt-Out):** Confirm exact handling when a user declares profit below `6%/8%/50%` and claims basic-exemption-below audit exemption vs mandatory books. Currently blocked cleanly (`PRESUMPTIVE_EXIT_NOT_MODELLED`).
+- **OQ-PRES-04 (`44AE` Combined Ownership Limit):** Confirm counting rule when vehicles are bought/sold sequentially during the same financial year (`<= 10` owned *at any time* during the PY vs total cumulative vehicles registered).

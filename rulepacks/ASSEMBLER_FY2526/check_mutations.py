@@ -50,7 +50,21 @@ MUTANTS: list[tuple[str, str, str]] = [
     ("36_corrupt_dedvia_ti_after", '                ti_after = max(ZERO, gti_val - Decimal(blk["chapter_via_allowed"]))', '                ti_after = gti_val'),
     ("37_skip_pre_ici_in_setoff", '                if isinstance(pre_doc, Mapping):\n                    pre_blk = pre_doc["by_regime"][reg] if "by_regime" in pre_doc and reg in pre_doc["by_regime"] else pre_doc', '                if False and isinstance(pre_doc, Mapping):\n                    pre_blk = blk'),
     ("38_drop_liab_workings_outputs", '                                "outputs": {\n                                    "slab_tax": r["tax_on_normal_income"],', '                                "outputs": {\n                                    "slab_tax": ZERO_STR,'),
+    ("39_govt_enum_old_names", 'govt = [t == EMPLOYER_TYPE_GOVT for t in types]', 'govt = [t in ("CENTRAL_GOVT", "STATE_GOVT") for t in types]'),
+    ("40_govt_if_any_employer", 'if govt and all(govt):', 'if govt and any(govt):'),
+    ("41_drop_mixed_80ccd2_warning", 'if emp_mixed and any(', 'if False and any('),
+    ("42_mixed_flag_inverted", 'return "OTHER", any(govt)', 'return "OTHER", False'),
 ]
+
+
+# Mutants proven equivalent on every observable output (reason must say why). Survivors outside this map fail the run.
+EQUIVALENT_MUTANTS: dict[str, str] = {
+    "17_break_hp_aggregation": (
+        "The first occurrence feeds only the ADR-011 ALTERNATIVE pre-ICI (alt_pre_ici); its only observable outputs are the open-question "
+        "amounts. SETOFF re-applies the s.71(3A) Rs 2,00,000 house-property loss cap (OLD) and lapses the loss (NEW) itself, so passing the "
+        "uncapped HPOS net (-350000.00) instead of aggregation_amount (-200000.00) gives identical totals. Shown by the V14+V05 probe below."
+    ),
+}
 
 
 def _run_probe(mod: types.ModuleType, cache: dict[str, object]) -> None:
@@ -79,6 +93,8 @@ def _run_probe(mod: types.ModuleType, cache: dict[str, object]) -> None:
         r = mod.run_golden_case(cases[cid])
         assert r["status"] == "SCOPE_BLOCKED", cid
         assert sc in [x["code"] for x in r["scope_blocked"]], cid
+        # the ASSEMBLER gate itself must fire first (LIABILITY repeats the residency gate downstream)
+        assert all(x["pack_id"] == "ASSEMBLER_FY2526" for x in r["scope_blocked"]), cid
 
     # G30 provisional
     r30 = mod.run_golden_case(cases["G30"])
@@ -89,8 +105,11 @@ def _run_probe(mod: types.ModuleType, cache: dict[str, object]) -> None:
     assert r1["comparison"]["cheaper_regime"] == "NEW"
     assert r1["by_regime"]["NEW"]["net_tax_payable"] == "0.00" and r1["by_regime"]["NEW"]["refund_due"] == "50000.00"
 
+    # V02 hand derivation: NEW 1500000-75000-80000(80CCD2 14% of 800000 basic, paid 80000)=1345000 -> 81750+cess=85020.
+    # OLD 1500000-280000(HRA)-50000-2500=1167500, less 305000 Chapter VI-A = 862500 -> 85000+cess=88400. NEW is cheaper.
     r2 = mod.run_json(cache["v02"])
-    assert r2["comparison"]["cheaper_regime"] == "OLD"
+    assert r2["comparison"]["cheaper_regime"] == "NEW"
+    assert r2["by_regime"]["NEW"]["total_tax"] == "85020.00" and r2["by_regime"]["OLD"]["total_tax"] == "88400.00"
 
     r3 = mod.run_json(cache["v03"])
     assert r3["comparison"]["recommendation_suppressed"] is True and r3["comparison"]["cheaper_regime"] is None
@@ -135,10 +154,45 @@ def _run_probe(mod: types.ModuleType, cache: dict[str, object]) -> None:
         if res_w is r17:
             assert by_o["SETOFF_FY2526"]["inputs"]["hp_net"] == "-200000.00"
 
+    # s.80CCD(2) employer type: CENTRAL_STATE_GOVT (14% old regime), mixed employers use the lower rate and warn
+    d_govt = json.loads(cache["v02"].decode("utf-8"))
+    d_govt["regime"] = "OLD"
+    d_govt["salary_by_employer"][0]["employer_type"] = "CENTRAL_STATE_GOVT"
+    d_govt["salary_by_employer"][0]["employer_nps_80ccd2"] = "112000.00"
+    assert mod.run(d_govt)["by_regime"]["OLD"]["total_tax"] == "81740.00"
+    d_mixed = json.loads(json.dumps(d_govt))
+    d_mixed["salary_by_employer"].append({"id": "EMP_2", "gross_salary_before_standard_deduction": "400000.00", "basic_plus_da": "200000.00", "employer_type": "PRIVATE", "employer_nps_80ccd2": "20000.00"})
+    r_mixed = mod.run(d_mixed)
+    assert "MIXED_EMPLOYER_TYPES_80CCD2" in [w["code"] for w in r_mixed["warnings"]]
+    assert r_mixed["by_regime"]["OLD"]["chapter_via_deductions"] == "325000.00"
+
+    # V14 salary/perquisites + V05 let-out property (net -350000, OLD set-off cap 200000, NEW loss lapses).
+    # Hand derivation: NEW unchanged (loss lapses): used 99680.00 / alternative 98120.00. OLD: GTI falls by 200000 at the 30% slab
+    # plus 4% cess = 62400.00 -> used 260210.00 - 62400.00 = 197810.00, alternative 258650.00 - 62400.00 = 196250.00.
+    v14c = json.loads(cache["v14"].decode("utf-8"))
+    v05c = json.loads(cache["v05"].decode("utf-8"))
+    v14c["return_input"]["house_properties"] = v05c["house_properties"]
+    v14c["return_input"]["screening"] = v05c["screening"]
+    v14c["return_input"]["fact_status"] = v05c["fact_status"]
+    r_c = mod.run(v14c)
+    oq_c = {q["id"]: (q["amount_used"], q["alternative_amount"]) for q in r_c["open_questions"]}
+    assert oq_c == {"OQ-PERQ-NEW": ("99680.00", "98120.00"), "OQ-PERQ-OLD": ("197810.00", "196250.00")}, oq_c
+
     # Hostile checks
     assert mod.run_json(cache["i01"])["status"] == "INPUT_REJECTED"
-    assert mod.run_json(b"\xef\xbb\xbf" + cache["v01"])["status"] == "INPUT_REJECTED"
-    assert mod.run_json(cache["v01"].decode("utf-8").replace('"1200000.00"', "1200000.0"))["status"] == "INPUT_REJECTED"
+    r_bom = mod.run_json(b"\xef\xbb\xbf" + cache["v01"])
+    assert r_bom["status"] == "INPUT_REJECTED" and r_bom["results"]["error"]["message"] == "UTF-8 BOM is not allowed"
+    r_flt = mod.run_json(cache["v01"].decode("utf-8").replace('"1200000.00"', "1200000.0"))
+    assert r_flt["status"] == "INPUT_REJECTED" and r_flt["results"]["error"]["code"] == "INPUT_FLOAT_NOT_ALLOWED"
+    # income_completeness UNKNOWN alone (fact_status all known) and an unmodelled_income item must each block in the ASSEMBLER gate
+    d_unk = json.loads(cache["v01"].decode("utf-8"))
+    d_unk["completeness"]["income_completeness"] = "UNKNOWN"
+    r_unk = mod.run(d_unk)
+    assert r_unk["status"] == "SCOPE_BLOCKED" and [(x["code"], x["pack_id"]) for x in r_unk["scope_blocked"]] == [("INFORMATION_REQUIRED", "ASSEMBLER_FY2526")]
+    d_umi = json.loads(cache["v01"].decode("utf-8"))
+    d_umi["unmodelled_income"] = {"type": "OTHER", "amount": "1000.00"}
+    r_umi = mod.run(d_umi)
+    assert r_umi["status"] == "SCOPE_BLOCKED" and [(x["code"], x["pack_id"]) for x in r_umi["scope_blocked"]] == [("PRODUCT_SCOPE_UNSUPPORTED", "ASSEMBLER_FY2526")]
     dup = cache["v01"].decode("utf-8")[:-2] + ', "regime": "NEW"}'
     assert mod.run_json(dup)["status"] == "INPUT_REJECTED"
 
@@ -161,6 +215,12 @@ def main() -> int:
         "i01": (PACK_DIR / "examples" / "invalid" / "I01_unknown_wrapper_key.json").read_bytes(),
     }
 
+    # Baseline sanity: the probe must PASS on the unmutated source, otherwise every mutant would count as killed vacuously.
+    base_mod = types.ModuleType("asm_baseline")
+    base_mod.__file__ = str(REF_PATH)
+    exec(compile(source, str(REF_PATH), "exec"), base_mod.__dict__)
+    _run_probe(base_mod, cache)
+
     planted = len(MUTANTS)
     killed = 0
     survived: list[str] = []
@@ -178,8 +238,12 @@ def main() -> int:
             killed += 1
 
     print(f"mutants planted: {planted}, killed: {killed}")
-    if survived:
-        print(f"SURVIVED: {survived}")
+    unexplained = [n for n in survived if n not in EQUIVALENT_MUTANTS]
+    for n in survived:
+        if n in EQUIVALENT_MUTANTS:
+            print(f"EQUIVALENT (documented): {n}: {EQUIVALENT_MUTANTS[n]}")
+    if unexplained:
+        print(f"SURVIVED: {unexplained}")
         return 1
     return 0
 

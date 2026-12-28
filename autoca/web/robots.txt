@@ -1,0 +1,13 @@
+# TaxDesk / AutoCA robots.txt (Draft Release Candidate)
+# APIs, private vaults, CA firm workspaces, and admin routes must NEVER be indexed.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /metrics
+Disallow: /ready
+Disallow: /vault
+Disallow: /firm
+Disallow: /admin
+
+# Replace placeholder domain with production HTTPS domain before public launch:
+Sitemap: https://tax.example.invalid/sitemap.xml

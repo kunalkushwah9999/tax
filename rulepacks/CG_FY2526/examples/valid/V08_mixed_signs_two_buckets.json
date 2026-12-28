@@ -1,0 +1,40 @@
+{
+  "act": "ITA_1961",
+  "period": "FY2025-26",
+  "rows": [
+    {
+      "asset_class": "LISTED_EQUITY",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "lot_date": "2025-04-10",
+      "proceeds": "130000.00",
+      "sale_date": "2025-06-10",
+      "stt_paid": true
+    },
+    {
+      "asset_class": "LISTED_EQUITY",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "lot_date": "2025-04-15",
+      "proceeds": "90000.00",
+      "sale_date": "2025-06-15",
+      "stt_paid": true
+    },
+    {
+      "asset_class": "UNLISTED_SHARES",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "lot_date": "2022-01-01",
+      "proceeds": "50000.00",
+      "sale_date": "2025-07-01"
+    },
+    {
+      "asset_class": "UNLISTED_SHARES",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "lot_date": "2022-02-01",
+      "proceeds": "120000.00",
+      "sale_date": "2025-07-15"
+    }
+  ]
+}

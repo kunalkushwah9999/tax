@@ -34,7 +34,7 @@ class AutoCAv9Tests(unittest.TestCase):
         cls.srv.registry.close()
         cls.srv.store.close()
 
-    def _req(self, method: str, path: str, body: dict | None = None, headers: dict | None = None) -> tuple[int, dict]:
+    def _req_h(self, method: str, path: str, body: dict | None = None, headers: dict | None = None) -> tuple[int, dict, dict]:
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         raw = json.dumps(body).encode("utf-8") if body is not None else None
         hdrs = dict(headers or {})
@@ -45,7 +45,11 @@ class AutoCAv9Tests(unittest.TestCase):
         r = conn.getresponse()
         txt = r.read().decode("utf-8")
         conn.close()
-        return r.status, (json.loads(txt) if txt.strip() else {})
+        return r.status, {k.lower(): v for k, v in r.getheaders()}, (json.loads(txt) if txt.strip() else {})
+
+    def _req(self, method: str, path: str, body: dict | None = None, headers: dict | None = None) -> tuple[int, dict]:
+        st, _rh, data = self._req_h(method, path, body, headers)
+        return st, data
 
     def test_leap_year_calendar_month_holding_and_strict_json_importers(self) -> None:
         # 2024-02-28 -> 2025-02-28 is 366 days BUT exactly 12 calendar months => MUST be STCG 111A, NOT LTCG 112A!
@@ -71,8 +75,8 @@ class AutoCAv9Tests(unittest.TestCase):
         self.assertEqual(st_h, 200)
         self.assertEqual(h["service"], "autoca-v9")
 
-        _, own = self._req("POST", "/api/v2/auth/register", {"email": "v9own@example.invalid", "password": "Test_Owner_Synth!9", "display_name": "V9 Firm", "account_kind": "FIRM"})
-        bo = {"Authorization": f"Bearer {own['access_token']}"}
+        _, ho, _ = self._req_h("POST", "/api/v2/auth/register", {"email": "v9own@example.invalid", "password": "Test_Owner_Synth!9", "display_name": "V9 Firm", "account_kind": "FIRM"}, {"X-Auth-Mode": "bearer"})
+        bo = {"Authorization": f"Bearer {ho['x-session-token']}"}
 
         # Idempotency-Key reused with DIFFERENT payload -> 409 IDEMPOTENCY_PAYLOAD_MISMATCH
         st1, c1 = self._req("POST", "/api/v2/clients", {"display_name": "Client Alpha", "category": "SALARIED"}, {**bo, "Idempotency-Key": "k-bind-1"})
@@ -89,8 +93,8 @@ class AutoCAv9Tests(unittest.TestCase):
         # Invite least-privilege STAFF user inside same firm tenant
         st_inv, inv = self._req("POST", "/api/v2/firm/staff", {"display_name": "Junior Staff", "email": "v9staff@example.invalid", "password": "Test_Staff_Synth!9"}, bo)
         self.assertEqual(st_inv, 201)
-        _, slog = self._req("POST", "/api/v2/auth/login", {"email": "v9staff@example.invalid", "password": "Test_Staff_Synth!9"})
-        bs = {"Authorization": f"Bearer {slog['access_token']}"}
+        _, hsl, _ = self._req_h("POST", "/api/v2/auth/login", {"email": "v9staff@example.invalid", "password": "Test_Staff_Synth!9"}, {"X-Auth-Mode": "bearer"})
+        bs = {"Authorization": f"Bearer {hsl['x-session-token']}"}
 
         # STAFF can view/add clients & tasks, MUST get 403 on export / erase / invite!
         self.assertEqual(self._req("GET", "/api/v2/clients", headers=bs)[0], 200)

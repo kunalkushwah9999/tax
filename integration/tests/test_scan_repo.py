@@ -170,6 +170,31 @@ class ScanRepoTests(unittest.TestCase):
             self._write(root, "not_aadhaar.txt", bad_aadhaar + "\n")
             self.assertNotIn("PII_AADHAAR", self._codes(root))
 
+    def test_contract_policy_and_duplicate_fixture_exceptions_are_narrow(self):
+        level = '"reading_level": "CONTRACT_' + 'POLICY"'
+        allowed = {
+            "rulepacks/pack/sources.json": '[{"id": "TEAM_CONTRACT_X", %s}]' % level,
+            "rulepacks/pack/params/FY.json": '[{"id": "P_X", "kind": "PRODUCT_POLICY", %s}]' % level,
+            "rulepacks/pack/examples/invalid/I02_duplicate_key.input.json": '{"a": 1, "a": 2}',
+        }
+        refused = [
+            ("pack/sources.json", '[{"id": "ACT_1961", %s}]' % level, "READING_LEVEL"),
+            ("pack/params/FY.json", '[{"id": "L_X", "kind": "LEGAL", %s}]' % level, "READING_LEVEL"),
+            ("pack/rules.json", '[{"id": "P_X", "kind": "PRODUCT_POLICY", %s}]' % level, "READING_LEVEL"),
+            ("pack/examples/invalid/I03_bad.input.json", '{"a": 1, "a": 2}', "JSON_DUPLICATE_KEY"),
+            ("pack/examples/V1_duplicate.input.json", '{"a": 1, "a": 2}', "JSON_DUPLICATE_KEY"),
+        ]
+        for rel, body in allowed.items():
+            with tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                self._write(root, rel, body + "\n")
+                self.assertEqual(self._codes(root) & {"READING_LEVEL", "JSON_DUPLICATE_KEY"}, set(), rel)
+        for rel, body, code in refused:
+            with tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                self._write(root, rel, body + "\n")
+                self.assertIn(code, self._codes(root), rel)
+
     def test_json_hygiene_reading_levels_and_primary_date(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -402,6 +427,135 @@ class ScanRepoTests(unittest.TestCase):
             no_date = [f.detail for f in findings if f.code == "PRIMARY_TEXT_NO_DATE"]
             self.assertEqual(len(no_date), 1)
             self.assertIn("S2", no_date[0])
+
+    def test_a02_contract_policy_tightening_positive_and_near_misses(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._write(root, "rulepacks/X/params/FY2025-26.json", json.dumps({"kind": "CONTRACT_POLICY", "reading_level": "CONTRACT_POLICY"}) + "\n")
+            self._write(root, "rulepacks/X/sources.json", json.dumps({"id": "TEAM_CONTRACT_01", "kind": "STANDARD", "reading_level": "CONTRACT_POLICY"}) + "\n")
+            self.assertEqual(self._scan(root), [])
+
+            # Near-misses must ALL fail READING_LEVEL
+            self._write(root, "rulepacks/X/sources.json", json.dumps({"id": "TEAM_CONTRACT_LAW", "kind": "STATUTE", "reading_level": "CONTRACT_POLICY"}) + "\n")
+            self._write(root, "rulepacks/Y/sources.json", json.dumps({"id": "ITA_1961_80C", "kind": "STANDARD", "reading_level": "CONTRACT_POLICY"}) + "\n")
+            self._write(root, "rulepacks/Y/params/FY2025-26.json", json.dumps({"kind": "STATUTE", "reading_level": "CONTRACT_POLICY"}) + "\n")
+            self._write(root, "docs/params/FY2025-26.json", json.dumps({"kind": "CONTRACT_POLICY", "reading_level": "CONTRACT_POLICY"}) + "\n")
+            findings = self._scan(root)
+            rl_paths = sorted(f.path for f in findings if f.code == "READING_LEVEL")
+            self.assertEqual(
+                rl_paths,
+                [
+                    "docs/params/FY2025-26.json",
+                    "rulepacks/X/sources.json",
+                    "rulepacks/Y/params/FY2025-26.json",
+                    "rulepacks/Y/sources.json",
+                ],
+            )
+
+    def test_a02_duplicate_key_fixture_tightening_positive_and_near_misses(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            dup_body = '{"regime": "NEW", "regime": "OLD"}\n'
+            self._write(root, "rulepacks/P/examples/invalid/I02_duplicate_key.input.json", dup_body)
+            self._write(root, "rulepacks/P/examples/invalid/I03_duplicate_json_key.output.json", dup_body)
+            self.assertEqual([f for f in self._scan(root) if f.code == "JSON_DUPLICATE_KEY"], [])
+
+            # Near-misses must fail JSON_DUPLICATE_KEY
+            self._write(root, "rulepacks/P/examples/invalid/update_dup.json", dup_body)
+            self._write(root, "rulepacks/P/examples/valid/I02_duplicate_key.json", dup_body)
+            self._write(root, "integration/examples/invalid/I02_duplicate_key.json", dup_body)
+            dup_paths = sorted(f.path for f in self._scan(root) if f.code == "JSON_DUPLICATE_KEY")
+            self.assertEqual(
+                dup_paths,
+                [
+                    "integration/examples/invalid/I02_duplicate_key.json",
+                    "rulepacks/P/examples/invalid/update_dup.json",
+                    "rulepacks/P/examples/valid/I02_duplicate_key.json",
+                ],
+            )
+
+    def test_a02_hex_context_year_bound_and_schema_json_load_narrowing(self):
+        expected_sha = "2611a4b8ea684441f58de967274d3b4383858896f722f277135a3ac5e5c8695d"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._write(root, "qa/ok_results.json", '{\n  "file_hashes": {\n    "a.py": "' + expected_sha + '"\n  }\n}\n')
+            self._write(root, "docs/t.py", f'line = "{expected_sha}  6  docs/a.md"\n')
+            self._write(root, "rulepacks/P/reference_model.py", (
+                "import json\n"
+                "def _read_parameters():\n"
+                "    with _SCHEMA_FILE.open('r', encoding='utf-8') as h:\n"
+                "        return json.load(h)\n"
+                "def f(start):\n"
+                "    return 1900 <= start <= 2200\n"
+            ))
+            self._write(root, "rulepacks/P/test_pack.py", (
+                "def gen(rng):\n"
+                "    if rng.random() < 0.3:\n"
+                "        for value in ('-0.00', 'NaN', 1.5):\n"
+                "            pass\n"
+                "    for bad in (1.5,):\n"
+                "        pass\n"
+            ))
+            self.assertEqual(self._scan(root), [])
+
+            # Near-misses must STILL fail!
+            self._write(root, "qa/bad_results.json", '{\n  "tokens": {\n    "a.py": "' + expected_sha + '"\n  }\n}\n')
+            self._write(root, "docs/t_bad.py", f'line = "{expected_sha}  notnum  docs/a.md"\n')
+            self._write(root, "rulepacks/Q/reference_model.py", (
+                "import json\n"
+                "def parse_user(h):\n"
+                "    return json.load(h)\n"
+                "def g(amount):\n"
+                "    return amount <= 2000\n"
+            ))
+            findings = self._scan(root)
+            by_file_code = {(f.path, f.code) for f in findings}
+            self.assertIn(("qa/bad_results.json", "SECRET_HEX_BLOB"), by_file_code)
+            self.assertIn(("docs/t_bad.py", "SECRET_HEX_BLOB"), by_file_code)
+            self.assertIn(("rulepacks/Q/reference_model.py", "PY_JSON_FLOAT_PARSE"), by_file_code)
+            self.assertIn(("rulepacks/Q/reference_model.py", "PY_LEGAL_LITERAL"), by_file_code)
+
+    def test_a02_services_non_python_and_dependency_policy(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            fake_pan = "ABCP" + "Z1234K"
+            fake_path = "/" + "ho" + "me/dev/svc"
+            fake_tok = "gh" + "p_" + ("A" * 36)
+            self._write(root, "services/demo_go/main.go", f'package main\nvar pan = "{fake_pan}"\nvar p = "{fake_path}"\nvar tok = "{fake_tok}"\n')
+            self._write(root, "services/demo_go/go.mod", "module demo\nrequire (\n\tgithub.com/evil/pkg v1.2.3\n)\n")
+            self._write(root, "services/demo_py/requirements.txt", "flask==3.0.0\n")
+            self._write(root, "services/demo_js/package.json", '{"dependencies": {"lodash": "4.17.21"}}\n')
+            self._write(root, "services/demo_rs/Cargo.toml", '[dependencies]\nserde = "1.0"\n')
+            self._write(root, "services/demo_java/pom.xml", "<project><dependencies><dependency><artifactId>guava</artifactId></dependency></dependencies></project>\n")
+            self._write(root, "services/demo_go/note.txt", f"CA-approved service for {fake_pan}\n")
+
+            # Without integration/dependency_policy.json, DEPENDENCY_NOT_ALLOWLISTED must be silent
+            f_no_pol = self._scan(root)
+            codes_no_pol = {f.code for f in f_no_pol}
+            self.assertNotIn("DEPENDENCY_NOT_ALLOWLISTED", codes_no_pol)
+            self.assertIn("PII_PAN", codes_no_pol)
+            self.assertIn("ABS_PATH", codes_no_pol)
+            self.assertIn("SECRET_TOKEN", codes_no_pol)
+            self.assertIn("OVERCLAIM", codes_no_pol)
+
+            # With policy file, every unallowlisted dependency across all 5 ecosystems must fail
+            self._write(
+                root,
+                "integration/dependency_policy.json",
+                json.dumps({"allow": {"python": [], "node": [], "rust": [], "go": [], "java": []}}) + "\n",
+            )
+            f_pol = self._scan(root)
+            dep_details = sorted(f.detail for f in f_pol if f.code == "DEPENDENCY_NOT_ALLOWLISTED")
+            self.assertEqual(
+                dep_details,
+                [
+                    "go: github.com/evil/pkg",
+                    "java: guava",
+                    "node: lodash",
+                    "python: flask",
+                    "rust: serde",
+                ],
+            )
 
 
 if __name__ == "__main__":

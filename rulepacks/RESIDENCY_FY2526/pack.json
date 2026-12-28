@@ -1,0 +1,37 @@
+{
+  "pack_id": "RESIDENCY_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "R11",
+  "depends_on_contracts": ["ICI_0_1"],
+  "description": "FY2025-26 individual residential status evaluator u/s 6 (ROR, RNOR, NON_RESIDENT, s.6(1A) deemed resident, 182/60/120-day tests) with scope-of-income flags and NEEDS_INFO fail-closed routing.",
+  "entrypoints": {
+    "python": "reference_model.py",
+    "functions": ["run", "compute", "from_return_input", "to_ici_part"]
+  },
+  "parameters": {
+    "legal": {
+      "L_BASIC_DAYS_182": {"value": 182, "citations": {"IT_ACT_1961": "s.6(1)(a)", "IT_ACT_2025": "s.6"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_BASIC_DAYS_60": {"value": 60, "citations": {"IT_ACT_1961": "s.6(1)(c)", "IT_ACT_2025": "s.6"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_BASIC_DAYS_120": {"value": 120, "citations": {"IT_ACT_1961": "s.6(1)(c) Expl. 1(b)", "IT_ACT_2025": "s.6"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_PRIOR_4Y_DAYS": {"value": 365, "citations": {"IT_ACT_1961": "s.6(1)(c)", "IT_ACT_2025": "s.6"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_NON_FOREIGN_INCOME_THRESHOLD": {"value": "1500000.00", "citations": {"IT_ACT_1961": "s.6(1)(c) Expl. 1(b), s.6(1A)", "IT_ACT_2025": "s.6"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_RNOR_MIN_NR_YEARS_OF_10": {"value": 9, "citations": {"IT_ACT_1961": "s.6(6)(a)", "IT_ACT_2025": "s.6"}, "reading_level": "SECONDARY_SOURCE"},
+      "L_RNOR_MAX_7Y_DAYS": {"value": 729, "citations": {"IT_ACT_1961": "s.6(6)(a)", "IT_ACT_2025": "s.6"}, "reading_level": "SECONDARY_SOURCE"}
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

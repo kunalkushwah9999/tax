@@ -11,7 +11,7 @@ ZERO = Decimal("0.00")
 
 def _d(v: Any) -> Decimal:
     try:
-        return Decimal(str(v if v not in (None, "") else "0.00"))
+        return Decimal(str(v if v not in (None, "") else "0.00").replace(",", "").strip())
     except Exception:
         return ZERO
 
@@ -65,9 +65,14 @@ def build_advance_tax_schedule(req: dict[str, Any], eng_res: dict[str, Any]) -> 
         paid_q4 = _d((req.get("credits") or {}).get("advance_tax"))
 
     if only_presumptive:
+        cg_in = req.get("capital_gains") or {}
+        has_cg = any(_d(cg_in.get(k)) != ZERO for k in ("stcg_normal", "stcg_111a", "ltcg_112a", "ltcg_112_no_index", "vda_proceeds"))
+        rule_txt = "Presumptive 44AD/44ADA: 100% due in one installment by 15 March."
+        if has_cg:
+            rule_txt += " Note: capital gains follow actual realization dates (s.234C proviso) — verify non-presumptive installments separately."
         return {
             "applicable": True,
-            "rule": "Presumptive 44AD/44ADA: 100% due in one installment by 15 March.",
+            "rule": rule_txt,
             "assessed_tax": _m(net_due),
             "installments": [
                 {
@@ -232,12 +237,19 @@ def generate_document_checklist(req: dict[str, Any], eng_res: dict[str, Any]) ->
     emps = req.get("employers") or []
     if emps:
         items.append({"doc": "Form 16 (Part A + Part B) from every employer", "section": "s.15–17 / TDS", "priority": "MANDATORY"})
-        if any(_d(e.get("hra_received")) > ZERO and _d(e.get("rent_paid")) > ZERO for e in emps):
-            need_pan = any(_d(e.get("rent_paid")) > Decimal("100000.00") for e in emps)
+        total_rent = sum((_d(e.get("rent_paid")) for e in emps), ZERO)
+        if any(_d(e.get("hra_received")) > ZERO for e in emps) and total_rent > ZERO:
+            need_pan = total_rent > Decimal("100000.00")
             items.append({
                 "doc": "Rent Receipts / Agreement" + (" + Landlord PAN (rent > ₹1L)" if need_pan else ""),
                 "section": "s.10(13A) HRA",
                 "priority": "OLD_REGIME",
+            })
+        if total_rent > Decimal("600000.00"):
+            items.append({
+                "doc": "Form 26QC (2% TDS on rent > ₹50,000/mo u/s 194-IB) + Form 16C",
+                "section": "s.194-IB",
+                "priority": "MANDATORY",
             })
         if any(_d(e.get("employer_nps_80ccd2")) > ZERO for e in emps):
             items.append({"doc": "Employer NPS Tier-1 Contribution Statement", "section": "s.80CCD(2)", "priority": "RECOMMENDED"})

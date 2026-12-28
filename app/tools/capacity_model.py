@@ -12,7 +12,7 @@ def _num(x, name, positive=True):
         raise ValueError("%s must be > 0" % name)
     if not positive and x < 0:
         raise ValueError("%s must be >= 0" % name)
-    return float(x)
+    return float(x)  # not money: capacity/latency model scalar
 
 
 def little_residence_ms(n, service_ms, servers):
@@ -21,7 +21,7 @@ def little_residence_ms(n, service_ms, servers):
     return max(s, n * s / c)
 
 
-def max_service_ms(target_ms, n, servers, tail_factor=1.0):
+def max_service_ms(target_ms, n, servers, tail_factor=1.0):  # not money: latency tail factor
     """Largest per-request service time that keeps the closed-loop p95 under target, with p95 = tail_factor * mean."""
     t, n, c, tf = _num(target_ms, "target_ms"), _num(n, "n"), _num(servers, "servers"), _num(tail_factor, "tail_factor")
     return t / tf if n <= c else t * c / (n * tf)
@@ -37,7 +37,7 @@ def peak_rps(n_sessions, think_s, response_s, peak_factor):
 
 
 def db_size_gib(users, per_user_kib, index_factor):
-    return _num(users, "users", False) * _num(per_user_kib, "per_user_kib") * _num(index_factor, "index_factor") / 1024.0 / 1024.0
+    return _num(users, "users", False) * _num(per_user_kib, "per_user_kib") * _num(index_factor, "index_factor") / 1024.0 / 1024.0  # not money: KiB to GiB
 
 
 def retained_db_gib(users, active_fraction, seasons_kept, per_user_kib, index_factor):
@@ -53,15 +53,15 @@ def memory_headroom_gib(total_ram_gib, components):
 
 
 def pbkdf2_cost_ms(iterations, us_per_iteration):
-    return _num(iterations, "iterations") * _num(us_per_iteration, "us_per_iteration") / 1000.0
+    return _num(iterations, "iterations") * _num(us_per_iteration, "us_per_iteration") / 1000.0  # not money: us to ms
 
 
 def login_capacity_per_s(slots, cost_ms):
-    return _num(slots, "slots") * 1000.0 / _num(cost_ms, "cost_ms")
+    return _num(slots, "slots") * 1000.0 / _num(cost_ms, "cost_ms")  # not money: ms to seconds
 
 
 def pool_size(rps, db_ms, safety, min_pool):
-    return max(int(_num(min_pool, "min_pool")), math.ceil(_num(rps, "rps") * _num(db_ms, "db_ms") / 1000.0 * _num(safety, "safety")))
+    return max(int(_num(min_pool, "min_pool")), math.ceil(_num(rps, "rps") * _num(db_ms, "db_ms") / 1000.0 * _num(safety, "safety")))  # not money: ms to seconds
 
 
 def queue_wait_ms(queue_max, service_ms, servers):
@@ -108,7 +108,7 @@ def report(p=None, bench=None):
         "login_peak_arrival_per_s": rps_peak * a["login_fraction_of_requests"],
         "db_pool_needed": pool_size(rps_peak, a["db_ms_per_request"], a["db_pool_safety"], a["db_pool_min"]),
     }
-    r["memory_headroom_pct"] = 100.0 * r["memory_headroom_gib"] / a["vm_ram_gib"]
+    r["memory_headroom_pct"] = 100.0 * r["memory_headroom_gib"] / a["vm_ram_gib"]  # not money: RAM percentage
     r["doc_tokens"] = [
         "%.2f GiB" % r["db_all_users_active_gib"], "%.2f GiB" % r["db_half_active_gib"], "%.2f GiB" % r["db_retained_default_gib"],
         "%.2f GiB" % r["db_retained_alt_gib"], "%.1f GiB" % r["memory_total_gib"], "%.1f GiB" % r["memory_headroom_gib"],

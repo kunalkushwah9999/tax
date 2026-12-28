@@ -1,0 +1,586 @@
+{
+  "pack_id": "SURCHARGE_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "scenarios": [
+    {
+      "id": "SUR-01",
+      "description": "Zero total income NEW regime -> zero surcharge.",
+      "derivation": "TI=0.00 <= 50,00,000.00 -> band rate 0.00 -> surcharge=0.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "0.00",
+        "normal_rate_tax": "0.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "0.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "0.00"
+      }
+    },
+    {
+      "id": "SUR-02",
+      "description": "Exact 50,00,000.00 upper-inclusive threshold NEW regime -> zero surcharge.",
+      "derivation": "TI=50,00,000.00 falls in (0, 50,00,000.00] 0% band; normal tax at 50L NEW = 10,80,000.00; surcharge = 0.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "5000000.00",
+        "normal_rate_tax": "1080000.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "0.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "1080000.00"
+      }
+    },
+    {
+      "id": "SUR-03",
+      "description": "50,00,000.01 (50L + 1 paisa) NEW regime WITH explicit boundary tax -> surcharge 0.01.",
+      "derivation": "With explicit tax_at_thresholds(50L)=10,80,000.00, max_allowed=10,80,000.01 -> surcharge=0.01, MR=1,07,999.99, tax_plus_surcharge=10,80,000.01.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "5000000.01",
+        "normal_rate_tax": "1080000.00",
+        "special_rate_tax_by_bucket": {},
+        "tax_at_thresholds": {
+          "5000000.00": {
+            "uncapped_tax": "1080000.00",
+            "capped_15_tax": "0.00"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "0.01",
+        "marginal_relief": "107999.99",
+        "tax_plus_surcharge": "1080000.01"
+      }
+    },
+    {
+      "id": "SUR-03B",
+      "description": "50,00,000.01 (50L + 1 paisa) NEW regime WITHOUT tax_at_thresholds -> inferred sub-paisa ceiling.",
+      "derivation": "Without tax_at_thresholds, inferred T(50L)=10,80,000-0.003=10,79,999.997, +0.01=10,80,000.007 floored=10,80,000.00 -> surcharge=0.00, MR=1,08,000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "5000000.01",
+        "normal_rate_tax": "1080000.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "0.00",
+        "marginal_relief": "108000.00",
+        "tax_plus_surcharge": "1080000.00"
+      }
+    },
+    {
+      "id": "SUR-03C",
+      "description": "50,00,000.02 (50L + 2 paise) NEW regime WITHOUT tax_at_thresholds -> surcharge 0.01.",
+      "derivation": "At 50L+0.02, 0.30*0.02=0.006 -> basic tax=10,80,000.01; inferred T(50L)=10,80,000.004, +0.02=10,80,000.024 floored=10,80,000.02 -> surcharge=0.01, tax_plus_surcharge=10,80,000.02.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "5000000.02",
+        "normal_rate_tax": "1080000.01",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "0.01",
+        "marginal_relief": "107999.99",
+        "tax_plus_surcharge": "1080000.02"
+      }
+    },
+    {
+      "id": "SUR-04",
+      "description": "50,01,000.00 (50L + 1,000) NEW regime -> marginal relief at 50L.",
+      "derivation": "Tax at 50L=10,80,000.00; tax at 50,01,000=10,80,300.00; raw 10% surcharge=1,08,030.00. Cap=10,80,000+1,000=10,81,000 -> surcharge=700.00, MR=1,07,330.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "5001000.00",
+        "normal_rate_tax": "1080300.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "700.00",
+        "marginal_relief": "107330.00",
+        "tax_plus_surcharge": "1081000.00"
+      }
+    },
+    {
+      "id": "SUR-05",
+      "description": "60,00,000.00 NEW regime -> full 10% surcharge without marginal relief.",
+      "derivation": "Tax at 60L NEW=13,80,000.00; raw 10% surcharge=1,38,000.00; payable=15,18,000 <= 10,80,000+10,00,000 -> MR=0.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "6000000.00",
+        "normal_rate_tax": "1380000.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "138000.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "1518000.00"
+      }
+    },
+    {
+      "id": "SUR-06",
+      "description": "99,99,999.99 (1Cr - 0.01) OLD regime -> 10% band.",
+      "derivation": "TI=99,99,999.99 <= 1Cr; tax=28,12,500.00 -> 10% surcharge=2,81,250.00, payable=30,93,750.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "total_income": "9999999.99",
+        "normal_rate_tax": "2812500.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "281250.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "3093750.00"
+      }
+    },
+    {
+      "id": "SUR-07",
+      "description": "Exact 1,00,00,000.00 (1Cr) OLD regime -> inclusive 10% band.",
+      "derivation": "TI=1,00,00,000.00 falls in (50L, 1Cr]; tax=28,12,500.00 -> 10% surcharge=2,81,250.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "total_income": "10000000.00",
+        "normal_rate_tax": "2812500.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "281250.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "3093750.00"
+      }
+    },
+    {
+      "id": "SUR-08",
+      "description": "1,00,00,000.01 (1Cr + 0.01) OLD without tax_at_thresholds -> inferred exact ceiling.",
+      "derivation": "Raw 15% surcharge=4,21,875.00; inferred T(1Cr)=28,12,500-0.003=28,12,499.997, payable(1Cr)=30,93,749.9967, +0.01=30,93,750.0067 floored=30,93,750.00 -> surcharge=2,81,250.00, MR=1,40,625.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "total_income": "10000000.01",
+        "normal_rate_tax": "2812500.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "281250.00",
+        "marginal_relief": "140625.00",
+        "tax_plus_surcharge": "3093750.00"
+      }
+    },
+    {
+      "id": "SUR-09",
+      "description": "1,00,00,000.01 (1Cr + 0.01) OLD WITH explicit tax_at_thresholds.",
+      "derivation": "Explicit tax(1Cr)=28,12,500.00 -> payable(1Cr)=30,93,750.00, max_allowed=30,93,750.01 -> surcharge=2,81,250.01, MR=1,40,624.99.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "total_income": "10000000.01",
+        "normal_rate_tax": "2812500.00",
+        "special_rate_tax_by_bucket": {},
+        "tax_at_thresholds": {
+          "10000000.00": {
+            "uncapped_tax": "2812500.00",
+            "capped_15_tax": "0.00"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "281250.01",
+        "marginal_relief": "140624.99",
+        "tax_plus_surcharge": "3093750.01"
+      }
+    },
+    {
+      "id": "SUR-10",
+      "description": "1,00,01,000.00 (1Cr + 1,000) OLD -> marginal relief at 1Cr.",
+      "derivation": "Tax=28,12,800.00, raw 15%=4,21,920.00. Payable(1Cr)=30,93,750.00 + 1,000=30,94,750.00 -> surcharge=2,81,950.00, MR=1,39,970.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "total_income": "10001000.00",
+        "normal_rate_tax": "2812800.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "281950.00",
+        "marginal_relief": "139970.00",
+        "tax_plus_surcharge": "3094750.00"
+      }
+    },
+    {
+      "id": "SUR-11",
+      "description": "Exact 2,00,00,000.00 (2Cr) NEW regime -> inclusive 15% band.",
+      "derivation": "Tax=55,80,000.00; 15% surcharge=8,37,000.00; total payable=64,17,000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "20000000.00",
+        "normal_rate_tax": "5580000.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "837000.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "6417000.00"
+      }
+    },
+    {
+      "id": "SUR-12",
+      "description": "2,00,01,000.00 (2Cr + 1,000) NEW regime -> marginal relief jumping 15% -> 25%.",
+      "derivation": "Tax=55,80,300.00; raw 25%=13,95,075.00; cap=64,17,000+1,000=64,18,000 -> surcharge=8,37,700.00, MR=5,57,375.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "20001000.00",
+        "normal_rate_tax": "5580300.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "837700.00",
+        "marginal_relief": "557375.00",
+        "tax_plus_surcharge": "6418000.00"
+      }
+    },
+    {
+      "id": "SUR-13",
+      "description": "Exact 5,00,00,000.00 (5Cr) OLD regime -> inclusive 25% band.",
+      "derivation": "Tax=1,48,12,500.00; 25% surcharge=37,03,125.00; payable=1,85,15,625.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "total_income": "50000000.00",
+        "normal_rate_tax": "14812500.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "3703125.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "18515625.00"
+      }
+    },
+    {
+      "id": "SUR-14",
+      "description": "5,00,01,000.00 (5Cr + 1,000) OLD regime -> marginal relief jumping 25% -> 37%.",
+      "derivation": "Tax=1,48,12,800.00; raw 37%=54,80,736.00; payable(5Cr)+1,000=1,85,16,625.00 -> surcharge=37,03,825.00, MR=17,76,911.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "total_income": "50001000.00",
+        "normal_rate_tax": "14812800.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "3703825.00",
+        "marginal_relief": "1776911.00",
+        "tax_plus_surcharge": "18516625.00"
+      }
+    },
+    {
+      "id": "SUR-15",
+      "description": "5,00,01,000.00 (5Cr + 1,000) NEW regime -> capped at 25% u/s 115BAC(1A), zero MR.",
+      "derivation": "Under NEW s.115BAC(1A) max rate is 25% even >5Cr; tax=1,45,80,300.00; 25% surcharge=36,45,075.00; no band jump at 5Cr.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "50001000.00",
+        "normal_rate_tax": "14580300.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "3645075.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "18225375.00"
+      }
+    },
+    {
+      "id": "SUR-16",
+      "description": "6,00,00,000.00 (6Cr) OLD regime -> un-relieved 37% surcharge.",
+      "derivation": "Tax=1,78,12,500.00; 37% surcharge=65,90,625.00; payable=2,44,03,125.00 <= 1,85,15,625 + 1,00,00,000.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "total_income": "60000000.00",
+        "normal_rate_tax": "17812500.00",
+        "special_rate_tax_by_bucket": {}
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "6590625.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "24403125.00"
+      }
+    },
+    {
+      "id": "SUR-17",
+      "description": "3,00,00,000.00 (3Cr) NEW pure LTCG_112A -> capped at 15%.",
+      "derivation": "LTCG_112A tax=37,34,375.00; band rate 25% capped at L_CAPPED_15_MAX_RATE=15% -> surcharge=5,60,156.25.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "30000000.00",
+        "normal_rate_tax": "0.00",
+        "special_rate_tax_by_bucket": {
+          "LTCG_112A": "3734375.00"
+        },
+        "capped_15_income": "30000000.00"
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "560156.25",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "4294531.25"
+      }
+    },
+    {
+      "id": "SUR-18",
+      "description": "3,00,00,000.00 (3Cr) OLD normal 1.5Cr + STCG_111A 1.5Cr -> exclusion proviso keeps normal at 15% too.",
+      "derivation": "TI=3Cr > 2Cr, but TI_excl_capped=1.5Cr <= 2Cr -> exclusion proviso keeps uncapped_rate=15% and capped=15%; total basic=73,12,500 -> surcharge=10,96,875.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "total_income": "30000000.00",
+        "normal_rate_tax": "4312500.00",
+        "special_rate_tax_by_bucket": {
+          "STCG_111A": "3000000.00"
+        },
+        "capped_15_income": "15000000.00"
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "1096875.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "8409375.00"
+      }
+    },
+    {
+      "id": "SUR-19",
+      "description": "6,00,00,000.00 (6Cr) OLD normal 3Cr + LTCG_112A 3Cr -> normal capped to 25% (>2Cr <=5Cr), 112A at 15%.",
+      "derivation": "TI=6Cr > 5Cr, TI_excl_capped=3Cr is in (2Cr, 5Cr] so normal taxed at 25% (22,03,125.00) + LTCG_112A at 15% (5,60,156.25) = 27,63,281.25.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "total_income": "60000000.00",
+        "normal_rate_tax": "8812500.00",
+        "special_rate_tax_by_bucket": {
+          "LTCG_112A": "3734375.00"
+        },
+        "capped_15_income": "30000000.00"
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "2763281.25",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "15310156.25"
+      }
+    },
+    {
+      "id": "SUR-20",
+      "description": "3,00,00,000.00 (3Cr) NEW VDA_115BBH + WINNINGS_115BB -> NOT 15%-capped (full 25%).",
+      "derivation": "VDA_115BBH (60,00,000) and WINNINGS_115BB (30,00,000) are in L_UNCAPPED_SPECIAL_BUCKETS -> 25% of 90,00,000 = 22,50,000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "30000000.00",
+        "normal_rate_tax": "0.00",
+        "special_rate_tax_by_bucket": {
+          "VDA_115BBH": "6000000.00",
+          "WINNINGS_115BB": "3000000.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "2250000.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "11250000.00"
+      }
+    },
+    {
+      "id": "SUR-21",
+      "description": "6,00,00,000.00 (6Cr) OLD normal 4Cr + VDA_115BBH 2Cr -> full 37% on both.",
+      "derivation": "Total basic tax = 1,18,12,500 + 60,00,000 = 1,78,12,500; VDA uncapped so full 37% = 65,90,625.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "OLD",
+        "total_income": "60000000.00",
+        "normal_rate_tax": "11812500.00",
+        "special_rate_tax_by_bucket": {
+          "VDA_115BBH": "6000000.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "6590625.00",
+        "marginal_relief": "0.00",
+        "tax_plus_surcharge": "24403125.00"
+      }
+    },
+    {
+      "id": "SUR-22",
+      "description": "Dual-threshold proviso MR: NEW normal=2Cr+1,000 + LTCG_112A=50L (TI=2.50Cr+1,000).",
+      "derivation": "TI_excl_capped crosses 2Cr by 1,000 -> boundary state at TI_excl_capped=2Cr gives 15% on 62,05,000 = 9,30,750 surcharge, payable=71,35,750 -> cap at 71,36,750 -> surcharge=9,31,450.00, MR=5,57,375.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "25001000.00",
+        "normal_rate_tax": "5580300.00",
+        "special_rate_tax_by_bucket": {
+          "LTCG_112A": "625000.00"
+        },
+        "capped_15_income": "5000000.00"
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "931450.00",
+        "marginal_relief": "557375.00",
+        "tax_plus_surcharge": "7136750.00"
+      }
+    },
+    {
+      "id": "SUR-23",
+      "description": "RD-SUR-01 ORDER_DEPENDENT when capped_15_income omitted above 2Cr with normal + 112A.",
+      "derivation": "ESTIMATE_CAPPED_INCOME_FROM_TAX infers 1Cr capped -> TI_excl=1.5Cr -> 15% on 53.3L = 7,99,500.00; USE_TOTAL_INCOME_THRESHOLD applies 25% on 40.8L + 15% on 12.5L = 12,07,500.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "25000000.00",
+        "normal_rate_tax": "4080000.00",
+        "special_rate_tax_by_bucket": {
+          "LTCG_112A": "1250000.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": true,
+        "surcharge_amount": "799500.00",
+        "alternative_total": {
+          "SURCHARGE:RD-SUR-01=USE_TOTAL_INCOME_THRESHOLD": "1207500.00"
+        },
+        "tax_plus_surcharge": "6129500.00"
+      }
+    },
+    {
+      "id": "SUR-24",
+      "description": "RD-SUR-02 ORDER_DEPENDENT at 50L+1,000 when tax_at_thresholds omitted with mixed normal+112A.",
+      "derivation": "NORMAL_ON_TOP peels 300 -> surcharge=700.00; SPECIAL_ON_TOP peels 125 from 112A -> surcharge=875.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "5001000.00",
+        "normal_rate_tax": "500000.00",
+        "special_rate_tax_by_bucket": {
+          "LTCG_112A": "375000.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": true,
+        "surcharge_amount": "700.00",
+        "alternative_total": {
+          "SURCHARGE:RD-SUR-02=SPECIAL_ON_TOP": "875.00"
+        },
+        "tax_plus_surcharge": "875700.00"
+      }
+    },
+    {
+      "id": "SUR-25",
+      "description": "Pure LTCG_112A (normal=0) at 50L+1,000 -> peels from 112A automatically, no divergence.",
+      "derivation": "Normal tax is 0.00 so excess 1,000 can only come from LTCG_112A (125 tax); payable(50L)=6,09,375 -> max_allowed=6,10,375 -> surcharge=875.00, MR=60,075.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "regime": "NEW",
+        "total_income": "5001000.00",
+        "normal_rate_tax": "0.00",
+        "special_rate_tax_by_bucket": {
+          "LTCG_112A": "609500.00"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": false,
+        "surcharge_amount": "875.00",
+        "marginal_relief": "60075.00",
+        "tax_plus_surcharge": "610375.00"
+      }
+    }
+  ]
+}

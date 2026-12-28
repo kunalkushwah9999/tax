@@ -1,0 +1,51 @@
+{
+  "pack_id": "BUSINESS_BP_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "R11",
+  "depends_on_contracts": [
+    "ICI_0_1"
+  ],
+  "description": "FY2025-26 books-based PGBP adjustments: block-of-assets WDV depreciation (with half-year rule), s.40A(3) cash disallowance > Rs 10,000, s.43B unpaid statutory addback, and s.44AB audit flag.",
+  "entrypoints": {
+    "python": "reference_model.py",
+    "functions": [
+      "run",
+      "compute"
+    ]
+  },
+  "parameters": {
+    "legal": {
+      "L_40A3_CASH_CAP": {
+        "value": "10000.00",
+        "citations": {
+          "IT_ACT_1961": "s.40A(3)",
+          "IT_ACT_2025": "UNMAPPED"
+        },
+        "reading_level": "SECONDARY_SOURCE"
+      },
+      "L_44AB_TURNOVER": {
+        "value": "10000000.00",
+        "citations": {
+          "IT_ACT_1961": "s.44AB(a)",
+          "IT_ACT_2025": "UNMAPPED"
+        },
+        "reading_level": "OFFICIAL_SUMMARY_READ"
+      }
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

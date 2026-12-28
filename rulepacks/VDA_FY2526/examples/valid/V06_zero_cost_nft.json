@@ -1,0 +1,16 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "transfers": [
+    {
+      "id": "V06_NFT",
+      "transfer_date": "2025-10-05",
+      "asset_symbol": "NFT01",
+      "currency": "INR",
+      "tx_type": "NFT_SALE",
+      "vda_category": "NFT",
+      "full_value_of_consideration": "25000.00",
+      "cost_of_acquisition": "0.00"
+    }
+  ]
+}

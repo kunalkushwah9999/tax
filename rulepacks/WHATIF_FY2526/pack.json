@@ -1,0 +1,36 @@
+{
+  "pack_id": "WHATIF_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "DEV-03",
+  "depends_on_contracts": [],
+  "description": "FY2025-26 pure counterfactual what-if engine computing signed scenario deltas against an injected compute() callable (or precomputed snapshots), enforcing R8 belated-filer suppression and MAX_SCENARIOS cap.",
+  "entrypoints": {
+    "python": "reference_model.py",
+    "functions": ["run", "compute", "run_json"]
+  },
+  "parameters": {
+    "legal": {
+      "L_TIMELY_OPT_OUT_STATUSES": {"value": ["ON_TIME"], "citations": {"IT_ACT_1961": "ss.115BAC(6), 139(1), 139(4)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_MAX_SCENARIOS": {"value": 10, "citations": {"IT_ACT_1961": "Product Operational Cap", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "SECONDARY_SOURCE"}
+    },
+    "reading": {
+      "RD-WHAT-01": {"value": "NET_TAX_PAYABLE", "citations": {"IT_ACT_1961": "s.140A / Counterfactual Metric Selection", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"},
+      "RD-WHAT-02": {"value": "BLOCK_REVISED_REGIME_SWITCH", "citations": {"IT_ACT_1961": "ss.115BAC(6), 139(5) Revised Return Opt-Out", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"}
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

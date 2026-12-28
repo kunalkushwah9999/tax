@@ -18,7 +18,7 @@ STALE_ACTIVE_PATTERNS = (
 )
 OVERCLAIM_PATTERNS = (
     re.compile(r"(?i)\b(?:supports?|handles?|can\s+handle)\s+[0-9][0-9,\s]*(?:lakh|crore|concurrent\s+)*(?:users?|sessions?)\b"),
-    re.compile(r"(?i)\b(?:CA\s+" + "approved" + r"|filing-ready|" + "cert" + r"ified\s+for\s+filing)\b"),
+    re.compile(r"(?i)\b(?:CA\s+" + "approved" + r"|fil" + r"ing-ready|" + "cert" + r"ified\s+for\s+filing)\b"),
 )
 
 

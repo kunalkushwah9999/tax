@@ -1,0 +1,9 @@
+{
+  "status": "CALCULATED_UNAPPROVED",
+  "interest_234a": "200.00",
+  "interest_234b": "1000.00",
+  "interest_234c": "1010.00",
+  "fee_234f": "5000.00",
+  "total_interest_and_fee": "7210.00",
+  "order_dependent": false
+}

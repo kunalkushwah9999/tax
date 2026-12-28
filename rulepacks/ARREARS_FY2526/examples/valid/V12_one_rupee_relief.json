@@ -1,0 +1,15 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "form10e_filed": true,
+  "current_tax_with_arrears": "10001.00",
+  "current_tax_without_arrears": "5000.00",
+  "prior_years": [
+    {
+      "fy": "FY2024-25",
+      "tax_with_share": "7000.00",
+      "tax_without_share": "2000.00",
+      "params_verified": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "transfers": [
+    {
+      "id": "I07_BAD_TDS",
+      "transfer_date": "2025-09-01",
+      "asset_symbol": "BTC",
+      "currency": "INR",
+      "full_value_of_consideration": "1000.00",
+      "cost_of_acquisition": "500.00",
+      "tds_194s": "1000.01"
+    }
+  ]
+}

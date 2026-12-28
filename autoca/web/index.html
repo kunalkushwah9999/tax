@@ -3,34 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
-  <title>AutoCA v9 — Enterprise Indian TaxTech Platform</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="description" content="LowTax — Simple Indian Income Tax (FY 2025-26 / TY 2026-27), GST, TDS and TCS workspace. Draft preview; not for official CBDT/GSTN filing.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:title" content="LowTax — Indian Tax &amp; Business Workspace (Draft)">
+  <meta property="og:description" content="Side-by-side Old vs New regime computation, capital gains FIFO, GST GSTR-1/2B/3B draft recon, and TDS/TCS compliance tools (draft preview).">
+  <meta property="og:type" content="website">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <title>LowTax — Indian Tax &amp; Business Platform</title>
   <link rel="stylesheet" href="/styles/app.css">
 </head>
-<body>
+<body class="easy-mode">
   <a class="skip-link" href="#main-app">Skip to main content</a>
 
   <div class="status-strip" role="status">
     <span class="status-dot" aria-hidden="true"></span>
-    <span id="draft-banner-text">DRAFT — CALCULATED_UNAPPROVED — Not reviewed by a CA — Not for electronic filing (0/30 golden &amp; 0/12 ITR CA sign-offs)</span>
+    <span id="draft-banner-text">DRAFT preview · Not CA-reviewed or filed yet. Review with a CA before filing.</span>
   </div>
 
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="logo-mark" aria-hidden="true">A</div>
+        <div class="logo-mark" aria-hidden="true">L</div>
         <div>
-          <div class="brand-name" id="brand-title">AutoCA</div>
-          <div class="brand-sub" id="brand-sub">Multi-Act Exact C++20 Engine · ITA 1961 (FY25-26) &amp; ITA 2025 (TY26-27)</div>
+          <h1 class="brand-name" id="brand-title">LowTax</h1>
+          <div class="brand-sub" id="brand-sub">Reduce extra tax. Pay only valid tax.</div>
         </div>
       </div>
       <div class="topbar-actions">
-        <select id="period-select" class="period-select" aria-label="Tax Period">
+        <button id="privacy-btn" type="button" class="btn btn-ghost btn-sm privacy-btn" aria-pressed="false" aria-label="Hide sensitive rupee figures and personal data">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span id="privacy-btn-lbl">Hide ₹</span>
+        </button>
+        <div class="mode-switch" role="group" aria-label="View complexity mode">
+          <button id="mode-simple-btn" type="button" class="mode-btn" aria-pressed="true">Simple</button>
+          <button id="mode-pro-btn" type="button" class="mode-btn" aria-pressed="false">CA Pro</button>
+        </div>
+        <select id="period-select" class="period-select pro-only-hdr" aria-label="Tax Period">
           <option value="FY2025-26" selected>FY 2025-26 (ITA 1961)</option>
           <option value="TY2026-27">TY 2026-27 (ITA 2025)</option>
         </select>
-        <span id="engine-pill" class="pill pill-mint">C++20 Exact</span>
-        <span id="auth-pill" class="pill pill-info">Demo Mode</span>
+        <span id="engine-pill" class="pill pill-mint pro-only-hdr">C++20 Exact</span>
+        <span id="auth-pill" class="pill pill-info pro-only-hdr">Demo Mode</span>
         <button id="lang-btn" type="button" class="btn btn-ghost btn-sm">हिंदी (Draft)</button>
       </div>
     </div>
@@ -40,12 +56,12 @@
     <div class="tabbar-inner">
       <button type="button" class="tab-btn" data-tab="studio" aria-current="page" id="tab-lbl-studio">Tax Studio</button>
       <button type="button" class="tab-btn" data-tab="import" id="tab-lbl-import">Smart Import</button>
-      <button type="button" class="tab-btn" data-tab="optimizer" id="tab-lbl-optimizer">Tax Saver</button>
-      <button type="button" class="tab-btn" data-tab="planners" id="tab-lbl-planners">Advance Tax &amp; CTC</button>
-      <button type="button" class="tab-btn" data-tab="ais" id="tab-lbl-ais">AIS / 26AS Sync</button>
-      <button type="button" class="tab-btn" data-tab="notice" id="tab-lbl-notice">Notice Doctor</button>
-      <button type="button" class="tab-btn" data-tab="gst" id="tab-lbl-gst">GST &amp; TDS</button>
-      <button type="button" class="tab-btn" data-tab="firm" id="tab-lbl-firm">CA Firm Desk</button>
+      <button type="button" class="tab-btn" data-tab="optimizer" data-tier="pro" id="tab-lbl-optimizer">Tax Saver</button>
+      <button type="button" class="tab-btn" data-tab="planners" data-tier="pro" id="tab-lbl-planners">Advance Tax &amp; CTC</button>
+      <button type="button" class="tab-btn" data-tab="ais" data-tier="pro" id="tab-lbl-ais">AIS / 26AS Sync</button>
+      <button type="button" class="tab-btn" data-tab="notice" data-tier="pro" id="tab-lbl-notice">Notice Doctor</button>
+      <button type="button" class="tab-btn" data-tab="gst" data-tier="pro" id="tab-lbl-gst">GST &amp; TDS</button>
+      <button type="button" class="tab-btn" data-tab="firm" data-tier="pro" id="tab-lbl-firm">CA Firm Desk</button>
       <button type="button" class="tab-btn" data-tab="vault" id="tab-lbl-vault">Saved &amp; Account</button>
     </div>
   </nav>
@@ -64,6 +80,129 @@
     <!-- TAB 1: TAX STUDIO -->
     <section data-panel="studio" class="studio-layout">
       <div class="studio-inputs">
+        <div id="easy-card" class="easy-card">
+          <div class="easy-head">
+            <div>
+              <h2 class="easy-title" id="easy-title">Quick Tax Check — 30 Seconds</h2>
+              <p class="easy-sub" id="easy-sub">Pick who you are, enter 3 numbers, and see your best tax option instantly.</p>
+            </div>
+            <div class="easy-badges">
+              <span class="pill pill-mint" id="easy-badge">Auto Background Engine</span>
+              <span class="pill pill-info" id="easy-local-badge">Local &amp; Private</span>
+            </div>
+          </div>
+
+          <div class="easy-role-grid" role="group" aria-label="Choose your taxpayer profile">
+            <button type="button" class="easy-role-btn" data-easy-role="salaried" aria-pressed="true">
+              <span class="role-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+              </span>
+              <span class="role-name" id="easy-role-sal-name">Salaried / Job</span>
+              <span class="role-desc" id="easy-role-sal-desc">Salary &amp; Form 16</span>
+            </button>
+            <button type="button" class="easy-role-btn" data-easy-role="shop" aria-pressed="false">
+              <span class="role-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M9 20v-6h6v6"/></svg>
+              </span>
+              <span class="role-name" id="easy-role-shop-name">Dukaandaar / Shop</span>
+              <span class="role-desc" id="easy-role-shop-desc">44AD · 6% / 8% profit</span>
+            </button>
+            <button type="button" class="easy-role-btn" data-easy-role="freelancer" aria-pressed="false">
+              <span class="role-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>
+              </span>
+              <span class="role-name" id="easy-role-free-name">Freelancer</span>
+              <span class="role-desc" id="easy-role-free-desc">44ADA · 50% taxable</span>
+            </button>
+            <button type="button" class="easy-role-btn" data-easy-role="investor" aria-pressed="false">
+              <span class="role-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+              </span>
+              <span class="role-name" id="easy-role-inv-name">Investor</span>
+              <span class="role-desc" id="easy-role-inv-desc">Salary + stocks / MF</span>
+            </button>
+          </div>
+
+          <div id="easy-fields-grid" class="easy-fields easy-fields-3">
+            <div class="field">
+              <label for="easy-income" id="easy-income-label">Annual Salary (₹)</label>
+              <div class="rupee-wrap">
+                <span class="rupee-prefix" aria-hidden="true">₹</span>
+                <input id="easy-income" type="text" inputmode="decimal" placeholder="18,00,000" value="1800000.00" autocomplete="off">
+              </div>
+              <div id="easy-income-hint" class="unit-hint"></div>
+            </div>
+            <div class="field hidden" id="easy-cash-wrap">
+              <label for="easy-cash-income" id="easy-cash-label">Cash Sales (₹, optional)</label>
+              <div class="rupee-wrap">
+                <span class="rupee-prefix" aria-hidden="true">₹</span>
+                <input id="easy-cash-income" type="text" inputmode="decimal" placeholder="0" value="0.00" autocomplete="off">
+              </div>
+              <div id="easy-cash-hint" class="unit-hint"></div>
+            </div>
+            <div class="field">
+              <label for="easy-invest" id="easy-invest-label">Investments (80C / PPF, ₹)</label>
+              <div class="rupee-wrap">
+                <span class="rupee-prefix" aria-hidden="true">₹</span>
+                <input id="easy-invest" type="text" inputmode="decimal" placeholder="1,10,000" value="110000.00" autocomplete="off">
+              </div>
+              <div id="easy-invest-hint" class="unit-hint"></div>
+            </div>
+            <div class="field">
+              <label for="easy-tds" id="easy-tds-label">TDS Already Paid (₹)</label>
+              <div class="rupee-wrap">
+                <span class="rupee-prefix" aria-hidden="true">₹</span>
+                <input id="easy-tds" type="text" inputmode="decimal" placeholder="1,45,000" value="145000.00" autocomplete="off">
+              </div>
+              <div id="easy-tds-hint" class="unit-hint"></div>
+            </div>
+          </div>
+
+          <div id="tri-check-box" class="tri-box" aria-labelledby="tri-heading">
+            <div class="tri-heading" id="tri-heading">Quick Confirm (Haan / Nahi / Pata nahi)</div>
+            <div class="tri-row">
+              <span class="tri-q" id="tri-q-other">Any other income (FD interest, rent, shares)?</span>
+              <div class="tri-btns" role="group" aria-label="Any other income">
+                <button type="button" class="tri-btn" data-tri-key="other" data-tri-val="HAAN" aria-pressed="false">Haan</button>
+                <button type="button" class="tri-btn" data-tri-key="other" data-tri-val="NAHI" aria-pressed="false">Nahi</button>
+                <button type="button" class="tri-btn" data-tri-key="other" data-tri-val="PATA_NAHI" aria-pressed="false">Pata nahi</button>
+              </div>
+            </div>
+            <div class="tri-row">
+              <span class="tri-q" id="tri-q-ded">Are all tax-saving proofs (80C / 80D) confirmed?</span>
+              <div class="tri-btns" role="group" aria-label="Tax-saving proofs confirmed">
+                <button type="button" class="tri-btn" data-tri-key="ded" data-tri-val="HAAN" aria-pressed="false">Haan</button>
+                <button type="button" class="tri-btn" data-tri-key="ded" data-tri-val="NAHI" aria-pressed="false">Nahi</button>
+                <button type="button" class="tri-btn" data-tri-key="ded" data-tri-val="PATA_NAHI" aria-pressed="false">Pata nahi</button>
+              </div>
+            </div>
+            <div class="tri-row">
+              <span class="tri-q" id="tri-q-special">Foreign assets, company director, or unlisted shares?</span>
+              <div class="tri-btns" role="group" aria-label="Special disclosures">
+                <button type="button" class="tri-btn" data-tri-key="special" data-tri-val="HAAN" aria-pressed="false">Haan</button>
+                <button type="button" class="tri-btn" data-tri-key="special" data-tri-val="NAHI" aria-pressed="false">Nahi</button>
+                <button type="button" class="tri-btn" data-tri-key="special" data-tri-val="PATA_NAHI" aria-pressed="false">Pata nahi</button>
+              </div>
+            </div>
+            <div id="tri-needs-info-host" class="mt-sm" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="easy-cta-row">
+            <button id="easy-calc-btn" type="button" class="btn-cta">Check My Tax →</button>
+            <button id="deep-check-btn" type="button" class="btn-ghost">Run Full AutoCA Deep Check</button>
+            <div id="easy-feedback" class="muted" role="status" aria-live="polite"></div>
+          </div>
+          <div id="deep-check-result" class="alert hidden mt-sm mono" role="status" aria-live="polite"></div>
+
+          <div class="easy-trust">
+            <span class="easy-trust-item" id="easy-trust-1">✓ Old vs New auto-compare</span>
+            <span class="easy-trust-item" id="easy-trust-2">✓ Heavy checks run in background</span>
+            <span class="easy-trust-item" id="easy-trust-3">✓ Private local workspace</span>
+          </div>
+        </div>
+
+        <div class="section-divider" id="easy-divider">Optional: fine-tune full details (auto-synced)</div>
+
         <form id="tax-form" novalidate>
           <details class="card accordion" open>
             <summary class="card-head">
@@ -72,7 +211,13 @@
             </summary>
             <div class="card-body grid-2">
               <div class="field"><label for="in-label">Return Label</label><input id="in-label" type="text" value="Bengaluru Tech Salaried (₹18L)"></div>
-              <div class="field"><label for="in-dob">Date of Birth (YYYY-MM-DD)</label><input id="in-dob" type="text" value="1994-08-12"></div>
+              <div class="field">
+                <label for="in-dob">Date of Birth (masked)</label>
+                <div class="secret-wrap">
+                  <input id="in-dob" type="password" value="" placeholder="YYYY-MM-DD" autocomplete="off" autocapitalize="off" spellcheck="false">
+                  <button type="button" class="secret-toggle" data-reveal-for="in-dob" aria-pressed="false" aria-label="Show or hide Date of Birth">Show</button>
+                </div>
+              </div>
               <div class="field">
                 <label for="in-residency">Residency Status</label>
                 <select id="in-residency">
@@ -244,7 +389,7 @@
           <details class="card accordion">
             <summary class="card-head">
               <span class="head-title" id="sec-taxpaid">7. Taxes Paid, Advance Tax &amp; CA Flags</span>
-              <span class="head-meta">TDS, Q1–Q4, 0.001% Escalation Signals</span>
+              <span class="head-meta">TDS, Q1-Q4, Review Signals</span>
             </summary>
             <div class="card-body grid-2">
               <div class="field"><label for="in-cr-tds">TDS Deducted (Form 26AS, ₹)</label><input id="in-cr-tds" type="text" value="145000.00"></div>
@@ -280,6 +425,22 @@
         <div id="chart-card" class="card hidden"></div>
         <div id="escalation-card" class="card hidden"></div>
         <div id="compliance-card" class="card hidden"></div>
+        <div id="verifier-card" class="card">
+          <div class="row-between">
+            <h3 id="verifier-title">Dual-Engine Cross-Check &amp; Escalation Metrics</h3>
+            <span id="verifier-state-pill" class="pill pill-info">DRAFT_UNAPPROVED</span>
+          </div>
+          <p class="muted mt-sm" id="verifier-sub">Path A (C++20 int128) vs Path B (Python rulepacks / exact-paise v2 covering surcharge, CG, VDA, 44AD/44ADA). Mathematical match is NOT independent CA approval (0/30 golden &amp; 0/12 ITR PENDING).</p>
+          <div class="action-bar mt-sm">
+            <button id="btn-dual-verify" type="button" class="btn btn-secondary btn-sm">Run Dual-Engine Cross-Check</button>
+            <button id="btn-run-dag" type="button" class="btn btn-ghost btn-sm">Run 15-Node DAG Trace</button>
+            <button id="btn-load-rules" type="button" class="btn btn-ghost btn-sm">Rule Catalog</button>
+            <button id="btn-refresh-verifier" type="button" class="btn btn-ghost btn-sm">Refresh Metrics</button>
+          </div>
+          <div id="verifier-result" class="mt-sm"></div>
+          <div id="dag-rules-host" class="mt-sm"></div>
+          <div id="verifier-metrics-host" class="mt-sm"></div>
+        </div>
       </aside>
 
       <div id="detail-section" class="studio-full hidden"></div>
@@ -303,7 +464,7 @@
           <label for="file-broker-csv">Upload Broker CSV File (local browser only, max 1 MB)</label>
           <input id="file-broker-csv" type="file" accept=".csv,.txt">
         </div>
-        <div class="field mt-sm">
+        <div class="field mt-sm pro-raw">
           <label for="imp-broker-text">Broker Realized P&amp;L or Tradebook CSV</label>
           <textarea id="imp-broker-text" rows="6" class="mono-area" placeholder="Paste CSV rows here..."></textarea>
         </div>
@@ -317,17 +478,17 @@
         <div class="card">
           <h3>Form 16 Part-B JSON / CSV Importer</h3>
           <div class="field"><label for="file-f16">Upload Form 16 JSON/CSV</label><input id="file-f16" type="file" accept=".json,.csv,.txt"></div>
-          <textarea id="imp-f16-text" rows="4" class="mono-area">{"gross_salary":"2400000.00","basic_plus_da":"1200000.00","hra_received":"480000.00","rent_paid":"480000.00","metro_city":true,"employer_nps_80ccd2":"120000.00","80C":"150000.00","tds":"280000.00"}</textarea>
+          <div class="field mt-sm pro-raw"><textarea id="imp-f16-text" aria-label="Form 16 Part-B JSON or CSV input" rows="4" class="mono-area">{"gross_salary":"2400000.00","basic_plus_da":"1200000.00","hra_received":"480000.00","rent_paid":"480000.00","metro_city":true,"employer_nps_80ccd2":"120000.00","80C":"150000.00","tds":"280000.00"}</textarea></div>
           <div class="action-bar"><button id="btn-parse-f16" type="button" class="btn btn-primary btn-sm">Import Form 16</button></div>
           <div id="imp-f16-result" class="mt-sm"></div>
         </div>
         <div class="card">
           <h3>Bank Interest CSV Scanner</h3>
           <div class="field"><label for="file-bank-csv">Upload Bank CSV</label><input id="file-bank-csv" type="file" accept=".csv,.txt"></div>
-          <textarea id="imp-bank-text" rows="4" class="mono-area">date,description,credit,debit
+          <div class="field mt-sm pro-raw"><textarea id="imp-bank-text" aria-label="Bank interest CSV input" rows="4" class="mono-area">date,description,credit,debit
 2025-06-30,SAVINGS BANK INTEREST,6450.00,0.00
 2025-09-30,TERM DEPOSIT FD INTEREST,28500.00,0.00
-2025-09-30,TDS 194A ON FD INT,0.00,2850.00</textarea>
+2025-09-30,TDS 194A ON FD INT,0.00,2850.00</textarea></div>
           <div class="action-bar"><button id="btn-parse-bank" type="button" class="btn btn-primary btn-sm">Scan Interest &amp; Apply</button></div>
           <div id="imp-bank-result" class="mt-sm"></div>
         </div>
@@ -346,9 +507,52 @@
             </select>
           </div>
         </div>
-        <div class="field mt-sm"><label for="pdf-text-paste">Or paste extracted text (optional)</label><textarea id="pdf-text-paste" rows="3" class="mono-area" placeholder="Gross Salary 1800000.00 Total Tax Deducted 145000.00"></textarea></div>
-        <div class="action-bar"><button id="btn-extract-pdf" type="button" class="btn btn-primary btn-sm">Extract &amp; Apply Locally</button></div>
+        <div class="field mt-sm pro-raw"><label for="pdf-text-paste">Or paste extracted text (optional)</label><textarea id="pdf-text-paste" rows="3" class="mono-area" placeholder="Gross Salary 1800000.00 Total Tax Deducted 145000.00"></textarea></div>
+        <div class="action-bar"><button id="btn-extract-pdf" type="button" class="btn btn-primary btn-sm">Extract Locally for Review</button></div>
         <div id="pdf-result" class="mt-sm"></div>
+        <div id="pdf-review-gate" class="doc-review-gate hidden mt-sm" role="region" aria-label="Review extracted document values before applying">
+          <div class="alert alert-warn" id="pdf-review-banner">UNVERIFIED DRAFT — Check every extracted value against your original PDF before applying. Nothing is changed until you confirm.</div>
+          <div id="pdf-review-summary" class="mt-sm mono"></div>
+          <label class="check-row mt-sm"><input id="pdf-confirm-chk" type="checkbox"><span id="pdf-confirm-lbl">I checked these values against my document and want to apply them as draft inputs.</span></label>
+          <div class="action-bar mt-sm">
+            <button id="btn-pdf-confirm-apply" type="button" class="btn btn-primary btn-sm" disabled>Confirm &amp; Apply to Tax Studio</button>
+            <button id="btn-pdf-discard" type="button" class="btn btn-secondary btn-sm">Discard Draft</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-md pro-only-card">
+        <div class="row-between">
+          <div>
+            <h3>Unified Very-High-Complexity Auto-Solver (Multi-Stage Backend Pipeline)</h3>
+            <p class="muted">Chains corporate actions, FIFO broker tradebooks, foreign RSU Rule 115 TTBR, s.89(1) Rule 21A arrears relief, s.54/54EC/54F caps, LossLedger FIFO hydration, and 15-node dual-engine DAG in one call. Flags statutory/legal cases for practicing CA review (0/30 golden &amp; 0/12 ITR CA sign-offs PENDING).</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-complex-demo" type="button" class="btn btn-secondary btn-sm">Load Complex Demo</button>
+            <button id="btn-run-complex" type="button" class="btn btn-primary btn-sm">Solve Complex Case</button>
+          </div>
+        </div>
+        <div class="field mt-sm"><label for="complex-json-input">Complex Multi-Source JSON Payload</label><textarea id="complex-json-input" rows="5" class="mono-area" placeholder="Click 'Load Complex Demo' to populate a multi-stage synthetic bundle..."></textarea></div>
+        <div id="complex-result" class="mt-sm"></div>
+      </div>
+
+      <div class="grid-2 mt-md pro-only-card">
+        <details class="card accordion">
+          <summary class="card-head"><span class="head-title">Corporate Actions (Bonus / Split / Rights / Demerger)</span><span class="head-meta">s.49(2C)/(2D) · s.55(2)(aa)</span></summary>
+          <div class="card-body">
+            <textarea id="corp-act-input" aria-label="Corporate actions JSON input" rows="4" class="mono-area">{"lots":[{"symbol":"DEMO","buy_date":"2017-03-01","quantity":"100","total_cost":"100000.00","fmv_2018_total":"130000.00"}],"actions":[{"symbol":"DEMO","action_type":"SPLIT","event_date":"2023-06-01","ratio_new":"2","ratio_old":"1"},{"symbol":"DEMO","action_type":"DEMERGER","event_date":"2024-09-01","resulting_symbol":"DEMOFIN","cost_ratio_pct":"25","ratio_new":"1","ratio_old":"1"}]}</textarea>
+            <div class="action-bar mt-sm"><button id="btn-run-corp-act" type="button" class="btn btn-secondary btn-sm">Adjust Equity Lots</button></div>
+            <div id="corp-act-result" class="mt-sm"></div>
+          </div>
+        </details>
+        <details class="card accordion">
+          <summary class="card-head"><span class="head-title">Foreign RSU / ESOP Rule 115 TTBR Converter</span><span class="head-meta">Prev Month-End · Form 67</span></summary>
+          <div class="card-body">
+            <textarea id="rsu-ttbr-input" aria-label="Foreign RSU TTBR JSON input" rows="4" class="mono-area">{"events":[{"event_type":"SALARY_VEST","event_date":"2025-07-15","currency":"USD","gross_amount_fx":"2500.00","sbi_ttbr_rate":"85.20"},{"event_type":"DIVIDEND","event_date":"2024-03-10","currency":"USD","gross_amount_fx":"200.00","foreign_tax_withheld_fx":"50.00","sbi_ttbr_rate":"82.00"}]}</textarea>
+            <div class="action-bar mt-sm"><button id="btn-run-rsu-ttbr" type="button" class="btn btn-secondary btn-sm">Convert INR (Rule 115)</button></div>
+            <div id="rsu-ttbr-result" class="mt-sm"></div>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -356,7 +560,7 @@
     <section data-panel="optimizer" class="hidden">
       <div class="card">
         <h2>Interactive Tax-Saving What-If Simulator</h2>
-        <p class="muted">Test extra deductions or employer NPS directly on the exact C++20 engine before investing a single rupee.</p>
+        <p class="muted">Test extra deductions or employer NPS directly on the LowTax engine before investing a single rupee.</p>
         <div class="grid-3 mt-sm">
           <div class="field"><label for="sim-80c">80C (Cap ₹1.5L, ₹)</label><input id="sim-80c" type="text" value="150000.00"></div>
           <div class="field"><label for="sim-80d">80D Self/Family (₹)</label><input id="sim-80d" type="text" value="25000.00"></div>
@@ -371,9 +575,23 @@
         <div id="sim-result" class="mt-md"></div>
       </div>
       <div class="card mt-md">
-        <h2>Auto-CA Tax-Saving Opportunities</h2>
-        <p class="muted">Real counterfactual simulations on the exact C++20 engine — showing legal rupee savings before you spend anything.</p>
+        <h2>LowTax Tax-Saving Opportunities</h2>
+        <p class="muted">Real counterfactual simulations on the LowTax engine — showing legal rupee savings before you spend anything.</p>
         <div id="optimizer-host"></div>
+      </div>
+      <div class="card mt-md pro-only-card">
+        <div class="row-between">
+          <div>
+            <h2>Critical-Thinking Tax Advisor (3-Year 10-IEA, Harvesting, 56(2)(x) &amp; 12-Rule Audit Risk)</h2>
+            <p class="muted">Rule-based deterministic engine (no LLM): 3-year s.115BAC(6) lock-in planner, s.112A ₹1.25L tax-free gain + s.70/74 loss harvesting (blocks VDA), s.56(2)(x) ₹50k gift cliff, s.64 clubbing, Form 15G/15H/s.197, and 12-rule ITD scrutiny risk score.</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-advisor-demo" type="button" class="btn btn-secondary btn-sm">Load Advisor Demo</button>
+            <button id="btn-run-advisor" type="button" class="btn btn-primary btn-sm">Run Critical Check</button>
+          </div>
+        </div>
+        <div class="field mt-sm"><label for="advisor-json-input">Advisor Input JSON</label><textarea id="advisor-json-input" rows="4" class="mono-area" placeholder="Click 'Load Advisor Demo' to run 3-yr lock-in, harvesting, gift cliff &amp; scrutiny audit..."></textarea></div>
+        <div id="advisor-result" class="mt-sm"></div>
       </div>
     </section>
 
@@ -439,7 +657,7 @@
         <h3>Import AIS / 26AS Statement (JSON or CSV)</h3>
         <p class="muted">Upload or paste SFT-016/017/018 &amp; TDS-192/194/194A/194S JSON/CSV (processed locally on 127.0.0.1).</p>
         <div class="field mt-sm"><label for="file-ais">Upload AIS/26AS File</label><input id="file-ais" type="file" accept=".json,.csv,.txt"></div>
-        <div class="field mt-sm"><label for="imp-ais-text">AIS / 26AS Raw JSON or CSV</label><textarea id="imp-ais-text" rows="3" class="mono-area" placeholder="code,amount,tds&#10;TDS-192,1800000.00,145000.00&#10;SFT-016,48200.00,4820.00"></textarea></div>
+        <div class="field mt-sm pro-raw"><label for="imp-ais-text">AIS / 26AS Raw JSON or CSV</label><textarea id="imp-ais-text" rows="3" class="mono-area" placeholder="code,amount,tds&#10;TDS-192,1800000.00,145000.00&#10;SFT-016,48200.00,4820.00"></textarea></div>
         <div class="action-bar"><button id="btn-import-ais" type="button" class="btn btn-secondary btn-sm">Parse AIS &amp; Reconcile</button></div>
         <div id="imp-ais-result" class="mt-sm"></div>
       </div>
@@ -474,18 +692,35 @@
         <div id="notice-result" class="mt-md"></div>
         <div id="notice-draft-wrap" class="mt-md hidden">
           <h3>Generated Draft (DRAFT_NOT_LEGAL_ADVICE)</h3>
-          <textarea id="notice-draft-preview" rows="10" class="mono-area" readonly></textarea>
+          <textarea id="notice-draft-preview" aria-label="Draft notice reply preview" rows="10" class="mono-area" readonly></textarea>
         </div>
       </div>
     </section>
 
     <!-- TAB 9: GST & TDS BUSINESS COMPLIANCE SUITE -->
     <section data-panel="gst" class="hidden">
-      <div class="card">
+      <div class="card" id="dukaan-gst-card">
+        <h2>Dukaan-daar Monthly GST &amp; ITC Cash-Saver (Simple Mode)</h2>
+        <p class="muted">Kirana, traders &amp; SMEs ke liye 1-minute check: kitna GST cash bharna hai aur missing GSTR-2B bill se kitna paisa atka hai. Draft only — GSTN par file nahi hota.</p>
+        <div class="grid-2 mt-sm">
+          <div class="field"><label for="dk-sales">Monthly Sales (Taxable, ₹)</label><input id="dk-sales" type="text" inputmode="decimal" value="500000.00" autocomplete="off"></div>
+          <div class="field"><label for="dk-rate">GST Rate (%)</label><select id="dk-rate"><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select></div>
+          <div class="field"><label for="dk-itc-books">Purchase Bills GST / ITC (Books, ₹)</label><input id="dk-itc-books" type="text" inputmode="decimal" value="60000.00" autocomplete="off"></div>
+          <div class="field"><label for="dk-itc-2b">Supplier Uploaded ITC (GSTR-2B, ₹)</label><input id="dk-itc-2b" type="text" inputmode="decimal" value="45000.00" autocomplete="off"></div>
+        </div>
+        <div class="action-bar mt-sm">
+          <label><input id="dk-interstate" type="checkbox"> Inter-state sale (IGST)</label>
+          <label><input id="dk-qrmp" type="checkbox"> QRMP Quarterly</label>
+          <button id="btn-dukaan-gst" type="button" class="btn btn-primary btn-sm">Check My Monthly GST Cash</button>
+        </div>
+        <div id="dukaan-gst-result" class="alert hidden mt-sm mono" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="card mt-md">
         <h2>GSTIN Validator (Mod-36 Checksum &amp; State/Entity Lookup)</h2>
         <p class="muted">Offline exact Mod-36 checksum verification — extracts state code, embedded PAN, and entity type.</p>
         <div class="grid-2 mt-sm">
-          <div class="field"><label for="gst-in-val">GSTIN (15 characters, synthetic)</label><input id="gst-in-val" type="text" value="29ABCDE1234F1Z5"></div>
+          <div class="field"><label for="gst-in-val">GSTIN (15 characters, demo)</label><input id="gst-in-val" type="text" value="" placeholder="29AAAAA0000A1ZY" autocomplete="off"></div>
           <div class="action-bar"><button id="btn-val-gstin" type="button" class="btn btn-primary btn-sm">Validate GSTIN</button><button id="btn-load-demo-gst" type="button" class="btn btn-secondary btn-sm">Load Demo GSTR-1 / 2B / 3B</button></div>
         </div>
         <div id="gstin-result" class="mt-sm"></div>
@@ -494,7 +729,7 @@
       <div class="card mt-md">
         <h2>GSTR-1 Preparation, GSTR-2B Reconciliation &amp; Rule 88A ITC Set-Off</h2>
         <p class="muted">Notification 12/2024 B2CL threshold (₹1,00,000 inter-state), exact s.16(2)(aa) ITC hold, and Section 49 / Rule 88A IGST-first utilization (CGST↔SGST strictly blocked). Strictly draft preparation — NOT filed with GSTN.</p>
-        <div class="field mt-sm"><label for="gst-json-input">GST Outward Invoices + Purchase Books + GSTR-2B JSON</label><textarea id="gst-json-input" rows="6" class="mono-area" placeholder="Click 'Load Demo GSTR-1 / 2B / 3B' above..."></textarea></div>
+        <div class="field mt-sm pro-raw"><label for="gst-json-input">GST Outward Invoices + Purchase Books + GSTR-2B JSON</label><textarea id="gst-json-input" rows="6" class="mono-area" placeholder="Click 'Load Demo GSTR-1 / 2B / 3B' above..."></textarea></div>
         <div class="action-bar"><button id="btn-run-gst" type="button" class="btn btn-primary btn-sm">Run GSTR-1 + 2B Recon + Rule 88A 3B</button></div>
         <div id="gst-suite-result" class="mt-md"></div>
       </div>
@@ -526,6 +761,57 @@
         <div class="action-bar"><button id="btn-run-tds" type="button" class="btn btn-primary btn-sm">Calculate TDS &amp; Challan</button></div>
         <div id="tds-result" class="mt-md"></div>
       </div>
+
+      <div class="card mt-md">
+        <h2>TCS Calculator (FA 2025 / FA 2026 Transitions · 27EQ Draft)</h2>
+        <p class="muted">LRS ₹10L threshold, s.80E education loan Nil TCS, overseas tour tiered/flat transition, vehicle &gt;₹10L (1%), scrap (1%), and s.206C(1H) abolition eff. 2025-04-01. Strictly draft — NOT TRACES filed.</p>
+        <div class="grid-3 mt-sm">
+          <div class="field">
+            <label for="tcs-sec">TCS Section</label>
+            <select id="tcs-sec">
+              <option value="206C_1G_LRS_OTHER" selected>206C(1G) — LRS Other (20% &gt;₹10L)</option>
+              <option value="206C_1G_LRS_EDU_SELF">206C(1G) — LRS Education Self-Funded</option>
+              <option value="206C_1G_LRS_EDU_LOAN">206C(1G) — LRS Education Loan (0%)</option>
+              <option value="206C_1G_LRS_MED">206C(1G) — LRS Medical</option>
+              <option value="206C_1G_TOUR">206C(1G) — Overseas Tour Package</option>
+              <option value="206C_1F_VEHICLE">206C(1F) — Motor Vehicle (&gt;₹10L, 1%)</option>
+              <option value="206C_1_SCRAP">206C(1) — Sale of Scrap (1%)</option>
+              <option value="206C_1H_GOODS">206C(1H) — Sale of Goods (Abolished)</option>
+            </select>
+          </div>
+          <div class="field"><label for="tcs-amt">Transaction Amount (₹)</label><input id="tcs-amt" type="text" value="1500000.00"></div>
+          <label class="check-row"><input id="tcs-pan-ok" type="checkbox" checked><span>Buyer PAN valid (uncheck for s.206CC)</span></label>
+        </div>
+        <div class="action-bar"><button id="btn-run-tcs" type="button" class="btn btn-primary btn-sm">Calculate TCS</button></div>
+        <div id="tcs-result" class="mt-md"></div>
+      </div>
+
+      <div class="grid-3 mt-md pro-only-card">
+        <details class="card accordion">
+          <summary class="card-head"><span class="head-title">GSTR-9 Annual Draft Summary</span><span class="head-meta">Table 4 / 6 / 9 Diff</span></summary>
+          <div class="card-body">
+            <textarea id="gstr9-input" aria-label="GSTR-9 monthly JSON input" rows="4" class="mono-area">{"fy":"FY2025-26","monthly_gstr1":[{"taxable_value":"200000.00","output_igst":"18000.00","output_cgst":"9000.00","output_sgst":"9000.00"}],"monthly_gstr3b":[{"output_igst":"16000.00","output_cgst":"9000.00","output_sgst":"9000.00","itc_igst":"5000.00","cash_paid":"29000.00"}]}</textarea>
+            <div class="action-bar mt-sm"><button id="btn-run-gstr9" type="button" class="btn btn-secondary btn-sm">Build GSTR-9 Draft</button></div>
+            <div id="gstr9-result" class="mt-sm"></div>
+          </div>
+        </details>
+        <details class="card accordion">
+          <summary class="card-head"><span class="head-title">e-Invoice INV-01 v1.1 Validator</span><span class="head-meta">Draft · NOT IRP-Signed</span></summary>
+          <div class="card-body">
+            <textarea id="einvoice-input" aria-label="e-Invoice INV-01 JSON input" rows="4" class="mono-area">{"Version":"1.1","TranDtls":{"SupTyp":"B2B"},"DocDtls":{"Typ":"INV","No":"INV-001","Dt":"15/07/2025"},"SellerDtls":{"Gstin":"29ZZZZZ0000Z1ZM","LglNm":"Demo Co","Addr1":"MG Road","Loc":"Bengaluru","Pin":"560001","Stcd":"29"},"BuyerDtls":{"Gstin":"29AAAAA0000A1ZY","LglNm":"Buyer Co","Addr1":"Main St","Loc":"Bengaluru","Pin":"560038","Stcd":"29","Pos":"29"},"ItemList":[{"HsnCd":"998314","AssAmt":"10000.00","GstRt":"18","IgstAmt":"0.00","CgstAmt":"900.00","SgstAmt":"900.00","CesAmt":"0.00","TotItemVal":"11800.00"}],"ValDtls":{"AssVal":"10000.00","CgstVal":"900.00","SgstVal":"900.00","TotInvVal":"11800.00"}}</textarea>
+            <div class="action-bar mt-sm"><button id="btn-run-einvoice" type="button" class="btn btn-secondary btn-sm">Validate INV-01 Draft</button></div>
+            <div id="einvoice-result" class="mt-sm"></div>
+          </div>
+        </details>
+        <details class="card accordion">
+          <summary class="card-head"><span class="head-title">TDS Pre-FVU Structural Check</span><span class="head-meta">Draft · NOT FVU-Validated</span></summary>
+          <div class="card-body">
+            <textarea id="fvu-input" aria-label="TDS pre-FVU JSON input" rows="4" class="mono-area">{"deductor_tan":"BLRA12345B","form_type":"26Q","challans":[{"bsr_code":"0510001","serial_no":"00123","deposit_date":"07/08/2025","amount_deposited":"15000.00"}],"deductee_lines":[{"pan":"AAAAA0000A","gross_amount":"50000.00","tax_deducted":"5000.00","challan_ref":"0510001:00123:07/08/2025"},{"pan":"PANNOTAVBL","gross_amount":"50000.00","tax_deducted":"10000.00","challan_ref":"0510001:00123:07/08/2025"}]}</textarea>
+            <div class="action-bar mt-sm"><button id="btn-run-fvu" type="button" class="btn btn-secondary btn-sm">Run Pre-FVU Check</button></div>
+            <div id="fvu-result" class="mt-sm"></div>
+          </div>
+        </details>
+      </div>
     </section>
 
     <!-- TAB 7: CA FIRM DESK (B2B2C Multi-Tenant SaaS) -->
@@ -535,9 +821,27 @@
           <h3>ERI Pre-Flight Validator (Offline Sandbox Gate)</h3>
           <p class="muted">Checks PAN, Aadhaar link, IFSC, bank, s.288A/B rounding, 44AB/10-IEA/10E/67 &amp; CA escalation before transmission (never contacts incometax.gov.in).</p>
           <div class="grid-2 mt-sm">
-            <div class="field"><label for="pf-pan">PAN (synthetic)</label><input id="pf-pan" type="text" value="ABCDE1234F"></div>
-            <div class="field"><label for="pf-ifsc">Bank IFSC</label><input id="pf-ifsc" type="text" value="SBIN0001234"></div>
-            <div class="field"><label for="pf-acct">Bank Account No.</label><input id="pf-acct" type="text" value="123456789012"></div>
+            <div class="field">
+              <label for="pf-pan">PAN (masked on screen)</label>
+              <div class="secret-wrap">
+                <input id="pf-pan" type="password" value="" placeholder="10-char PAN" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <button type="button" class="secret-toggle" data-reveal-for="pf-pan" aria-pressed="false" aria-label="Show or hide PAN">Show</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pf-ifsc">Bank IFSC (masked)</label>
+              <div class="secret-wrap">
+                <input id="pf-ifsc" type="password" value="" placeholder="11-char IFSC" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <button type="button" class="secret-toggle" data-reveal-for="pf-ifsc" aria-pressed="false" aria-label="Show or hide Bank IFSC">Show</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pf-acct">Bank Account No. (masked)</label>
+              <div class="secret-wrap">
+                <input id="pf-acct" type="password" value="" placeholder="Account number" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <button type="button" class="secret-toggle" data-reveal-for="pf-acct" aria-pressed="false" aria-label="Show or hide Bank Account Number">Show</button>
+              </div>
+            </div>
             <label class="check-row"><input id="pf-aadhaar" type="checkbox" checked><span>PAN-Aadhaar linked (Rule 114AAA)</span></label>
             <label class="check-row"><input id="pf-10e" type="checkbox"><span>Form 10E filed (if claiming s.89(1) relief)</span></label>
             <label class="check-row"><input id="pf-67" type="checkbox"><span>Form 67 filed (if claiming FTC s.90/91)</span></label>
@@ -557,13 +861,19 @@
 
       <div class="card mt-md">
         <h2>CA Firm Practice Desk (Multi-Tenant Workspace)</h2>
-        <p class="muted">Automate 99%+ of client returns and focus practicing CA hours strictly on the 0.001% escalations &amp; statutory signatures.</p>
+        <p class="muted">Prepare draft returns cleanly and route flagged statutory/legal edge cases for practicing CA review.</p>
         <div id="firm-gate-msg" class="alert alert-info">Sign in under <strong>Saved &amp; Account</strong> (choose <em>CA Firm Workspace</em>) to manage tenant-isolated clients, live KPIs, and tamper-evident audit chains.</div>
         <div id="firm-workspace" class="hidden">
           <div id="firm-kpis" class="kpi-grid mt-sm"></div>
           <div class="grid-3 mt-md">
             <div class="field"><label for="cli-name">Client Name (synthetic)</label><input id="cli-name" type="text" placeholder="e.g. Aarav Verma"></div>
-            <div class="field"><label for="cli-pan">PAN (masked on store)</label><input id="cli-pan" type="text" value="ABCDE1234F"></div>
+            <div class="field">
+              <label for="cli-pan">PAN (masked on screen &amp; store)</label>
+              <div class="secret-wrap">
+                <input id="cli-pan" type="password" value="" placeholder="10-char PAN" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <button type="button" class="secret-toggle" data-reveal-for="cli-pan" aria-pressed="false" aria-label="Show or hide Client PAN">Show</button>
+              </div>
+            </div>
             <div class="field">
               <label for="cli-cat">Client Category</label>
               <select id="cli-cat">
@@ -590,13 +900,27 @@
                 <option value="">All Statuses</option>
                 <option value="INTAKE">INTAKE</option>
                 <option value="DOCS_PENDING">DOCS_PENDING</option>
-                <option value="AUTO_SOLVED">AUTO_SOLVED</option>
+                <option value="DRAFT_COMPUTED">DRAFT_COMPUTED</option>
                 <option value="NEEDS_CA_REVIEW">NEEDS_CA_REVIEW</option>
-                <option value="READY_FOR_FILING">READY_FOR_FILING</option>
+                <option value="DRAFT_READY_FOR_REVIEW">DRAFT_READY_FOR_REVIEW</option>
               </select>
             </div>
             <div class="action-bar"><button id="btn-filter-clients" type="button" class="btn btn-secondary btn-sm">Apply Filter</button></div>
           </div>
+          <div class="grid-3 mt-sm">
+            <div class="field"><label for="bulk-cli-ids">Bulk Client IDs (comma-sep)</label><input id="bulk-cli-ids" type="text" placeholder="cli_a,cli_b"></div>
+            <div class="field">
+              <label for="bulk-cli-status">Target Status</label>
+              <select id="bulk-cli-status">
+                <option value="DOCS_PENDING">DOCS_PENDING</option>
+                <option value="NEEDS_CA_REVIEW">NEEDS_CA_REVIEW</option>
+                <option value="DRAFT_COMPUTED">DRAFT_COMPUTED</option>
+                <option value="DRAFT_READY_FOR_REVIEW">DRAFT_READY_FOR_REVIEW</option>
+              </select>
+            </div>
+            <div class="action-bar"><button id="btn-bulk-status" type="button" class="btn btn-secondary btn-sm">Update Bulk Status</button></div>
+          </div>
+          <div id="bulk-cli-msg" class="mt-sm"></div>
           <div id="firm-clients-list" class="mt-md"></div>
 
           <h3 class="mt-md">Tasks &amp; Document Requests</h3>
@@ -621,7 +945,7 @@
           <h3 class="mt-md">Team Access (Add Least-Privilege STAFF Member)</h3>
           <div class="grid-3 mt-sm">
             <div class="field"><label for="staff-name">Staff Name</label><input id="staff-name" type="text" placeholder="e.g. Neha Article"></div>
-            <div class="field"><label for="staff-email">Staff Email (synthetic)</label><input id="staff-email" type="email" placeholder="staff@example.invalid"></div>
+            <div class="field"><label for="staff-email">Staff Email</label><input id="staff-email" type="email" placeholder="staff@example.invalid"></div>
             <div class="field"><label for="staff-pass">Passphrase (10+ chars)</label><input id="staff-pass" type="password"></div>
           </div>
           <div class="action-bar"><button id="btn-add-staff" type="button" class="btn btn-secondary btn-sm">Invite STAFF</button></div>
@@ -641,8 +965,8 @@
         <div class="card">
           <h3>Create Account (Personal or CA Firm)</h3>
           <form id="auth-reg-form" novalidate>
-            <div class="field"><label for="reg-name">Name / Firm Name</label><input id="reg-name" type="text" value="Demo CA Associates"></div>
-            <div class="field"><label for="reg-email">Email (synthetic @example.invalid)</label><input id="reg-email" type="email" value="founder@example.invalid"></div>
+            <div class="field"><label for="reg-name">Name / Firm Name</label><input id="reg-name" type="text" value="" placeholder="Your name or firm" autocomplete="off"></div>
+            <div class="field"><label for="reg-email">Email</label><input id="reg-email" type="email" value="" placeholder="you@example.invalid" autocomplete="off" autocapitalize="off"></div>
             <div class="field"><label for="reg-pass">Passphrase (10+ chars)</label><input id="reg-pass" type="password"></div>
             <div class="field">
               <label for="reg-kind">Workspace Type</label>
@@ -674,11 +998,63 @@
         <div class="row-between">
           <div>
             <h2>Saved Returns Vault</h2>
-            <p class="muted">Tenant-scoped SQLite WAL storage with A4 HTML, raw JSON, and Schedule-mapped Draft ITR JSON exports.</p>
+            <p class="muted">Private encrypted local vault for your saved tax drafts, A4 reports, and draft ITR downloads.</p>
           </div>
           <button id="btn-refresh-vault" type="button" class="btn btn-secondary btn-sm">Refresh</button>
         </div>
         <div id="vault-list" class="mt-md"></div>
+      </div>
+
+      <div class="card mt-md">
+        <div class="row-between">
+          <div>
+            <h2>Persistent Multi-Year Loss Ledger (s.71B / s.72 / s.73 / s.74 / s.80)</h2>
+            <p class="muted">Private local tracking for statutory carry-forward expiry (8 yr HP/Biz/STCL/LTCL, 4 yr Speculative, 0 yr VDA u/s 115BBH) and s.80 belated locks.</p>
+          </div>
+          <button id="btn-refresh-losses" type="button" class="btn btn-secondary btn-sm">Refresh Losses</button>
+        </div>
+        <div class="grid-3 mt-sm">
+          <div class="field"><label for="loss-fy">Origin FY</label><input id="loss-fy" type="text" value="FY2024-25"></div>
+          <div class="field">
+            <label for="loss-type">Loss Type</label>
+            <select id="loss-type">
+              <option value="LTCL" selected>LTCL (8 yr, s.74)</option>
+              <option value="STCL">STCL (8 yr, s.74)</option>
+              <option value="HP">HP (8 yr, s.71B)</option>
+              <option value="BUSINESS_NON_SPEC">Business Non-Spec (8 yr, s.72)</option>
+              <option value="SPECULATIVE">Speculative (4 yr, s.73)</option>
+              <option value="UNABSORBED_DEPRECIATION">Unabsorbed Depreciation (Indefinite, s.32(2))</option>
+              <option value="VDA_NON_CARRYFORWARD">VDA (0 yr, s.115BBH)</option>
+            </select>
+          </div>
+          <div class="field"><label for="loss-amt">Loss Amount (₹)</label><input id="loss-amt" type="text" value="50000.00"></div>
+        </div>
+        <div class="action-bar">
+          <label class="check-row"><input id="loss-ontime" type="checkbox" checked><span>Filed within s.139(1) due date</span></label>
+          <button id="btn-add-loss" type="button" class="btn btn-primary btn-sm">Add Loss Lot</button>
+        </div>
+        <div id="loss-ledger-list" class="mt-sm"></div>
+      </div>
+
+      <div class="card mt-md" id="privacy-facts-card">
+        <h2 id="privacy-facts-title">What we keep about you</h2>
+        <p class="muted" id="privacy-facts-sub">Plain-language privacy summary (DRAFT — DPDP legal counsel review pending). Zero trackers, zero ads, zero third-party requests.</p>
+        <div class="privacy-facts-grid mt-sm">
+          <div class="kpi-box"><div class="kpi-label" id="pf-lbl-storage">Browser storage</div><div class="kpi-val" id="pf-val-storage">None (0 keys)</div></div>
+          <div class="kpi-box"><div class="kpi-label" id="pf-lbl-session">Session &amp; idle limit</div><div class="kpi-val" id="pf-val-session">HttpOnly cookie · 15 min</div></div>
+          <div class="kpi-box"><div class="kpi-label" id="pf-lbl-mask">Default masking</div><div class="kpi-val" id="pf-val-mask">Last 4 only (30s reveal)</div></div>
+          <div class="kpi-box"><div class="kpi-label" id="pf-lbl-rights">Your controls</div><div class="kpi-val" id="pf-val-rights">Export &amp; Erase anytime</div></div>
+        </div>
+        <details class="accordion mt-sm" id="help-card">
+          <summary class="card-head"><span class="head-title" id="help-title">Quick Help &amp; Common Questions</span><span class="head-meta">Simple Mode Guide</span></summary>
+          <div class="card-body">
+            <ul class="list-tight">
+              <li id="help-q1">Is this filed with the Income Tax Department? No — this is a draft preview only. Review with a practicing CA before filing.</li>
+              <li id="help-q2">Why are numbers rounded in the headline? For clarity; click exact workings inside Tax Studio to inspect paise-level figures.</li>
+              <li id="help-q3">What if I pick "Pata nahi"? We never guess missing income or deductions as zero; you get a checklist of documents to verify.</li>
+            </ul>
+          </div>
+        </details>
       </div>
 
       <div class="card mt-md">
@@ -690,22 +1066,38 @@
             <p class="muted">Full side-by-side Old vs New, CG/Crypto/44AD/44ADA, Smart CSV Importers, Optimizer, Advance Tax, CTC, AIS Sync, Notice Doctor.</p>
           </div>
           <div class="plan-box plan-box-accent">
-            <div class="plan-tier">AutoCA Pro (Planned)</div>
+            <div class="plan-tier">LowTax Pro (Planned)</div>
             <div class="plan-price">₹499–₹999</div>
             <p class="muted">Price shown before payment. Live ERI filing, multi-year loss carry-forward tracker, and schema exports once licensed and independently reviewed.</p>
           </div>
           <div class="plan-box">
             <div class="plan-tier">CA Partner Desk (B2B2C)</div>
             <div class="plan-price">₹18k–₹48k/yr</div>
-            <p class="muted">White-label multi-client workspace, automated doc chasing, tamper-evident audit chains, and 0.001% escalation packets.</p>
+            <p class="muted">Multi-client workspace, document checklists, tamper-evident audit chains, and draft review escalation packets.</p>
           </div>
         </div>
       </div>
     </section>
   </main>
 
+  <div id="reveal-modal" class="reveal-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reveal-modal-title">
+    <div class="reveal-modal card">
+      <h3 id="reveal-modal-title">Confirm password to show PAN (30s)</h3>
+      <p class="muted" id="reveal-modal-sub">One field is revealed for up to 30 seconds and audited (never the value itself). Auto-hides on tab switch or logout.</p>
+      <div class="field mt-sm">
+        <label for="reveal-modal-pass" id="reveal-modal-pass-lbl">Your account password</label>
+        <input id="reveal-modal-pass" type="password" value="" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div id="reveal-modal-err" class="mt-sm muted"></div>
+      <div class="action-bar mt-sm">
+        <button id="btn-reveal-confirm" type="button" class="btn btn-primary btn-sm">Reveal for 30s</button>
+        <button id="btn-reveal-cancel" type="button" class="btn btn-secondary btn-sm">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="footer">
-    AutoCA v9 · Enterprise Multi-Act C++20 Engine + GST/TDS + Practice Ops · Localhost Prototype (NOT_REPRESENTATIVE) · Strict CSP
+    LowTax · Indian Tax &amp; Business Workspace · Draft Preview · Local Privacy Mode
   </footer>
 
   <script type="module" src="/src/app.js"></script>

@@ -1,0 +1,17 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "residency": "ROR",
+  "indian_total_income": "2000000.00",
+  "indian_total_tax": "400000.00",
+  "foreign_entries": [
+    {
+      "country": "US",
+      "income_type": "SALARY",
+      "income_inr": "500000.00",
+      "foreign_tax_inr": "150000.00",
+      "treaty_section": "90"
+    }
+  ],
+  "form67_filed": true
+}

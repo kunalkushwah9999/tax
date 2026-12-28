@@ -178,22 +178,24 @@ class AutoCASecurityMultiTenantAndAuditTests(unittest.TestCase):
         st, _, _ = self._req("GET", "/api/v2/clients")
         self.assertEqual(st, 401)
 
-        # 2. Register Firm A & User B
+        # 2. Register Firm A & User B (opt-in bearer header per WP C17 / P6)
         st, hdr_a, data_a = self._req("POST", "/api/v2/auth/register", {
             "email": "firma@example.invalid", "password": "Test_Firm_Synth!123",
             "display_name": "Firm A Owner", "account_kind": "FIRM",
-        })
+        }, {"X-Auth-Mode": "bearer"})
         self.assertEqual(st, 201)
-        tok_a = json.loads(data_a)["access_token"]
-        tid_a = json.loads(data_a)["user"]["tenant_id"]
+        body_a = json.loads(data_a)
+        self.assertNotIn("access_token", body_a)
+        self.assertNotIn("tenant_id", body_a["user"])
+        tok_a = hdr_a["x-session-token"]
         ck_a = hdr_a.get("set-cookie", "").split(";", 1)[0]
 
-        st, _, data_b = self._req("POST", "/api/v2/auth/register", {
+        st, hdr_b, data_b = self._req("POST", "/api/v2/auth/register", {
             "email": "userb@example.invalid", "password": "Test_UserB_Synth!456",
             "display_name": "User B", "account_kind": "INDIVIDUAL",
-        })
+        }, {"X-Auth-Mode": "bearer"})
         self.assertEqual(st, 201)
-        tok_b = json.loads(data_b)["access_token"]
+        tok_b = hdr_b["x-session-token"]
 
         # 3. Cookie mutation WITHOUT CSRF header rejected (403)
         st, _, _ = self._req("POST", "/api/v2/clients", {"display_name": "NoCsrf"}, {"Cookie": ck_a})
@@ -237,6 +239,7 @@ class AutoCASecurityMultiTenantAndAuditTests(unittest.TestCase):
         self.assertTrue(json.loads(aud_raw)["audit"]["ok"])
 
         tamper_conn = sqlite3.connect(self.db_path)
+        tid_a = tamper_conn.execute("SELECT tenant_id FROM users WHERE email_lc = ?", ("firma@example.invalid",)).fetchone()[0]
         tamper_conn.execute("UPDATE audit_events SET detail = 'TAMPERED' WHERE tenant_id = ? AND seq = 1", (tid_a,))
         tamper_conn.commit()
         tamper_conn.close()

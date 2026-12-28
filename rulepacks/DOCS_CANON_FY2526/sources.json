@@ -1,0 +1,13 @@
+{
+  "sources": [
+    {
+      "id": "SRC_POLICY",
+      "title": "DOCS_CANON_FY2526 internal policy",
+      "publisher": "TaxDesk Team",
+      "url": "repo:rulepacks/DOCS_CANON_FY2526/SPEC.md",
+      "accessed_date": "2026-12-27",
+      "reading_level": "MEMORY_ONLY",
+      "note": "Product data model, not statutory law."
+    }
+  ]
+}

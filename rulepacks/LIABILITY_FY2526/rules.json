@@ -571,20 +571,83 @@
   {
     "applies_if": "always",
     "edge_cases": [
-      "ti exactly 5000000.00 has no surcharge"
+      "ti <= 5000000.00 has surcharge 0.00",
+      "NEW regime max surcharge capped at 25% even > 5Cr (s.115BAC(1A))",
+      "STCG_111A / LTCG_112A / LTCG_112* surcharge capped at 15% + 2Cr/5Cr exclusion proviso",
+      "VDA_115BBH and WINNINGS_115BB remain uncapped (25% / 37%)",
+      "Boundary marginal relief ensures tax + surcharge <= payable at boundary + excess income"
     ],
-    "formula": "surcharge = 0.00 while ti <= surcharge_free_limit.",
+    "formula": "Apply regime surcharge slabs, 15% cap + exclusion proviso, and recursive boundary marginal relief matching SURCHARGE_FY2526 (or use caller-supplied SURCHARGE_FY2526 result).",
     "legal_basis": {
       "ita_1961": [
+        "S-FINANCE-ACT-SURCHARGE-2025",
         "S-ITD-TAX-RATES-INDVL"
       ],
       "ita_2025": "UNMAPPED"
     },
-    "parameters": {},
+    "parameters": {
+      "surcharge_bands_by_regime": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-FINANCE-ACT-SURCHARGE-2025",
+        "unit": "band_table",
+        "value": {
+          "NEW": [
+            {"lower": "0.00", "rate": "0.00", "upper": "5000000.00"},
+            {"lower": "5000000.00", "rate": "0.10", "upper": "10000000.00"},
+            {"lower": "10000000.00", "rate": "0.15", "upper": "20000000.00"},
+            {"lower": "20000000.00", "rate": "0.25", "upper": null}
+          ],
+          "OLD": [
+            {"lower": "0.00", "rate": "0.00", "upper": "5000000.00"},
+            {"lower": "5000000.00", "rate": "0.10", "upper": "10000000.00"},
+            {"lower": "10000000.00", "rate": "0.15", "upper": "20000000.00"},
+            {"lower": "20000000.00", "rate": "0.25", "upper": "50000000.00"},
+            {"lower": "50000000.00", "rate": "0.37", "upper": null}
+          ]
+        }
+      },
+      "surcharge_capped_15_buckets": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-FINANCE-ACT-SURCHARGE-2025",
+        "unit": "bucket_list",
+        "value": [
+          "STCG_111A",
+          "LTCG_112A",
+          "LTCG_112_NO_INDEX",
+          "LTCG_112_INDEXED_OPTION"
+        ]
+      },
+      "surcharge_capped_15_max_rate": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-FINANCE-ACT-SURCHARGE-2025",
+        "unit": "rate",
+        "value": "0.15"
+      },
+      "surcharge_new_max_rate": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-FINANCE-ACT-SURCHARGE-2025",
+        "unit": "rate",
+        "value": "0.25"
+      },
+      "surcharge_uncapped_special_buckets": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-FINANCE-ACT-SURCHARGE-2025",
+        "unit": "bucket_list",
+        "value": [
+          "VDA_115BBH",
+          "WINNINGS_115BB"
+        ]
+      }
+    },
     "rule_id": "R-LIAB-11",
-    "statement": "Surcharge starts when total income exceeds 50 lakh. Milestone M1 therefore computes surcharge as 0.00 and blocks any input whose rounded total income is above the limit (R-LIAB-02). Slabs, caps and marginal relief of surcharge are milestone M2.",
+    "statement": "Surcharge in milestone M3 computes regime surcharge bands, NEW 25% cap, 15% cap on ss.111A/112/112A + exclusion proviso, uncapped 25%/37% on VDA/winnings, and exact marginal relief at every boundary (or consumes SURCHARGE_FY2526 output directly).",
     "status": "NEEDS_VERIFICATION",
-    "title": "Surcharge (milestone M1 guard only)"
+    "title": "Surcharge and boundary marginal relief (milestone M3)"
   },
   {
     "applies_if": "always",
@@ -668,5 +731,215 @@
     "statement": "For a DUAL document the regime with the smaller rounded tax liability is reported with the difference and the arithmetic reasons in plain words. It is a comparison of two supplied figures, not advice; equal figures give EQUAL.",
     "status": "NEEDS_VERIFICATION",
     "title": "Regime comparison (arithmetic only)"
+  },
+  {
+    "applies_if": "any non-zero special-rate bucket present",
+    "edge_cases": [
+      "Chapter VI-A deductions reduce ONLY normal-rate income, never special-rate buckets (ss.112, 112A, 115BBH, 115BB)",
+      "LTCG_112A in ICI 0.1 is already net of Rs 1,25,000 s.112A exemption per ICI_0_1 SPEC section 4"
+    ],
+    "formula": "tax_on_bucket = (taxable_bucket_amount * rate_percent / 100) quantized ROUND_HALF_UP to 0.01.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-111A-112-112A",
+        "S-ITA1961-115BBH-115BB"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "special_rate_percentages": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-111A-112-112A",
+        "unit": "percent_map",
+        "value": {
+          "LTCG_112A": "12.5",
+          "LTCG_112_INDEXED_OPTION": "20",
+          "LTCG_112_NO_INDEX": "12.5",
+          "STCG_111A": "20",
+          "VDA_115BBH": "30",
+          "WINNINGS_115BB": "30"
+        }
+      }
+    },
+    "rule_id": "R-LIAB-15",
+    "statement": "Flat-rate special income buckets from ICI 0.1 are taxed at statutory flat rates after resident basic-exemption shortfall (where eligible). Chapter VI-A deductions never offset special-rate income.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Special-rate buckets flat taxes (111A, 112A, 112, 115BBH, 115BB)"
+  },
+  {
+    "applies_if": "residency == ROR and normal_taxable_income < basic_exemption_limit",
+    "edge_cases": [
+      "VDA_115BBH and WINNINGS_115BB are strictly ineligible for basic-exemption shortfall offset",
+      "Mixed 20% and 12.5% CG with shortfall < total CG emits ADR-011 ORDER_DEPENDENT comparing HIGHEST_TAX_RATE_FIRST vs LOWEST_RATE_FIRST"
+    ],
+    "formula": "shortfall = max(0, basic_exemption_limit - normal_taxable); subtract from eligible CG buckets per shortfall_offset_order.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-111A-112-112A",
+        "S-SECONDARY-M3-STACKING"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "shortfall_eligible_buckets": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-111A-112-112A",
+        "unit": "bucket_list",
+        "value": [
+          "STCG_111A",
+          "LTCG_112_INDEXED_OPTION",
+          "LTCG_112_NO_INDEX",
+          "LTCG_112A"
+        ]
+      },
+      "shortfall_offset_order": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-SECONDARY-M3-STACKING",
+        "unit": "enum",
+        "value": "HIGHEST_TAX_RATE_FIRST"
+      }
+    },
+    "rule_id": "R-LIAB-16",
+    "statement": "Unexhausted basic exemption of a resident individual reduces taxable STCG_111A and LTCG_112/112A gains (never VDA_115BBH or WINNINGS_115BB). Bucket stacking order is surfaced via ADR-011.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Resident basic-exemption shortfall offset"
+  },
+  {
+    "applies_if": "section 87A rebate or marginal relief boundaries",
+    "edge_cases": [
+      "LTCG_112A is never offset by s.87A in either regime u/s 112A(6)",
+      "Pre-288A vs post-288A total income crossing rebate limit (e.g. 1200004.00 -> 1200000.00) emits ADR-011",
+      "NEW regime 87A MR post-cess exceedance (e.g. 1200200 -> 210 > 200) emits ADR-011",
+      "Age attainment birthday on April 1 (Q#5) emits ADR-011 under OLD regime when slab differs"
+    ],
+    "formula": "Exclude parameterized rebate-barred special buckets; compute ADR-011 alternative_total whenever reading switches change tax_liability_rounded.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-ITA1961-87A",
+        "S-ITA1961-111A-112-112A",
+        "S-SECONDARY-M3-STACKING"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "age_attainment_boundary_mode": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-AGE-ATTAINMENT",
+        "unit": "enum",
+        "value": "DAY_BEFORE_BIRTHDAY"
+      },
+      "rebate_87a_mr_post_cess_mode": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-SECONDARY-M3-STACKING",
+        "unit": "enum",
+        "value": "PRE_CESS_STATUTORY"
+      },
+      "rebate_excluded_buckets_new": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-87A",
+        "unit": "bucket_list",
+        "value": [
+          "LTCG_112A",
+          "STCG_111A",
+          "LTCG_112_NO_INDEX",
+          "LTCG_112_INDEXED_OPTION",
+          "VDA_115BBH",
+          "WINNINGS_115BB"
+        ]
+      },
+      "rebate_excluded_buckets_old": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-ITA1961-111A-112-112A",
+        "unit": "bucket_list",
+        "value": [
+          "LTCG_112A"
+        ]
+      },
+      "rebate_limit_check_288a_mode": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-SECONDARY-M3-STACKING",
+        "unit": "enum",
+        "value": "ROUNDED_288A"
+      }
+    },
+    "rule_id": "R-LIAB-17",
+    "statement": "Applies s.87A rebate exclusions for special-rate buckets and surfaces ADR-011 ORDER_DEPENDENT + alternative_total on unsettled boundary readings.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Rebate 87A special-rate exclusion and ADR-011 boundaries"
+  },
+  {
+    "applies_if": "always",
+    "edge_cases": [
+      "Zero credits leaves net_tax_payable == tax_liability_rounded and refund_due == 0.00",
+      "Excess credits sets net_tax_payable == 0.00, refund_due > 0.00, and negative net_payable_or_refund",
+      "Interest u/s 234A/234B/234C/234F/244A is out of scope here (COMPLIANCE_FY2526)"
+    ],
+    "formula": "credits_total = tds + tcs + advance_tax + self_assessment_tax; net = tax_liability_rounded - credits_total.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-TASK-DEV04-S1"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "credit_heads_summed": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-STANDARDS-V1-SEC5",
+        "unit": "field_list",
+        "value": [
+          "tds",
+          "tcs",
+          "advance_tax",
+          "self_assessment_tax"
+        ]
+      }
+    },
+    "rule_id": "R-LIAB-18",
+    "statement": "Aggregates tax credits (TDS, TCS, advance tax, self-assessment tax) against rounded tax liability to compute net tax payable or refund due before statutory interest.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Credits aggregation and net payable or refund"
+  },
+  {
+    "applies_if": "JSON input deserialization and parameter lookup",
+    "edge_cases": [
+      "Duplicate object keys, JSON floats, NaN/Infinity rejected cleanly before calculation",
+      "Missing parameter triggers fail-closed error instead of falling back to defaults"
+    ],
+    "formula": "Enforce byte limit, JSON depth limit, no duplicates, no floats/non-finites, and strict parameter lookup.",
+    "legal_basis": {
+      "ita_1961": [
+        "S-STANDARDS-V1-SEC2"
+      ],
+      "ita_2025": "UNMAPPED"
+    },
+    "parameters": {
+      "max_input_bytes": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-DEV04-DESIGN",
+        "unit": "bytes",
+        "value": 1048576
+      },
+      "max_json_depth": {
+        "effective_from": "2025-04-01",
+        "effective_to": "2026-03-31",
+        "source": "S-DEV04-DESIGN",
+        "unit": "levels",
+        "value": 32
+      }
+    },
+    "rule_id": "R-LIAB-19",
+    "statement": "Input parsing and parameter table security and integrity guards.",
+    "status": "NEEDS_VERIFICATION",
+    "title": "Strict JSON parser and parameter lookup integrity"
   }
 ]

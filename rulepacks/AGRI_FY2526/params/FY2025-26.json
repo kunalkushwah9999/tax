@@ -1,0 +1,45 @@
+{
+  "pack_id": "AGRI_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "parameters": {
+    "L_AGRI_TRIGGER": {"id": "L_AGRI_TRIGGER", "kind": "LEGAL", "value": "5000.00", "citation_1961": "Finance Act First Sched.", "citation_2025": "UNMAPPED", "source_ref": "IT_AGRI_PORTAL", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_BASIC_EXEMPTION_NEW": {"id": "L_BASIC_EXEMPTION_NEW", "kind": "LEGAL", "value": "400000.00", "citation_1961": "s.115BAC(1A) FA 2025", "citation_2025": "UNMAPPED", "source_ref": "IT_AGRI_PORTAL", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_SLABS_NEW": {
+      "id": "L_SLABS_NEW",
+      "kind": "LEGAL",
+      "value": [
+        {"upper": "400000.00", "rate": "0.00"},
+        {"upper": "800000.00", "rate": "0.05"},
+        {"upper": "1200000.00", "rate": "0.10"},
+        {"upper": "1600000.00", "rate": "0.15"},
+        {"upper": "2000000.00", "rate": "0.20"},
+        {"upper": "2400000.00", "rate": "0.25"},
+        {"upper": null, "rate": "0.30"}
+      ],
+      "citation_1961": "s.115BAC(1A) FA 2025",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "IT_AGRI_PORTAL",
+      "reading_level": "OFFICIAL_SUMMARY_READ"
+    },
+    "L_BASIC_EXEMPTION_OLD": {
+      "id": "L_BASIC_EXEMPTION_OLD",
+      "kind": "LEGAL",
+      "value": {"BELOW_60": "250000.00", "SENIOR": "300000.00", "SUPER_SENIOR": "500000.00"},
+      "citation_1961": "FA First Sched. Para A",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "IT_AGRI_PORTAL",
+      "reading_level": "OFFICIAL_SUMMARY_READ"
+    },
+    "L_SLABS_OLD": {
+      "id": "L_SLABS_OLD",
+      "kind": "LEGAL",
+      "value": {"MID_UPPER": "500000.00", "MID_RATE": "0.05", "HIGH_UPPER": "1000000.00", "HIGH_RATE": "0.20", "TOP_RATE": "0.30"},
+      "citation_1961": "FA First Sched. Para A",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "IT_AGRI_PORTAL",
+      "reading_level": "OFFICIAL_SUMMARY_READ"
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "pack_id": "NOTICE_FY2526",
+  "scenarios": [
+    {
+      "id": "NT-01",
+      "name": "overdue_148",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "section": "148",
+        "as_of_date": "2026-08-10",
+        "response_due_date": "2026-08-05"
+      },
+      "u": "OVERDUE"
+    },
+    {
+      "id": "NT-02",
+      "name": "urgent_exact_7d",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "section": "139(9)",
+        "as_of_date": "2026-08-01",
+        "response_due_date": "2026-08-08"
+      },
+      "u": "URGENT"
+    },
+    {
+      "id": "NT-03",
+      "name": "standard_8d",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "section": "143(1)",
+        "as_of_date": "2026-08-01",
+        "response_due_date": "2026-08-09"
+      },
+      "u": "STANDARD"
+    },
+    {
+      "id": "NT-04",
+      "name": "demand_156",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "section": "156",
+        "as_of_date": "2026-08-01",
+        "response_due_date": "2026-08-31"
+      },
+      "u": "STANDARD"
+    },
+    {
+      "id": "NT-05",
+      "name": "inquiry_142_1",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "section": "142(1)",
+        "as_of_date": "2026-08-01",
+        "response_due_date": "2026-08-03"
+      },
+      "u": "URGENT"
+    }
+  ]
+}

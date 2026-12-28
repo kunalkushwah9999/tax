@@ -1,0 +1,30 @@
+{
+  "act": "ITA_1961",
+  "asset_class": "EQUITY_MF_UNITS",
+  "lots": [
+    {
+      "date": "2023-06-01",
+      "expenses": "10.00",
+      "id": "L1",
+      "quantity": "10.125",
+      "unit_cost": "100.1234"
+    },
+    {
+      "date": "2025-06-01",
+      "expenses": "5.00",
+      "id": "L2",
+      "quantity": "5.875",
+      "unit_cost": "120.5678"
+    }
+  ],
+  "period": "FY2025-26",
+  "sales": [
+    {
+      "date": "2025-08-01",
+      "expenses": "12.00",
+      "id": "S1",
+      "price": "150.25",
+      "quantity": "12.000"
+    }
+  ]
+}

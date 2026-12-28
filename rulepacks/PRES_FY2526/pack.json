@@ -1,0 +1,46 @@
+{
+  "pack_id": "PRES_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "DEV-03",
+  "depends_on_contracts": ["ICI_0_1"],
+  "description": "FY2025-26 presumptive business & profession income (ss.44AD, 44ADA, 44AE) for INDIVIDUAL taxpayers.",
+  "entrypoints": {
+    "python": "reference_model.py",
+    "functions": ["run", "compute", "run_json", "from_return_input", "to_ici_part"]
+  },
+  "parameters": {
+    "legal": {
+      "L_44AD_DIGITAL_RATE": {"value": "0.06", "citations": {"IT_ACT_1961": "s.44AD(1) Proviso", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44AD_CASH_RATE": {"value": "0.08", "citations": {"IT_ACT_1961": "s.44AD(1)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44AD_MAX_TURNOVER_STD": {"value": "20000000.00", "citations": {"IT_ACT_1961": "s.44AD Expl.(b)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44AD_MAX_TURNOVER_DIGITAL": {"value": "30000000.00", "citations": {"IT_ACT_1961": "s.44AD Expl.(b) Proviso", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44ADA_RATE": {"value": "0.50", "citations": {"IT_ACT_1961": "s.44ADA(1)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44ADA_MAX_RECEIPTS_STD": {"value": "5000000.00", "citations": {"IT_ACT_1961": "s.44ADA(1)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44ADA_MAX_RECEIPTS_DIGITAL": {"value": "7500000.00", "citations": {"IT_ACT_1961": "s.44ADA(1) Proviso", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44AE_MAX_CARRIAGES": {"value": 10, "citations": {"IT_ACT_1961": "s.44AE(1)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44AE_HEAVY_RATE_PER_TON_MONTH": {"value": "1000.00", "citations": {"IT_ACT_1961": "s.44AE(2)(i)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44AE_LIGHT_RATE_PER_MONTH": {"value": "7500.00", "citations": {"IT_ACT_1961": "s.44AE(2)(ii)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_44AE_HEAVY_WEIGHT_THRESHOLD_TONS": {"value": "12.00", "citations": {"IT_ACT_1961": "s.44AE Expl.(a) (>12,000 kg)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_CASH_SHARE_CEILING_RATE": {"value": "0.05", "citations": {"IT_ACT_1961": "ss.44AD/44ADA Proviso", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"}
+    },
+    "reading": {
+      "RD-PRES-01": {"value": "ROUND_HALF_UP", "citations": {"IT_ACT_1961": "ss.44AD/44ADA/44AE 'not less than'", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"},
+      "RD-PRES-02": {"value": "EXACT_PROPORTIONAL_TONS", "citations": {"IT_ACT_1961": "s.44AE(2)(i) 'per ton'", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"}
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "transfers": [
+    {
+      "id": "I04_AIRDROP",
+      "transfer_date": "2025-08-01",
+      "asset_symbol": "ARB",
+      "tx_type": "AIRDROP",
+      "currency": "INR",
+      "full_value_of_consideration": "15000.00",
+      "cost_of_acquisition": "0.00"
+    }
+  ]
+}

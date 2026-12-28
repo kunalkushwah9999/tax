@@ -1,0 +1,22 @@
+{
+  "act": "ITA_1961",
+  "period": "FY2025-26",
+  "rows": [
+    {
+      "asset_class": "UNLISTED_SHARES",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "lot_date": "2024-02-29",
+      "proceeds": "110000.00",
+      "sale_date": "2026-02-28"
+    },
+    {
+      "asset_class": "UNLISTED_SHARES",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "lot_date": "2024-02-29",
+      "proceeds": "115000.00",
+      "sale_date": "2026-03-01"
+    }
+  ]
+}

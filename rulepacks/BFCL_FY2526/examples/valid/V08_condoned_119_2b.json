@@ -1,0 +1,16 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "current_year_gains": {
+    "STCG_111A": "45000.00"
+  },
+  "brought_forward_losses": [
+    {
+      "id": "V08_COND",
+      "loss_ay": "AY2022-23",
+      "loss_type": "STCL",
+      "amount": "45000.00",
+      "filing_timeliness": "CONDONED_119_2B"
+    }
+  ]
+}

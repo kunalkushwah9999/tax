@@ -224,6 +224,69 @@
        "OLD": {"heads": {"SAL": "500000.00"}, "gti": "500000.00", "normal": "500000.00", "special": "0.00",
                "applied": [], "cf": {"STCL": "10000.00"}, "warnings": ["CARRY_FORWARD_NEEDS_TIMELY_RETURN"]},
        "NEW": {"heads": {"SAL": "475000.00"}, "gti": "475000.00", "normal": "475000.00", "special": "0.00",
-               "applied": [], "cf": {"STCL": "10000.00"}, "warnings": ["CARRY_FORWARD_NEEDS_TIMELY_RETURN"]}}}}
+               "applied": [], "cf": {"STCL": "10000.00"}, "warnings": ["CARRY_FORWARD_NEEDS_TIMELY_RETURN"]}}}},
+    {"id": "S36", "title": "M3: DUAL HP loss restrictions both regimes (OLD 2L cap, NEW 0 inter-head set-off)",
+     "input": {"kind": "DUAL", "parts": {
+       "OLD": {"heads": {"SAL": "500000.00", "HP": "-250000.00"}},
+       "NEW": {"heads": {"SAL": "500000.00", "HP": "-250000.00"}}}},
+     "expect": {"status": "CALCULATED_UNAPPROVED", "parts": {
+       "OLD": {"heads": {"SAL": "300000.00"}, "gti": "300000.00", "normal": "300000.00", "special": "0.00",
+               "applied": [["HP_LOSS", "SAL", "200000.00", "INTER"]], "cf": {"HP_LOSS": "50000.00"},
+               "warnings": ["HP_LOSS_CAP_APPLIED"]},
+       "NEW": {"heads": {"SAL": "500000.00"}, "gti": "500000.00", "normal": "500000.00", "special": "0.00",
+               "applied": [], "cf": {"HP_LOSS": "250000.00"}, "alt_cf_hp": "0.00",
+               "warnings": ["HP_LOSS_NO_INTER_HEAD_NEW_REGIME", "HP_LOSS_CF_NEW_REGIME_READING"]}}}},
+    {"id": "S37", "title": "M3: Business loss NEVER absorbs salary; absorbs only normal OS and carries balance forward",
+     "input": {"kind": "SINGLE", "regime": "OLD", "heads": {"SAL": "1500000.00", "BUS": "-400000.00", "OSN": "60000.00"}},
+     "expect": {"status": "CALCULATED_UNAPPROVED", "parts": {"OLD": {
+       "heads": {"SAL": "1500000.00", "OSN": "0.00"}, "gti": "1500000.00", "normal": "1500000.00", "special": "0.00",
+       "applied": [["BUSINESS_LOSS", "OSN", "60000.00", "INTER"]], "cf": {"BUSINESS_LOSS": "340000.00"},
+       "warnings": ["CARRY_FORWARD_NEEDS_TIMELY_RETURN"]}}}},
+    {"id": "S38", "title": "M3: Speculative loss NEVER absorbed by regular business, salary, HP or CG; carries forward",
+     "input": {"kind": "SINGLE", "regime": "OLD", "heads": {"SAL": "800000.00", "HP": "200000.00", "BUS": "500000.00", "SPEC": "-120000.00", "S111A": "100000.00"}},
+     "expect": {"status": "CALCULATED_UNAPPROVED", "parts": {"OLD": {
+       "heads": {"SAL": "800000.00", "HP": "200000.00", "BUS": "500000.00", "SPEC": "0.00", "S111A": "100000.00"},
+       "gti": "1600000.00", "normal": "1500000.00", "special": "100000.00",
+       "applied": [], "cf": {"SPECULATIVE_LOSS": "120000.00"},
+       "warnings": ["CARRY_FORWARD_NEEDS_TIMELY_RETURN"]}}}},
+    {"id": "S39", "title": "M3: Non-speculative business loss absorbs positive speculative profit intra-head first; never touches salary",
+     "input": {"kind": "SINGLE", "regime": "NEW", "heads": {"SAL": "500000.00", "BUS": "-200000.00", "SPEC": "80000.00"}},
+     "expect": {"status": "CALCULATED_UNAPPROVED", "parts": {"NEW": {
+       "heads": {"SAL": "500000.00", "SPEC": "0.00"}, "gti": "500000.00", "normal": "500000.00", "special": "0.00",
+       "applied": [["BUSINESS_LOSS", "SPEC", "80000.00", "INTRA"]], "cf": {"BUSINESS_LOSS": "120000.00"},
+       "warnings": ["CARRY_FORWARD_NEEDS_TIMELY_RETURN"]}}}},
+    {"id": "S40", "title": "M3: ADR-012 capital-loss boundary: positive CG NOT reduced by passed STCL/LTCL; copied verbatim to CF",
+     "input": {"kind": "SINGLE", "regime": "OLD", "heads": {"SAL": "500000.00", "S111A": "100000.00", "L112A": "200000.00"}},
+     "cg_loss": {"STCL": "75000.00", "LTCL": "25000.00"},
+     "expect": {"status": "CALCULATED_UNAPPROVED", "parts": {"OLD": {
+       "heads": {"SAL": "500000.00", "S111A": "100000.00", "L112A": "200000.00"},
+       "gti": "800000.00", "normal": "500000.00", "special": "300000.00",
+       "applied": [], "cf": {"STCL": "75000.00", "LTCL": "25000.00"},
+       "warnings": ["CARRY_FORWARD_NEEDS_TIMELY_RETURN"]}}}},
+    {"id": "S41", "title": "M3: OLD HP loss 200000.00 exact cap absorbs completely with zero CF and no cap warning",
+     "input": {"kind": "SINGLE", "regime": "OLD", "heads": {"SAL": "600000.00", "HP": "-200000.00"}},
+     "expect": {"status": "CALCULATED_UNAPPROVED", "parts": {"OLD": {
+       "heads": {"SAL": "400000.00"}, "gti": "400000.00", "normal": "400000.00", "special": "0.00",
+       "applied": [["HP_LOSS", "SAL", "200000.00", "INTER"]], "cf": {}, "warnings": []}}}},
+    {"id": "S42", "title": "M3: OLD HP loss 200000.01 (+1 paisa above cap) carries 0.01 forward and warns HP_LOSS_CAP_APPLIED",
+     "input": {"kind": "SINGLE", "regime": "OLD", "heads": {"SAL": "600000.00", "HP": "-200000.01"}},
+     "expect": {"status": "CALCULATED_UNAPPROVED", "parts": {"OLD": {
+       "heads": {"SAL": "400000.00"}, "gti": "400000.00", "normal": "400000.00", "special": "0.00",
+       "applied": [["HP_LOSS", "SAL", "200000.00", "INTER"]], "cf": {"HP_LOSS": "0.01"},
+       "warnings": ["HP_LOSS_CAP_APPLIED"]}}}},
+    {"id": "S43", "title": "M3: Brought-forward register ordering 1 ([0.00 HP, 50000.00 BUS]) -> SCOPE_BLOCKED",
+     "input": {"kind": "SINGLE", "regime": "OLD", "heads": {"SAL": "500000.00"},
+               "brought_forward": [{"kind": "HP_LOSS", "amount": "0.00", "origin": "FY2023-24"}, {"kind": "BUSINESS_LOSS", "amount": "50000.00", "origin": "FY2023-24"}]},
+     "expect": {"status": "SCOPE_BLOCKED", "scope_blocked": ["BROUGHT_FORWARD_UNSUPPORTED"]}},
+    {"id": "S44", "title": "M3: Brought-forward multi-kind ordering ([SPEC, BUS, HP]) -> SCOPE_BLOCKED",
+     "input": {"kind": "DUAL", "parts": {"NEW": {"heads": {"SAL": "500000.00"}}, "OLD": {"heads": {"SAL": "500000.00"}}},
+               "brought_forward": [{"kind": "SPECULATIVE_LOSS", "amount": "100.00", "origin": "FY2022-23"}, {"kind": "BUSINESS_LOSS", "amount": "200.00", "origin": "FY2023-24"}, {"kind": "HP_LOSS", "amount": "300.00", "origin": "FY2024-25"}]},
+     "expect": {"status": "SCOPE_BLOCKED", "scope_blocked": ["BROUGHT_FORWARD_UNSUPPORTED"]}},
+    {"id": "S45", "title": "M3: Business loss absorbing two CG buckets (S111A 100000 + L112A 50000) without touching salary",
+     "input": {"kind": "SINGLE", "regime": "OLD", "heads": {"SAL": "500000.00", "BUS": "-150000.00", "S111A": "100000.00", "L112A": "200000.00"}},
+     "expect": {"status": "CALCULATED_UNAPPROVED", "parts": {"OLD": {
+       "heads": {"SAL": "500000.00", "S111A": "0.00", "L112A": "150000.00"}, "gti": "650000.00", "normal": "500000.00", "special": "150000.00",
+       "applied": [["BUSINESS_LOSS", "S111A", "100000.00", "INTER"], ["BUSINESS_LOSS", "L112A", "50000.00", "INTER"]],
+       "cf": {}, "warnings": []}}}}
   ]
 }

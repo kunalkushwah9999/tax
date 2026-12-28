@@ -1,0 +1,31 @@
+{
+  "sources": [
+    {
+      "id": "IT_ACT_1961_S6_INCOMETAX_GOV",
+      "title": "Income Tax Department residency tutorial (s.6 182/60/120-day rules and s.6(1A) deemed resident)",
+      "publisher": "Income Tax Department, Government of India",
+      "url": "https://www.incometax.gov.in",
+      "accessed_date": "2026-12-27",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Portal summary covering 182-day basic test, 60+365 test, 120-day rule above Rs 15 lakh non-foreign income, and deemed resident -> RNOR. Bare Act PDF not opened."
+    },
+    {
+      "id": "S6_RNOR_SECONDARY_NOTE",
+      "title": "Secondary summary of s.6(6)(a) 9-of-10 NR years and 729-of-7-years RNOR conditions",
+      "publisher": "Secondary tax commentary (CA review pending)",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-27",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Used for RNOR sub-classification once an individual qualifies as Resident under s.6(1)."
+    },
+    {
+      "id": "ENG_LIMITS_RES",
+      "title": "Engineering sanity bounds for stay day counts (FY max 366, 4Y max 1464, 7Y max 2562)",
+      "publisher": "TaxDesk internal engineering policy",
+      "url": "repo:rulepacks/RESIDENCY_FY2526/SPEC.md",
+      "accessed_date": "2026-12-27",
+      "reading_level": "MEMORY_ONLY",
+      "note": "Engineering limit, not law (D-RL1)."
+    }
+  ]
+}

@@ -1831,22 +1831,27 @@ static void select_itr_form(const JsonVal& req, const EngineOutput& out, const R
         if (os->get_money("agricultural_income", ag, e) && ag > 5000 * PAISE) agri_high = true;
     }
 
-    if (has_biz_reg || (has_presumptive && (has_cg || hp_count > 1 || ref.ti_rounded > 5000000 * PAISE || foreign || director || unlisted))) {
+    if (has_biz_reg ||
+        (has_presumptive && ((has_cg && !only_small_112a) || hp_count > 2 || ref.ti_rounded > 5000000 * PAISE ||
+                             out.residency != "ROR" || foreign || director || unlisted || agri_high ||
+                             ref.os_winnings_115bb > 0 || ref.os_online_games_115bbj > 0 || ref.hp_cf_out > 0))) {
         form = "ITR-3";
         if (has_biz_reg) reasons.push_back("Regular business / F&O / speculative income requires ITR-3");
-        if (has_presumptive && has_cg) reasons.push_back("Presumptive business combined with capital gains requires ITR-3");
+        if (has_presumptive && has_cg && !only_small_112a) reasons.push_back("Presumptive business combined with capital gains beyond s.112A Rs 1.25L requires ITR-3");
+        if (has_presumptive && hp_count > 2) reasons.push_back("More than two house properties with business income requires ITR-3");
+        if (has_presumptive && out.residency != "ROR") reasons.push_back("RNOR / Non-Resident with business income cannot file ITR-4");
         return;
     }
     if (has_presumptive) {
         form = "ITR-4 (Sugam)";
-        reasons.push_back("Presumptive 44AD/44ADA resident individual within Rs 50L total income");
-        if (only_small_112a) reasons.push_back("LTCG u/s 112A <= Rs 1.25L allowed in ITR-4 (verify final CBDT FY25-26 utility)");
+        reasons.push_back("Presumptive 44AD/44ADA ROR individual, <=2 HP (CBDT Notif 45/2026), income <= Rs 50L");
+        if (only_small_112a) reasons.push_back("LTCG u/s 112A <= Rs 1.25L with zero losses allowed in ITR-4 (verify final CBDT utility)");
         return;
     }
     bool need_itr2 = false;
     if (out.residency != "ROR") { need_itr2 = true; reasons.push_back("RNOR / Non-Resident cannot file ITR-1"); }
     if (ref.ti_rounded > 5000000 * PAISE) { need_itr2 = true; reasons.push_back("Total income exceeds Rs 50 lakh"); }
-    if (hp_count > 1) { need_itr2 = true; reasons.push_back("More than one house property"); }
+    if (hp_count > 2) { need_itr2 = true; reasons.push_back("More than two house properties (CBDT Notif 45/2026 AY 2026-27 cap is 2)"); }
     if (has_cg && !only_small_112a) { need_itr2 = true; reasons.push_back("Capital gains / VDA / carried-forward capital loss"); }
     if (director) { need_itr2 = true; reasons.push_back("Director in a company"); }
     if (unlisted) { need_itr2 = true; reasons.push_back("Held unlisted equity shares"); }
@@ -1859,8 +1864,8 @@ static void select_itr_form(const JsonVal& req, const EngineOutput& out, const R
         form = "ITR-2";
     } else {
         form = "ITR-1 (Sahaj)";
-        reasons.push_back("ROR individual, income <= Rs 50L, salary + <=1 HP + other sources");
-        if (only_small_112a) reasons.push_back("LTCG u/s 112A <= Rs 1.25L with zero losses (Budget 2025 ITR-1 rule; verify CBDT utility)");
+        reasons.push_back("ROR individual, income <= Rs 50L, salary + <=2 HP (CBDT Notif 45/2026) + other sources");
+        if (only_small_112a) reasons.push_back("LTCG u/s 112A <= Rs 1.25L with zero losses (Budget 2025 / Notif 45/2026; verify CBDT utility)");
     }
 }
 

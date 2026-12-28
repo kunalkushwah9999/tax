@@ -1,0 +1,6 @@
+# SURCHARGE_FY2526 - OPEN_QUESTIONS
+
+- **`OQ-SUR-01` (`L_NEW_SURCHARGE_MAX_RATE`, `OFFICIAL_SUMMARY_READ` -> CA confirm):** Confirm FY2025-26 Finance Act 2025 preserves the 25% surcharge ceiling above Rs 5 crore under `s.115BAC(1A)` across all normal & uncapped (`115BBH`, `115BB`) heads.
+- **`OQ-SUR-02` (`RD-SUR-01`, `NEEDS_VERIFICATION`):** When `SURCHARGE` is invoked standalone with capped `111A`/`112`/`112A` tax and `TI > 2Cr` WITHOUT explicit `capped_15_income`, confirm whether to estimate `capped_15_income` from `tax / rate` (`ESTIMATE_CAPPED_INCOME_FROM_TAX`) vs apply `25%/37%` to uncapped tax (`USE_TOTAL_INCOME_THRESHOLD`).
+- **`OQ-SUR-03` (Dual-threshold marginal relief when `TI_excl_capped` crosses `2Cr` while `TI = 2Cr + capped_income`):** When `normal = 2Cr + 1,000` and `112A = 50L` (`TI = 2.50Cr + 1,000`), uncapped rate transitions `15% -> 25%` at `TI_excl_capped = 2Cr`: confirm marginal relief ceiling uses `excess = TI_excl_capped - 2Cr` (`1,000`) on uncapped tax rather than `TI - 2Cr` (`50,01,000`), preserving monotonicity at the uncapped `2Cr` jump!
+- **`OQ-SUR-04` (`RD-SUR-02`):** Confirm standalone boundary-tax stacking order when `tax_at_thresholds` is omitted and both normal & special taxes are non-zero.

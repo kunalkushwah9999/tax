@@ -1,0 +1,11 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "NEW",
+  "taxpayer": {
+    "taxpayer_type": "INDIVIDUAL",
+    "residency": "ROR"
+  },
+  "fno_trades": [],
+  "extra_bad": 1
+}

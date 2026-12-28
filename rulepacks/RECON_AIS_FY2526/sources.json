@@ -1,0 +1,13 @@
+{
+  "sources": [
+    {
+      "id": "SRC_POLICY",
+      "title": "RECON_AIS_FY2526 internal policy",
+      "publisher": "TaxDesk Team",
+      "url": "repo:rulepacks/RECON_AIS_FY2526/SPEC.md",
+      "accessed_date": "2026-12-27",
+      "reading_level": "MEMORY_ONLY",
+      "note": "Engineering tolerance; real portal format NOT_RUN."
+    }
+  ]
+}

@@ -1,9 +1,12 @@
 {
   "claims": {
+    "approved": false,
+    "ca_reviewed": false,
     "filing_ready": false,
     "independent_ca_approved": false,
     "measured_scale_claim": false,
     "official_utility_verified": false,
+    "production_ready": false,
     "public_release_authorized": false
   },
   "created_on": "2026-12-09",
@@ -11,7 +14,7 @@
     "ICI_0_1"
   ],
   "kind": "RULES",
-  "milestone": "M1",
+  "milestone": "M3",
   "owner": "DEV-04",
   "pack_id": "LIABILITY_FY2526",
   "period": {
@@ -22,26 +25,26 @@
   },
   "scope_in": [
     "ICI 0.1 DUAL (both regimes) or SINGLE (one regime) documents",
-    "Resident ordinarily resident individual, normal-rate income only",
+    "Resident ordinarily resident individual: normal slabs plus special-rate buckets (111A, 112A, 112, 115BBH, 115BB)",
+    "Resident basic-exemption shortfall adjustment against eligible CG buckets with ADR-011 ordering alternatives",
     "Rounding of total income (288A) and of tax liability (288B)",
-    "New-regime and old-regime slab tax (old regime by age category)",
-    "Rebate under 87A for both regimes; marginal relief at the new-regime rebate edge",
-    "Health and education cess",
-    "Regime comparison as arithmetic"
+    "New-regime and old-regime slab tax, 87A rebate with special-rate exclusion and ADR-011 boundaries",
+    "All-band surcharge (0/10/15/25/37%), NEW 25% cap, 15% cap + 2Cr/5Cr proviso, marginal relief, or SURCHARGE_FY2526 output acceptance",
+    "Health and education cess once on tax + surcharge, and credits settlement (TDS/TCS/advance/SA) without interest",
+    "Regime comparison as arithmetic and Section 8 adapters (from_return_input, to_ici_part)"
   ],
   "scope_out": [
-    "Computing income heads or deductions",
-    "Special-rate buckets, agricultural income, surcharge and its marginal relief (milestone M2)",
-    "Inter-head set-off (open question Q-001)",
-    "Credits, interest, fees, due dates (COMPLIANCE_FY2526)",
-    "RNOR, non-residents, HUF and other taxpayers",
-    "Any claim of legal correctness"
+    "Computing income heads or Chapter VI-A deductions or inter-head loss set-off (head packs / SETOFF / DEDVIA)",
+    "Agricultural income partial integration above Rs 5,000 (AGRICULTURAL_INCOME_NOT_IN_M1)",
+    "Interest u/s 234A, 234B, 234C, 244A and fee u/s 234F (COMPLIANCE_FY2526)",
+    "RNOR, non-residents, HUF, firms, and companies (RESIDENCY_NOT_SUPPORTED / INDIVIDUAL only)",
+    "Any claim of legal correctness or CA approval"
   ],
   "status": "DRAFT_UNAPPROVED",
   "tested_with": {
-    "command": "python3 -m unittest -v",
-    "python": "3.12"
+    "command": "python -I -B -m unittest discover -s rulepacks/LIABILITY_FY2526 -p 'test*.py' -v",
+    "python": "3.14"
   },
-  "title": "Income-tax liability of a resident individual, FY 2025-26: slabs, rounding, rebate and marginal relief (milestone M1 core)",
-  "version": "0.1.0"
+  "title": "Income-tax liability of a resident individual, FY 2025-26: slabs, special rates, surcharge, rebate, cess, and credits (milestone M3)",
+  "version": "0.3.0"
 }

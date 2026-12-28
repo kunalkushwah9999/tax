@@ -1,0 +1,1226 @@
+{
+  "classes_note": "S1..S4 are project-defined handling classes, not legal categories.",
+  "derived_from": [
+    "S-team-context-v1"
+  ],
+  "flows": [
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "flow_id": "F-01",
+      "from": "BROWSER",
+      "item_ids": [
+        "DI-008",
+        "DI-009",
+        "DI-010"
+      ],
+      "title": "Visitor opens the app and receives an anonymous session and CSRF token",
+      "to": "SERVER"
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "flow_id": "F-02",
+      "from": "BROWSER",
+      "item_ids": [
+        "DI-001",
+        "DI-002",
+        "DI-003",
+        "DI-004",
+        "DI-005",
+        "DI-006",
+        "DI-007"
+      ],
+      "title": "Register, sign in, sign out (alias, password proof, MFA proof)",
+      "to": "SERVER"
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "flow_id": "F-03",
+      "from": "BROWSER",
+      "item_ids": [
+        "DI-012",
+        "DI-013",
+        "DI-014",
+        "DI-015",
+        "DI-016",
+        "DI-017",
+        "DI-019",
+        "DI-020"
+      ],
+      "title": "Owner creates, lists, reads and edits a case",
+      "to": "SERVER"
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "flow_id": "F-04",
+      "from": "SERVER",
+      "item_ids": [
+        "DI-012",
+        "DI-013",
+        "DI-014",
+        "DI-015",
+        "DI-016",
+        "DI-017",
+        "DI-019",
+        "DI-030"
+      ],
+      "title": "Server writes case records to encrypted storage with revision binding",
+      "to": "RECORD_STORAGE"
+    },
+    {
+      "basis": "INFERRED_FROM_API",
+      "flow_id": "F-05",
+      "from": "SERVER",
+      "item_ids": [
+        "DI-015",
+        "DI-016",
+        "DI-018"
+      ],
+      "title": "Case figures are assessed and a result is returned",
+      "to": "SERVER"
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "flow_id": "F-06",
+      "from": "BROWSER",
+      "item_ids": [
+        "DI-022",
+        "DI-023",
+        "DI-024",
+        "DI-025"
+      ],
+      "title": "Owner grants a preparer access; preparer reads the case and adds notes; owner may revoke",
+      "to": "SERVER"
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "flow_id": "F-07",
+      "from": "SERVER",
+      "item_ids": [
+        "DI-021"
+      ],
+      "title": "Owner downloads the preparation export",
+      "to": "BROWSER"
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "flow_id": "F-08",
+      "from": "BROWSER",
+      "item_ids": [
+        "DI-012",
+        "DI-013",
+        "DI-014",
+        "DI-015",
+        "DI-016",
+        "DI-017",
+        "DI-019"
+      ],
+      "title": "Owner deletes a case (confirm=DELETE)",
+      "to": "SERVER"
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "flow_id": "F-09",
+      "from": "BROWSER",
+      "item_ids": [
+        "DI-026",
+        "DI-027",
+        "DI-028"
+      ],
+      "title": "Support tickets, price quotes and admin price changes",
+      "to": "SERVER"
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "flow_id": "F-10",
+      "from": "SERVER",
+      "item_ids": [
+        "DI-029"
+      ],
+      "title": "Server appends audit entries and serves the audit view",
+      "to": "AUDIT_LOG"
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "flow_id": "F-11",
+      "from": "PROXY",
+      "item_ids": [
+        "DI-010"
+      ],
+      "title": "Reverse proxy passes the client address to the server",
+      "to": "SERVER"
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "flow_id": "F-12",
+      "from": "SERVER",
+      "item_ids": [
+        "DI-011"
+      ],
+      "title": "Retried writes are answered from idempotency receipts",
+      "to": "SERVER"
+    }
+  ],
+  "inventory_version": "0.0.3",
+  "items": [
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "IDENTITY",
+      "context_basis": "CONTEXT s2 (identity gate), s6 (register, login)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Name a person registers and signs in with. CONTEXT s2: identity today is a local alias plus password, not a proven real-world identity.",
+      "item_id": "DI-001",
+      "name": "Account alias (login name)",
+      "open_questions": [
+        "OQ-019",
+        "OQ-021"
+      ],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-AUTH"
+      ],
+      "retention_ref": "RS-01",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "PERSISTED_UNSPECIFIED"
+      ],
+      "visible_to": [
+        "OWNER",
+        "NOT_STATED"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "IDENTITY",
+      "context_basis": "CONTEXT s2 (roles)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Role attached to an account; drives what the person may see.",
+      "item_id": "DI-002",
+      "name": "Role (CUSTOMER, PREPARER or ADMIN)",
+      "open_questions": [
+        "OQ-019"
+      ],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-AUTH"
+      ],
+      "retention_ref": "RS-01",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "PERSISTED_UNSPECIFIED"
+      ],
+      "visible_to": [
+        "OWNER",
+        "NOT_STATED"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "CREDENTIAL",
+      "context_basis": "CONTEXT s2 (security features)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Salted hash used to check a password. The password itself is not kept.",
+      "item_id": "DI-003",
+      "name": "Password verifier (salted hash)",
+      "open_questions": [
+        "OQ-019"
+      ],
+      "origin": "DERIVED",
+      "personal_data_if_real": true,
+      "protection_stated": "Salted password hashing (CONTEXT s2)",
+      "purposes": [
+        "P-AUTH"
+      ],
+      "retention_ref": "RS-02",
+      "sensitivity_class": "S4_SECRET",
+      "storage": [
+        "PERSISTED_UNSPECIFIED"
+      ],
+      "visible_to": [
+        "SERVER_ONLY"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "CREDENTIAL",
+      "context_basis": "CONTEXT s2 (authenticator-app MFA)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Shared secret behind authenticator-app MFA.",
+      "item_id": "DI-004",
+      "name": "Authenticator-app (TOTP) secret",
+      "open_questions": [
+        "OQ-006",
+        "OQ-019"
+      ],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-AUTH"
+      ],
+      "retention_ref": "RS-02",
+      "sensitivity_class": "S4_SECRET",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "SERVER_ONLY"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "CREDENTIAL",
+      "context_basis": "CONTEXT s2 (ten one-time recovery codes)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Ten one-time codes that let a person in when the authenticator is unavailable.",
+      "item_id": "DI-005",
+      "name": "Recovery codes (ten one-time codes)",
+      "open_questions": [
+        "OQ-006",
+        "OQ-019"
+      ],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-AUTH"
+      ],
+      "retention_ref": "RS-02",
+      "sensitivity_class": "S4_SECRET",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "SERVER_ONLY"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "ABUSE_CONTROL",
+      "context_basis": "CONTEXT s2 (persisted limit of six failed proofs)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Counts failed password or code proofs; after six, sign-in pauses for ten minutes. CONTEXT s2 says it is persisted.",
+      "item_id": "DI-006",
+      "name": "Failed-proof counter and pause timestamp",
+      "open_questions": [
+        "OQ-008",
+        "OQ-019"
+      ],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-ABUSE"
+      ],
+      "retention_ref": "RS-04",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "PERSISTED_UNSPECIFIED"
+      ],
+      "visible_to": [
+        "SERVER_ONLY"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "SESSION",
+      "context_basis": "CONTEXT s2 (sessions, cookies)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Random value that ties browser requests to a signed-in session. CONTEXT s2: 30-minute in-memory sessions; __Host- Secure cookie in HTTPS mode.",
+      "item_id": "DI-007",
+      "name": "Session identifier (cookie value)",
+      "open_questions": [],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": true,
+      "protection_stated": "In memory only; Secure cookie in HTTPS mode (CONTEXT s2)",
+      "purposes": [
+        "P-SESSION"
+      ],
+      "retention_ref": "RS-03",
+      "sensitivity_class": "S4_SECRET",
+      "storage": [
+        "PROCESS_MEMORY"
+      ],
+      "visible_to": [
+        "SERVER_ONLY"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "SESSION",
+      "context_basis": "CONTEXT s2 (CSRF token), s6 (bootstrap, X-CSRF-Token)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Per-session token the browser must send on writes (header X-CSRF-Token).",
+      "item_id": "DI-008",
+      "name": "CSRF token",
+      "open_questions": [
+        "OQ-019"
+      ],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": false,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-SESSION"
+      ],
+      "retention_ref": "RS-03",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "SERVER_ONLY"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "SESSION",
+      "context_basis": "CONTEXT s2 (500 anonymous), s6 (bootstrap)",
+      "data_subjects": [
+        "VISITOR"
+      ],
+      "description": "Session given to a visitor who has not signed in (GET /api/bootstrap). Ceiling of 500 at once.",
+      "item_id": "DI-009",
+      "name": "Anonymous bootstrap session",
+      "open_questions": [],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": false,
+      "protection_stated": "In memory only (CONTEXT s2)",
+      "purposes": [
+        "P-SESSION"
+      ],
+      "retention_ref": "RS-03",
+      "sensitivity_class": "S1_LOW",
+      "storage": [
+        "PROCESS_MEMORY"
+      ],
+      "visible_to": [
+        "SERVER_ONLY"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "NETWORK",
+      "context_basis": "CONTEXT s6 (X-Real-IP header)",
+      "data_subjects": [
+        "VISITOR",
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Address the server uses to tell visitors apart behind a proxy. Whether it is stored anywhere is not stated.",
+      "item_id": "DI-010",
+      "name": "Client IP address (X-Real-IP behind a proxy)",
+      "open_questions": [
+        "OQ-007",
+        "OQ-019"
+      ],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-ABUSE",
+        "P-SESSION"
+      ],
+      "retention_ref": "RS-12",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "NOT_STATED"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "NETWORK",
+      "context_basis": "CONTEXT s2 (idempotency receipts), s6 (request_id)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Receipt that lets the server answer a retried write identically (request_id). Content of a receipt is not stated.",
+      "item_id": "DI-011",
+      "name": "Request-id idempotency receipt",
+      "open_questions": [
+        "OQ-020",
+        "OQ-019"
+      ],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-RELIABLE"
+      ],
+      "retention_ref": "RS-12",
+      "sensitivity_class": "S3_FINANCIAL",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "SERVER_ONLY"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "CASE_META",
+      "context_basis": "CONTEXT s2 (case has an owner), s6 (cases, edit, expected_revision)",
+      "data_subjects": [
+        "CUSTOMER"
+      ],
+      "description": "Container for one tax case: id, owning account, revision number used for edit conflicts, archived or not.",
+      "item_id": "DI-012",
+      "name": "Case record envelope (case id, owner, revision, archive state)",
+      "open_questions": [],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": true,
+      "protection_stated": "Encrypted record storage with revision binding (CONTEXT s2)",
+      "purposes": [
+        "P-PREP"
+      ],
+      "retention_ref": "RS-05",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "ENCRYPTED_RECORD_STORAGE"
+      ],
+      "visible_to": [
+        "OWNER",
+        "GRANTED_PREPARER"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "CASE_META",
+      "context_basis": "CONTEXT s6 (operation RENAME)",
+      "data_subjects": [
+        "CUSTOMER"
+      ],
+      "description": "Free-text label the owner gives a case (RENAME). May contain a real name if a person types one.",
+      "item_id": "DI-013",
+      "name": "Case name (label)",
+      "open_questions": [],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "Encrypted record storage (CONTEXT s2)",
+      "purposes": [
+        "P-PREP"
+      ],
+      "retention_ref": "RS-05",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "ENCRYPTED_RECORD_STORAGE"
+      ],
+      "visible_to": [
+        "OWNER",
+        "GRANTED_PREPARER"
+      ]
+    },
+    {
+      "basis": "INFERRED_FROM_API",
+      "category": "CASE_META",
+      "context_basis": "CONTEXT s6 (operation PROFILE); fields not listed",
+      "data_subjects": [
+        "CUSTOMER"
+      ],
+      "description": "Profile answers attached to a case. Which fields exist is not stated; class set to the higher level until known.",
+      "item_id": "DI-014",
+      "name": "Taxpayer profile (PROFILE operation)",
+      "open_questions": [
+        "OQ-009"
+      ],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "Encrypted record storage (CONTEXT s2)",
+      "purposes": [
+        "P-PREP"
+      ],
+      "retention_ref": "RS-05",
+      "sensitivity_class": "S3_FINANCIAL",
+      "storage": [
+        "ENCRYPTED_RECORD_STORAGE"
+      ],
+      "visible_to": [
+        "OWNER",
+        "GRANTED_PREPARER"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "CASE_FINANCIAL",
+      "context_basis": "CONTEXT s2 (prepares salary and bank interest)",
+      "data_subjects": [
+        "CUSTOMER"
+      ],
+      "description": "Salary amounts entered or proposed for a case (money as decimal strings).",
+      "item_id": "DI-015",
+      "name": "Salary figures",
+      "open_questions": [],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "Encrypted record storage (CONTEXT s2)",
+      "purposes": [
+        "P-PREP"
+      ],
+      "retention_ref": "RS-05",
+      "sensitivity_class": "S3_FINANCIAL",
+      "storage": [
+        "ENCRYPTED_RECORD_STORAGE"
+      ],
+      "visible_to": [
+        "OWNER",
+        "GRANTED_PREPARER"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "CASE_FINANCIAL",
+      "context_basis": "CONTEXT s2 (prepares salary and bank interest)",
+      "data_subjects": [
+        "CUSTOMER"
+      ],
+      "description": "Bank interest amounts entered or proposed for a case.",
+      "item_id": "DI-016",
+      "name": "Ordinary bank-interest figures",
+      "open_questions": [],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "Encrypted record storage (CONTEXT s2)",
+      "purposes": [
+        "P-PREP"
+      ],
+      "retention_ref": "RS-05",
+      "sensitivity_class": "S3_FINANCIAL",
+      "storage": [
+        "ENCRYPTED_RECORD_STORAGE"
+      ],
+      "visible_to": [
+        "OWNER",
+        "GRANTED_PREPARER"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "CASE_META",
+      "context_basis": "CONTEXT s6 (edit operations)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER"
+      ],
+      "description": "Which figures were proposed, confirmed, cleared, reviewed or un-reviewed, and by whom (operations PROPOSE, CONFIRM, CLEAR, REVIEW, UNREVIEW).",
+      "item_id": "DI-017",
+      "name": "Proposal, confirmation and review state",
+      "open_questions": [],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "Encrypted record storage (CONTEXT s2)",
+      "purposes": [
+        "P-PREP",
+        "P-SHARE"
+      ],
+      "retention_ref": "RS-05",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "ENCRYPTED_RECORD_STORAGE"
+      ],
+      "visible_to": [
+        "OWNER",
+        "GRANTED_PREPARER"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "CASE_FINANCIAL",
+      "context_basis": "CONTEXT s6 (POST assess)",
+      "data_subjects": [
+        "CUSTOMER"
+      ],
+      "description": "Tax computation returned by the assess route. Whether it is stored or recomputed on request is not stated.",
+      "item_id": "DI-018",
+      "name": "Computed assessment result",
+      "open_questions": [
+        "OQ-019"
+      ],
+      "origin": "DERIVED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-PREP"
+      ],
+      "retention_ref": "RS-05",
+      "sensitivity_class": "S3_FINANCIAL",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "OWNER",
+        "GRANTED_PREPARER"
+      ]
+    },
+    {
+      "basis": "INFERRED_FROM_API",
+      "category": "CASE_FINANCIAL",
+      "context_basis": "CONTEXT s2 (structural ITR-1 JSON intake), s6 (sources, DOCUMENT, SOURCE_*, native-ITR routes)",
+      "data_subjects": [
+        "CUSTOMER"
+      ],
+      "description": "Records created by the DOCUMENT and SOURCE_* operations, the sources list, and the structural ITR-1 JSON intake. A real ITR-1 JSON normally carries identity and bank details; which fields TaxDesk keeps is not stated.",
+      "item_id": "DI-019",
+      "name": "Document and source records (including ITR-1 JSON intake)",
+      "open_questions": [
+        "OQ-009"
+      ],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "Encrypted record storage (CONTEXT s2)",
+      "purposes": [
+        "P-PREP"
+      ],
+      "retention_ref": "RS-05",
+      "sensitivity_class": "S3_FINANCIAL",
+      "storage": [
+        "ENCRYPTED_RECORD_STORAGE"
+      ],
+      "visible_to": [
+        "OWNER",
+        "GRANTED_PREPARER"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "CASE_META",
+      "context_basis": "CONTEXT s2 (ITR form guide)",
+      "data_subjects": [
+        "CUSTOMER"
+      ],
+      "description": "Answers to the declarations that tell which ITR form is not ruled out. Stored with the case or only evaluated: not stated.",
+      "item_id": "DI-020",
+      "name": "ITR-form guide declarations (17 questions)",
+      "open_questions": [
+        "OQ-010",
+        "OQ-019"
+      ],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-PREP"
+      ],
+      "retention_ref": "RS-05",
+      "sensitivity_class": "S3_FINANCIAL",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "OWNER"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "CASE_FINANCIAL",
+      "context_basis": "CONTEXT s6 (GET export)",
+      "data_subjects": [
+        "CUSTOMER"
+      ],
+      "description": "Downloadable preparation JSON for a case (explicitly not an ITR). Generated on request; whether a copy is kept, and who may download, is not stated.",
+      "item_id": "DI-021",
+      "name": "Preparation export (JSON)",
+      "open_questions": [
+        "OQ-011",
+        "OQ-019"
+      ],
+      "origin": "DERIVED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-PREP"
+      ],
+      "retention_ref": "RS-05",
+      "sensitivity_class": "S3_FINANCIAL",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "OWNER",
+        "NOT_STATED"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "SHARING",
+      "context_basis": "CONTEXT s2 (purpose-limited 1-30 day consent), s6 (grants)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER"
+      ],
+      "description": "Owner's consent that lets one preparer see one case for a stated purpose for 1 to 30 days.",
+      "item_id": "DI-022",
+      "name": "Share grant (case, preparer, purpose, 1-30 day window)",
+      "open_questions": [
+        "OQ-019"
+      ],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-SHARE"
+      ],
+      "retention_ref": "RS-06",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "PERSISTED_UNSPECIFIED"
+      ],
+      "visible_to": [
+        "OWNER",
+        "GRANTED_PREPARER"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "SHARING",
+      "context_basis": "CONTEXT s6 (revoke)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER"
+      ],
+      "description": "Record that an owner ended a grant early.",
+      "item_id": "DI-023",
+      "name": "Grant revocation record",
+      "open_questions": [
+        "OQ-019"
+      ],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-SHARE"
+      ],
+      "retention_ref": "RS-06",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "PERSISTED_UNSPECIFIED"
+      ],
+      "visible_to": [
+        "OWNER",
+        "GRANTED_PREPARER"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "SHARING",
+      "context_basis": "CONTEXT s6 (POST note)",
+      "data_subjects": [
+        "PREPARER"
+      ],
+      "description": "Free-text note a preparer adds to a case. May hold client details; what happens to it after a grant ends is not stated.",
+      "item_id": "DI-024",
+      "name": "Preparer note on a case",
+      "open_questions": [
+        "OQ-011",
+        "OQ-019"
+      ],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-SHARE"
+      ],
+      "retention_ref": "RS-06",
+      "sensitivity_class": "S3_FINANCIAL",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "OWNER",
+        "GRANTED_PREPARER"
+      ]
+    },
+    {
+      "basis": "INFERRED_FROM_API",
+      "category": "IDENTITY",
+      "context_basis": "CONTEXT s6 (GET preparers)",
+      "data_subjects": [
+        "PREPARER"
+      ],
+      "description": "Entry shown when a customer chooses a preparer to share with (GET /api/preparers). Fields not stated.",
+      "item_id": "DI-025",
+      "name": "Preparer directory entry",
+      "open_questions": [
+        "OQ-019"
+      ],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-SHARE"
+      ],
+      "retention_ref": "RS-01",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "NOT_STATED"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "SUPPORT",
+      "context_basis": "CONTEXT s6 (tickets)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Free-text ticket and its updates. A person can type anything into it, so personal data may end up here.",
+      "item_id": "DI-026",
+      "name": "Support ticket (text, status, updates)",
+      "open_questions": [
+        "OQ-012",
+        "OQ-019"
+      ],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-SUPPORT"
+      ],
+      "retention_ref": "RS-07",
+      "sensitivity_class": "S3_FINANCIAL",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "OWNER",
+        "ADMIN"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "COMMERCIAL",
+      "context_basis": "CONTEXT s6 (admin prices, GET prices)",
+      "data_subjects": [
+        "ADMIN"
+      ],
+      "description": "Prices the admin sets (POST /api/admin/prices). No person-linked content.",
+      "item_id": "DI-027",
+      "name": "Price list (admin-set prices)",
+      "open_questions": [
+        "OQ-019"
+      ],
+      "origin": "USER_SUPPLIED",
+      "personal_data_if_real": false,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-ADMIN"
+      ],
+      "retention_ref": "RS-09",
+      "sensitivity_class": "S1_LOW",
+      "storage": [
+        "PERSISTED_UNSPECIFIED"
+      ],
+      "visible_to": [
+        "ADMIN",
+        "NOT_STATED"
+      ]
+    },
+    {
+      "basis": "INFERRED_FROM_API",
+      "category": "COMMERCIAL",
+      "context_basis": "CONTEXT s2 (quotes only), s6 (quotes)",
+      "data_subjects": [
+        "CUSTOMER"
+      ],
+      "description": "Quote a customer requests (GET/POST /api/quotes). Quotes only today: checkout_available=false. Fields not stated.",
+      "item_id": "DI-028",
+      "name": "Price quote",
+      "open_questions": [
+        "OQ-014",
+        "OQ-019"
+      ],
+      "origin": "DERIVED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-QUOTE"
+      ],
+      "retention_ref": "RS-09",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "OWNER",
+        "NOT_STATED"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "AUDIT",
+      "context_basis": "CONTEXT s2 (audit log), s6 (GET audit)",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Record of an action. CONTEXT s2: the log carries no amounts or messages. Which fields it does carry, and who may read it (GET /api/audit), is not stated.",
+      "item_id": "DI-029",
+      "name": "Audit log entry",
+      "open_questions": [
+        "OQ-003",
+        "OQ-019"
+      ],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": true,
+      "protection_stated": "Holds no amounts or messages (CONTEXT s2)",
+      "purposes": [
+        "P-AUDIT"
+      ],
+      "retention_ref": "RS-08",
+      "sensitivity_class": "S2_PERSONAL",
+      "storage": [
+        "PERSISTED_UNSPECIFIED"
+      ],
+      "visible_to": [
+        "NOT_STATED"
+      ]
+    },
+    {
+      "basis": "STATED_IN_CONTEXT",
+      "category": "KEY_MATERIAL",
+      "context_basis": "CONTEXT s3 (record-key folder)",
+      "data_subjects": [
+        "ADMIN"
+      ],
+      "description": "Keys that protect stored records, kept in a record-key folder on the server (CONTEXT s3 notes the folder mode defect).",
+      "item_id": "DI-030",
+      "name": "Record encryption key material",
+      "open_questions": [
+        "OQ-013",
+        "OQ-019"
+      ],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": false,
+      "protection_stated": "Folder permission mode (defect noted in CONTEXT s3)",
+      "purposes": [
+        "P-PROTECT"
+      ],
+      "retention_ref": "RS-10",
+      "sensitivity_class": "S4_SECRET",
+      "storage": [
+        "PERSISTED_UNSPECIFIED"
+      ],
+      "visible_to": [
+        "SERVER_ONLY"
+      ]
+    },
+    {
+      "basis": "NOT_IN_CONTEXT",
+      "category": "BACKUP",
+      "context_basis": "Not mentioned in CONTEXT",
+      "data_subjects": [
+        "CUSTOMER",
+        "PREPARER",
+        "ADMIN"
+      ],
+      "description": "Copies of the vault or MySQL data. CONTEXT is silent on whether any exist.",
+      "item_id": "DI-031",
+      "name": "Backups or snapshots of stored records",
+      "open_questions": [
+        "OQ-005",
+        "OQ-019"
+      ],
+      "origin": "SYSTEM_GENERATED",
+      "personal_data_if_real": true,
+      "protection_stated": "NOT_STATED_IN_CONTEXT",
+      "purposes": [
+        "P-PROTECT"
+      ],
+      "retention_ref": "RS-11",
+      "sensitivity_class": "S3_FINANCIAL",
+      "storage": [
+        "NOT_STATED"
+      ],
+      "visible_to": [
+        "NOT_STATED"
+      ]
+    }
+  ],
+  "planned_items": [
+    {
+      "name": "Phone number (for OTP)",
+      "pack": "IDENTITY_SPEC",
+      "planned_by": "DEV-07",
+      "planned_id": "PL-01"
+    },
+    {
+      "name": "E-mail address (for OTP and recovery)",
+      "pack": "IDENTITY_SPEC",
+      "planned_by": "DEV-07",
+      "planned_id": "PL-02"
+    },
+    {
+      "name": "OTP codes, resend counters and attempt counters",
+      "pack": "IDENTITY_SPEC",
+      "planned_by": "DEV-07",
+      "planned_id": "PL-03"
+    },
+    {
+      "name": "Device and session list entries (device label, last seen, address)",
+      "pack": "IDENTITY_SPEC",
+      "planned_by": "DEV-07",
+      "planned_id": "PL-04"
+    },
+    {
+      "name": "Identity-proofing outcomes (PAN check result, DigiLocker consent reference)",
+      "pack": "IDENTITY_SPEC",
+      "planned_by": "DEV-07",
+      "planned_id": "PL-05"
+    },
+    {
+      "name": "Consent records and privacy-notice versions",
+      "pack": "PRIVACY_DPDP",
+      "planned_by": "DEV-07",
+      "planned_id": "PL-06"
+    },
+    {
+      "name": "Data-principal request and grievance records",
+      "pack": "PRIVACY_DPDP",
+      "planned_by": "DEV-07",
+      "planned_id": "PL-07"
+    },
+    {
+      "name": "Breach register",
+      "pack": "PRIVACY_DPDP",
+      "planned_by": "DEV-07",
+      "planned_id": "PL-08"
+    },
+    {
+      "name": "Source documents (salary slips, Form 16 equivalent, AIS, bank statements)",
+      "pack": "to be named by DEV-05",
+      "planned_by": "DEV-05",
+      "planned_id": "PL-09"
+    },
+    {
+      "name": "CA firm and staff records, firm-admin approvals, notices, practice workflow data",
+      "pack": "to be named by DEV-06",
+      "planned_by": "DEV-06",
+      "planned_id": "PL-10"
+    },
+    {
+      "name": "Payment provider references and fee records",
+      "pack": "to be named by DEV-08",
+      "planned_by": "DEV-08",
+      "planned_id": "PL-11"
+    },
+    {
+      "name": "Capital-gains working inputs (standalone module today)",
+      "pack": "to be named",
+      "planned_by": "DEV-01 to DEV-04",
+      "planned_id": "PL-12"
+    },
+    {
+      "name": "Vendor and processor list",
+      "pack": "PRIVACY_DPDP",
+      "planned_by": "DEV-07",
+      "planned_id": "PL-13"
+    }
+  ],
+  "purposes": [
+    {
+      "purpose_id": "P-AUTH",
+      "status": "PROPOSED",
+      "title": "Authenticate users and keep accounts secure"
+    },
+    {
+      "purpose_id": "P-SESSION",
+      "status": "PROPOSED",
+      "title": "Keep a signed-in or anonymous session and block cross-site request forgery"
+    },
+    {
+      "purpose_id": "P-ABUSE",
+      "status": "PROPOSED",
+      "title": "Limit repeated failed attempts and other abuse"
+    },
+    {
+      "purpose_id": "P-PREP",
+      "status": "PROPOSED",
+      "title": "Prepare the tax computation the case owner asked for"
+    },
+    {
+      "purpose_id": "P-SHARE",
+      "status": "PROPOSED",
+      "title": "Share a case with a chosen preparer for a limited time, on the owner's consent"
+    },
+    {
+      "purpose_id": "P-SUPPORT",
+      "status": "PROPOSED",
+      "title": "Handle support tickets"
+    },
+    {
+      "purpose_id": "P-QUOTE",
+      "status": "PROPOSED",
+      "title": "Show price quotes (design and mock only in Sprint 1)"
+    },
+    {
+      "purpose_id": "P-ADMIN",
+      "status": "PROPOSED",
+      "title": "Administer prices and service settings"
+    },
+    {
+      "purpose_id": "P-AUDIT",
+      "status": "PROPOSED",
+      "title": "Keep an audit trail of security-relevant actions"
+    },
+    {
+      "purpose_id": "P-RELIABLE",
+      "status": "PROPOSED",
+      "title": "Make requests safe to retry and keep stored records consistent"
+    },
+    {
+      "purpose_id": "P-PROTECT",
+      "status": "PROPOSED",
+      "title": "Protect stored records (encryption keys, backups)"
+    },
+    {
+      "purpose_id": "P-ERASE",
+      "status": "PROPOSED",
+      "title": "Carry out an owner's deletion request"
+    }
+  ],
+  "status": "SKELETON"
+}

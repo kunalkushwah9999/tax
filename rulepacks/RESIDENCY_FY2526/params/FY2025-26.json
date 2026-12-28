@@ -1,0 +1,18 @@
+{
+  "pack_id": "RESIDENCY_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "parameters": {
+    "L_BASIC_DAYS_182": {"id": "L_BASIC_DAYS_182", "kind": "LEGAL", "value": 182, "citation_1961": "s.6(1)(a)", "citation_2025": "s.6", "source_ref": "IT_ACT_1961_S6_INCOMETAX_GOV", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_BASIC_DAYS_60": {"id": "L_BASIC_DAYS_60", "kind": "LEGAL", "value": 60, "citation_1961": "s.6(1)(c)", "citation_2025": "s.6", "source_ref": "IT_ACT_1961_S6_INCOMETAX_GOV", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_BASIC_DAYS_120": {"id": "L_BASIC_DAYS_120", "kind": "LEGAL", "value": 120, "citation_1961": "s.6(1)(c) Expl. 1(b)", "citation_2025": "s.6", "source_ref": "IT_ACT_1961_S6_INCOMETAX_GOV", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_PRIOR_4Y_DAYS": {"id": "L_PRIOR_4Y_DAYS", "kind": "LEGAL", "value": 365, "citation_1961": "s.6(1)(c)", "citation_2025": "s.6", "source_ref": "IT_ACT_1961_S6_INCOMETAX_GOV", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_NON_FOREIGN_INCOME_THRESHOLD": {"id": "L_NON_FOREIGN_INCOME_THRESHOLD", "kind": "LEGAL", "value": "1500000.00", "citation_1961": "s.6(1)(c) Expl. 1(b), s.6(1A)", "citation_2025": "s.6", "source_ref": "IT_ACT_1961_S6_INCOMETAX_GOV", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_RNOR_MIN_NR_YEARS_OF_10": {"id": "L_RNOR_MIN_NR_YEARS_OF_10", "kind": "LEGAL", "value": 9, "citation_1961": "s.6(6)(a)", "citation_2025": "s.6", "source_ref": "S6_RNOR_SECONDARY_NOTE", "reading_level": "SECONDARY_SOURCE"},
+    "L_RNOR_MAX_7Y_DAYS": {"id": "L_RNOR_MAX_7Y_DAYS", "kind": "LEGAL", "value": 729, "citation_1961": "s.6(6)(a)", "citation_2025": "s.6", "source_ref": "S6_RNOR_SECONDARY_NOTE", "reading_level": "SECONDARY_SOURCE"},
+    "E_MAX_DAYS_FY": {"id": "E_MAX_DAYS_FY", "kind": "ENGINEERING", "value": 366, "citation_1961": "Calendar leap year", "citation_2025": "Calendar leap year", "source_ref": "ENG_LIMITS_RES", "reading_level": "MEMORY_ONLY", "note": "Engineering limit, not law (D-RL1)."},
+    "E_MAX_DAYS_4Y": {"id": "E_MAX_DAYS_4Y", "kind": "ENGINEERING", "value": 1464, "citation_1961": "4 calendar years", "citation_2025": "4 calendar years", "source_ref": "ENG_LIMITS_RES", "reading_level": "MEMORY_ONLY", "note": "Engineering limit, not law (D-RL1)."},
+    "E_MAX_DAYS_7Y": {"id": "E_MAX_DAYS_7Y", "kind": "ENGINEERING", "value": 2562, "citation_1961": "7 calendar years", "citation_2025": "7 calendar years", "source_ref": "ENG_LIMITS_RES", "reading_level": "MEMORY_ONLY", "note": "Engineering limit, not law (D-RL1)."}
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "pack_id": "VDA_FY2526",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "DEV-02",
+  "scope": {
+    "taxpayer_types": ["INDIVIDUAL"],
+    "residency": ["ROR", "RNOR", "NON_RESIDENT"],
+    "includes": [
+      "s.115BBH transfer-level VDA gain calculation outputting ICI VDA_115BBH bucket",
+      "Strict cost-of-acquisition-only deduction; selling/exchange/mining expenses disallowed and audited",
+      "Transfer-level loss isolation: loss on one transfer never offsets gain on another transfer or carries forward",
+      "Exchange statement row ingestion in INR only (foreign currencies blocked cleanly)",
+      "Pass-through s.194S TDS credit aggregation",
+      "Section 8 adapters (from_return_input, to_ici_part)"
+    ],
+    "excludes": [
+      "Foreign-currency to INR exchange conversion (Rule 115)",
+      "Non-transfer VDA income events (mining, staking, airdrops, gifts u/s 56(2)(x))",
+      "Tax, surcharge, cess calculation and credit utilization (owned by LIABILITY_FY2526)",
+      "Non-individual taxpayers (HUF, firm, company)"
+    ]
+  },
+  "interface": {
+    "module": "reference_model.py",
+    "functions": [
+      "run",
+      "run_json",
+      "compute",
+      "from_return_input",
+      "to_ici_part"
+    ]
+  },
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  }
+}

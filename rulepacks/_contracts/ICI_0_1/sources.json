@@ -6,7 +6,7 @@
     "kind": "STANDARD",
     "note": "Read in full this session.",
     "reading": "PRIMARY_TEXT_READ",
-    "url": "drive:AI-DEVELOPMENT-TEAM/01-CONTROL-CENTER/STANDARDS_v1"
+    "url": "legacy-ref-removed:STANDARDS_v1"
   },
   {
     "checked_on": "2026-12-08",
@@ -15,7 +15,7 @@
     "kind": "STANDARD",
     "note": "The contract is a hand-written elaboration of this skeleton.",
     "reading": "PRIMARY_TEXT_READ",
-    "url": "drive:AI-DEVELOPMENT-TEAM/01-CONTROL-CENTER/STANDARDS_v1"
+    "url": "legacy-ref-removed:STANDARDS_v1"
   },
   {
     "checked_on": "2026-12-08",
@@ -33,7 +33,7 @@
     "kind": "OTHER",
     "note": "Team Lead's stated understanding only; the legal authority was not read. Rule status NEEDS_VERIFICATION.",
     "reading": "SECONDARY_SOURCE",
-    "url": "drive:AI-DEVELOPMENT-TEAM/08-DEVELOPERS/DEV-04/ASSIGNED-TASKS/LEAD-TASK_DEV-04_1_golden_inputs.json"
+    "url": "legacy-ref-removed:LEAD-TASK_DEV-04_1_golden_inputs.json"
   },
   {
     "checked_on": "2026-12-08",

@@ -1,0 +1,1 @@
+{"command": ["python3", "-I", "-B", "test_service.py"], "requires": []}

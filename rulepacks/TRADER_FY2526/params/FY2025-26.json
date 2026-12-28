@@ -1,0 +1,40 @@
+{
+  "pack_id": "TRADER_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "parameters": {
+    "P_EXPECTED_PERIOD": {"value": "FY2025-26", "kind": "SECONDARY_SOURCE", "citation_1961": "s.2(34)", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_TRADER_NOTES"},
+    "P_EXPECTED_ACT": {"value": "ITA_1961", "kind": "SECONDARY_SOURCE", "citation_1961": "Income-tax Act, 1961", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_TRADER_NOTES"},
+    "P_ALLOWED_REGIMES": {"value": ["NEW", "OLD", "DUAL"], "kind": "LEGAL", "citation_1961": "s.115BAC(1A) & regular provisions", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_SPECULATIVE_DERIVATIVES_43_5"},
+    "P_ALLOWED_TAXPAYER_TYPES": {"value": ["INDIVIDUAL"], "kind": "SECONDARY_SOURCE", "citation_1961": "s.2(31)", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_TRADER_NOTES"},
+    "P_ALLOWED_RESIDENCIES": {"value": ["ROR", "RNOR", "NON_RESIDENT"], "kind": "LEGAL", "citation_1961": "s.6", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_SPECULATIVE_DERIVATIVES_43_5"},
+    "L_44AB_TURNOVER_STD": {"value": "10000000.00", "kind": "LEGAL", "citation_1961": "s.44AB(a)", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_TAX_AUDIT_44AB"},
+    "L_44AB_TURNOVER_DIGITAL": {"value": "100000000.00", "kind": "LEGAL", "citation_1961": "s.44AB(a) Proviso (<=5% cash)", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_TAX_AUDIT_44AB"},
+    "L_SPECULATIVE_SEPARATE": {"value": true, "kind": "LEGAL", "citation_1961": "ss.43(5), 43(5)(d), 73", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_SPECULATIVE_DERIVATIVES_43_5"},
+    "RD-TRAD-01": {
+      "value": "ABS_PNL_ONLY",
+      "allowed_values": ["ABS_PNL_ONLY", "ABS_PNL_PLUS_SALE_PREMIUM"],
+      "kind": "READING",
+      "citation_1961": "ICAI Guidance Note on Tax Audit u/s 44AB (Options Turnover)",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "NEEDS_VERIFICATION",
+      "source_id": "ICAI_GUIDANCE_NOTE_44AB"
+    },
+    "RD-TRAD-02": {
+      "value": "TURNOVER_RATIO",
+      "allowed_values": ["TURNOVER_RATIO", "EQUAL_SPLIT"],
+      "kind": "READING",
+      "citation_1961": "ss.37, 43(5) Common Overhead Allocation",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "NEEDS_VERIFICATION",
+      "source_id": "DEV03_SECONDARY_TRADER_NOTES"
+    },
+    "P_MONEY_QUANTUM": {"value": "0.01", "kind": "SECONDARY_SOURCE", "citation_1961": "Product Policy", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_TRADER_NOTES"},
+    "P_MAX_ABS_AMOUNT": {"value": "9999999999999.99", "kind": "SECONDARY_SOURCE", "citation_1961": "Product Policy", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_TRADER_NOTES"},
+    "P_MAX_INPUT_BYTES": {"value": 1048576, "kind": "SECONDARY_SOURCE", "citation_1961": "Product Policy", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_TRADER_NOTES"},
+    "P_MAX_JSON_DEPTH": {"value": 16, "kind": "SECONDARY_SOURCE", "citation_1961": "Product Policy", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_TRADER_NOTES"},
+    "P_MAX_DIGIT_CHARS": {"value": 64, "kind": "SECONDARY_SOURCE", "citation_1961": "Product Policy", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_TRADER_NOTES"},
+    "P_MAX_TRADES_PER_BUCKET": {"value": 10000, "kind": "SECONDARY_SOURCE", "citation_1961": "Product Policy", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_TRADER_NOTES"}
+  }
+}

@@ -1,17 +1,24 @@
 /** Pure string-based Indian Rupee formatting and exact BigInt paise money helpers (zero floats). */
 
-const MONEY_INPUT_RE = /^(0|[1-9][0-9]{0,12})(\.[0-9]{1,2})?$/;
+const MONEY_INPUT_RE = /^(0|[1-9][0-9]{0,12})(\.[0-9]{2})?$/;
+const INDIAN_GROUPED_MONEY_RE = /^[1-9][0-9]{0,1}(,[0-9]{2})+,[0-9]{3}(\.[0-9]{2})?$/;
 
-/** Normalize user-entered rupee string (e.g. "500000", "12,34,567.5") into exact 2-decimal ASCII string or null. */
+/** Normalize user-entered rupee string (e.g. "500000", "12,34,567.00") into exact 2-decimal ASCII string or null. */
 export function normalizeMoneyInput(raw, { allowBlankZero = true } = {}) {
   if (raw === null || raw === undefined) {
     return allowBlankZero ? "0.00" : null;
   }
-  const stripped = String(raw).trim().replace(/,/g, "");
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const stripped = raw.trim();
   if (stripped === "") {
     return allowBlankZero ? "0.00" : null;
   }
-  const match = MONEY_INPUT_RE.exec(stripped);
+  if (stripped.includes(",") && !INDIAN_GROUPED_MONEY_RE.test(stripped)) {
+    return null;
+  }
+  const match = MONEY_INPUT_RE.exec(stripped.replace(/,/g, ""));
   if (!match) {
     return null;
   }

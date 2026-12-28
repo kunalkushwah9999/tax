@@ -1,0 +1,82 @@
+{
+  "pack_id": "CHECKLIST_FY2526",
+  "scenarios": [
+    {
+      "id": "CK-01",
+      "name": "base_only",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "flags": {},
+        "received_docs": []
+      },
+      "m": 2
+    },
+    {
+      "id": "CK-02",
+      "name": "salary_all_done",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "flags": {
+          "salary": true
+        },
+        "received_docs": [
+          "AIS",
+          "FORM16",
+          "FORM26AS"
+        ]
+      },
+      "m": 0
+    },
+    {
+      "id": "CK-03",
+      "name": "cg_missing",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "flags": {
+          "salary": true,
+          "capital_gains": true
+        },
+        "received_docs": [
+          "AIS",
+          "FORM26AS"
+        ]
+      },
+      "m": 2
+    },
+    {
+      "id": "CK-04",
+      "name": "hp_80c_int",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "flags": {
+          "house_property": true,
+          "ded_80c": true,
+          "interest": true
+        },
+        "received_docs": [
+          "AIS"
+        ]
+      },
+      "m": 4
+    },
+    {
+      "id": "CK-05",
+      "name": "extra_rec_ignored",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "flags": {},
+        "received_docs": [
+          "AIS",
+          "FORM26AS",
+          "OTHER"
+        ]
+      },
+      "m": 0
+    }
+  ]
+}

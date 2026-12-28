@@ -14,13 +14,14 @@ import threading
 import time
 from typing import Any
 
+from .egress import IDLE_TIMEOUT_MS, STEP_UP_WINDOW_MS, mask_pan as _egress_mask_pan, scrub_text as _scrub_text
 from .jobs_v8 import DurableJobQueue
 from .kms_envelope import KmsProvider, LocalEnvKekProvider
 
 ZERO_HEX64 = "0" * 64
 RE_EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,24}$")
 RE_PAN_SYNTH = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
-VALID_CLIENT_STATUSES = ("INTAKE", "DOCS_PENDING", "AUTO_SOLVED", "NEEDS_CA_REVIEW", "READY_FOR_FILING")
+VALID_CLIENT_STATUSES = ("INTAKE", "DOCS_PENDING", "DRAFT_COMPUTED", "NEEDS_CA_REVIEW", "DRAFT_READY_FOR_REVIEW")
 
 
 class CryptoShreddedError(RuntimeError):
@@ -89,12 +90,7 @@ def _now_iso() -> str:
 
 
 def _mask_pan(raw: str | None) -> str | None:
-    if not raw:
-        return None
-    s = raw.strip().upper()
-    if len(s) == 10 and RE_PAN_SYNTH.fullmatch(s):
-        return f"{s[:2]}***{s[5:9]}{s[9]}"
-    return "MASKED"
+    return _egress_mask_pan(raw)
 
 
 PBKDF2_SEM = threading.BoundedSemaphore(8)
@@ -161,7 +157,7 @@ CREATE TABLE IF NOT EXISTS clients (
     display_name TEXT NOT NULL,
     pan_masked TEXT,
     category TEXT NOT NULL CHECK (category IN ('SALARIED','INVESTOR','FREELANCER','BUSINESS','HNI')),
-    status TEXT NOT NULL CHECK (status IN ('INTAKE','DOCS_PENDING','AUTO_SOLVED','NEEDS_CA_REVIEW','READY_FOR_FILING')),
+    status TEXT NOT NULL CHECK (status IN ('INTAKE','DOCS_PENDING','DRAFT_COMPUTED','AUTO_SOLVED','NEEDS_CA_REVIEW','DRAFT_READY_FOR_REVIEW','READY_FOR_FILING')),
     notes TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
@@ -237,6 +233,20 @@ CREATE INDEX IF NOT EXISTS idx_sessions_tenant_user ON sessions(tenant_id, user_
 CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_ms);
 CREATE INDEX IF NOT EXISTS idx_tasks_tenant_status ON ca_tasks(tenant_id, status, due_date);
 CREATE INDEX IF NOT EXISTS idx_tasks_tenant_client ON ca_tasks(tenant_id, client_id);
+
+CREATE TABLE IF NOT EXISTS loss_ledger_entries (
+    tenant_id TEXT NOT NULL,
+    lot_id TEXT NOT NULL,
+    origin_fy TEXT NOT NULL,
+    loss_type TEXT NOT NULL CHECK (loss_type IN ('HP','BUSINESS_NON_SPEC','SPECULATIVE','STCL','LTCL','UNABSORBED_DEPRECIATION','VDA_NON_CARRYFORWARD')),
+    original_amount TEXT NOT NULL,
+    utilized_amount TEXT NOT NULL DEFAULT '0.00',
+    filed_within_due_date INTEGER NOT NULL DEFAULT 1,
+    expiry_fy_start INTEGER NOT NULL,
+    rule_section TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, lot_id)
+);
 """
 
 VALID_TASK_TYPES = ("FILING", "DOC_REQUEST", "RECON", "NOTICE", "GST", "TDS")
@@ -267,6 +277,39 @@ class AutoCAStoreV3:
         icols = {str(r[1]) for r in self._conn.execute("PRAGMA table_info(idempotency_keys)").fetchall()}
         if "request_sha256" not in icols:
             self._conn.execute("ALTER TABLE idempotency_keys ADD COLUMN request_sha256 TEXT NOT NULL DEFAULT ''")
+        if "pan_enc" not in cols:
+            self._conn.execute("ALTER TABLE clients ADD COLUMN pan_enc TEXT NOT NULL DEFAULT ''")
+        scols = {str(r[1]) for r in self._conn.execute("PRAGMA table_info(sessions)").fetchall()}
+        if "last_seen_ms" not in scols:
+            self._conn.execute("ALTER TABLE sessions ADD COLUMN last_seen_ms INTEGER NOT NULL DEFAULT 0")
+        if "step_up_ms" not in scols:
+            self._conn.execute("ALTER TABLE sessions ADD COLUMN step_up_ms INTEGER NOT NULL DEFAULT 0")
+        ll_sql_row = self._conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='loss_ledger_entries'").fetchone()
+        if ll_sql_row is not None and "UNABSORBED_DEPRECIATION" not in str(ll_sql_row[0]):
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                self._conn.execute(
+                    """CREATE TABLE loss_ledger_entries_new (
+                        tenant_id TEXT NOT NULL,
+                        lot_id TEXT NOT NULL,
+                        origin_fy TEXT NOT NULL,
+                        loss_type TEXT NOT NULL CHECK (loss_type IN ('HP','BUSINESS_NON_SPEC','SPECULATIVE','STCL','LTCL','UNABSORBED_DEPRECIATION','VDA_NON_CARRYFORWARD')),
+                        original_amount TEXT NOT NULL,
+                        utilized_amount TEXT NOT NULL DEFAULT '0.00',
+                        filed_within_due_date INTEGER NOT NULL DEFAULT 1,
+                        expiry_fy_start INTEGER NOT NULL,
+                        rule_section TEXT NOT NULL,
+                        created_at TEXT NOT NULL,
+                        PRIMARY KEY (tenant_id, lot_id)
+                    )"""
+                )
+                self._conn.execute("INSERT INTO loss_ledger_entries_new SELECT * FROM loss_ledger_entries")
+                self._conn.execute("DROP TABLE loss_ledger_entries")
+                self._conn.execute("ALTER TABLE loss_ledger_entries_new RENAME TO loss_ledger_entries")
+                self._conn.execute("COMMIT")
+            except Exception:
+                self._conn.execute("ROLLBACK")
+                raise
         self.jobs = DurableJobQueue(self._conn, self._lock)
         # Ensure dedicated local anonymous demo workspace exists for frictionless free preview saves
         self._ensure_public_demo_tenant()
@@ -287,7 +330,7 @@ class AutoCAStoreV3:
         seq = int(row["audit_seq"]) + 1
         prev = str(row["audit_head"])
         ts = _now_iso()
-        clean_detail = detail[:200]
+        clean_detail = _scrub_text(detail)[:200]
         raw = f"{tenant_id}|{seq}|{ts}|{actor_user_id or ''}|{action}|{resource_id or ''}|{clean_detail}|{prev}".encode("utf-8")
         digest = hashlib.sha256(raw).hexdigest()
         self._conn.execute(
@@ -324,8 +367,8 @@ class AutoCAStoreV3:
                 (uid, tid, email_lc, display_name[:100] or "User", role, pw_hash, 0, 0, ts),
             )
             self._conn.execute(
-                "INSERT INTO sessions (token_hash, user_id, tenant_id, role, expires_ms, created_at) VALUES (?,?,?,?,?,?)",
-                (_token_hash(tok), uid, tid, role, exp_ms, ts),
+                "INSERT INTO sessions (token_hash, user_id, tenant_id, role, expires_ms, created_at, last_seen_ms, step_up_ms) VALUES (?,?,?,?,?,?,?,0)",
+                (_token_hash(tok), uid, tid, role, exp_ms, ts, int(time.time() * 1000)),
             )
             self._audit_locked(tid, uid, "auth.register", uid, f"kind={kind}")
         return {
@@ -369,8 +412,8 @@ class AutoCAStoreV3:
             exp_ms = int(time.time() * 1000) + 24 * 3600 * 1000
             self._conn.execute("UPDATE users SET failed_logins = 0, locked_until_ms = 0 WHERE id = ?", (row_id,))
             self._conn.execute(
-                "INSERT INTO sessions (token_hash, user_id, tenant_id, role, expires_ms, created_at) VALUES (?,?,?,?,?,?)",
-                (_token_hash(tok), row_id, str(fresh["tenant_id"]), str(fresh["role"]), exp_ms, ts),
+                "INSERT INTO sessions (token_hash, user_id, tenant_id, role, expires_ms, created_at, last_seen_ms, step_up_ms) VALUES (?,?,?,?,?,?,?,0)",
+                (_token_hash(tok), row_id, str(fresh["tenant_id"]), str(fresh["role"]), exp_ms, ts, int(time.time() * 1000)),
             )
             self._audit_locked(str(fresh["tenant_id"]), row_id, "auth.login", row_id, "ok")
             trow = self._conn.execute("SELECT kind, name FROM tenants WHERE id = ?", (str(fresh["tenant_id"]),)).fetchone()
@@ -394,13 +437,19 @@ class AutoCAStoreV3:
         now_ms = int(time.time() * 1000)
         with self._lock:
             row = self._conn.execute(
-                "SELECT s.user_id, s.tenant_id, s.role, s.expires_ms, u.email_lc, u.display_name, t.kind AS tenant_kind, t.name AS workspace_name "
+                "SELECT s.user_id, s.tenant_id, s.role, s.expires_ms, s.last_seen_ms, s.step_up_ms, u.email_lc, u.display_name, t.kind AS tenant_kind, t.name AS workspace_name "
                 "FROM sessions s JOIN users u ON u.id = s.user_id JOIN tenants t ON t.id = s.tenant_id "
                 "WHERE s.token_hash = ?",
                 (th,),
             ).fetchone()
             if row is None or int(row["expires_ms"]) < now_ms:
                 return None
+            last_seen = int(row["last_seen_ms"] or 0)
+            if last_seen > 0 and (now_ms - last_seen) > IDLE_TIMEOUT_MS:
+                self._conn.execute("DELETE FROM sessions WHERE token_hash = ?", (th,))
+                return None
+            self._conn.execute("UPDATE sessions SET last_seen_ms = ? WHERE token_hash = ?", (now_ms, th))
+            step_up_ms = int(row["step_up_ms"] or 0)
             return {
                 "id": str(row["user_id"]),
                 "tenant_id": str(row["tenant_id"]),
@@ -410,7 +459,63 @@ class AutoCAStoreV3:
                 "tenant_kind": str(row["tenant_kind"]),
                 "workspace_name": str(row["workspace_name"]),
                 "token_hash": th,
+                "step_up_active": step_up_ms > 0 and (now_ms - step_up_ms) <= STEP_UP_WINDOW_MS,
             }
+
+    def reveal_pii(
+        self,
+        tenant_id: str,
+        actor_uid: str,
+        actor_role: str,
+        token_hash: bytes,
+        *,
+        field_class: str,
+        record_id: str,
+        password: str | None = None,
+    ) -> dict[str, Any]:
+        """P4 step-up reveal: 10-min step-up window, 404 cross-tenant, zero-PII audit event."""
+        if actor_role == "STAFF":
+            raise AuthError(403, "FORBIDDEN", "STAFF role cannot reveal protected personal fields")
+        fc = field_class.strip().lower()
+        if fc not in ("pan", "email"):
+            raise AuthError(422, "INVALID_FIELD_CLASS", "field_class must be 'pan' or 'email'")
+        now_ms = int(time.time() * 1000)
+        with self._lock:
+            urow = self._conn.execute("SELECT password_hash, email_lc FROM users WHERE id = ? AND tenant_id = ?", (actor_uid, tenant_id)).fetchone()
+            srow = self._conn.execute("SELECT step_up_ms FROM sessions WHERE token_hash = ? AND tenant_id = ?", (token_hash, tenant_id)).fetchone()
+            if urow is None or srow is None:
+                raise AuthError(401, "UNAUTHENTICATED", "Session invalid")
+            stored_hash = str(urow["password_hash"])
+            step_up_ms = int(srow["step_up_ms"] or 0)
+            email_val = str(urow["email_lc"])
+
+        if password is not None and password != "":
+            if not verify_password(password, stored_hash):
+                with self._lock:
+                    self._audit_locked(tenant_id, actor_uid, "pii.reveal_denied", record_id[:64], f"field={fc};reason=bad_step_up")
+                raise AuthError(403, "STEP_UP_FAILED", "Step-up verification failed")
+            with self._lock:
+                self._conn.execute("UPDATE sessions SET step_up_ms = ? WHERE token_hash = ?", (now_ms, token_hash))
+        elif step_up_ms <= 0 or (now_ms - step_up_ms) > STEP_UP_WINDOW_MS:
+            raise AuthError(403, "STEP_UP_REQUIRED", "Recent password confirmation required within 10 minutes")
+
+        with self._lock:
+            if fc == "email":
+                if record_id not in ("me", actor_uid):
+                    raise AuthError(404, "NOT_FOUND", "Record not found")
+                val = email_val
+            else:
+                crow = self._conn.execute("SELECT pan_enc FROM clients WHERE tenant_id = ? AND id = ?", (tenant_id, record_id)).fetchone()
+                if crow is None:
+                    raise AuthError(404, "NOT_FOUND", "Record not found")
+                pan_enc = str(crow["pan_enc"] or "")
+                if not pan_enc:
+                    raise AuthError(404, "NOT_FOUND", "No protected PAN stored for this record")
+                dek = self._get_or_create_dek_locked(tenant_id)
+                aad = f"{tenant_id}:pan:{record_id}".encode("utf-8")
+                val = _etm_decrypt(dek, pan_enc, aad).decode("utf-8")
+            self._audit_locked(tenant_id, actor_uid, "pii.reveal", record_id[:64], f"field={fc};step_up=ok")
+        return {"ok": True, "field_class": fc, "record_id": record_id, "value": val, "expires_in_s": 30, "one_time": True}
 
     def logout(self, token: str | None) -> None:
         if not token:
@@ -565,9 +670,14 @@ class AutoCAStoreV3:
                     return {**doc["client"], "_replayed": True}
             self._conn.execute("BEGIN IMMEDIATE")
             try:
+                pan_enc = ""
+                if pan and RE_PAN_SYNTH.fullmatch(pan.strip().upper()):
+                    dek = self._get_or_create_dek_locked(tenant_id)
+                    aad = f"{tenant_id}:pan:{cid}".encode("utf-8")
+                    pan_enc = _etm_encrypt(dek, pan.strip().upper().encode("utf-8"), aad)
                 self._conn.execute(
-                    "INSERT INTO clients (tenant_id, id, display_name, pan_masked, category, status, notes, version, created_at, updated_at) VALUES (?,?,?,?,?,?,?,1,?,?)",
-                    (tenant_id, cid, display_name[:100], masked, cat, st, notes[:400], now, now),
+                    "INSERT INTO clients (tenant_id, id, display_name, pan_masked, pan_enc, category, status, notes, version, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,1,?,?)",
+                    (tenant_id, cid, display_name[:100], masked, pan_enc, cat, st, notes[:400], now, now),
                 )
                 self._audit_locked(tenant_id, actor_uid, "clients.create", cid, f"category={cat}")
                 cli_obj = {"id": cid, "display_name": display_name[:100], "pan_masked": masked, "category": cat, "status": st, "notes": notes[:400], "version": 1, "created_at": now, "updated_at": now}
@@ -626,21 +736,22 @@ class AutoCAStoreV3:
         return {"items": [dict(r) for r in rows], "total": total, "limit": lim, "offset": off}
 
     def update_client_status(self, tenant_id: str, actor_uid: str, cid: str, status: str, *, expected_version: int | None = None) -> dict[str, Any] | None:
-        st = status.upper()
-        if st not in VALID_CLIENT_STATUSES:
-            raise AuthError(422, "INVALID_STATUS", f"Status must be one of {VALID_CLIENT_STATUSES}")
         now = _now_iso()
         with self._lock:
+            # A18-G2: check tenant ownership before validating status to prevent cross-tenant 422 oracle.
+            owned = self._conn.execute("SELECT version FROM clients WHERE tenant_id = ? AND id = ?", (tenant_id, cid)).fetchone()
+            if owned is None:
+                return None
+            st = status.upper()
+            if st not in VALID_CLIENT_STATUSES:
+                raise AuthError(422, "INVALID_STATUS", f"Status must be one of {VALID_CLIENT_STATUSES}")
             if expected_version is not None:
                 cur = self._conn.execute(
                     "UPDATE clients SET status = ?, version = version + 1, updated_at = ? WHERE tenant_id = ? AND id = ? AND version = ?",
                     (st, now, tenant_id, cid, int(expected_version)),
                 )
                 if cur.rowcount == 0:
-                    exists = self._conn.execute("SELECT version FROM clients WHERE tenant_id = ? AND id = ?", (tenant_id, cid)).fetchone()
-                    if exists is None:
-                        return None
-                    raise AuthError(409, "VERSION_CONFLICT", f"Client was modified concurrently (current version={exists['version']}, expected={expected_version})")
+                    raise AuthError(409, "VERSION_CONFLICT", f"Client was modified concurrently (current version={owned['version']}, expected={expected_version})")
             else:
                 cur = self._conn.execute(
                     "UPDATE clients SET status = ?, version = version + 1, updated_at = ? WHERE tenant_id = ? AND id = ?",
@@ -840,7 +951,7 @@ class AutoCAStoreV3:
             j_del = self._conn.execute("DELETE FROM jobs WHERE status IN ('SUCCEEDED','DEAD_LETTER','FAILED') AND updated_at < ?", (job_cut,)).rowcount
         return {"sessions_pruned": s_del, "idempotency_pruned": i_del, "jobs_pruned": j_del}
 
-    def export_tenant_data(self, tenant_id: str) -> dict[str, Any]:
+    def export_tenant_data(self, tenant_id: str, actor_uid: str | None = None) -> dict[str, Any]:
         with self._lock:
             u_rows = self._conn.execute(
                 "SELECT id, email_lc AS email, display_name, role, created_at FROM users WHERE tenant_id = ? ORDER BY created_at ASC",
@@ -859,6 +970,7 @@ class AutoCAStoreV3:
                 "SELECT id, client_id, title, task_type, due_date, priority, status, assigned_to, version, created_at, updated_at FROM ca_tasks WHERE tenant_id = ? ORDER BY created_at DESC",
                 (tenant_id,),
             ).fetchall()
+            self._audit_locked(tenant_id, actor_uid, "dpdp.export", actor_uid, "mode=masked")
         return {
             "export_kind": "DPDP_DATA_EXPORT_FULL_PORTABILITY_DRAFT",
             "tenant_id": tenant_id,
@@ -882,6 +994,7 @@ class AutoCAStoreV3:
             )
             self._conn.execute("DELETE FROM saved_returns WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM ca_tasks WHERE tenant_id = ?", (tenant_id,))
+            self._conn.execute("DELETE FROM loss_ledger_entries WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM idempotency_keys WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM jobs WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM clients WHERE tenant_id = ?", (tenant_id,))
@@ -903,6 +1016,77 @@ class AutoCAStoreV3:
             r_cnt = int(self._conn.execute("SELECT COUNT(*) FROM saved_returns").fetchone()[0])
             k_cnt = int(self._conn.execute("SELECT COUNT(*) FROM tenant_keys WHERE state = 'ACTIVE'").fetchone()[0])
         return {"tenants": t_cnt, "clients": c_cnt, "saved_returns": r_cnt, "active_deks": k_cnt}
+
+    def add_loss_entry(
+        self,
+        tenant_id: str,
+        actor_uid: str | None,
+        *,
+        origin_fy: str,
+        loss_type: str,
+        amount: Any,
+        filed_within_due_date: bool = True,
+    ) -> dict[str, Any]:
+        """Persist a statutory loss carry-forward lot validated via LossLedger rules."""
+        from autoca.backend.loss_ledger import LossLedger, _parse_fy_start
+        ll = LossLedger()
+        lot_id = f"loss_{secrets.token_hex(6)}"
+        entry = ll.register_loss(
+            lot_id=lot_id,
+            origin_fy=origin_fy,
+            loss_type=loss_type,
+            amount=amount,
+            filed_within_due_date=filed_within_due_date,
+        )
+        start_yr = _parse_fy_start(entry["origin_fy"])
+        exp_yr = 9999 if entry["expiry_fy"] == "INDEFINITE" else _parse_fy_start(entry["expiry_fy"])
+        ts = _now_iso()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO loss_ledger_entries (tenant_id, lot_id, origin_fy, loss_type, original_amount, utilized_amount, filed_within_due_date, expiry_fy_start, rule_section, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (
+                    tenant_id, lot_id, entry["origin_fy"], entry["loss_type"],
+                    entry["original_amount"], entry["utilized_amount"], 1 if entry["filed_within_due_date"] else 0,
+                    exp_yr, entry["rule_section"], ts,
+                ),
+            )
+            self._audit_locked(tenant_id, actor_uid, "LOSS_LOT_ADDED", lot_id, f"{entry['loss_type']}:{entry['origin_fy']}")
+        return {**entry, "expiry_fy_start": exp_yr, "origin_fy_start": start_yr, "created_at": ts}
+
+    def list_loss_entries(self, tenant_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT lot_id, origin_fy, loss_type, original_amount, utilized_amount, filed_within_due_date, expiry_fy_start, rule_section, created_at FROM loss_ledger_entries WHERE tenant_id = ? ORDER BY expiry_fy_start ASC, lot_id ASC",
+                (tenant_id,),
+            ).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            from decimal import Decimal
+            orig = Decimal(str(r[3]))
+            util = Decimal(str(r[4]))
+            rem = max(Decimal("0.00"), orig - util)
+            out.append({
+                "lot_id": r[0],
+                "origin_fy": r[1],
+                "loss_type": r[2],
+                "original": f"{orig:.2f}",
+                "utilized": f"{util:.2f}",
+                "remaining": f"{rem:.2f}",
+                "filed_within_due_date": bool(r[5]),
+                "expiry_fy_start": int(r[6]),
+                "expiry_fy": "INDEFINITE" if int(r[6]) >= 9999 else f"FY{int(r[6])}-{str(int(r[6]) + 1)[-2:]}",
+                "rule_section": r[7],
+                "created_at": r[8],
+            })
+        return out
+
+    def delete_loss_entry(self, tenant_id: str, actor_uid: str | None, lot_id: str) -> bool:
+        with self._lock, self._conn:
+            cur = self._conn.execute("DELETE FROM loss_ledger_entries WHERE tenant_id = ? AND lot_id = ?", (tenant_id, lot_id))
+            if cur.rowcount == 0:
+                return False
+            self._audit_locked(tenant_id, actor_uid, "LOSS_LOT_DELETED", lot_id, "removed")
+        return True
 
     def close(self) -> None:
         self.jobs.stop()

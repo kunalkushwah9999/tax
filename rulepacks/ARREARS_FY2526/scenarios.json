@@ -1,0 +1,249 @@
+{
+  "pack_id": "ARREARS_FY2526",
+  "scenarios": [
+    {
+      "id": "AR-01",
+      "name": "zero",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": true,
+        "current_tax_with_arrears": "0.00",
+        "current_tax_without_arrears": "0.00",
+        "prior_years": []
+      },
+      "exp": "0.00"
+    },
+    {
+      "id": "AR-02",
+      "name": "one_year_relief",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": true,
+        "current_tax_with_arrears": "150000.00",
+        "current_tax_without_arrears": "90000.00",
+        "prior_years": [
+          {
+            "fy": "FY2023-24",
+            "tax_with_share": "60000.00",
+            "tax_without_share": "30000.00",
+            "params_verified": true
+          }
+        ]
+      },
+      "exp": "30000.00"
+    },
+    {
+      "id": "AR-03",
+      "name": "two_year_relief",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": true,
+        "current_tax_with_arrears": "200000.00",
+        "current_tax_without_arrears": "100000.00",
+        "prior_years": [
+          {
+            "fy": "FY2022-23",
+            "tax_with_share": "40000.00",
+            "tax_without_share": "20000.00",
+            "params_verified": true
+          },
+          {
+            "fy": "FY2023-24",
+            "tax_with_share": "55000.00",
+            "tax_without_share": "30000.00",
+            "params_verified": true
+          }
+        ]
+      },
+      "exp": "55000.00"
+    },
+    {
+      "id": "AR-04",
+      "name": "no_relief_if_prior_higher",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": true,
+        "current_tax_with_arrears": "100000.00",
+        "current_tax_without_arrears": "80000.00",
+        "prior_years": [
+          {
+            "fy": "FY2023-24",
+            "tax_with_share": "90000.00",
+            "tax_without_share": "60000.00",
+            "params_verified": true
+          }
+        ]
+      },
+      "exp": "0.00"
+    },
+    {
+      "id": "AR-05",
+      "name": "form10e_missing_zero",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": false,
+        "current_tax_with_arrears": "150000.00",
+        "current_tax_without_arrears": "90000.00",
+        "prior_years": [
+          {
+            "fy": "FY2023-24",
+            "tax_with_share": "60000.00",
+            "tax_without_share": "30000.00",
+            "params_verified": true
+          }
+        ]
+      },
+      "exp": "0.00"
+    },
+    {
+      "id": "AR-06",
+      "name": "three_years",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": true,
+        "current_tax_with_arrears": "300000.00",
+        "current_tax_without_arrears": "150000.00",
+        "prior_years": [
+          {
+            "fy": "FY2021-22",
+            "tax_with_share": "30000.00",
+            "tax_without_share": "10000.00",
+            "params_verified": true
+          },
+          {
+            "fy": "FY2022-23",
+            "tax_with_share": "40000.00",
+            "tax_without_share": "15000.00",
+            "params_verified": true
+          },
+          {
+            "fy": "FY2023-24",
+            "tax_with_share": "50000.00",
+            "tax_without_share": "25000.00",
+            "params_verified": true
+          }
+        ]
+      },
+      "exp": "80000.00"
+    },
+    {
+      "id": "AR-07",
+      "name": "equal_zero_relief",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": true,
+        "current_tax_with_arrears": "100000.00",
+        "current_tax_without_arrears": "50000.00",
+        "prior_years": [
+          {
+            "fy": "FY2024-25",
+            "tax_with_share": "80000.00",
+            "tax_without_share": "30000.00",
+            "params_verified": true
+          }
+        ]
+      },
+      "exp": "0.00"
+    },
+    {
+      "id": "AR-08",
+      "name": "paisa_precision",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": true,
+        "current_tax_with_arrears": "10000.55",
+        "current_tax_without_arrears": "5000.20",
+        "prior_years": [
+          {
+            "fy": "FY2024-25",
+            "tax_with_share": "2000.15",
+            "tax_without_share": "1000.00",
+            "params_verified": true
+          }
+        ]
+      },
+      "exp": "4000.20"
+    },
+    {
+      "id": "AR-09",
+      "name": "no_prior_zero_share",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": true,
+        "current_tax_with_arrears": "20000.00",
+        "current_tax_without_arrears": "20000.00",
+        "prior_years": []
+      },
+      "exp": "0.00"
+    },
+    {
+      "id": "AR-10",
+      "name": "prior_zero_tax",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": true,
+        "current_tax_with_arrears": "50000.00",
+        "current_tax_without_arrears": "10000.00",
+        "prior_years": [
+          {
+            "fy": "FY2023-24",
+            "tax_with_share": "0.00",
+            "tax_without_share": "0.00",
+            "params_verified": true
+          }
+        ]
+      },
+      "exp": "40000.00"
+    },
+    {
+      "id": "AR-11",
+      "name": "high_bracket_arrears",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": true,
+        "current_tax_with_arrears": "500000.00",
+        "current_tax_without_arrears": "200000.00",
+        "prior_years": [
+          {
+            "fy": "FY2023-24",
+            "tax_with_share": "200000.00",
+            "tax_without_share": "50000.00",
+            "params_verified": true
+          }
+        ]
+      },
+      "exp": "150000.00"
+    },
+    {
+      "id": "AR-12",
+      "name": "one_rupee_relief",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "form10e_filed": true,
+        "current_tax_with_arrears": "10001.00",
+        "current_tax_without_arrears": "5000.00",
+        "prior_years": [
+          {
+            "fy": "FY2024-25",
+            "tax_with_share": "7000.00",
+            "tax_without_share": "2000.00",
+            "params_verified": true
+          }
+        ]
+      },
+      "exp": "1.00"
+    }
+  ]
+}

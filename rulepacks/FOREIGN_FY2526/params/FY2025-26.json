@@ -1,0 +1,11 @@
+{
+  "pack_id": "FOREIGN_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "parameters": {
+    "L_RULE128_CAP_MODE": {"id": "L_RULE128_CAP_MODE", "kind": "LEGAL", "value": "LOWER_OF_FOREIGN_OR_INDIAN", "citation_1961": "ss.90/91 r/w Rule 128", "citation_2025": "UNMAPPED", "source_ref": "IT_RULE128_PORTAL", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_FORM67_MANDATORY": {"id": "L_FORM67_MANDATORY", "kind": "LEGAL", "value": true, "citation_1961": "Rule 128(8)-(9)", "citation_2025": "UNMAPPED", "source_ref": "IT_RULE128_PORTAL", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_NR_FTC_ALLOWED": {"id": "L_NR_FTC_ALLOWED", "kind": "LEGAL", "value": false, "citation_1961": "ss.90/91 r/w Rule 128(1)", "citation_2025": "UNMAPPED", "source_ref": "IT_RULE128_PORTAL", "reading_level": "OFFICIAL_SUMMARY_READ"}
+  }
+}

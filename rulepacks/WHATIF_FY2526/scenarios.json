@@ -1,0 +1,1269 @@
+{
+  "pack_id": "WHATIF_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "scenarios": [
+    {
+      "id": "WHAT-01",
+      "description": "Empty scenarios list -> 0 scenarios evaluated cleanly.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "10000.00"
+          },
+          "by_scenario": {}
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "10000.00",
+        "recommendation_suppressed": false,
+        "deltas": [],
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "WHAT-02",
+      "description": "Identity scenario (changes=[]) yields exact 0.00 delta.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "ID",
+            "kind": "IDENTITY",
+            "changes": []
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "25000.00"
+          },
+          "by_scenario": {
+            "ID": {
+              "net_tax_payable": "25000.00"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "25000.00",
+        "recommendation_suppressed": false,
+        "deltas": [
+          [
+            "ID",
+            "0.00"
+          ]
+        ],
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "WHAT-03",
+      "description": "ON_TIME regime switch + deduction change reports signed reduction and increase.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "SWITCH_OLD",
+            "kind": "REGIME_SWITCH",
+            "changes": [
+              {
+                "op": "SET",
+                "path": [
+                  "regime"
+                ],
+                "value": "OLD"
+              }
+            ]
+          },
+          {
+            "id": "EXTRA_INC",
+            "kind": "INCOME_MOVE",
+            "changes": [
+              {
+                "op": "ADD_MONEY",
+                "path": [
+                  "salary"
+                ],
+                "amount": "100000.00"
+              }
+            ]
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "80000.00",
+            "regime": "NEW"
+          },
+          "by_scenario": {
+            "SWITCH_OLD": {
+              "net_tax_payable": "65000.00",
+              "regime": "OLD"
+            },
+            "EXTRA_INC": {
+              "net_tax_payable": "100800.00",
+              "regime": "NEW"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "80000.00",
+        "recommendation_suppressed": false,
+        "deltas": [
+          [
+            "SWITCH_OLD",
+            "-15000.00"
+          ],
+          [
+            "EXTRA_INC",
+            "20800.00"
+          ]
+        ],
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "WHAT-04",
+      "description": "R8 BELATED suppresses REGIME_SWITCH while keeping non-regime counterfactual neutral.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "BELATED",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "SWITCH_OLD",
+            "kind": "REGIME_SWITCH",
+            "changes": [
+              {
+                "op": "SET",
+                "path": [
+                  "regime"
+                ],
+                "value": "OLD"
+              }
+            ]
+          },
+          {
+            "id": "MOVE_80C",
+            "kind": "DEDUCTION_CHANGE",
+            "changes": [
+              {
+                "op": "ADD_MONEY",
+                "path": [
+                  "deductions",
+                  "80C"
+                ],
+                "amount": "25000.00"
+              }
+            ]
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "80000.00",
+            "regime": "NEW"
+          },
+          "by_scenario": {
+            "SWITCH_OLD": {
+              "net_tax_payable": "60000.00",
+              "regime": "OLD"
+            },
+            "MOVE_80C": {
+              "net_tax_payable": "80000.00",
+              "regime": "NEW"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "80000.00",
+        "recommendation_suppressed": true,
+        "deltas": [
+          [
+            "SWITCH_OLD",
+            null
+          ],
+          [
+            "MOVE_80C",
+            "0.00"
+          ]
+        ],
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "WHAT-05",
+      "description": "R8 UNKNOWN filing timeliness suppresses REGIME_SWITCH.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "UNKNOWN",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "SW",
+            "kind": "CUSTOM",
+            "changes": [
+              {
+                "op": "SET",
+                "path": [
+                  "regime"
+                ],
+                "value": "OLD"
+              }
+            ]
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "50000.00",
+            "regime": "NEW"
+          },
+          "by_scenario": {
+            "SW": {
+              "net_tax_payable": "40000.00",
+              "regime": "OLD"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "50000.00",
+        "recommendation_suppressed": true,
+        "deltas": [
+          [
+            "SW",
+            null
+          ]
+        ],
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "WHAT-06",
+      "description": "RD-WHAT-02 REVISED with original_return_timely=True triggers ORDER_DEPENDENT.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "REVISED",
+        "original_return_timely": true,
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "SW",
+            "kind": "REGIME_SWITCH",
+            "changes": [
+              {
+                "op": "SET",
+                "path": [
+                  "regime"
+                ],
+                "value": "OLD"
+              }
+            ]
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "50000.00",
+            "regime": "NEW"
+          },
+          "by_scenario": {
+            "SW": {
+              "net_tax_payable": "42000.00",
+              "regime": "OLD"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "50000.00",
+        "recommendation_suppressed": true,
+        "deltas": [
+          [
+            "SW",
+            null
+          ]
+        ],
+        "order_dependent": true
+      }
+    },
+    {
+      "id": "WHAT-07",
+      "description": "RD-WHAT-02 ALLOW_REVISED_IF_ORIG_TIMELY enables REVISED switch when original_return_timely=True.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "REVISED",
+        "original_return_timely": true,
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "SW",
+            "kind": "REGIME_SWITCH",
+            "changes": [
+              {
+                "op": "SET",
+                "path": [
+                  "regime"
+                ],
+                "value": "OLD"
+              }
+            ]
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "50000.00",
+            "regime": "NEW"
+          },
+          "by_scenario": {
+            "SW": {
+              "net_tax_payable": "42000.00",
+              "regime": "OLD"
+            }
+          }
+        },
+        "readings": {
+          "RD-WHAT-02": "ALLOW_REVISED_IF_ORIG_TIMELY"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "50000.00",
+        "recommendation_suppressed": false,
+        "deltas": [
+          [
+            "SW",
+            "-8000.00"
+          ]
+        ],
+        "order_dependent": true
+      }
+    },
+    {
+      "id": "WHAT-08",
+      "description": "RD-WHAT-01 GROSS_TAX_BEFORE_CREDITS vs NET_TAX_PAYABLE triggers ORDER_DEPENDENT.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "CRED",
+            "kind": "CUSTOM",
+            "changes": [
+              {
+                "op": "ADD_MONEY",
+                "path": [
+                  "credits",
+                  "tds"
+                ],
+                "amount": "10000.00"
+              }
+            ]
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "30000.00",
+            "gross_tax_before_credits": "80000.00"
+          },
+          "by_scenario": {
+            "CRED": {
+              "net_tax_payable": "20000.00",
+              "gross_tax_before_credits": "80000.00"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "30000.00",
+        "recommendation_suppressed": false,
+        "deltas": [
+          [
+            "CRED",
+            "-10000.00"
+          ]
+        ],
+        "order_dependent": true,
+        "alternative_total": "80000.00"
+      }
+    },
+    {
+      "id": "WHAT-09",
+      "description": "Explicit RD-WHAT-01=GROSS_TAX_BEFORE_CREDITS reads gross tax 80000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "CRED",
+            "kind": "CUSTOM",
+            "changes": [
+              {
+                "op": "ADD_MONEY",
+                "path": [
+                  "credits",
+                  "tds"
+                ],
+                "amount": "10000.00"
+              }
+            ]
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "30000.00",
+            "gross_tax_before_credits": "80000.00"
+          },
+          "by_scenario": {
+            "CRED": {
+              "net_tax_payable": "20000.00",
+              "gross_tax_before_credits": "80000.00"
+            }
+          }
+        },
+        "readings": {
+          "RD-WHAT-01": "GROSS_TAX_BEFORE_CREDITS"
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "80000.00",
+        "recommendation_suppressed": false,
+        "deltas": [
+          [
+            "CRED",
+            "0.00"
+          ]
+        ],
+        "order_dependent": true,
+        "alternative_total": "30000.00"
+      }
+    },
+    {
+      "id": "WHAT-10",
+      "description": "Scenario returning SCOPE_BLOCKED degrades gracefully without aborting siblings.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "BLK",
+            "kind": "CUSTOM",
+            "changes": [
+              {
+                "op": "SET",
+                "path": [
+                  "salary"
+                ],
+                "value": "50000000.00"
+              }
+            ]
+          },
+          {
+            "id": "OK",
+            "kind": "IDENTITY",
+            "changes": []
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "10000.00"
+          },
+          "by_scenario": {
+            "BLK": {
+              "status": "SCOPE_BLOCKED",
+              "reason_codes": [
+                "SURCHARGE_EXCEEDS_CAP"
+              ]
+            },
+            "OK": {
+              "net_tax_payable": "10000.00"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "10000.00",
+        "recommendation_suppressed": false,
+        "deltas": [
+          [
+            "BLK",
+            null
+          ],
+          [
+            "OK",
+            "0.00"
+          ]
+        ],
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "WHAT-11",
+      "description": "Exact MAX_SCENARIOS=10 boundary accepted.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "S1",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S2",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S3",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S4",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S5",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S6",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S7",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S8",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S9",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S10",
+            "kind": "IDENTITY",
+            "changes": []
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "5000.00"
+          },
+          "by_scenario": {
+            "S1": {
+              "net_tax_payable": "5000.00"
+            },
+            "S2": {
+              "net_tax_payable": "5000.00"
+            },
+            "S3": {
+              "net_tax_payable": "5000.00"
+            },
+            "S4": {
+              "net_tax_payable": "5000.00"
+            },
+            "S5": {
+              "net_tax_payable": "5000.00"
+            },
+            "S6": {
+              "net_tax_payable": "5000.00"
+            },
+            "S7": {
+              "net_tax_payable": "5000.00"
+            },
+            "S8": {
+              "net_tax_payable": "5000.00"
+            },
+            "S9": {
+              "net_tax_payable": "5000.00"
+            },
+            "S10": {
+              "net_tax_payable": "5000.00"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "5000.00",
+        "recommendation_suppressed": false,
+        "deltas": [
+          [
+            "S1",
+            "0.00"
+          ],
+          [
+            "S2",
+            "0.00"
+          ],
+          [
+            "S3",
+            "0.00"
+          ],
+          [
+            "S4",
+            "0.00"
+          ],
+          [
+            "S5",
+            "0.00"
+          ],
+          [
+            "S6",
+            "0.00"
+          ],
+          [
+            "S7",
+            "0.00"
+          ],
+          [
+            "S8",
+            "0.00"
+          ],
+          [
+            "S9",
+            "0.00"
+          ],
+          [
+            "S10",
+            "0.00"
+          ]
+        ],
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "WHAT-12",
+      "description": "11 scenarios > L_MAX_SCENARIOS=10 -> SCOPE_BLOCKED TOO_MANY_SCENARIOS.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "S1",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S2",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S3",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S4",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S5",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S6",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S7",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S8",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S9",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S10",
+            "kind": "IDENTITY",
+            "changes": []
+          },
+          {
+            "id": "S11",
+            "kind": "IDENTITY",
+            "changes": []
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "5000.00"
+          },
+          "by_scenario": {}
+        }
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "TOO_MANY_SCENARIOS"
+        ]
+      }
+    },
+    {
+      "id": "WHAT-13",
+      "description": "Missing compute and precomputed -> SCOPE_BLOCKED COMPUTE_CALLABLE_REQUIRED.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": []
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "COMPUTE_CALLABLE_REQUIRED"
+        ]
+      }
+    },
+    {
+      "id": "WHAT-14",
+      "description": "Base computation returning SCOPE_BLOCKED fails closed.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [],
+        "precomputed": {
+          "base": {
+            "status": "SCOPE_BLOCKED",
+            "reason_codes": [
+              "ERR"
+            ]
+          },
+          "by_scenario": {}
+        }
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "BASE_COMPUTATION_BLOCKED"
+        ]
+      }
+    },
+    {
+      "id": "WHAT-15",
+      "description": "MOVE_MONEY exceeding source amount fails closed INSUFFICIENT_SOURCE_AMOUNT.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "MV",
+            "kind": "DEDUCTION_CHANGE",
+            "changes": [
+              {
+                "op": "MOVE_MONEY",
+                "from_path": [
+                  "deductions",
+                  "80C"
+                ],
+                "to_path": [
+                  "deductions",
+                  "80D"
+                ],
+                "amount": "60000.00"
+              }
+            ]
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "1000.00"
+          },
+          "by_scenario": {
+            "MV": {
+              "net_tax_payable": "1000.00"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "INSUFFICIENT_SOURCE_AMOUNT"
+        ]
+      }
+    },
+    {
+      "id": "WHAT-16",
+      "description": "ADD_MONEY + MOVE_MONEY + DELETE structural mutation exercises cleanly.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "MUT",
+            "kind": "DEDUCTION_CHANGE",
+            "changes": [
+              {
+                "op": "MOVE_MONEY",
+                "from_path": [
+                  "deductions",
+                  "80C"
+                ],
+                "to_path": [
+                  "deductions",
+                  "80D"
+                ],
+                "amount": "20000.00"
+              },
+              {
+                "op": "ADD_MONEY",
+                "path": [
+                  "deductions",
+                  "80CCD_1B"
+                ],
+                "amount": "50000.00"
+              },
+              {
+                "op": "DELETE",
+                "path": [
+                  "unused"
+                ]
+              }
+            ]
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "30000.00"
+          },
+          "by_scenario": {
+            "MUT": {
+              "net_tax_payable": "15000.00"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "30000.00",
+        "recommendation_suppressed": false,
+        "deltas": [
+          [
+            "MUT",
+            "-15000.00"
+          ]
+        ],
+        "order_dependent": false
+      }
+    },
+    {
+      "id": "WHAT-17",
+      "description": "Duplicate scenario id fails closed INVALID_SCENARIO_ID.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "D1",
+            "changes": []
+          },
+          {
+            "id": "D1",
+            "changes": []
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "0.00"
+          },
+          "by_scenario": {
+            "D1": {
+              "net_tax_payable": "0.00"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "INVALID_SCENARIO_ID"
+        ]
+      }
+    },
+    {
+      "id": "WHAT-18",
+      "description": "Dunder patch segment rejected INVALID_PATCH_PATH.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [
+          {
+            "id": "S1",
+            "changes": [
+              {
+                "op": "SET",
+                "path": [
+                  "__class__"
+                ],
+                "value": "bad"
+              }
+            ]
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "0.00"
+          },
+          "by_scenario": {
+            "S1": {
+              "net_tax_payable": "0.00"
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "INVALID_PATCH_PATH"
+        ]
+      }
+    },
+    {
+      "id": "WHAT-19",
+      "description": "Invalid filing_timeliness rejected INVALID_FILING_TIMELINESS.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "LATE_ISH",
+        "base_input": {
+          "regime": "NEW",
+          "salary": "1200000.00",
+          "deductions": {
+            "80C": "50000.00",
+            "80D": "0.00"
+          },
+          "credits": {
+            "tds": "50000.00"
+          }
+        },
+        "scenarios": [],
+        "precomputed": {
+          "base": {
+            "net_tax_payable": "0.00"
+          },
+          "by_scenario": {}
+        }
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "INVALID_FILING_TIMELINESS"
+        ]
+      }
+    },
+    {
+      "id": "WHAT-20",
+      "description": "by_regime DUAL output with negative delta formatted cleanly.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "filing_timeliness": "ON_TIME",
+        "base_input": {
+          "regime": "BOTH",
+          "salary": "1500000.00"
+        },
+        "scenarios": [
+          {
+            "id": "SW",
+            "kind": "REGIME_SWITCH",
+            "preferred_regime": "OLD",
+            "changes": [
+              {
+                "op": "SET",
+                "path": [
+                  "regime"
+                ],
+                "value": "OLD"
+              }
+            ]
+          }
+        ],
+        "precomputed": {
+          "base": {
+            "by_regime": {
+              "NEW": {
+                "net_tax_payable": "140000.00",
+                "regime": "NEW"
+              },
+              "OLD": {
+                "net_tax_payable": "180000.00",
+                "regime": "OLD"
+              }
+            }
+          },
+          "by_scenario": {
+            "SW": {
+              "by_regime": {
+                "NEW": {
+                  "net_tax_payable": "140000.00",
+                  "regime": "NEW"
+                },
+                "OLD": {
+                  "net_tax_payable": "135000.00",
+                  "regime": "OLD"
+                }
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "base_tax_payable": "140000.00",
+        "recommendation_suppressed": false,
+        "deltas": [
+          [
+            "SW",
+            "-5000.00"
+          ]
+        ],
+        "order_dependent": false
+      }
+    }
+  ]
+}

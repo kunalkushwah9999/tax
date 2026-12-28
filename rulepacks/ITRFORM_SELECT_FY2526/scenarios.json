@@ -1,0 +1,370 @@
+{
+  "pack_id": "ITRFORM_SELECT_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "scenarios": [
+    {
+      "id": "ITR-01",
+      "description": "Simple salaried ROR individual, TI 12L, 0 HP -> ITR-1.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1200000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": true, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-1", "eligible_forms": ["ITR-1", "ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-02",
+      "description": "Exact boundary TI = 50,00,000.00 inclusive -> still ITR-1.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "5000000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 1, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": true, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-1", "eligible_forms": ["ITR-1", "ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-03",
+      "description": "TI = 50,00,000.01 (+1 paisa above 50L) -> ITR-1 excluded -> ITR-2.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "5000000.01",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 1, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-04",
+      "description": "LTCG u/s 112A = 1,25,000.00 (no other CG/loss) -> allowed in ITR-1.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1500000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": true, "ltcg_112a_amount": "125000.00", "has_other_capital_gains": false, "has_other_sources": true, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-1", "eligible_forms": ["ITR-1", "ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-05",
+      "description": "LTCG u/s 112A = 1,25,000.01 -> exceeds 1.25L ceiling -> ITR-2.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1500000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": true, "ltcg_112a_amount": "125000.01", "has_other_capital_gains": false, "has_other_sources": true, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-06",
+      "description": "STCG 111A (has_other_capital_gains=true) -> ITR-2 even below 50L.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "900000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": true, "ltcg_112a_amount": "0.00", "has_other_capital_gains": true, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-07",
+      "description": "Two house properties (AY2026-27 Notif 45/2026) -> ITR-1 with RD-ITR-01 ORDER_DEPENDENT warning (alt ITR-2).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1800000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 2, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-1", "eligible_forms": ["ITR-1", "ITR-2", "ITR-3"], "order_dependent": true, "alternative_recommended_form": "ITR-2"}
+    },
+    {
+      "id": "ITR-08",
+      "description": "Three house properties -> unconditionally excluded from ITR-1 -> ITR-2 (not order dependent).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "2200000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 3, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-09",
+      "description": "Agricultural income 5000.00 inclusive -> ITR-1; 5000.01 tested in ITR-10 -> ITR-2.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "OLD", "total_income": "800000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 1, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": true, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "5000.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-1", "eligible_forms": ["ITR-1", "ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-10",
+      "description": "Agricultural income 5000.01 -> disqualifies ITR-1 -> ITR-2.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "OLD", "total_income": "800000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 1, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": true, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "5000.01"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-11",
+      "description": "RNOR residency (no business) -> ITR-1/ITR-4 excluded -> ITR-2.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1200000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "RNOR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-12",
+      "description": "NON_RESIDENT with presumptive business claim -> ITR-4 forbidden for NR -> ITR-3.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1500000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "NON_RESIDENT"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44AD", "business_turnover_or_receipts": "8000000.00", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-3", "eligible_forms": ["ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-13",
+      "description": "Company director -> ITR-1 excluded even at TI 10L -> ITR-2.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1000000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": true, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-14",
+      "description": "Unlisted equity shares held by presumptive 44ADA consultant -> ITR-4 excluded -> ITR-3.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "2000000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44ADA", "business_turnover_or_receipts": "3500000.00", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": true, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-3", "eligible_forms": ["ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-15",
+      "description": "Foreign RSUs/assets + deferred startup ESOP tax -> ITR-2.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "3500000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": true, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": true, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-16",
+      "description": "Capital loss carry-forward without business -> ITR-2.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1200000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": true, "ltcg_112a_amount": "0.00", "has_other_capital_gains": true, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": true, "loss_is_business_or_speculative": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-17",
+      "description": "Brought-forward business loss even with 0 current business income -> ITR-3.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "900000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": true, "has_carry_forward_loss": false, "loss_is_business_or_speculative": true, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-3", "eligible_forms": ["ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-18",
+      "description": "Clean presumptive 44AD shopkeeper (turnover 1.5Cr, TI 15L) -> ITR-4.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1500000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 1, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": true, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44AD", "business_turnover_or_receipts": "15000000.00", "cash_receipts_within_5pct": false, "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-4", "eligible_forms": ["ITR-4", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-19",
+      "description": "Digital 44AD (turnover 2.8Cr <= 3Cr digital cap, TI 22L, OLD regime) -> ITR-4 with 10-IEA note.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "OLD", "total_income": "2200000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44AD", "business_turnover_or_receipts": "28000000.00", "cash_receipts_within_5pct": true, "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-4", "eligible_forms": ["ITR-4", "ITR-3"], "form_10iea_context_relevant": true, "order_dependent": false}
+    },
+    {
+      "id": "ITR-20",
+      "description": "44AD turnover 2.2Cr WITHOUT cash<=5% -> above 2Cr standard limit -> forces ITR-3.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1800000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44AD", "business_turnover_or_receipts": "22000000.00", "cash_receipts_within_5pct": false, "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-3", "eligible_forms": ["ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-21",
+      "description": "Presumptive 44ADA digital 75.00L inclusive + 112A 1.25L -> ITR-4.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "4000000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 1, "has_capital_gains": true, "ltcg_112a_amount": "125000.00", "has_other_capital_gains": false, "has_other_sources": true, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44ADA", "business_turnover_or_receipts": "7500000.00", "cash_receipts_within_5pct": true, "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-4", "eligible_forms": ["ITR-4", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-22",
+      "description": "44ADA receipts 75,00,000.01 -> exceeds digital ceiling -> ITR-3.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "4000000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44ADA", "business_turnover_or_receipts": "7500000.01", "cash_receipts_within_5pct": true, "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-3", "eligible_forms": ["ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-23",
+      "description": "44AE goods transporter: 10 carriages -> ITR-4; 11 carriages (ITR-24) -> ITR-3.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1200000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44AE", "goods_carriages_count": 10, "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-4", "eligible_forms": ["ITR-4", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-24",
+      "description": "44AE goods transporter: 11 carriages -> above 10 limit -> ITR-3.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1200000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44AE", "goods_carriages_count": 11, "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-3", "eligible_forms": ["ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-25",
+      "description": "F&O / Intraday / Partner Firm Remuneration / Commission Agency -> ITR-3.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1400000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "FNO_TRADING", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-3", "eligible_forms": ["ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-26",
+      "description": "Partner remuneration from partnership firm s.28(v) -> ITR-3.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "2500000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PARTNER_REMUNERATION_FIRM", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-3", "eligible_forms": ["ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-27",
+      "description": "Investor VDA (vda_is_business=false) -> ITR-2; VDA business (tested in ITR-28) -> ITR-3.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1200000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": true, "vda_is_business": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-28",
+      "description": "Presumptive 44AD with s.194N TDS -> ITR-4 under default reading, ITR-3 under alternative (RD-ITR-02 ORDER_DEPENDENT).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "2000000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44AD", "business_turnover_or_receipts": "10000000.00", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": true}
+      },
+      "expected": {"recommended_form": "ITR-4", "eligible_forms": ["ITR-4", "ITR-3"], "order_dependent": true, "alternative_recommended_form": "ITR-3"}
+    },
+    {
+      "id": "ITR-29",
+      "description": "Lottery / horse race winnings u/s 115BB on salaried ROR -> excludes ITR-1 -> ITR-2.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1200000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": true, "has_lottery_or_horse_race": true, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-30",
+      "description": "Special rate unexplained income s.115BBE on salaried ROR -> excludes ITR-1 -> ITR-2.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1200000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": true, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_special_rate_115bbe": true, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-31",
+      "description": "Presumptive 44AD exact 2,00,00,000.00 standard turnover ceiling -> still ITR-4.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1800000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44AD", "business_turnover_or_receipts": "20000000.00", "cash_receipts_within_5pct": false, "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-4", "eligible_forms": ["ITR-4", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-32",
+      "description": "Presumptive 44AD exact 3,00,00,000.00 digital turnover ceiling (cash<=5%) -> still ITR-4.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "2400000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": false, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": true, "business_mode": "PRESUMPTIVE_44AD", "business_turnover_or_receipts": "30000000.00", "cash_receipts_within_5pct": true, "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": false}
+      },
+      "expected": {"recommended_form": "ITR-4", "eligible_forms": ["ITR-4", "ITR-3"], "order_dependent": false}
+    },
+    {
+      "id": "ITR-33",
+      "description": "Salaried non-business individual with s.194N TDS -> ITR-1 unconditionally excluded -> ITR-2.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "total_income": "1200000.00",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR"},
+        "income_profile": {"has_salary_or_pension": true, "house_property_count": 0, "has_capital_gains": false, "ltcg_112a_amount": "0.00", "has_other_capital_gains": false, "has_other_sources": false, "has_lottery_or_horse_race": false, "has_vda_income": false, "has_business_or_profession": false, "business_mode": "NONE", "agricultural_income": "0.00"},
+        "disqualifiers": {"is_company_director": false, "holds_unlisted_equity_shares": false, "has_foreign_assets": false, "has_foreign_income": false, "has_foreign_signing_authority": false, "has_brought_forward_loss": false, "has_carry_forward_loss": false, "has_deferred_esop_tax": false, "has_tds_194n": true}
+      },
+      "expected": {"recommended_form": "ITR-2", "eligible_forms": ["ITR-2", "ITR-3"], "order_dependent": false}
+    }
+  ]
+}

@@ -50,7 +50,14 @@ MUTANTS: list[tuple[str, str, str, str, str]] = [
     ("M29", "scan_repo.py", 'if not ctx["invalid"] and not FORBIDDEN_LIST_RE.search(index.line_text(ln)):', "if False:", "ignore TO-DO/FIX-ME markers"),
     ("M30", "scan_repo.py", 'if re.fullmatch(r"[A-Z][A-Z0-9_]{3,}", v) and v not in ALLOWED_READING_LEVELS:', "if False:", "accept unknown reading_level"),
     ("M31", "scan_repo.py", 'r"""\\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|master[_-]?key|encryption[_-]?key|passphrase|auth[_-]?token|token|client[_-]?secret)\\b["\']?\\s*[:=]\\s*["\']([^"\'\\s]{6,})["\']""",', 'r"""\\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|token|client[_-]?secret)\\b["\']?\\s*[:=]\\s*["\']([^"\'\\s]{8,})["\']""",', "regress G-INT-02 short custom secret regex"),
-    ("M32", "scan_repo.py", '                same_line = index.line_text(ln)\n                if not SRI_CONTEXT_RE.search(same_line):', '                same_line = index.line_text(ln - 1) + "\\n" + index.line_text(ln)\n                if not HASH_CONTEXT_RE.search(same_line):', "regress prior-line hash suppression bypass on base64"),
+    ("M32", "scan_repo.py", '                if not SRI_CONTEXT_RE.search(same_line) and not is_gov_pdf_path:', '                same_line = index.line_text(ln - 1) + "\\n" + same_line\n                if not HASH_CONTEXT_RE.search(same_line) and not is_gov_pdf_path:', "regress prior-line hash suppression bypass on base64"),
+    ("M33", "scan_repo.py", '    if not rel.startswith("rulepacks/"):\n        return False', '    if False:\n        return False', "allow CONTRACT_POLICY outside rulepacks/"),
+    ("M34", "scan_repo.py", '        if src_kind in STATUTORY_SOURCE_KINDS:\n            return False', '        if False:\n            return False', "allow CONTRACT_POLICY on statutory sources"),
+    ("M35", "scan_repo.py", '    return "duplicate_key" in name or "duplicate_json_key" in name', '    return "dup" in name', "regress blanket dup substring exemption"),
+    ("M36", "scan_repo.py", '    if len(parts) < 4 or parts[0] != "rulepacks":\n        return False', '    if False:\n        return False', "allow duplicate keys outside rulepacks/"),
+    ("M37", "scan_repo.py", '    if dep_policy is not None:\n        _scan_dependencies(rel, text, dep_policy, report)', '    if False:\n        _scan_dependencies(rel, text, dep_policy, report)', "disable DEPENDENCY_NOT_ALLOWLISTED rule"),
+    ("M38", "scan_repo.py", '            if ln in hash_lines:\n                continue', '            if False:\n                continue', "break file_hashes digest context"),
+    ("M39", "scan_repo.py", '            if not HASH_CONTEXT_RE.search(same_line) and not MANIFEST_LINE_HEX_RE.search(same_line):', '            if not HASH_CONTEXT_RE.search(same_line):', "break manifest-line hex digest context"),
 ]
 
 

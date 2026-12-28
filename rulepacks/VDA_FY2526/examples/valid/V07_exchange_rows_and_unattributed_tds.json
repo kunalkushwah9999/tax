@@ -1,0 +1,31 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "unattributed_tds_194s": "500.00",
+  "transfers": [
+    {
+      "id": "V07_SW1",
+      "transfer_date": "2025-11-15",
+      "asset_symbol": "ETH",
+      "exchange": "CoinDCX",
+      "tx_type": "SWAP",
+      "currency": "INR",
+      "quantity": "0.25000000",
+      "full_value_of_consideration": "62000.50",
+      "cost_of_acquisition": "50000.00",
+      "tds_194s": "250.00"
+    },
+    {
+      "id": "V07_SW2",
+      "transfer_date": "2025-11-20",
+      "asset_symbol": "DOGE",
+      "exchange": "WazirX",
+      "tx_type": "SWAP",
+      "currency": "INR",
+      "quantity": "1000",
+      "full_value_of_consideration": "10000.00",
+      "cost_of_acquisition": "13000.25",
+      "tds_194s": "100.00"
+    }
+  ]
+}

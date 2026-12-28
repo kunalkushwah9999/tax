@@ -2,6 +2,7 @@
 The outputs are regression snapshots (test_examples_match_current_output); correctness is proven by the hand-derived
 vectors in scenarios.json, not by these files.   Run:  python3 -I make_examples.py
 """
+from decimal import Decimal
 import importlib.util
 import json
 import os
@@ -17,7 +18,7 @@ def load(name, filename):
 
 
 MODEL = load("reference_model", "reference_model.py")
-SCEN = dict((s["id"], s) for s in json.load(open(os.path.join(HERE, "scenarios.json"), encoding="utf-8"))["scenarios"])
+SCEN = dict((s["id"], s) for s in json.load(open(os.path.join(HERE, "scenarios.json"), encoding="utf-8"), parse_float=Decimal)["scenarios"])
 ENGINE = MODEL.Engine(MODEL.load_pack(os.path.join(HERE, "pack.json")))
 
 VALID = [("E01_kitchen_sink_senior_old", "DV-KS-01"), ("E02_dual_new_vs_old", "DV-REG-02"),

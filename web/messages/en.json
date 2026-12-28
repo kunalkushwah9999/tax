@@ -74,7 +74,7 @@
     "btn_nahi": "Nahi",
     "btn_pata_nahi": "Pata nahi",
     "import_heading": "Form 16 / Interest Preview Import (Review Before Apply)",
-    "import_note": "Strictly local preview only (CSV or JSON, max 64 KiB). Unverified values are NEVER silently applied — review and click Confirm & Apply.",
+    "import_note": "Strictly local preview only (CSV or JSON, max 64 KiB). Unverified values are NEVER silently applied - review and click Confirm & Apply.",
     "import_preview_btn": "Preview Import",
     "import_confirm_btn": "Confirm & Apply to Wizard",
     "import_clear_btn": "Discard Preview",
@@ -91,16 +91,20 @@
     "tri_hint_ded_haan": "Haan: entered amounts used as confirmed (never silently changed).",
     "tri_hint_ded_nahi": "Nahi: deduction_inventory_complete=false & fact_status.deductions=UNKNOWN (never silently zeroed).",
     "tri_hint_ded_pata": "Pata nahi: deduction_inventory_complete=false & fact_status.deductions=UNKNOWN (never silently zeroed).",
-    "tri_hint_oth_haan": "Haan: flagged true — engine will apply scope block if outside starter ITR-1 draft.",
+    "tri_hint_oth_haan": "Haan: flagged true - engine will apply scope block if outside starter ITR-1 draft.",
     "tri_hint_oth_nahi": "Nahi: not reported for starter draft.",
-    "tri_hint_oth_pata": "Pata nahi: income_completeness marked UNKNOWN — please verify AIS / 26AS before finalizing.",
+    "tri_hint_oth_pata": "Pata nahi: income_completeness marked UNKNOWN - please verify AIS / 26AS before finalizing.",
     "doc_opt_received": "RECEIVED",
     "doc_opt_requested": "REQUESTED",
     "doc_opt_na": "NOT_APPLICABLE"
   },
   "scope": {
     "heading": "SC09: Outside Starter Calculation Scope",
-    "note": "No partial tax estimate or unverified assumption is shown for out-of-scope cases."
+    "note": "No partial tax estimate or unverified assumption is shown for out-of-scope cases.",
+    "next_heading": "What to do next",
+    "next_ca": "Ask a CA whether this item can be prepared and filed for your facts.",
+    "next_docs": "Keep the source documents for the blocked item with your tax records.",
+    "next_recheck": "Recheck TaxDesk after this scope is added; no partial number is guessed here."
   },
   "whatif": {
     "heading": "Deterministic Financial What-If",
@@ -153,6 +157,6 @@
     "refund_btn": "Record Refund"
   },
   "footer": {
-    "text": "TaxDesk Open Preparation Project (FY 2025-26 / AY 2026-27) — Synthetic placeholders only; strict same-origin CSP; zero third-party requests. Draft Terms (DRAFT_NOT_LAUNCHED) | Complaint placeholder: grievance-placeholder@example.invalid."
+    "text": "TaxDesk Open Preparation Project (FY 2025-26 / AY 2026-27) - Synthetic placeholders only; strict same-origin CSP; zero third-party requests. Draft Terms (DRAFT_NOT_LAUNCHED) | Complaint placeholder: grievance-placeholder@example.invalid."
   }
 }

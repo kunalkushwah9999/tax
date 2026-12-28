@@ -1,0 +1,19 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "buckets": {
+    "LTCG_112_NO_INDEX": "1000000.00"
+  },
+  "claims": [
+    {
+      "id": "I02_54G",
+      "section": "54G",
+      "bucket": "LTCG_112_NO_INDEX",
+      "transfer_date": "2025-07-01",
+      "gain_amount": "1000000.00",
+      "reinvestment_mode": "PURCHASE",
+      "invested_amount": "1000000.00",
+      "investment_date": "2025-08-01"
+    }
+  ]
+}

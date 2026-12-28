@@ -1,0 +1,13 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "foreign_entries": [
+    {
+      "country": "US",
+      "income_inr": "100.00",
+      "foreign_tax_inr": "10.00",
+      "treaty_section": "99"
+    }
+  ],
+  "form67_filed": true
+}

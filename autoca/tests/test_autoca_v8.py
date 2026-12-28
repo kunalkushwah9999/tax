@@ -111,10 +111,10 @@ class AutoCAv8Tests(unittest.TestCase):
         self.assertEqual(nopan["tds_payable"], "10000.00")
 
     def test_idempotency_optimistic_locking_tasks_jobs_and_cross_tenant_isolation(self) -> None:
-        _, _, ra = self._req("POST", "/api/v2/auth/register", {"email": "v8a@example.invalid", "password": "Test_V8A_Synth!12", "display_name": "Firm V8A", "account_kind": "FIRM"})
-        _, _, rb = self._req("POST", "/api/v2/auth/register", {"email": "v8b@example.invalid", "password": "Test_V8B_Synth!34", "display_name": "Firm V8B", "account_kind": "FIRM"})
-        ba = {"Authorization": f"Bearer {ra['access_token']}"}
-        bb = {"Authorization": f"Bearer {rb['access_token']}"}
+        _, ha, _ = self._req("POST", "/api/v2/auth/register", {"email": "v8a@example.invalid", "password": "Test_V8A_Synth!12", "display_name": "Firm V8A", "account_kind": "FIRM"}, {"X-Auth-Mode": "bearer"})
+        _, hb, _ = self._req("POST", "/api/v2/auth/register", {"email": "v8b@example.invalid", "password": "Test_V8B_Synth!34", "display_name": "Firm V8B", "account_kind": "FIRM"}, {"X-Auth-Mode": "bearer"})
+        ba = {"Authorization": f"Bearer {ha['x-session-token']}"}
+        bb = {"Authorization": f"Bearer {hb['x-session-token']}"}
 
         # Idempotent client creation under concurrent duplicate replay
         def _create(_: int) -> tuple[int, dict]:
@@ -131,7 +131,7 @@ class AutoCAv8Tests(unittest.TestCase):
         st1, _, u1 = self._req("PATCH", f"/api/v2/clients/{cid}", {"status": "DOCS_PENDING", "expected_version": 1}, ba)
         self.assertEqual(st1, 200)
         self.assertEqual(u1["client"]["version"], 2)
-        st2, _, _ = self._req("PATCH", f"/api/v2/clients/{cid}", {"status": "AUTO_SOLVED", "expected_version": 1}, ba)
+        st2, _, _ = self._req("PATCH", f"/api/v2/clients/{cid}", {"status": "DRAFT_COMPUTED", "expected_version": 1}, ba)
         self.assertEqual(st2, 409)
 
         # Search + filter + pagination

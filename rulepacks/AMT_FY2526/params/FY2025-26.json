@@ -1,0 +1,26 @@
+{
+  "pack_id": "AMT_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "parameters": {
+    "L_AMT_RATE": {
+      "id": "L_AMT_RATE",
+      "kind": "LEGAL",
+      "value": "0.185",
+      "citation_1961": "s.115JC(1)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "AMT_SEC",
+      "reading_level": "SECONDARY_SOURCE"
+    },
+    "L_AMT_THRESHOLD": {
+      "id": "L_AMT_THRESHOLD",
+      "kind": "LEGAL",
+      "value": "2000000.00",
+      "citation_1961": "s.115JEE(2)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "AMT_SEC",
+      "reading_level": "SECONDARY_SOURCE"
+    }
+  }
+}

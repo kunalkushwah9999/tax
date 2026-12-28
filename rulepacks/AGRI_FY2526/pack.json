@@ -1,0 +1,20 @@
+{
+  "pack_id": "AGRI_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "R11",
+  "depends_on_contracts": ["ICI_0_1"],
+  "description": "FY2025-26 agricultural income partial integration calculator (Finance Act First Schedule: agri > Rs 5,000 AND non-agri > basic exemption; NEW Rs 4L / OLD Rs 2.5L/3L/5L).",
+  "entrypoints": {"python": "reference_model.py", "functions": ["run", "compute", "from_return_input", "to_ici_part"]},
+  "parameters": {
+    "legal": {
+      "L_AGRI_TRIGGER": {"value": "5000.00", "citations": {"IT_ACT_1961": "Finance Act First Sched. Part I", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_BASIC_EXEMPTION_NEW": {"value": "400000.00", "citations": {"IT_ACT_1961": "s.115BAC(1A) FA 2025", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"}
+    }
+  },
+  "claims": {"approved": false, "ca_reviewed": false, "filing_ready": false, "independent_ca_approved": false, "measured_scale_claim": false, "official_utility_verified": false, "production_ready": false, "public_release_authorized": false}
+}

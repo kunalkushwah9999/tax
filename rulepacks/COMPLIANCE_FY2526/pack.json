@@ -1,0 +1,34 @@
+{
+  "pack_id": "COMPLIANCE_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "DEV-04",
+  "parameters": {
+    "legal": {
+      "L_234A_MONTHLY_RATE": {"value": "0.01", "citations": {"IT_ACT_1961": "s.234A(1)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_234B_MONTHLY_RATE": {"value": "0.01", "citations": {"IT_ACT_1961": "s.234B(1)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_234C_MONTHLY_RATE": {"value": "0.01", "citations": {"IT_ACT_1961": "s.234C(1)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_234F_FEE_HIGH_AMOUNT": {"value": "5000.00", "citations": {"IT_ACT_1961": "s.234F", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_244A_MONTHLY_RATE": {"value": "0.005", "citations": {"IT_ACT_1961": "s.244A(1)(a)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_RULE_119A_BASE_STEP": {"value": "100.00", "citations": {"IT_ACT_1961": "Rule 119A", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"}
+    },
+    "reading": {
+      "RD-COMP-01": {"value": "REDUCE_ONLY_SAT_BY_DUE_DATE", "citations": {"IT_ACT_1961": "s.234A(1)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"},
+      "RD-COMP-02": {"value": "EXEMPT_BELOW_BASIC_EXEMPTION", "citations": {"IT_ACT_1961": "s.234F", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "NEEDS_VERIFICATION"}
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

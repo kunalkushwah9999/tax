@@ -1,0 +1,40 @@
+{
+  "pack_id": "DOCCHK_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "R11",
+  "depends_on_contracts": [],
+  "description": "Validate extracted document facts against DOCS_CANON required fields (no OCR; fail closed).",
+  "entrypoints": {
+    "python": "reference_model.py",
+    "functions": [
+      "run",
+      "compute"
+    ]
+  },
+  "parameters": {
+    "product": {
+      "P_CHECK_MODE": {
+        "id": "P_CHECK_MODE",
+        "kind": "PRODUCT",
+        "value": "STRICT_REQUIRED_FIELDS",
+        "source_ref": "SRC_POLICY",
+        "reading_level": "MEMORY_ONLY"
+      }
+    }
+  },
+  "claims": {
+    "approved": false,
+    "ca_reviewed": false,
+    "filing_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "production_ready": false,
+    "public_release_authorized": false
+  }
+}

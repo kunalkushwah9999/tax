@@ -1,0 +1,55 @@
+{
+  "ici": {
+    "ici_version": "0.1",
+    "period": {
+      "act": "ITA_1961",
+      "income_fy": "2025-26",
+      "assessment_year": "2026-27",
+      "tax_year": null
+    },
+    "taxpayer": {
+      "type": "INDIVIDUAL",
+      "residency": "ROR",
+      "dob": "1990-01-31",
+      "age_category": "BELOW_60"
+    },
+    "regime": "NEW",
+    "heads": {
+      "salary": {
+        "net": "900000.00"
+      },
+      "house_property": {
+        "net": "-250000.00"
+      },
+      "business_profession": {
+        "net": "0.00",
+        "speculative_net": "0.00"
+      },
+      "capital_gains": {
+        "normal_rate": "0.00",
+        "special": []
+      },
+      "other_sources": {
+        "normal_rate": "0.00",
+        "special": []
+      }
+    },
+    "set_off": {
+      "applied": {},
+      "carry_forward_out": {}
+    },
+    "deductions": {
+      "chapter_via_allowed": "0.00",
+      "by_section": {}
+    },
+    "exempt_income_for_rate": {
+      "agricultural": "0.00"
+    },
+    "credits": {
+      "tds": "0.00",
+      "tcs": "0.00",
+      "advance_tax": "0.00",
+      "self_assessment_tax": "0.00"
+    }
+  }
+}

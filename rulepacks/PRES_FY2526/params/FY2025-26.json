@@ -1,0 +1,50 @@
+{
+  "pack_id": "PRES_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "parameters": {
+    "P_EXPECTED_PERIOD": {"value": "FY2025-26", "kind": "SECONDARY_SOURCE", "citation_1961": "s.2(34)", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_PRESUMPTIVE_NOTES"},
+    "P_EXPECTED_ACT": {"value": "ITA_1961", "kind": "SECONDARY_SOURCE", "citation_1961": "Income-tax Act, 1961", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_PRESUMPTIVE_NOTES"},
+    "P_ALLOWED_REGIMES": {"value": ["NEW", "OLD", "DUAL"], "kind": "LEGAL", "citation_1961": "s.115BAC(1A) & regular provisions", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "P_ALLOWED_TAXPAYER_TYPES": {"value": ["INDIVIDUAL"], "kind": "SECONDARY_SOURCE", "citation_1961": "s.2(31)", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_PRESUMPTIVE_NOTES"},
+    "P_ALLOWED_RESIDENCIES": {"value": ["ROR", "RNOR", "NON_RESIDENT"], "kind": "LEGAL", "citation_1961": "s.6", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44AD_44ADA_RESIDENT_ONLY": {"value": ["ROR", "RNOR"], "kind": "LEGAL", "citation_1961": "ss.44AD(6) / 44ADA(1) Expl.", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_ITR4_RESIDENCIES": {"value": ["ROR"], "kind": "LEGAL", "citation_1961": "Rule 12(1)(ca)", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44AD_DIGITAL_RATE": {"value": "0.06", "kind": "LEGAL", "citation_1961": "s.44AD(1) Proviso", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44AD_CASH_RATE": {"value": "0.08", "kind": "LEGAL", "citation_1961": "s.44AD(1)", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44AD_MAX_TURNOVER_STD": {"value": "20000000.00", "kind": "LEGAL", "citation_1961": "s.44AD Expl.(b)", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44AD_MAX_TURNOVER_DIGITAL": {"value": "30000000.00", "kind": "LEGAL", "citation_1961": "s.44AD Expl.(b) Proviso", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44ADA_RATE": {"value": "0.50", "kind": "LEGAL", "citation_1961": "s.44ADA(1)", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44ADA_MAX_RECEIPTS_STD": {"value": "5000000.00", "kind": "LEGAL", "citation_1961": "s.44ADA(1)", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44ADA_MAX_RECEIPTS_DIGITAL": {"value": "7500000.00", "kind": "LEGAL", "citation_1961": "s.44ADA(1) Proviso", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44AE_MAX_CARRIAGES": {"value": 10, "kind": "LEGAL", "citation_1961": "s.44AE(1)", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44AE_HEAVY_RATE_PER_TON_MONTH": {"value": "1000.00", "kind": "LEGAL", "citation_1961": "s.44AE(2)(i)", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44AE_LIGHT_RATE_PER_MONTH": {"value": "7500.00", "kind": "LEGAL", "citation_1961": "s.44AE(2)(ii)", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_44AE_HEAVY_WEIGHT_THRESHOLD_TONS": {"value": "12.00", "kind": "LEGAL", "citation_1961": "s.44AE Expl.(a) (>12,000 kg GVW)", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "L_CASH_SHARE_CEILING_RATE": {"value": "0.05", "kind": "LEGAL", "citation_1961": "ss.44AD/44ADA Cash Proviso", "citation_2025": "UNMAPPED", "reading_level": "OFFICIAL_SUMMARY_READ", "source_id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE"},
+    "RD-PRES-01": {
+      "value": "ROUND_HALF_UP",
+      "allowed_values": ["ROUND_HALF_UP", "CEILING_PAISE"],
+      "kind": "READING",
+      "citation_1961": "ss.44AD/44ADA/44AE 'sum not less than'",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "NEEDS_VERIFICATION",
+      "source_id": "DEV03_SECONDARY_PRESUMPTIVE_NOTES"
+    },
+    "RD-PRES-02": {
+      "value": "EXACT_PROPORTIONAL_TONS",
+      "allowed_values": ["EXACT_PROPORTIONAL_TONS", "CEIL_WHOLE_TON"],
+      "kind": "READING",
+      "citation_1961": "s.44AE(2)(i) fractional tonnage",
+      "citation_2025": "UNMAPPED",
+      "reading_level": "NEEDS_VERIFICATION",
+      "source_id": "DEV03_SECONDARY_PRESUMPTIVE_NOTES"
+    },
+    "P_MONEY_QUANTUM": {"value": "0.01", "kind": "SECONDARY_SOURCE", "citation_1961": "Product Policy", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_PRESUMPTIVE_NOTES"},
+    "P_MAX_ABS_AMOUNT": {"value": "9999999999999.99", "kind": "SECONDARY_SOURCE", "citation_1961": "Product Policy", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_PRESUMPTIVE_NOTES"},
+    "P_MAX_INPUT_BYTES": {"value": 1048576, "kind": "SECONDARY_SOURCE", "citation_1961": "Product Policy", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_PRESUMPTIVE_NOTES"},
+    "P_MAX_JSON_DEPTH": {"value": 16, "kind": "SECONDARY_SOURCE", "citation_1961": "Product Policy", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_PRESUMPTIVE_NOTES"},
+    "P_MAX_DIGIT_CHARS": {"value": 64, "kind": "SECONDARY_SOURCE", "citation_1961": "Product Policy", "citation_2025": "UNMAPPED", "reading_level": "SECONDARY_SOURCE", "source_id": "DEV03_SECONDARY_PRESUMPTIVE_NOTES"}
+  }
+}

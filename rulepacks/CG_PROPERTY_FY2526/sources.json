@@ -1,0 +1,64 @@
+{
+  "sources_version": "0.1.0",
+  "pack_id": "CG_PROPERTY_FY2526",
+  "retrieved": "2026-12-15",
+  "reading_levels": [
+    "PRIMARY_TEXT_READ",
+    "EXCERPT",
+    "SECONDARY_SOURCE",
+    "OFFICIAL_SUMMARY_READ",
+    "MEMORY_ONLY",
+    "NEEDS_VERIFICATION"
+  ],
+  "note": "No full bare Act text was opened verbatim. OFFICIAL_SUMMARY_READ = official ITD/PIB summaries retrieved 2026-12-15; SECONDARY_SOURCE = tax commentary via search_web; NEEDS_VERIFICATION = unsettled legal/proviso points for CA.",
+  "sources": {
+    "SRC_ITD_CII_TABLE": {
+      "title": "CBDT Cost Inflation Index (CII) Table 2001-02 to 2025-26 (Notification No. 70/2025)",
+      "issuer": "Central Board of Direct Taxes / Income Tax Department",
+      "url": "https://www.incometaxindia.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "used_for": "All CII values 100 (2001-02) through 376 (2025-26)"
+    },
+    "SRC_ITD_55_2_B": {
+      "title": "Income Tax Department - Section 55(2)(b) & 55(1)(b) 2001-04-01 Base Date FMV & SDV Cap",
+      "issuer": "Income Tax Department, Government of India",
+      "url": "https://www.incometaxindia.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "used_for": "FMV as on 2001-04-01 capped at 2001-04-01 SDV; pre-2001 improvement costs ignored"
+    },
+    "SRC_ITD_50C": {
+      "title": "Section 50C 10% (110%) Stamp Duty Value Tolerance Rule",
+      "issuer": "Secondary tax commentary",
+      "url": "https://www.incometaxindia.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "Stamp duty value <= 110% of actual sale consideration retains sale consideration"
+    },
+    "SRC_112_PROVISO": {
+      "title": "Finance (No. 2) Act, 2024 Second Proviso to Section 112(1)(a) Resident Land/Building Option",
+      "issuer": "Secondary tax commentary",
+      "url": "https://www.incometaxindia.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "SECONDARY_SOURCE",
+      "used_for": "Dual 12.5% vs 20% indexed calculation and tax-cap/indexed-loss ambiguity (RD-CGP-01, RD-CGP-02)"
+    },
+    "SRC_PIB_BUDGET2024_CG": {
+      "title": "PIB Union Budget 2024 Capital Gains Holding Period (24 months) and 12.5% Rate",
+      "issuer": "Press Information Bureau",
+      "url": "https://www.pib.gov.in",
+      "retrieved": "2026-12-15",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "used_for": "24-month holding threshold and 12.5% LTCG rate"
+    },
+    "SRC_MEMORY_HOLDING_DAYS": {
+      "title": "Leap-year 24-month vs 730-day holding boundary",
+      "issuer": "Internal legal question",
+      "url": "",
+      "retrieved": "2026-12-15",
+      "reading_level": "NEEDS_VERIFICATION",
+      "used_for": "RD-CGP-03"
+    }
+  }
+}

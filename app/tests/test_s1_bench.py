@@ -65,7 +65,7 @@ class ReferencePackTests(unittest.TestCase):
             with self.assertRaises(RP.PackError, msg=repr(doc)) as cm:
                 RP.compute(doc)
             self.assertEqual(code, cm.exception.code, repr(doc))
-        for rep in (0, -1, 10001, True, 2.0, "5", None):
+        for rep in (0, -1, 10001, True, 2.0, "5", None):  # not money: invalid type fixture
             with self.assertRaises(RP.PackError, msg=repr(rep)) as cm:
                 RP.compute(good, rep)
             self.assertEqual("BAD_REPEAT", cm.exception.code)
@@ -154,7 +154,7 @@ class BenchResultTests(unittest.TestCase):
         for r in self.doc["runs"]:
             if r["hosting"] in ("sidecar-fair", "inproc-gated") and r["weight"] != "light":
                 m = r["median_of_3"]
-                self.assertAlmostEqual(30.0, m["throughput_rps"] * m["mean_ms"] / 1000.0, delta=4.5, msg=str(r))
+                self.assertAlmostEqual(30.0, m["throughput_rps"] * m["mean_ms"] / 1000.0, delta=4.5, msg=str(r))  # not money: Little's Law throughput check
 
     def test_T_BEN_53_fair_admission_tightens_the_tail(self):
         def find(h, w, weight):

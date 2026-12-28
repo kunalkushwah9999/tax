@@ -1,0 +1,12 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "flags": {
+    "house_property": true,
+    "ded_80c": true,
+    "interest": true
+  },
+  "received_docs": [
+    "AIS"
+  ]
+}

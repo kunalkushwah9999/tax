@@ -1,0 +1,21 @@
+{
+  "pack_id": "FOREIGN_FY2526",
+  "version": "0.1.0",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "R11",
+  "depends_on_contracts": ["ICI_0_1"],
+  "description": "FY2025-26 Foreign Income, DTAA/unilateral relief (ss.90/91), Rule 128 FTC cap (min foreign tax vs Indian tax on foreign income), Form 67 requirement, and Schedule FA disclosure checks.",
+  "entrypoints": {"python": "reference_model.py", "functions": ["run", "compute", "from_return_input", "to_ici_part"]},
+  "parameters": {
+    "legal": {
+      "L_RULE128_CAP_MODE": {"value": "LOWER_OF_FOREIGN_OR_INDIAN", "citations": {"IT_ACT_1961": "ss.90/91 r/w Rule 128", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_FORM67_MANDATORY": {"value": true, "citations": {"IT_ACT_1961": "Rule 128(8)-(9)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"},
+      "L_NR_FTC_ALLOWED": {"value": false, "citations": {"IT_ACT_1961": "ss.90/91 r/w Rule 128(1)", "IT_ACT_2025": "UNMAPPED"}, "reading_level": "OFFICIAL_SUMMARY_READ"}
+    }
+  },
+  "claims": {"approved": false, "ca_reviewed": false, "filing_ready": false, "independent_ca_approved": false, "measured_scale_claim": false, "official_utility_verified": false, "production_ready": false, "public_release_authorized": false}
+}

@@ -37,7 +37,7 @@ class RunResult:
     returncode: int
     timed_out: bool
     output: str
-    seconds: float
+    seconds: float  # not money: elapsed runtime duration
 
 
 def clean_env(tmp: Path) -> dict:

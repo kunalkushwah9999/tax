@@ -3,7 +3,7 @@
   "zip": [
     {"id": "V01", "title": "clean delivery", "ops": [], "exec": true, "mutations": true, "verdict": "ACCEPT", "codes": [], "absent": ["MANIFEST_UNLISTED", "PY_LEGAL_LITERAL", "TESTS_FAILED"]},
     {"id": "V02", "title": "zip-slip entry", "ops": [["raw", "../evil.txt"]], "verdict": "REJECT", "codes": ["ZIP_PATH_TRAVERSAL"]},
-    {"id": "V03", "title": "absolute path entry", "ops": [["raw", "/tmp/evil.txt"]], "verdict": "REJECT", "codes": ["ZIP_ABSOLUTE_PATH"]},
+    {"id": "V03", "title": "absolute path entry", "ops": [["raw", "/opt/evil.txt"]], "verdict": "REJECT", "codes": ["ZIP_ABSOLUTE_PATH"]},
     {"id": "V04", "title": "backslash and drive letter", "ops": [["raw", "qa\\..\\evil.txt"], ["raw", "C:/evil.txt"]], "verdict": "REJECT", "codes": ["ZIP_BAD_NAME", "ZIP_ABSOLUTE_PATH"]},
     {"id": "V05", "title": "symlink entry", "ops": [["symlink", "rulepacks/DEMO_FY2526/link", "/etc/passwd"]], "verdict": "REJECT", "codes": ["ZIP_SYMLINK"]},
     {"id": "V06", "title": "nested zip by name", "ops": [["nested_zip", "rulepacks/DEMO_FY2526/inner.zip"]], "verdict": "REJECT", "codes": ["ZIP_NESTED_ARCHIVE"]},

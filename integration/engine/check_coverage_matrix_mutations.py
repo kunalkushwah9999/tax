@@ -16,7 +16,7 @@ if str(ENGINE_DIR) not in sys.path:
 import coverage_matrix as baseline_cm  # noqa: E402
 
 MUTANTS: list[tuple[str, str, str]] = [
-    ("01_flip_g25_expected", '"G25": ("SCOPE_BLOCKED", ("SURCHARGE_RANGE_NOT_IN_M1",)),', '"G25": ("CALCULATED_UNAPPROVED", ()),'),
+    ("01_flip_g25_expected", '"G25": ("CALCULATED_UNAPPROVED", ()),', '"G25": ("SCOPE_BLOCKED", ("SURCHARGE_RANGE_NOT_IN_M1",)),'),
     ("02_flip_g01_expected", '"G01": ("CALCULATED_UNAPPROVED", ()),', '"G01": ("SCOPE_BLOCKED", ()),'),
     ("03_flip_f01_expected", '"F01": ("CALCULATED_UNAPPROVED", ()),', '"F01": ("SCOPE_BLOCKED", ()),'),
     ("04_flip_f02_expected", '"F02": ("CALCULATED_UNAPPROVED", ()),', '"F02": ("SCOPE_BLOCKED", ()),'),

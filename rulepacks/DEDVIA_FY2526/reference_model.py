@@ -36,7 +36,7 @@ _MISSING = object()
 
 def load_pack(path=None):
     with open(path or PACK_PATH, "r", encoding="utf-8") as fh:
-        return json.load(fh)
+        return json.load(fh, parse_float=Decimal)
 
 
 # ----------------------------------------------------------------------------------------------
@@ -1201,7 +1201,7 @@ def _claims_from_by_section(by_sec, proof, age_cat, age_senior_needed):
 
 
 def _normalize_context(ctx_raw, default_sal):
-    ctx = json.loads(json.dumps(ctx_raw)) if isinstance(ctx_raw, dict) else {}
+    ctx = json.loads(json.dumps(ctx_raw), parse_float=Decimal) if isinstance(ctx_raw, dict) else {}
     if "employer_type" in ctx and ctx["employer_type"] == "PRIVATE":
         ctx["employer_type"] = "OTHER"
     if "salary_basic_da" not in ctx and default_sal is not None:
@@ -1278,7 +1278,7 @@ def _return_input_to_bodies_and_claims(doc, age_cat, eng, P):
     flat = dict((k, v) for k, v in ded.items() if k != "chapter_via" and v is not None)
     claims = _claims_from_by_section(flat, proof, age_cat, age_cat != "BELOW_60")
     if isinstance(cvia.get("claims"), dict):
-        claims.update(json.loads(json.dumps(cvia["claims"])))
+        claims.update(json.loads(json.dumps(cvia["claims"]), parse_float=Decimal))
     context = _normalize_context(cvia.get("context"), sal_str if ("80CCD_1" in claims or "80CCD_2" in claims) else None)
     return body, claims, context
 
@@ -1291,7 +1291,7 @@ def from_return_input(return_input, pack=None):
     eng = Engine(cfg)
     P = eng.P
     if return_input.get("ici_version") == cfg["ici_version"]:
-        return json.loads(json.dumps(return_input))
+        return json.loads(json.dumps(return_input), parse_float=Decimal)
     if return_input.get("ici_version") == "0.1":
         period = return_input["period"]
         tp = return_input["taxpayer"]
@@ -1325,7 +1325,7 @@ def from_return_input(return_input, pack=None):
             claims = _claims_from_by_section(merged_sec, "UNKNOWN", age_cat, age_cat != "BELOW_60")
             ctx_raw = cvia_opt.get("context") if isinstance(cvia_opt, dict) else None
             if isinstance(cvia_opt, dict) and isinstance(cvia_opt.get("claims"), dict):
-                claims.update(json.loads(json.dumps(cvia_opt["claims"])))
+                claims.update(json.loads(json.dumps(cvia_opt["claims"]), parse_float=Decimal))
             out["chapter_via"] = {"claims": claims, "context": _normalize_context(ctx_raw, max_sal)}
         else:
             out["document_type"] = "SINGLE"
@@ -1336,7 +1336,7 @@ def from_return_input(return_input, pack=None):
             claims = _claims_from_by_section(by_sec, "UNKNOWN", age_cat, age_cat != "BELOW_60")
             ctx_raw = cvia_opt.get("context") if isinstance(cvia_opt, dict) else None
             if isinstance(cvia_opt, dict) and isinstance(cvia_opt.get("claims"), dict):
-                claims.update(json.loads(json.dumps(cvia_opt["claims"])))
+                claims.update(json.loads(json.dumps(cvia_opt["claims"]), parse_float=Decimal))
             out["chapter_via"] = {"claims": claims, "context": _normalize_context(ctx_raw, body["salary"]["net"])}
         return out
     if "return_input_version" in return_input:
@@ -1358,7 +1358,7 @@ def from_return_input(return_input, pack=None):
         }
         if reg_raw == "BOTH":
             out["document_type"] = "DUAL"
-            out["by_regime"] = dict((r, json.loads(json.dumps(body))) for r in REGIME_ORDER)
+            out["by_regime"] = dict((r, json.loads(json.dumps(body), parse_float=Decimal)) for r in REGIME_ORDER)
         else:
             out["document_type"] = "SINGLE"
             out["regime"] = reg_raw
@@ -1404,7 +1404,7 @@ def to_ici_part(result, template_ici=None, pack=None):
     if not isinstance(template_ici, dict):
         raise ValueError("INPUT_NOT_OBJECT: expected template_ici dict")
     if template_ici.get("ici_version") == "0.1":
-        out = json.loads(json.dumps(template_ici))
+        out = json.loads(json.dumps(template_ici), parse_float=Decimal)
         if "by_regime" in out:
             for r in REGIME_ORDER:
                 if r in out["by_regime"] and r in by_reg:
@@ -1454,7 +1454,7 @@ def to_ici_part(result, template_ici=None, pack=None):
         if doc_type == "SINGLE":
             only = sorted(by_reg)[0]
             out["regime"] = only
-            out["heads"] = json.loads(json.dumps(heads))
+            out["heads"] = json.loads(json.dumps(heads), parse_float=Decimal)
             out["set_off"] = set_off
             out["deductions"] = _ici_deductions_from_regime(by_reg[only])
             out["exempt_income_for_rate"] = ex
@@ -1462,10 +1462,10 @@ def to_ici_part(result, template_ici=None, pack=None):
             out["by_regime"] = {}
             for r in REGIME_ORDER:
                 out["by_regime"][r] = {
-                    "heads": json.loads(json.dumps(heads)),
-                    "set_off": json.loads(json.dumps(set_off)),
+                    "heads": json.loads(json.dumps(heads), parse_float=Decimal),
+                    "set_off": json.loads(json.dumps(set_off), parse_float=Decimal),
                     "deductions": _ici_deductions_from_regime(by_reg[r]),
-                    "exempt_income_for_rate": json.loads(json.dumps(ex)),
+                    "exempt_income_for_rate": json.loads(json.dumps(ex), parse_float=Decimal),
                 }
         return out
     raise ValueError("INPUT_UNSUPPORTED_CONTRACT: expected ICI_0_1 or RETURN_INPUT_V1 template")

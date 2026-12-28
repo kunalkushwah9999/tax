@@ -1,0 +1,16 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "allotments": [
+    {
+      "id": "I12_NEGZ",
+      "award_type": "RSU",
+      "share_type": "LISTED_INDIA",
+      "exercise_date": "2025-05-01",
+      "shares": "10",
+      "exercise_price_per_share_inr": "-0.00",
+      "fmv_at_exercise_per_share_inr": "200.00"
+    }
+  ],
+  "sales": []
+}

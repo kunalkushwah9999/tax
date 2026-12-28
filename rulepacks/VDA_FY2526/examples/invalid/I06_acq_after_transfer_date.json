@@ -1,0 +1,15 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "transfers": [
+    {
+      "id": "I06_ACQ_AFTER",
+      "transfer_date": "2025-06-01",
+      "acquisition_date": "2025-06-02",
+      "asset_symbol": "ETH",
+      "currency": "INR",
+      "full_value_of_consideration": "50000.00",
+      "cost_of_acquisition": "40000.00"
+    }
+  ]
+}

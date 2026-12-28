@@ -1,0 +1,47 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "filing_timeliness": "REVISED",
+  "original_return_timely": true,
+  "base_input": {
+    "regime": "NEW",
+    "salary": "1200000.00",
+    "deductions": {
+      "80C": "50000.00",
+      "80D": "0.00"
+    },
+    "credits": {
+      "tds": "50000.00"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "SW",
+      "kind": "REGIME_SWITCH",
+      "changes": [
+        {
+          "op": "SET",
+          "path": [
+            "regime"
+          ],
+          "value": "OLD"
+        }
+      ]
+    }
+  ],
+  "precomputed": {
+    "base": {
+      "net_tax_payable": "50000.00",
+      "regime": "NEW"
+    },
+    "by_scenario": {
+      "SW": {
+        "net_tax_payable": "42000.00",
+        "regime": "OLD"
+      }
+    }
+  },
+  "readings": {
+    "RD-WHAT-02": "ALLOW_REVISED_IF_ORIG_TIMELY"
+  }
+}

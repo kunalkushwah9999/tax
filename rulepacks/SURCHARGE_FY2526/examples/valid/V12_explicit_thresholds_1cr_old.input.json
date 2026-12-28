@@ -1,0 +1,14 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "OLD",
+  "total_income": "10000000.01",
+  "normal_rate_tax": "2812500.00",
+  "special_rate_tax_by_bucket": {},
+  "tax_at_thresholds": {
+    "10000000.00": {
+      "uncapped_tax": "2812500.00",
+      "capped_15_tax": "0.00"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "NEW",
+  "taxpayer": {
+    "taxpayer_type": "INDIVIDUAL",
+    "residency": "ROR"
+  },
+  "scheme": "44AD",
+  "digital_receipts": "28500000.00",
+  "cash_receipts": "1500000.00"
+}

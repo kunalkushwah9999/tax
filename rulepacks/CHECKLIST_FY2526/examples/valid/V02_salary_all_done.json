@@ -1,0 +1,12 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "flags": {
+    "salary": true
+  },
+  "received_docs": [
+    "AIS",
+    "FORM16",
+    "FORM26AS"
+  ]
+}

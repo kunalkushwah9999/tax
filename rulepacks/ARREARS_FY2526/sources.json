@@ -1,0 +1,13 @@
+{
+  "sources": [
+    {
+      "id": "S89_SEC",
+      "title": "s.89 / Rule 21A Form 10E secondary summary",
+      "publisher": "Secondary tax commentary",
+      "url": "https://www.incometaxindia.gov.in",
+      "accessed_date": "2026-12-27",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Relief = max(0, current_year_tax_diff - sum(prior_year_tax_diffs)). Prior-year taxes supplied as verified caller facts; never guessed from memory."
+    }
+  ]
+}

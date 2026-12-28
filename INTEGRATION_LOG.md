@@ -5,7 +5,7 @@
 - **Checks run by the Team Lead:** zip integrity and safe-entry check; root manifest (53 lines) and pack manifest (51 lines) all OK; 51 tests pass; 28 of 28 planted defects killed, hashes equal to the delivered result file; adversarial probes of the validator (malformed money strings, Unicode digits, type confusion, non-object input) all rejected.
 - **Added:** `team/ADR-012_set-off-ownership.md` (who sets off what), documentation updates.
 - **Not done and not claimed:** the peer check by DEV-03 (has not started); no approval of any kind; status of the contract stays `DRAFT_UNAPPROVED`.
-- **Waiting for review at the time of building:** DEV-05 `DOCCHK_FY2526` M1 r1 (on Drive); work in progress from DEV-07 and DEV-09.
+- **Process update:** Working exchange moved off external Drive to direct git (`neon/work` for `DEV-11`) plus reproducible zips (`DEV-01` .. `DEV-10`) gated by `qa/verify_delivery.py`, `integration/scan_repo.py`, and Team Lead review across all 11 developers.
 
 ## r0 — 2026-12-08 — sealed baseline + legacy reference + documents
 - **Merged:** sealed TaxDesk 5.5.0 in `taxdesk/` (delivery v1_8, SHA-256 `82b8d5da…658b`, 740 files); `legacy/` (the standalone `statutory_review` module from the old repository main, 11 files, plus a README); root `README.md`, `HANDOFF.md`, `GITHUB_PUSH_GUIDE.md`, `MASTER_MANIFEST.json`, this log; placeholders `rulepacks/README.md` and `contrib/README.md`; `team/` (summary README and ADR-011).

@@ -1,0 +1,26 @@
+{
+  "pack_id": "BUSINESS_BP_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "parameters": {
+    "L_40A3_CASH_CAP": {
+      "id": "L_40A3_CASH_CAP",
+      "kind": "LEGAL",
+      "value": "10000.00",
+      "citation_1961": "s.40A(3)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "BP_PORTAL",
+      "reading_level": "SECONDARY_SOURCE"
+    },
+    "L_44AB_TURNOVER": {
+      "id": "L_44AB_TURNOVER",
+      "kind": "LEGAL",
+      "value": "10000000.00",
+      "citation_1961": "s.44AB(a)",
+      "citation_2025": "UNMAPPED",
+      "source_ref": "BP_PORTAL",
+      "reading_level": "OFFICIAL_SUMMARY_READ"
+    }
+  }
+}

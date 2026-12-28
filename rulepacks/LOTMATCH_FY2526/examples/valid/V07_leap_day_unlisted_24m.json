@@ -1,0 +1,30 @@
+{
+  "act": "ITA_1961",
+  "asset_class": "UNLISTED_SHARES",
+  "lots": [
+    {
+      "date": "2024-02-29",
+      "expenses": "0.00",
+      "id": "L1",
+      "quantity": "20",
+      "unit_cost": "100.00"
+    }
+  ],
+  "period": "FY2025-26",
+  "sales": [
+    {
+      "date": "2026-02-28",
+      "expenses": "0.00",
+      "id": "S1",
+      "price": "150.00",
+      "quantity": "10"
+    },
+    {
+      "date": "2026-03-01",
+      "expenses": "0.00",
+      "id": "S2",
+      "price": "150.00",
+      "quantity": "10"
+    }
+  ]
+}

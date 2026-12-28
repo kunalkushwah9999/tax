@@ -1,0 +1,22 @@
+{
+  "sources": [
+    {
+      "id": "ITD_PRESUMPTIVE_44AD_44ADA_44AE",
+      "title": "Income Tax Department Official Guidance on Presumptive Taxation Sections 44AD, 44ADA, and 44AE (ITR-4 Sugam / AY 2026-27)",
+      "publisher": "Income Tax Department, Government of India",
+      "url": "https://www.incometax.gov.in",
+      "accessed_date": "2026-12-16",
+      "reading_level": "OFFICIAL_SUMMARY_READ",
+      "note": "Verified FY2025-26 presumptive rules: s.44AD 6% digital / 8% cash rates and Rs 2Cr standard / Rs 3Cr enhanced ceiling (cash <= 5%); s.44ADA 50% rate and Rs 50L / Rs 75L ceiling (cash <= 5%); s.44AE max 10 goods carriages, Rs 1,000/ton/month heavy (>12,000 kg GVW) and Rs 7,500/month light per month or part of a month owned."
+    },
+    {
+      "id": "DEV03_SECONDARY_PRESUMPTIVE_NOTES",
+      "title": "Secondary Guidance on s.44AD(4)/(5) 5-Year Lock-In Opt-Out Rules, Statutory Floor Ceiling Rounding (PC-15), and s.44AE Fractional Tonnage",
+      "publisher": "Secondary tax commentary & TaxDesk PC-15",
+      "url": "https://incometaxindia.gov.in",
+      "accessed_date": "2026-12-16",
+      "reading_level": "SECONDARY_SOURCE",
+      "note": "Documents s.44AD(4) exit block, ADR-011 readings RD-PRES-01 (paise ceiling vs HALF_UP on statutory 'not less than' floors) and RD-PRES-02 (exact proportional vs integer ceil tonnage on fractional MT heavy goods vehicles)."
+    }
+  ]
+}

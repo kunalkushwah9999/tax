@@ -1,0 +1,79 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "filing_timeliness": "ON_TIME",
+  "base_input": {
+    "regime": "NEW",
+    "salary": "1200000.00",
+    "deductions": {
+      "80C": "50000.00",
+      "80D": "0.00"
+    },
+    "credits": {
+      "tds": "50000.00"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "S1",
+      "kind": "IDENTITY",
+      "changes": []
+    },
+    {
+      "id": "S2",
+      "kind": "IDENTITY",
+      "changes": []
+    },
+    {
+      "id": "S3",
+      "kind": "IDENTITY",
+      "changes": []
+    },
+    {
+      "id": "S4",
+      "kind": "IDENTITY",
+      "changes": []
+    },
+    {
+      "id": "S5",
+      "kind": "IDENTITY",
+      "changes": []
+    },
+    {
+      "id": "S6",
+      "kind": "IDENTITY",
+      "changes": []
+    },
+    {
+      "id": "S7",
+      "kind": "IDENTITY",
+      "changes": []
+    },
+    {
+      "id": "S8",
+      "kind": "IDENTITY",
+      "changes": []
+    },
+    {
+      "id": "S9",
+      "kind": "IDENTITY",
+      "changes": []
+    },
+    {
+      "id": "S10",
+      "kind": "IDENTITY",
+      "changes": []
+    },
+    {
+      "id": "S11",
+      "kind": "IDENTITY",
+      "changes": []
+    }
+  ],
+  "precomputed": {
+    "base": {
+      "net_tax_payable": "5000.00"
+    },
+    "by_scenario": {}
+  }
+}

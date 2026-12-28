@@ -1,0 +1,25 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "NEW",
+  "taxpayer": {
+    "taxpayer_type": "INDIVIDUAL",
+    "residency": "ROR"
+  },
+  "fno_trades": [
+    {
+      "id": "F1",
+      "instrument": "OPTIONS",
+      "pnl": "-60000.00"
+    }
+  ],
+  "intraday_equity_trades": [
+    {
+      "id": "E1",
+      "pnl": "80000.00"
+    }
+  ],
+  "expenses": {
+    "intraday_direct": "5000.00"
+  }
+}

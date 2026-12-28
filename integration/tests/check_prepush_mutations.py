@@ -35,6 +35,7 @@ MUTANTS: list[tuple[str, str, str]] = [
     ("20_drop_tests_by_default", '    if not skip_tests:', '    if False:'),
     ("21_force_overall_true", '    overall = all(c["ok"] for c in checks)', '    overall = True'),
     ("22_flip_main_exit_code", '    return 0 if rep["overall_ok"] else 1', '    return 0'),
+    ("23_drop_scan_all_flag", '        [sys.executable, "-I", "-B", str(repo_root / "integration" / "scan_repo.py"), "--all"],', '        [sys.executable, "-I", "-B", str(repo_root / "integration" / "scan_repo.py")],'),
 ]
 
 
@@ -57,6 +58,7 @@ def _mock_runner(ov: dict[str, tuple[int, str, str]] | None = None):
             rc, o, e = m.get("manifest", (0, "manifest OK\n", ""))
             return subprocess.CompletedProcess(cmd, rc, o, e)
         if "scan_repo.py" in j:
+            assert "--all" in cmd, f"scan_repo.py must be invoked with --all: {cmd}"
             rc, o, e = m.get("scan", (0, "scan_repo: CLEAN (0 findings)\n", ""))
             return subprocess.CompletedProcess(cmd, rc, o, e)
         if "run_all_tests.py" in j:
@@ -73,6 +75,7 @@ def _run_probe(mod: types.ModuleType) -> None:
     assert not mod.is_dev11_allowed_path("integration/contract_tests/x.py")
     assert not mod.is_dev11_allowed_path("rulepacks/HPOS_FY2526/reference_model.py")
     assert not mod.is_dev11_allowed_path("taxdesk/golden_cases_v0.json")
+    assert not mod.is_dev11_allowed_path("integration/../escape.py")
     assert not mod.is_dev11_allowed_path("../escape.py")
 
     ok_r = mod.run_prepush(REPO_ROOT, runner=_mock_runner())
@@ -82,7 +85,7 @@ def _run_probe(mod: types.ModuleType) -> None:
         ("git_clean", {"status": (0, " M integration/prepush.py\n", "")}),
         ("git_clean", {"status": (128, "", "not a git repo")}),
         ("taxdesk_seal", {"seal": (0, "1" * 40 + "\n", "")}),
-        ("taxdesk_seal", {"seal": (128, "", "bad rev")}),
+        ("taxdesk_seal", {"seal": (128, "d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8\n", "bad rev")}),
         ("dev11_namespace", {"diff": (0, "web/src/main.js\n", "")}),
         ("dev11_namespace", {"diff": (128, "", "bad base")}),
         ("manifests", {"manifest": (1, "manifest FAIL\n", "")}),
@@ -113,8 +116,9 @@ def _run_probe(mod: types.ModuleType) -> None:
         (tdir / "a.txt").write_bytes(b"world")
         assert mod.verify_manifest_fallback(tdir, root)[0] is False
 
-        # Size mismatch
-        (tdir / "a.txt").write_bytes(b"hi")
+        # Size mismatch (same valid sha256 so only size check kills mutant 13)
+        (tdir / "a.txt").write_bytes(b"hello")
+        (tdir / "MANIFEST.sha256").write_text(f"{dig} 99 rulepacks/PACK_X/a.txt\n", encoding="utf-8")
         assert mod.verify_manifest_fallback(tdir, root)[0] is False
 
         # Missing file
@@ -126,12 +130,18 @@ def _run_probe(mod: types.ModuleType) -> None:
         assert not mod.check_all_manifests(root, runner=_mock_runner())[0]
         del orig_rglob
 
-    # Main exit code check on failure
-    assert mod.main(["--root", str(REPO_ROOT / "nonexistent_dir_xyz"), "--allow-dirty", "--skip-tests"]) == 1
+    # Main exit code check on failure (uses real temp dir with no .git/manifests so checks return FAIL cleanly)
+    import contextlib, io
+    with tempfile.TemporaryDirectory() as empty_td, contextlib.redirect_stdout(io.StringIO()):
+        assert mod.main(["--root", empty_td, "--allow-dirty", "--skip-tests"]) == 1
 
 
 def main() -> int:
     source = SRC_PATH.read_text(encoding="utf-8")
+    base_mod = types.ModuleType("prepush_baseline")
+    base_mod.__file__ = str(SRC_PATH)
+    exec(compile(source, str(SRC_PATH), "exec"), base_mod.__dict__)
+    _run_probe(base_mod)
     planted = len(MUTANTS)
     killed = 0
     survived: list[str] = []

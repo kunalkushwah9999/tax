@@ -45,6 +45,36 @@ export function formatInr(raw) {
   return `${neg ? "-₹" : "₹"}${grouped}.${frac}`;
 }
 
+export function formatInrWhole(raw) {
+  const norm = cleanMoney(raw);
+  if (norm === null) {
+    return String(raw ?? "");
+  }
+  const neg = norm.startsWith("-");
+  const body = neg ? norm.slice(1) : norm;
+  const [wStr, fStr] = body.split(".");
+  let wholeBi = BigInt(wStr);
+  if (Number(fStr) >= 50) { // not money: display rounding only
+    wholeBi += 1n;
+  }
+  const whole = wholeBi.toString();
+  let grouped = whole;
+  if (whole.length > 3) {
+    const tail = whole.slice(-3);
+    let head = whole.slice(0, -3);
+    const parts = [];
+    while (head.length > 2) {
+      parts.unshift(head.slice(-2));
+      head = head.slice(0, -2);
+    }
+    if (head) {
+      parts.unshift(head);
+    }
+    grouped = `${parts.join(",")},${tail}`;
+  }
+  return `${neg && wholeBi > 0n ? "-₹" : "₹"}${grouped}`;
+}
+
 export function toPaiseBigInt(raw) {
   const norm = cleanMoney(raw);
   if (norm === null) {

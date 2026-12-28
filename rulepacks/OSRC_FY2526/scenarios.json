@@ -1,0 +1,17 @@
+{
+  "pack_id": "OSRC_FY2526",
+  "scenarios": [
+    {"id": "OS-01", "name": "all_zero", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW"}, "expected_normal": "0.00", "expected_special_tax": "0.00"},
+    {"id": "OS-02", "name": "winnings_115bb", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "winnings_115bb": "100000.00"}, "expected_normal": "0.00", "expected_special_tax": "30000.00"},
+    {"id": "OS-03", "name": "online_games_115bbj", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "online_games_net_115bbj": "50000.00"}, "expected_normal": "0.00", "expected_special_tax": "15000.00"},
+    {"id": "OS-04", "name": "combined_bb_bbj", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "winnings_115bb": "10000.00", "online_games_net_115bbj": "20000.00"}, "expected_normal": "0.00", "expected_special_tax": "9000.00"},
+    {"id": "OS-05", "name": "fam_pension_new_under_cap", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "family_pension_gross": "30000.00"}, "expected_normal": "20000.00", "expected_special_tax": "0.00"},
+    {"id": "OS-06", "name": "fam_pension_new_capped_25k", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "family_pension_gross": "90000.00"}, "expected_normal": "65000.00", "expected_special_tax": "0.00"},
+    {"id": "OS-07", "name": "fam_pension_old_capped_15k", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "OLD", "family_pension_gross": "90000.00"}, "expected_normal": "75000.00", "expected_special_tax": "0.00"},
+    {"id": "OS-08", "name": "gift_exact_50k_exempt", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "non_relative_gifts_cash": "50000.00"}, "expected_normal": "0.00", "expected_special_tax": "0.00"},
+    {"id": "OS-09", "name": "gift_50000_01_full_taxable", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "non_relative_gifts_cash": "50000.01"}, "expected_normal": "50000.01", "expected_special_tax": "0.00"},
+    {"id": "OS-10", "name": "gift_marriage_exempt", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "non_relative_gifts_cash": "200000.00", "gifts_exempt_marriage_or_will": true}, "expected_normal": "0.00", "expected_special_tax": "0.00"},
+    {"id": "OS-11", "name": "enh_comp_interest_50pct", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "enhanced_compensation_interest": "80000.00"}, "expected_normal": "40000.00", "expected_special_tax": "0.00"},
+    {"id": "OS-12", "name": "deemed_dividend_full", "input": {"period": "FY2025-26", "act": "ITA_1961", "regime": "NEW", "deemed_dividend_2_22_e": "45000.00"}, "expected_normal": "45000.00", "expected_special_tax": "0.00"}
+  ]
+}

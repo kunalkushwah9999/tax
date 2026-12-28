@@ -1,0 +1,324 @@
+{
+  "classes": [
+    {
+      "candidate_drivers": [
+        {
+          "applies_from": "eighteen months after 13 Nov 2025 (about May 2027)",
+          "driver": "Act s.8(7) and s.12(3): erase when consent is withdrawn, when the purpose is no longer served, or on request, unless retention is necessary for the purpose or to comply with a law",
+          "reading": "PRIMARY_TEXT_READ",
+          "source_id": "S-dpdp-act-2023",
+          "status": "VERIFIED_FROM_PRIMARY"
+        },
+        {
+          "applies_from": "eighteen months after 13 Nov 2025 (about May 2027)",
+          "driver": "Rule 8(3): keep personal data, traffic data and logs of the processing for at least one year from the processing, for the Seventh Schedule purposes, then erase unless another law requires longer",
+          "reading": "SECONDARY_SOURCE",
+          "source_id": "S-dpdp-rules-2025",
+          "status": "NEEDS_VERIFICATION"
+        }
+      ],
+      "current_5_5_0_behaviour": "NOT_STATED: no retention rule in CONTEXT; whether an account can be deleted is not stated.",
+      "decision_owner": "LAWYER",
+      "design_intent": "PROPOSAL: keep only while the account is open; on account closure erase or de-identify, except what OQ-021 decides must stay.",
+      "item_ids": [
+        "DI-001",
+        "DI-002",
+        "DI-025"
+      ],
+      "open_questions": [
+        "OQ-021",
+        "OQ-019",
+        "OQ-025"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-01",
+      "title": "ACCOUNT_IDENTITY"
+    },
+    {
+      "candidate_drivers": [],
+      "current_5_5_0_behaviour": "NOT_STATED: storage form of TOTP secret and recovery codes is not described.",
+      "decision_owner": "LEAD",
+      "design_intent": "PROPOSAL: delete with the account; a recovery code is unusable after one use.",
+      "item_ids": [
+        "DI-003",
+        "DI-004",
+        "DI-005"
+      ],
+      "open_questions": [
+        "OQ-006",
+        "OQ-019"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-02",
+      "title": "CREDENTIALS"
+    },
+    {
+      "candidate_drivers": [],
+      "current_5_5_0_behaviour": "STATED: sessions live in memory for 30 minutes; anonymous ceiling 500, signed-in 1,000 (CONTEXT s2).",
+      "decision_owner": "LEAD",
+      "design_intent": "PROPOSAL: never written to disk; gone at time-out, sign-out or restart.",
+      "item_ids": [
+        "DI-007",
+        "DI-008",
+        "DI-009"
+      ],
+      "open_questions": [
+        "OQ-019"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-03",
+      "title": "SESSIONS"
+    },
+    {
+      "candidate_drivers": [],
+      "current_5_5_0_behaviour": "STATED: failed-proof limit is persisted (CONTEXT s2). Duration and key (account or address) NOT_STATED.",
+      "decision_owner": "LEAD",
+      "design_intent": "PROPOSAL: keep only as long as needed to enforce the pause, then reset.",
+      "item_ids": [
+        "DI-006"
+      ],
+      "open_questions": [
+        "OQ-008",
+        "OQ-019"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-04",
+      "title": "ABUSE_COUNTERS"
+    },
+    {
+      "candidate_drivers": [
+        {
+          "applies_from": "eighteen months after 13 Nov 2025 (about May 2027)",
+          "driver": "Act s.8(7) and s.12(3): erase when consent is withdrawn, when the purpose is no longer served, or on request, unless retention is necessary for the purpose or to comply with a law",
+          "reading": "PRIMARY_TEXT_READ",
+          "source_id": "S-dpdp-act-2023",
+          "status": "VERIFIED_FROM_PRIMARY"
+        },
+        {
+          "applies_from": "eighteen months after 13 Nov 2025 (about May 2027)",
+          "driver": "Rule 8(3): keep personal data, traffic data and logs of the processing for at least one year from the processing, for the Seventh Schedule purposes, then erase unless another law requires longer",
+          "reading": "SECONDARY_SOURCE",
+          "source_id": "S-dpdp-rules-2025",
+          "status": "NEEDS_VERIFICATION"
+        },
+        {
+          "driver": "Tax-record duties said to apply to TaxDesk (CONTEXT s5: VERIFY)",
+          "reading": "SECONDARY_SOURCE",
+          "source_id": "S-ita-1961-record-duties",
+          "status": "NEEDS_VERIFICATION"
+        }
+      ],
+      "current_5_5_0_behaviour": "STATED: the owner can delete a case and can archive and restore it (CONTEXT s2, s6). NOT_STATED: whether deletion also reaches backups, audit entries and receipts.",
+      "decision_owner": "LAWYER",
+      "design_intent": "PROPOSAL: erase on the owner's request unless a law requires a minimal record; no number is proposed until OQ-001 and OQ-002 are settled.",
+      "item_ids": [
+        "DI-012",
+        "DI-013",
+        "DI-014",
+        "DI-015",
+        "DI-016",
+        "DI-017",
+        "DI-018",
+        "DI-019",
+        "DI-020",
+        "DI-021"
+      ],
+      "open_questions": [
+        "OQ-001",
+        "OQ-002",
+        "OQ-009",
+        "OQ-010",
+        "OQ-011",
+        "OQ-019",
+        "OQ-025"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-05",
+      "title": "CASE_DATA"
+    },
+    {
+      "candidate_drivers": [
+        {
+          "applies_from": "eighteen months after 13 Nov 2025 (about May 2027)",
+          "driver": "Act s.6(10): the fiduciary must be able to prove that notice was given and consent obtained",
+          "reading": "PRIMARY_TEXT_READ",
+          "source_id": "S-dpdp-act-2023",
+          "status": "VERIFIED_FROM_PRIMARY"
+        }
+      ],
+      "current_5_5_0_behaviour": "STATED: consent is purpose-limited for 1 to 30 days and can be revoked (CONTEXT s2, s6). NOT_STATED: fate of preparer notes after the grant ends.",
+      "decision_owner": "LAWYER",
+      "design_intent": "PROPOSAL: access ends at expiry or revocation; keep a minimal record that consent was given and ended.",
+      "item_ids": [
+        "DI-022",
+        "DI-023",
+        "DI-024"
+      ],
+      "open_questions": [
+        "OQ-011",
+        "OQ-019",
+        "OQ-023"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-06",
+      "title": "CASE_SHARING"
+    },
+    {
+      "candidate_drivers": [],
+      "current_5_5_0_behaviour": "NOT_STATED.",
+      "decision_owner": "FOUNDER",
+      "design_intent": "PROPOSAL: close and then erase after a short period the founder chooses; ticket owner may ask for earlier erasure.",
+      "item_ids": [
+        "DI-026"
+      ],
+      "open_questions": [
+        "OQ-012",
+        "OQ-019"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-07",
+      "title": "SUPPORT_TICKETS"
+    },
+    {
+      "candidate_drivers": [
+        {
+          "applies_from": "60 days after 28 April 2022, as the direction text says",
+          "driver": "CERT-In direction (iv): enable logs of all ICT systems and keep them securely for a rolling 180 days within India; hand them over with an incident report or on order",
+          "reading": "SECONDARY_SOURCE",
+          "source_id": "S-certin-directions-2022",
+          "status": "NEEDS_VERIFICATION"
+        },
+        {
+          "applies_from": "eighteen months after 13 Nov 2025 (about May 2027)",
+          "driver": "Rule 6(1)(e): keep logs and personal data for one year to detect and investigate unauthorised access, unless another law requires otherwise",
+          "reading": "SECONDARY_SOURCE",
+          "source_id": "S-dpdp-rules-2025",
+          "status": "NEEDS_VERIFICATION"
+        },
+        {
+          "applies_from": "eighteen months after 13 Nov 2025 (about May 2027)",
+          "driver": "Rule 8(3): keep personal data, traffic data and logs of the processing for at least one year from the processing, for the Seventh Schedule purposes, then erase unless another law requires longer",
+          "reading": "SECONDARY_SOURCE",
+          "source_id": "S-dpdp-rules-2025",
+          "status": "NEEDS_VERIFICATION"
+        }
+      ],
+      "current_5_5_0_behaviour": "STATED: audit log exists and carries no amounts or messages (CONTEXT s2). Fields and readers NOT_STATED.",
+      "decision_owner": "LAWYER",
+      "design_intent": "PROPOSAL: keep identifiers to the minimum needed; retention period to be set once the law-mandated minimum, if any, is read.",
+      "item_ids": [
+        "DI-029"
+      ],
+      "open_questions": [
+        "OQ-003",
+        "OQ-004",
+        "OQ-019",
+        "OQ-026"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-08",
+      "title": "AUDIT_LOG"
+    },
+    {
+      "candidate_drivers": [
+        {
+          "driver": "Our own invoices will carry record-keeping duties once real fees are charged (outside Sprint 1)",
+          "reading": "MEMORY_ONLY",
+          "source_id": "S-cgst-record-duties",
+          "status": "NEEDS_VERIFICATION"
+        }
+      ],
+      "current_5_5_0_behaviour": "STATED: quotes only, nothing is charged (CONTEXT s2).",
+      "decision_owner": "FOUNDER",
+      "design_intent": "PROPOSAL: quotes expire and are erased with the case or account; price list is not personal data.",
+      "item_ids": [
+        "DI-027",
+        "DI-028"
+      ],
+      "open_questions": [
+        "OQ-014",
+        "OQ-019"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-09",
+      "title": "QUOTES_AND_PRICES"
+    },
+    {
+      "candidate_drivers": [
+        {
+          "applies_from": "eighteen months after 13 Nov 2025 (about May 2027)",
+          "driver": "Rule 6(1)(a) and (b): encryption, obfuscation, masking or tokens, and access control on the computer resources",
+          "reading": "SECONDARY_SOURCE",
+          "source_id": "S-dpdp-rules-2025",
+          "status": "NEEDS_VERIFICATION"
+        }
+      ],
+      "current_5_5_0_behaviour": "STATED: record keys sit in a record-key folder (CONTEXT s3). Rotation and destruction NOT_STATED.",
+      "decision_owner": "LEAD",
+      "design_intent": "PROPOSAL: key lifecycle follows the data it protects; to be designed with the lead.",
+      "item_ids": [
+        "DI-030"
+      ],
+      "open_questions": [
+        "OQ-013",
+        "OQ-019"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-10",
+      "title": "KEY_MATERIAL"
+    },
+    {
+      "candidate_drivers": [
+        {
+          "applies_from": "eighteen months after 13 Nov 2025 (about May 2027)",
+          "driver": "Rule 6(1)(d): measures for continued processing if data is lost or compromised, such as backups",
+          "reading": "SECONDARY_SOURCE",
+          "source_id": "S-dpdp-rules-2025",
+          "status": "NEEDS_VERIFICATION"
+        }
+      ],
+      "current_5_5_0_behaviour": "NOT_STATED: CONTEXT does not say whether backups exist.",
+      "decision_owner": "LEAD",
+      "design_intent": "PROPOSAL: if backups exist, they must expire on a fixed schedule so that erased data leaves them too.",
+      "item_ids": [
+        "DI-031"
+      ],
+      "open_questions": [
+        "OQ-005",
+        "OQ-019"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-11",
+      "title": "BACKUPS"
+    },
+    {
+      "candidate_drivers": [],
+      "current_5_5_0_behaviour": "NOT_STATED: whether addresses or receipts are stored is not described.",
+      "decision_owner": "LEAD",
+      "design_intent": "PROPOSAL: keep addresses only in memory; keep receipts only long enough to make retries safe.",
+      "item_ids": [
+        "DI-010",
+        "DI-011"
+      ],
+      "open_questions": [
+        "OQ-007",
+        "OQ-020",
+        "OQ-019"
+      ],
+      "proposed_retention": "UNDECIDED",
+      "retention_id": "RS-12",
+      "title": "NETWORK_TRANSIENT"
+    }
+  ],
+  "note": "No retention period is proposed anywhere in this file. Every class is UNDECIDED. design_intent text is a PROPOSAL for discussion, not a decision. Observations of what the sealed baseline's code does today are in contrib/DEV-07/CODE_OBSERVATIONS_5_5_0.md (an annex); they do not change this schedule.",
+  "pack_level_open_questions": [
+    "OQ-015",
+    "OQ-016",
+    "OQ-017",
+    "OQ-018",
+    "OQ-022",
+    "OQ-024"
+  ],
+  "schedule_version": "0.0.3",
+  "status": "SKELETON"
+}

@@ -1,0 +1,49 @@
+{
+  "pack_id": "ESOP_RSU_FY2526",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "DEV-02",
+  "scope": {
+    "taxpayer_types": ["INDIVIDUAL"],
+    "residency": ["ROR", "RNOR", "NON_RESIDENT"],
+    "includes": [
+      "s.17(2)(vi) perquisite computation on FY2025-26 ESOP/RSU/ESPP/sweat-equity exercises -> perquisite_taxable",
+      "s.49(2AA) cost basis step-up to FMV at exercise for subsequent share sales",
+      "Holding period classification from exercise/allotment date (>12m listed India vs >24m unlisted/foreign)",
+      "Caller-supplied FMV + mandatory valuation_source_note on unlisted/foreign shares (pack never computes FMV)",
+      "Section 70 intra-pack STCL/LTCL set-off across resulting capital gains buckets and s.112A exemption threshold",
+      "Fail-closed STARTUP_DEFERRAL_NOT_MODELLED block for eligible 80-IAC startup deferrals (s.192(1C))",
+      "Section 8 adapters (from_return_input, to_ici_part)"
+    ],
+    "excludes": [
+      "Eligible startup ESOP perquisite TDS deferral u/s 17(2)(vi) proviso & s.192(1C)",
+      "Rule 3(8) listed exchange averaging / Rule 3(9) merchant banker FMV calculation (caller supplies FMV)",
+      "Foreign currency conversion u/s Rule 115 / SBI TTBR",
+      "Schedule FA foreign asset disclosure schedules",
+      "Cross-source s.112A aggregation if taxpayer also has direct CG_FY2526 LTCG_112A gains (caller sets apply_112a_exemption=false to aggregate later)"
+    ]
+  },
+  "interface": {
+    "module": "reference_model.py",
+    "functions": [
+      "run",
+      "run_json",
+      "compute",
+      "from_return_input",
+      "to_ici_part"
+    ]
+  },
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "act": "ITA_1961",
+  "period": "FY2025-26",
+  "rows": [
+    {
+      "asset_class": "LISTED_EQUITY",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "lot_date": "2025-04-10",
+      "proceeds": "160000.00",
+      "sale_date": "2025-06-10",
+      "stt_paid": true
+    },
+    {
+      "asset_class": "UNLISTED_SHARES",
+      "cost": "100000.00",
+      "expenses": "0.00",
+      "lot_date": "2022-01-01",
+      "proceeds": "60000.00",
+      "sale_date": "2025-07-01"
+    }
+  ]
+}

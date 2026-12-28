@@ -1,0 +1,16 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "ais_entries": [
+    {
+      "key": "INT1",
+      "amount": "1010.00"
+    }
+  ],
+  "return_entries": [
+    {
+      "key": "INT1",
+      "amount": "1000.00"
+    }
+  ]
+}

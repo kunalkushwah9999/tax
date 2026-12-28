@@ -1,0 +1,347 @@
+{
+  "pack_id": "COMPLIANCE_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "scenarios": [
+    {
+      "id": "COMP-01",
+      "description": "Timely filing on exact due date 2026-07-31 with full TDS -> zero compliance interest/fee.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "109200.00", "tds": "109200.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "0.00", "total_interest_and_fee": "0.00", "interest_244a": "0.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-02",
+      "description": "One day late filing (2026-08-01), no TDS or advance tax -> 1m 234A + 5m 234B + full 234C + 5000 234F.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "800000.00", "assessed_tax": "20000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [{"kind": "SELF_ASSESSMENT", "date": "2026-08-01", "amount": "20000.00"}],
+        "due_date": "2026-07-31", "filing_date": "2026-08-01"
+      },
+      "expected": {"interest_234a": "200.00", "interest_234b": "1000.00", "interest_234c": "1010.00", "fee_234f": "5000.00", "total_interest_and_fee": "7210.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-03",
+      "description": "Rule 119A end-of-month inclusive boundary: due 2026-07-31, filed 2026-08-31 -> 1 month 234A.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "109000.00", "tds": "100000.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-08-31"
+      },
+      "expected": {"interest_234a": "90.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "5000.00", "total_interest_and_fee": "5090.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-04",
+      "description": "Rule 119A 1 day past month boundary: due 2026-07-31, filed 2026-09-01 -> 2 months 234A.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "109000.00", "tds": "100000.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-09-01"
+      },
+      "expected": {"interest_234a": "180.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "5000.00", "total_interest_and_fee": "5180.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-05",
+      "description": "Mid-month due_date 2026-09-15, filed 2026-10-15 -> exact 1 month 234A.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "105000.00", "tds": "100000.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-09-15", "filing_date": "2026-10-15"
+      },
+      "expected": {"interest_234a": "50.00", "fee_234f": "5000.00", "total_interest_and_fee": "5050.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-06",
+      "description": "Mid-month due_date 2026-09-15, filed 2026-10-16 (+1 day part-month) -> 2 months 234A.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "105000.00", "tds": "100000.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-09-15", "filing_date": "2026-10-16"
+      },
+      "expected": {"interest_234a": "100.00", "fee_234f": "5000.00", "total_interest_and_fee": "5100.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-07",
+      "description": "Advance tax paid exactly on every installment due date (15/45/75/100%) -> zero interest.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "100000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [
+          {"kind": "ADVANCE_TAX", "date": "2025-06-15", "amount": "15000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-09-15", "amount": "30000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-12-15", "amount": "30000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2026-03-15", "amount": "25000.00"}
+        ],
+        "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "0.00", "total_interest_and_fee": "0.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-08",
+      "description": "Shortfall 0.01 across advance tax & timely return -> Rule 119A floors < Rs 100 base to 0.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "10000.01", "tds": "0.00", "tcs": "0.00",
+        "payments": [
+          {"kind": "ADVANCE_TAX", "date": "2025-06-15", "amount": "1500.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-09-15", "amount": "3000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-12-15", "amount": "3000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2026-03-15", "amount": "2500.00"}
+        ],
+        "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "0.00", "total_interest_and_fee": "0.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-09",
+      "description": "Rule 119A Rs 100 base floor: shortfall 99.99 -> base 0.00 -> 0.00 interest.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "600000.00", "assessed_tax": "5099.99", "tds": "5000.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-08-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "5000.00", "total_interest_and_fee": "5000.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-10",
+      "description": "Rule 119A Rs 100 base floor: shortfall 100.00 -> base 100.00 -> 1.00 interest.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "600000.00", "assessed_tax": "5100.00", "tds": "5000.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-08-31"
+      },
+      "expected": {"interest_234a": "1.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "5000.00", "total_interest_and_fee": "5001.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-11",
+      "description": "Section 234C 12% (Jun 15) and 36% (Sep 15) safe harbors satisfied -> zero 234C.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "100000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [
+          {"kind": "ADVANCE_TAX", "date": "2025-06-15", "amount": "12000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-09-15", "amount": "24000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-12-15", "amount": "39000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2026-03-15", "amount": "25000.00"}
+        ],
+        "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "0.00", "total_interest_and_fee": "0.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-12",
+      "description": "Miss Jun 15 12% safe harbor by 0.01 (11999.99 paid) -> shortfall measured against 15% (3000.00 * 3%).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "100000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [
+          {"kind": "ADVANCE_TAX", "date": "2025-06-15", "amount": "11999.99"},
+          {"kind": "ADVANCE_TAX", "date": "2025-09-15", "amount": "33000.01"},
+          {"kind": "ADVANCE_TAX", "date": "2025-12-15", "amount": "30000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2026-03-15", "amount": "25000.00"}
+        ],
+        "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "0.00", "interest_234c": "90.00", "fee_234f": "0.00", "total_interest_and_fee": "90.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-13",
+      "description": "Payment on 2026-03-20 (after Mar 15, before Mar 31) clears 90% 234B threshold but still triggers Mar 15 234C.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "100000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [
+          {"kind": "ADVANCE_TAX", "date": "2025-06-15", "amount": "15000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-09-15", "amount": "30000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-12-15", "amount": "30000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2026-03-20", "amount": "15000.00"}
+        ],
+        "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "0.00", "interest_234c": "250.00", "fee_234f": "0.00", "total_interest_and_fee": "250.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-14",
+      "description": "Below 90% advance tax (89999 on 100000) -> 234B runs on full 10000 shortfall for 4 months (400.00) + 234C 100.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "100000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [
+          {"kind": "ADVANCE_TAX", "date": "2025-06-15", "amount": "15000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-09-15", "amount": "30000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-12-15", "amount": "30000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2026-03-15", "amount": "14999.00"}
+        ],
+        "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "400.00", "interest_234c": "100.00", "fee_234f": "0.00", "total_interest_and_fee": "500.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-15",
+      "description": "s.208 boundary 9999.99 (<10000) -> exempt from advance tax (234B=0, 234C=0).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "700000.00", "assessed_tax": "9999.99", "tds": "0.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "0.00", "total_interest_and_fee": "0.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-16",
+      "description": "s.208 boundary exact 10000.00 -> advance tax applies (4m 234B=400.00, 234C=505.00).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "700000.00", "assessed_tax": "10000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "400.00", "interest_234c": "505.00", "fee_234f": "0.00", "total_interest_and_fee": "905.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-17",
+      "description": "Resident Senior Citizen WITHOUT business income u/s 207 -> exempt from 234B & 234C.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "OLD",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR", "age_category": "SENIOR", "has_business_profession": false},
+        "total_income": "2000000.00", "assessed_tax": "200000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [{"kind": "SELF_ASSESSMENT", "date": "2026-07-31", "amount": "200000.00"}],
+        "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "0.00", "total_interest_and_fee": "0.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-18",
+      "description": "Resident Senior Citizen WITH business income -> NOT exempt u/s 207 (full 234B & 234C apply).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "OLD",
+        "taxpayer": {"taxpayer_type": "INDIVIDUAL", "residency": "ROR", "age_category": "SENIOR", "has_business_profession": true},
+        "total_income": "2000000.00", "assessed_tax": "200000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [{"kind": "SELF_ASSESSMENT", "date": "2026-07-31", "amount": "200000.00"}],
+        "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "8000.00", "interest_234c": "10100.00", "fee_234f": "0.00", "total_interest_and_fee": "18100.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-19",
+      "description": "Presumptive 44AD/44ADA taxpayer paying 100% on single 2026-03-15 due date -> zero 234C.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "is_presumptive_44ad_or_44ada": true,
+        "total_income": "1500000.00", "assessed_tax": "100000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [{"kind": "ADVANCE_TAX", "date": "2026-03-15", "amount": "100000.00"}],
+        "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "0.00", "total_interest_and_fee": "0.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-20",
+      "description": "s.234C(1) First Proviso: CG event on 2025-12-20 paid in full on Mar 15 -> zero 234C deferment.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "3000000.00", "assessed_tax": "300000.00", "tds": "0.00", "tcs": "0.00",
+        "capital_gains_events": [{"date": "2025-12-20", "tax_attributable": "200000.00"}],
+        "payments": [
+          {"kind": "ADVANCE_TAX", "date": "2025-06-15", "amount": "15000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-09-15", "amount": "30000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2025-12-15", "amount": "30000.00"},
+          {"kind": "ADVANCE_TAX", "date": "2026-03-15", "amount": "225000.00"}
+        ],
+        "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "0.00", "interest_234c": "0.00", "fee_234f": "0.00", "total_interest_and_fee": "0.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-21",
+      "description": "s.234B(2) mid-year SAT (60k on 2026-05-10): 2m on 100k (2000) + 2m on 40k (800) = 2800.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "100000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [{"kind": "SELF_ASSESSMENT", "date": "2026-05-10", "amount": "60000.00"}],
+        "due_date": "2026-07-31", "filing_date": "2026-07-31"
+      },
+      "expected": {"interest_234a": "0.00", "interest_234b": "2800.00", "interest_234c": "5050.00", "fee_234f": "0.00", "total_interest_and_fee": "7850.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-22",
+      "description": "s.234F exact TI 500000.00 edge -> 1000.00 late fee (NEW BEL is 4L).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "500000.00", "assessed_tax": "0.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-08-15"
+      },
+      "expected": {"interest_234a": "0.00", "fee_234f": "1000.00", "total_interest_and_fee": "1000.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-23",
+      "description": "s.234F TI 500000.01 (1 paisa above 5L) -> 5000.00 late fee.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "500000.01", "assessed_tax": "0.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-08-15"
+      },
+      "expected": {"interest_234a": "0.00", "fee_234f": "5000.00", "total_interest_and_fee": "5000.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-24",
+      "description": "RD-COMP-01 ORDER_DEPENDENT: SAT 50k paid 2026-08-10 before late filing 2026-10-10.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1200000.00", "assessed_tax": "50000.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [{"kind": "SELF_ASSESSMENT", "date": "2026-08-10", "amount": "50000.00"}],
+        "due_date": "2026-07-31", "filing_date": "2026-10-10"
+      },
+      "expected": {
+        "interest_234a": "1500.00",
+        "interest_234b": "2500.00",
+        "interest_234c": "2525.00",
+        "fee_234f": "5000.00",
+        "total_interest_and_fee": "11525.00",
+        "order_dependent": true,
+        "alternative_total": {"COMPLIANCE:RD-COMP-01=STOP_CLOCK_ON_SAT_DATE": "10525.00"}
+      }
+    },
+    {
+      "id": "COMP-25",
+      "description": "s.244A refund interest timely filed (Apr 1 to Oct 15 = 7 months at 0.5%/mo on 100k refund).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1000000.00", "assessed_tax": "50000.00", "tds": "150000.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-07-15", "refund_issue_date": "2026-10-15"
+      },
+      "expected": {"interest_234a": "0.00", "fee_234f": "0.00", "interest_244a": "3500.00", "net_refund_with_interest": "103500.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-26",
+      "description": "s.244A refund interest belated return (from filing_date 2026-08-10 to 2026-10-15 = 3m * 0.5%).",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1000000.00", "assessed_tax": "50000.00", "tds": "150000.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-08-10", "refund_issue_date": "2026-10-15"
+      },
+      "expected": {"interest_234a": "0.00", "fee_234f": "5000.00", "interest_244a": "1500.00", "net_refund_with_interest": "96500.00", "order_dependent": false}
+    },
+    {
+      "id": "COMP-27",
+      "description": "RD-COMP-02 ORDER_DEPENDENT: late filing below NEW 4L BEL -> 0.00 vs alt 1000.00.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "350000.00", "assessed_tax": "0.00", "tds": "0.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-08-15"
+      },
+      "expected": {"fee_234f": "0.00", "total_interest_and_fee": "0.00", "order_dependent": true, "alternative_total": {"COMPLIANCE:RD-COMP-02=CHARGE_ON_VOLUNTARY_FILING": "1000.00"}}
+    },
+    {
+      "id": "COMP-28",
+      "description": "s.244A < 10% refund threshold (refund 5000 < 10% of 100000) -> zero 244A interest.",
+      "input": {
+        "period": "FY2025-26", "act": "ITA_1961", "regime": "NEW",
+        "total_income": "1500000.00", "assessed_tax": "100000.00", "tds": "105000.00", "tcs": "0.00",
+        "payments": [], "due_date": "2026-07-31", "filing_date": "2026-07-15", "refund_issue_date": "2026-10-15"
+      },
+      "expected": {"interest_244a": "0.00", "net_refund_with_interest": "5000.00", "order_dependent": false}
+    }
+  ]
+}

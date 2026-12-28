@@ -1,0 +1,30 @@
+{
+  "act": "ITA_1961",
+  "asset_class": "LISTED_EQUITY",
+  "corporate_actions": [
+    {
+      "ratio": "1:1",
+      "record_date": "2025-06-01",
+      "type": "BONUS"
+    }
+  ],
+  "lots": [
+    {
+      "date": "2024-01-01",
+      "expenses": "0.00",
+      "id": "L1",
+      "quantity": "10",
+      "unit_cost": "100.00"
+    }
+  ],
+  "period": "FY2025-26",
+  "sales": [
+    {
+      "date": "2025-08-01",
+      "expenses": "0.00",
+      "id": "S1",
+      "price": "120.00",
+      "quantity": "10"
+    }
+  ]
+}

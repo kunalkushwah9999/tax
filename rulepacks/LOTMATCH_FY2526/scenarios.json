@@ -1,0 +1,501 @@
+{
+  "schema_version": "0.1.0",
+  "pack_id": "LOTMATCH_FY2526",
+  "note": "Hand-derived scenarios written before executing code against them.",
+  "scenarios": [
+    {
+      "id": "LM-01",
+      "title": "Empty lots and empty sales",
+      "derivation": "0 lots, 0 sales -> 0 matched pairs, 0 remaining lots, all summary money totals 0.00 and quantity 0.000.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [],
+        "sales": []
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_count": 0,
+        "total_qty": "0.000",
+        "total_cost": "0.00",
+        "total_proceeds": "0.00",
+        "total_expenses": "0.00"
+      }
+    },
+    {
+      "id": "LM-02",
+      "title": "Single lot partial sale with proportional expenses",
+      "derivation": "L1 (2024-01-10): qty 100, unit_cost 100.00, buy_exp 20.00. S1 (2025-06-15): qty 40, price 150.00, sell_exp 12.00. Take=40, buy_exp=20*40/100=8.00, cost=40*100+8=4008.00, proceeds=40*150=6000.00, exp=12.00, holding=522d > 12m -> LONG. Remaining L1=60.000.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [
+          {"id": "L1", "date": "2024-01-10", "quantity": "100", "unit_cost": "100.00", "expenses": "20.00"}
+        ],
+        "sales": [
+          {"id": "S1", "date": "2025-06-15", "quantity": "40", "price": "150.00", "expenses": "12.00"}
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [
+          {
+            "lot_id": "L1", "sale_id": "S1", "quantity": "40.000",
+            "cost": "4008.00", "proceeds": "6000.00", "expenses": "12.00",
+            "holding_days": 522, "term": "LONG"
+          }
+        ],
+        "remaining_lots": [{"lot_id": "L1", "remaining_quantity": "60.000"}]
+      }
+    },
+    {
+      "id": "LM-03",
+      "title": "Many lots one sale and one lot many sales",
+      "derivation": "L1 (2024-03-01): 50 @ 100.00 + 10.00 exp. L2 (2025-05-01): 50 @ 120.00 + 10.00 exp. S1 (2025-06-01): 70 @ 140.00 + 14.00 exp takes L1(50): days=457 LONG, cost=5010.00, proceeds=7000.00, exp=14*50/70=10.00; and L2(20): days=31 SHORT, acq=2400.00, buy_exp=10*20/50=4.00, cost=2404.00, proceeds=2800.00, exp=4.00. S2 (2025-07-01): 20 @ 150.00 + 4.00 exp takes L2(20): days=61 SHORT, cost=2404.00, proceeds=3000.00, exp=4.00. Rem L2=10.000.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [
+          {"id": "L1", "date": "2024-03-01", "quantity": "50", "unit_cost": "100.00", "expenses": "10.00"},
+          {"id": "L2", "date": "2025-05-01", "quantity": "50", "unit_cost": "120.00", "expenses": "10.00"}
+        ],
+        "sales": [
+          {"id": "S1", "date": "2025-06-01", "quantity": "70", "price": "140.00", "expenses": "14.00"},
+          {"id": "S2", "date": "2025-07-01", "quantity": "20", "price": "150.00", "expenses": "4.00"}
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [
+          {"lot_id": "L1", "sale_id": "S1", "quantity": "50.000", "cost": "5010.00", "proceeds": "7000.00", "expenses": "10.00", "holding_days": 457, "term": "LONG"},
+          {"lot_id": "L2", "sale_id": "S1", "quantity": "20.000", "cost": "2404.00", "proceeds": "2800.00", "expenses": "4.00", "holding_days": 31, "term": "SHORT"},
+          {"lot_id": "L2", "sale_id": "S2", "quantity": "20.000", "cost": "2404.00", "proceeds": "3000.00", "expenses": "4.00", "holding_days": 61, "term": "SHORT"}
+        ],
+        "remaining_lots": [{"lot_id": "L2", "remaining_quantity": "10.000"}]
+      }
+    },
+    {
+      "id": "LM-04",
+      "title": "Exact 12-month boundary stays SHORT",
+      "derivation": "Buy 2024-05-10, sell 2025-05-10: exactly 12 months (365 days), NOT > 12 months -> SHORT. 10 * 100.00 = 1000.00 cost, 10 * 150.00 = 1500.00 proceeds.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2024-05-10", "quantity": "10", "unit_cost": "100.00", "expenses": "0.00"}],
+        "sales": [{"id": "S1", "date": "2025-05-10", "quantity": "10", "price": "150.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [{"lot_id": "L1", "sale_id": "S1", "quantity": "10.000", "cost": "1000.00", "proceeds": "1500.00", "expenses": "0.00", "holding_days": 365, "term": "SHORT"}]
+      }
+    },
+    {
+      "id": "LM-05",
+      "title": "12-month plus 1 day crosses into LONG",
+      "derivation": "Buy 2024-05-10, sell 2025-05-11: 366 days, > 12 calendar months -> LONG.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2024-05-10", "quantity": "10", "unit_cost": "100.00", "expenses": "0.00"}],
+        "sales": [{"id": "S1", "date": "2025-05-11", "quantity": "10", "price": "150.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [{"lot_id": "L1", "sale_id": "S1", "quantity": "10.000", "cost": "1000.00", "proceeds": "1500.00", "expenses": "0.00", "holding_days": 366, "term": "LONG"}]
+      }
+    },
+    {
+      "id": "LM-06",
+      "title": "Unlisted shares 24-month non-leap vs clear LONG",
+      "derivation": "UNLISTED_SHARES threshold = 24 months. L1 bought 2023-04-01 sold 2025-04-02 (732 days > 24m -> LONG). L2 bought 2024-01-01 sold 2025-12-31 (730 days, <24m -> SHORT). Total LONG proceeds=5000.00, SHORT proceeds=3000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "UNLISTED_SHARES",
+        "lots": [
+          {"id": "L1", "date": "2023-04-01", "quantity": "10", "unit_cost": "200.00", "expenses": "0.00"},
+          {"id": "L2", "date": "2024-01-01", "quantity": "10", "unit_cost": "200.00", "expenses": "0.00"}
+        ],
+        "sales": [
+          {"id": "S1", "date": "2025-04-02", "quantity": "10", "price": "500.00", "expenses": "0.00"},
+          {"id": "S2", "date": "2025-12-31", "quantity": "10", "price": "300.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [
+          {"lot_id": "L1", "sale_id": "S1", "quantity": "10.000", "cost": "2000.00", "proceeds": "5000.00", "expenses": "0.00", "holding_days": 732, "term": "LONG"},
+          {"lot_id": "L2", "sale_id": "S2", "quantity": "10.000", "cost": "2000.00", "proceeds": "3000.00", "expenses": "0.00", "holding_days": 730, "term": "SHORT"}
+        ]
+      }
+    },
+    {
+      "id": "LM-07",
+      "title": "Leap day 2024-02-29 buy sold 2026-02-28 (SHORT) and 2026-03-01 (LONG) for 24-month unlisted shares",
+      "derivation": "UNLISTED_SHARES L1 (2024-02-29) 20 shares @ 100.00. 24m cutoff clamps 2024-02-29 -> 2026-02-28. S1 on 2026-02-28 (730d) is SHORT. S2 on 2026-03-01 (731d) is LONG.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "UNLISTED_SHARES",
+        "lots": [{"id": "L1", "date": "2024-02-29", "quantity": "20", "unit_cost": "100.00", "expenses": "0.00"}],
+        "sales": [
+          {"id": "S1", "date": "2026-02-28", "quantity": "10", "price": "150.00", "expenses": "0.00"},
+          {"id": "S2", "date": "2026-03-01", "quantity": "10", "price": "150.00", "expenses": "0.00"}
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [
+          {"lot_id": "L1", "sale_id": "S1", "quantity": "10.000", "cost": "1000.00", "proceeds": "1500.00", "expenses": "0.00", "holding_days": 730, "term": "SHORT"},
+          {"lot_id": "L1", "sale_id": "S2", "quantity": "10.000", "cost": "1000.00", "proceeds": "1500.00", "expenses": "0.00", "holding_days": 731, "term": "LONG"}
+        ]
+      }
+    },
+    {
+      "id": "LM-08",
+      "title": "ADR-011 RD-LM-01 leap-year 366-day boundary (2024-02-15 -> 2025-02-15)",
+      "derivation": "Buy 2024-02-15 100 @ 100.00, sell 2025-02-15 100 @ 200.00: holding_days=366 (>365), yet exactly 12 calendar months. CALENDAR_MONTHS gives SHORT (20000.00); EXACT_DAYS_365_730 gives LONG (20000.00). Emits ORDER_DEPENDENT.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2024-02-15", "quantity": "100", "unit_cost": "100.00", "expenses": "0.00"}],
+        "sales": [{"id": "S1", "date": "2025-02-15", "quantity": "100", "price": "200.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": true,
+        "term": "SHORT",
+        "short_term_proceeds": "20000.00",
+        "alt_long_term_proceeds": "20000.00",
+        "warning_codes": ["HISTORICAL_SALE_INCLUDED", "ORDER_DEPENDENT"]
+      }
+    },
+    {
+      "id": "LM-09",
+      "title": "No mid-way rounding of split-adjusted unit cost",
+      "derivation": "3 shares at unit_cost 33.333333. Exact 3 * 33.333333 = 99.999999 -> ROUND_HALF_UP -> 100.00 (mid-way rounding to 33.33 would wrongly yield 99.99).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2024-01-01", "quantity": "3", "unit_cost": "33.333333", "expenses": "0.00"}],
+        "sales": [{"id": "S1", "date": "2025-07-01", "quantity": "3", "price": "50.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [
+          {"lot_id": "L1", "sale_id": "S1", "quantity": "3.000", "cost": "100.00", "proceeds": "150.00", "expenses": "0.00", "holding_days": 547, "term": "LONG"}
+        ]
+      }
+    },
+    {
+      "id": "LM-10",
+      "title": "Same-day buy and sell only",
+      "derivation": "Buy 2025-08-12 100 @ 50.00, sell 2025-08-12 100 @ 55.00 -> holding_days=0, SHORT, cost=5000.00, proceeds=5500.00, warning SAME_DAY_BUY_SELL_CHECK.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2025-08-12", "quantity": "100", "unit_cost": "50.00", "expenses": "0.00"}],
+        "sales": [{"id": "S1", "date": "2025-08-12", "quantity": "100", "price": "55.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [{"lot_id": "L1", "sale_id": "S1", "quantity": "100.000", "cost": "5000.00", "proceeds": "5500.00", "expenses": "0.00", "holding_days": 0, "term": "SHORT"}],
+        "warning_codes": ["SAME_DAY_BUY_SELL_CHECK"]
+      }
+    },
+    {
+      "id": "LM-11",
+      "title": "Same-day buy and sell with earlier existing lot consumes earlier lot first under FIFO",
+      "derivation": "L1 (2024-01-05): 50 @ 100.00. L2 (2025-08-12): 50 @ 200.00. S1 (2025-08-12): 70 @ 220.00 -> FIFO takes L1(50, 585d LONG, cost 5000.00, proc 11000.00) + L2(20, 0d SHORT, cost 4000.00, proc 4400.00). Remaining L2=30.000.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [
+          {"id": "L1", "date": "2024-01-05", "quantity": "50", "unit_cost": "100.00", "expenses": "0.00"},
+          {"id": "L2", "date": "2025-08-12", "quantity": "50", "unit_cost": "200.00", "expenses": "0.00"}
+        ],
+        "sales": [{"id": "S1", "date": "2025-08-12", "quantity": "70", "price": "220.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [
+          {"lot_id": "L1", "sale_id": "S1", "quantity": "50.000", "cost": "5000.00", "proceeds": "11000.00", "expenses": "0.00", "holding_days": 585, "term": "LONG"},
+          {"lot_id": "L2", "sale_id": "S1", "quantity": "20.000", "cost": "4000.00", "proceeds": "4400.00", "expenses": "0.00", "holding_days": 0, "term": "SHORT"}
+        ],
+        "remaining_lots": [{"lot_id": "L2", "remaining_quantity": "30.000"}]
+      }
+    },
+    {
+      "id": "LM-12",
+      "title": "Fractional 3-decimal equity mutual fund units with half-up expense split",
+      "derivation": "L1 (2023-06-01): 10.125 @ 100.1234 + 10.00 buy exp. L2 (2025-06-01): 5.875 @ 120.5678 + 5.00 buy exp. S1 (2025-08-01): 12.000 @ 150.25 + 12.00 sell exp. Pair 1 (10.125 from L1): acq=1013.749425 + buy_exp=10.00 -> 1023.75; proc=1521.28125 -> 1521.28; sell_exp=10.125 -> 10.13 (half-up). Pair 2 (1.875 from L2): acq=226.064625 + buy_exp=(5*1.875/5.875=1.59574468...) = 227.660369... -> 227.66; proc=281.71875 -> 281.72; sell_exp=1.875 -> 1.88. Rem L2=4.000.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "EQUITY_MF_UNITS",
+        "lots": [
+          {"id": "L1", "date": "2023-06-01", "quantity": "10.125", "unit_cost": "100.1234", "expenses": "10.00"},
+          {"id": "L2", "date": "2025-06-01", "quantity": "5.875", "unit_cost": "120.5678", "expenses": "5.00"}
+        ],
+        "sales": [
+          {"id": "S1", "date": "2025-08-01", "quantity": "12.000", "price": "150.25", "expenses": "12.00"}
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [
+          {"lot_id": "L1", "sale_id": "S1", "quantity": "10.125", "cost": "1023.75", "proceeds": "1521.28", "expenses": "10.13", "holding_days": 792, "term": "LONG"},
+          {"lot_id": "L2", "sale_id": "S1", "quantity": "1.875", "cost": "227.66", "proceeds": "281.72", "expenses": "1.88", "holding_days": 61, "term": "SHORT"}
+        ],
+        "remaining_lots": [{"lot_id": "L2", "remaining_quantity": "4.000"}]
+      }
+    },
+    {
+      "id": "LM-13",
+      "title": "SPECIFIC_ID matching chooses newer lot explicitly",
+      "derivation": "L1 (2024-01-01) 100 @ 50.00, L2 (2025-05-01) 100 @ 80.00. S1 (2025-09-01) 60 @ 100.00 allocated to L2 -> SHORT, 123d, cost=4800.00, proc=6000.00. L1 rem=100.000, L2 rem=40.000.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "matching_method": "SPECIFIC_ID",
+        "lots": [
+          {"id": "L1", "date": "2024-01-01", "quantity": "100", "unit_cost": "50.00", "expenses": "0.00"},
+          {"id": "L2", "date": "2025-05-01", "quantity": "100", "unit_cost": "80.00", "expenses": "0.00"}
+        ],
+        "sales": [
+          {
+            "id": "S1", "date": "2025-09-01", "quantity": "60", "price": "100.00", "expenses": "0.00",
+            "lot_allocations": [{"lot_id": "L2", "quantity": "60"}]
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [{"lot_id": "L2", "sale_id": "S1", "quantity": "60.000", "cost": "4800.00", "proceeds": "6000.00", "expenses": "0.00", "holding_days": 123, "term": "SHORT"}],
+        "remaining_lots": [{"lot_id": "L1", "remaining_quantity": "100.000"}, {"lot_id": "L2", "remaining_quantity": "40.000"}],
+        "warning_codes": ["SPECIFIC_ID_DEMAT_CHECK"]
+      }
+    },
+    {
+      "id": "LM-14",
+      "title": "Chronological SELL_EXCEEDS_HOLDING even when later purchase exists",
+      "derivation": "L1 (2025-05-01) 50, L2 (2025-09-01) 100. S1 (2025-07-01) sells 80. Only 50 available as of 2025-07-01 -> SCOPE_BLOCKED SELL_EXCEEDS_HOLDING (short by 30.000).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [
+          {"id": "L1", "date": "2025-05-01", "quantity": "50", "unit_cost": "100.00", "expenses": "0.00"},
+          {"id": "L2", "date": "2025-09-01", "quantity": "100", "unit_cost": "110.00", "expenses": "0.00"}
+        ],
+        "sales": [{"id": "S1", "date": "2025-07-01", "quantity": "80", "price": "150.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "scope_code": "SELL_EXCEEDS_HOLDING",
+        "unmatched_quantity": "30.000"
+      }
+    },
+    {
+      "id": "LM-15",
+      "title": "Corporate action unadjusted blocks cleanly",
+      "derivation": "corporate_actions non-empty -> SCOPE_BLOCKED CORPORATE_ACTION_NOT_MODELLED.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "corporate_actions": [{"type": "BONUS", "ratio": "1:1", "record_date": "2025-06-01"}],
+        "lots": [{"id": "L1", "date": "2024-01-01", "quantity": "10", "unit_cost": "100.00", "expenses": "0.00"}],
+        "sales": [{"id": "S1", "date": "2025-08-01", "quantity": "10", "price": "120.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "scope_code": "CORPORATE_ACTION_NOT_MODELLED"
+      }
+    },
+    {
+      "id": "LM-16",
+      "title": "Section 55(2)(ac) ordering 1: A < F < S (100 < 180 < 250) on inclusive cutoff 2018-01-31",
+      "derivation": "A=100, F=180, S=250. min(F,S)=180, max(A,180)=180. Qty=10 -> cost=1800.00, proceeds=2500.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2018-01-31", "quantity": "10", "unit_cost": "100.00", "expenses": "0.00", "fmv_2018_01_31": "180.00"}],
+        "sales": [{"id": "S1", "date": "2025-07-15", "quantity": "10", "price": "250.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [{"lot_id": "L1", "sale_id": "S1", "quantity": "10.000", "cost": "1800.00", "proceeds": "2500.00", "expenses": "0.00", "holding_days": 2722, "term": "LONG", "grandfathering_applied": true}]
+      }
+    },
+    {
+      "id": "LM-17",
+      "title": "Section 55(2)(ac) ordering 2: A < S < F (100 < 180 < 250)",
+      "derivation": "A=100, F=250, S=180. min(F,S)=180, max(A,180)=180. Qty=10 -> cost=1800.00, proceeds=1800.00 (no artificial loss).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2018-01-31", "quantity": "10", "unit_cost": "100.00", "expenses": "0.00", "fmv_2018_01_31": "250.00"}],
+        "sales": [{"id": "S1", "date": "2025-07-15", "quantity": "10", "price": "180.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [{"lot_id": "L1", "sale_id": "S1", "quantity": "10.000", "cost": "1800.00", "proceeds": "1800.00", "expenses": "0.00", "holding_days": 2722, "term": "LONG", "grandfathering_applied": true}]
+      }
+    },
+    {
+      "id": "LM-18",
+      "title": "Section 55(2)(ac) ordering 3: F < A < S (100 < 180 < 250)",
+      "derivation": "A=180, F=100, S=250. min(F,S)=100, max(180,100)=180. Qty=10 -> cost=1800.00, proceeds=2500.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2017-12-01", "quantity": "10", "unit_cost": "180.00", "expenses": "0.00", "fmv_2018_01_31": "100.00"}],
+        "sales": [{"id": "S1", "date": "2025-07-15", "quantity": "10", "price": "250.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [{"lot_id": "L1", "sale_id": "S1", "quantity": "10.000", "cost": "1800.00", "proceeds": "2500.00", "expenses": "0.00", "holding_days": 2783, "term": "LONG", "grandfathering_applied": true}]
+      }
+    },
+    {
+      "id": "LM-19",
+      "title": "Section 55(2)(ac) ordering 4: S < A < F (100 < 180 < 250)",
+      "derivation": "A=180, F=250, S=100. min(F,S)=100, max(180,100)=180. Qty=10 -> cost=1800.00, proceeds=1000.00 (actual loss preserved).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2017-12-01", "quantity": "10", "unit_cost": "180.00", "expenses": "0.00", "fmv_2018_01_31": "250.00"}],
+        "sales": [{"id": "S1", "date": "2025-07-15", "quantity": "10", "price": "100.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [{"lot_id": "L1", "sale_id": "S1", "quantity": "10.000", "cost": "1800.00", "proceeds": "1000.00", "expenses": "0.00", "holding_days": 2783, "term": "LONG", "grandfathering_applied": true}]
+      }
+    },
+    {
+      "id": "LM-20",
+      "title": "Section 55(2)(ac) ordering 5: F < S < A (100 < 180 < 250)",
+      "derivation": "A=250, F=100, S=180. min(F,S)=100, max(250,100)=250. Qty=10 -> cost=2500.00, proceeds=1800.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2017-12-01", "quantity": "10", "unit_cost": "250.00", "expenses": "0.00", "fmv_2018_01_31": "100.00"}],
+        "sales": [{"id": "S1", "date": "2025-07-15", "quantity": "10", "price": "180.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [{"lot_id": "L1", "sale_id": "S1", "quantity": "10.000", "cost": "2500.00", "proceeds": "1800.00", "expenses": "0.00", "holding_days": 2783, "term": "LONG", "grandfathering_applied": true}]
+      }
+    },
+    {
+      "id": "LM-21",
+      "title": "Section 55(2)(ac) ordering 6: S < F < A (100 < 180 < 250)",
+      "derivation": "A=250, F=180, S=100. min(F,S)=100, max(250,100)=250. Qty=10 -> cost=2500.00, proceeds=1000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2017-12-01", "quantity": "10", "unit_cost": "250.00", "expenses": "0.00", "fmv_2018_01_31": "180.00"}],
+        "sales": [{"id": "S1", "date": "2025-07-15", "quantity": "10", "price": "100.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [{"lot_id": "L1", "sale_id": "S1", "quantity": "10.000", "cost": "2500.00", "proceeds": "1000.00", "expenses": "0.00", "holding_days": 2783, "term": "LONG", "grandfathering_applied": true}]
+      }
+    },
+    {
+      "id": "LM-22",
+      "title": "Section 55(2)(ac) nil-cost pre-2018 bonus allotment and equality ties",
+      "derivation": "L1 nil cost (0.00) allotted 2017-01-01, FMV=150.00, sold at S=150.00 -> max(0, min(150,150))=150.00 * 10 = 1500.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [{"id": "L1", "date": "2017-01-01", "quantity": "10", "unit_cost": "0.00", "expenses": "0.00", "fmv_2018_01_31": "150.00"}],
+        "sales": [{"id": "S1", "date": "2025-07-15", "quantity": "10", "price": "150.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [{"lot_id": "L1", "sale_id": "S1", "quantity": "10.000", "cost": "1500.00", "proceeds": "1500.00", "expenses": "0.00", "holding_days": 3117, "term": "LONG", "grandfathering_applied": true}]
+      }
+    },
+    {
+      "id": "LM-23",
+      "title": "AVERAGE_COST matching blocked for shares/units",
+      "derivation": "L_AVERAGE_COST_ALLOWED_CLASSES is [] under s.45(2A)/Circular 768 -> SCOPE_BLOCKED AVERAGE_COST_NOT_PERMITTED.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "matching_method": "AVERAGE_COST",
+        "lots": [{"id": "L1", "date": "2024-01-01", "quantity": "10", "unit_cost": "100.00", "expenses": "0.00"}],
+        "sales": [{"id": "S1", "date": "2025-07-01", "quantity": "10", "price": "120.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "SCOPE_BLOCKED",
+        "scope_code": "AVERAGE_COST_NOT_PERMITTED"
+      }
+    },
+    {
+      "id": "LM-24",
+      "title": "Unsorted lots and sales with omitted sale id and 1-paisa price edge",
+      "derivation": "L2 (2025-06-01) listed before L1 (2024-01-01); S2 (2025-09-01) listed before S1 (2025-07-01), no sale id provided (assigned S1, S2 in input order). Chronological matching matches S2 (earliest date 2025-07-01, id S2) to L1 (2024-01-01, qty 1 @ 0.01 -> cost 0.01, proc 0.01, 547d LONG), and S1 (date 2025-09-01, id S1) to L2 (2025-06-01, qty 1 @ 999999999999.99 -> proc 999999999999.99, 92d SHORT).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "lots": [
+          {"id": "L2", "date": "2025-06-01", "quantity": "1", "unit_cost": "100.00", "expenses": "0.00"},
+          {"id": "L1", "date": "2024-01-01", "quantity": "1", "unit_cost": "0.01", "expenses": "0.00"}
+        ],
+        "sales": [
+          {"date": "2025-09-01", "quantity": "1", "price": "999999999999.99", "expenses": "0.00"},
+          {"date": "2025-07-01", "quantity": "1", "price": "0.01", "expenses": "0.00"}
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "matched_pairs": [
+          {"lot_id": "L1", "sale_id": "S2", "quantity": "1.000", "cost": "0.01", "proceeds": "0.01", "expenses": "0.00", "holding_days": 547, "term": "LONG"},
+          {"lot_id": "L2", "sale_id": "S1", "quantity": "1.000", "cost": "100.00", "proceeds": "999999999999.99", "expenses": "0.00", "holding_days": 92, "term": "SHORT"}
+        ]
+      }
+    },
+    {
+      "id": "LM-25",
+      "title": "Reading override RD-LM-01 EXACT_DAYS_365_730 on leap-year boundary",
+      "derivation": "Same input as LM-08 (2024-02-15 -> 2025-02-15, 366d) with RD-LM-01 overridden to EXACT_DAYS_365_730. Primary gives LONG (20000.00), alternative CALENDAR_MONTHS gives SHORT (20000.00), ORDER_DEPENDENT still emitted.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "asset_class": "LISTED_EQUITY",
+        "readings": {"RD-LM-01": "EXACT_DAYS_365_730"},
+        "lots": [{"id": "L1", "date": "2024-02-15", "quantity": "100", "unit_cost": "100.00", "expenses": "0.00"}],
+        "sales": [{"id": "S1", "date": "2025-02-15", "quantity": "100", "price": "200.00", "expenses": "0.00"}]
+      },
+      "expected": {
+        "status": "CALCULATED_UNAPPROVED",
+        "order_dependent": true,
+        "term": "LONG",
+        "long_term_proceeds": "20000.00",
+        "alt_short_term_proceeds": "20000.00"
+      }
+    }
+  ]
+}

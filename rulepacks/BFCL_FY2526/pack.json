@@ -1,0 +1,48 @@
+{
+  "pack_id": "BFCL_FY2526",
+  "pack_version": "0.1.0",
+  "status": "DRAFT_UNAPPROVED",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "author": "DEV-02",
+  "scope": {
+    "taxpayer_types": ["INDIVIDUAL"],
+    "residency": ["ROR", "RNOR", "NON_RESIDENT"],
+    "includes": [
+      "s.74 brought-forward STCL and LTCL set-off against current-year capital gains",
+      "FIFO absorption by loss assessment year (oldest AY first)",
+      "8-assessment-year expiry enforcement (AY2017-18 expired prior; AY2018-19 final year in AY2026-27)",
+      "s.80 / s.139(1) return-filed-in-time check with ADR-011 belated-return warning and alternative_total",
+      "s.115BBH(2) guard ensuring VDA_115BBH is never reduced by brought-forward capital losses",
+      "Optional current-year unabsorbed STCL/LTCL append into remaining carry-forward ledger by AY",
+      "Section 8 adapters (from_return_input, to_ici_part)"
+    ],
+    "excludes": [
+      "Losses from non-capital-gains heads (house property s.71B, business s.72, speculation s.73, s.35AD, owning/maintaining race horses s.74A)",
+      "Current-year intra-head or inter-head loss set-off (handled by CG_FY2526 and SETOFF_FY2526 per ADR-012)",
+      "Updated return (s.139(8A)) / appeal / rectification recomputation edge cases",
+      "Non-individual taxpayers (HUF, firm, company, AOP/BOI)"
+    ]
+  },
+  "interface": {
+    "module": "reference_model.py",
+    "functions": [
+      "run",
+      "run_json",
+      "compute",
+      "from_return_input",
+      "to_ici_part"
+    ]
+  },
+  "claims": {
+    "approved": false,
+    "filing_ready": false,
+    "ca_reviewed": false,
+    "production_ready": false,
+    "independent_ca_approved": false,
+    "measured_scale_claim": false,
+    "official_utility_verified": false,
+    "public_release_authorized": false
+  }
+}

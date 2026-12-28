@@ -17,6 +17,10 @@ ProtectHome=yes
 PrivateTmp=yes
 ReadWritePaths=/var/lib/taxdesk /var/log/taxdesk
 LimitNOFILE=4096
+MemoryMax=512M
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
 
 [Install]
 WantedBy=multi-user.target

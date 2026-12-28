@@ -1,0 +1,15 @@
+{
+  "pack_id": "OSRC_FY2526",
+  "period": "FY2025-26",
+  "assessment_year": "AY2026-27",
+  "act": "ITA_1961",
+  "parameters": {
+    "L_115BB_RATE": {"id": "L_115BB_RATE", "kind": "LEGAL", "value": "0.30", "citation_1961": "s.115BB", "citation_2025": "UNMAPPED", "source_ref": "IT_ACT_1961_OSRC_PORTAL", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_115BBJ_RATE": {"id": "L_115BBJ_RATE", "kind": "LEGAL", "value": "0.30", "citation_1961": "s.115BBJ / Rule 133", "citation_2025": "UNMAPPED", "source_ref": "IT_ACT_1961_OSRC_PORTAL", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_FAMILY_PENSION_CAP": {"id": "L_FAMILY_PENSION_CAP", "kind": "LEGAL", "value": "25000.00", "citation_1961": "s.57(iia) proviso", "citation_2025": "UNMAPPED", "source_ref": "IT_ACT_1961_OSRC_PORTAL", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_FAMILY_PENSION_CAP_OLD": {"id": "L_FAMILY_PENSION_CAP_OLD", "kind": "LEGAL", "value": "15000.00", "citation_1961": "s.57(iia)", "citation_2025": "UNMAPPED", "source_ref": "IT_ACT_1961_OSRC_PORTAL", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_FAMILY_PENSION_FRAC_DEN": {"id": "L_FAMILY_PENSION_FRAC_DEN", "kind": "LEGAL", "value": 3, "citation_1961": "s.57(iia)", "citation_2025": "UNMAPPED", "source_ref": "IT_ACT_1961_OSRC_PORTAL", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_GIFT_EXEMPT_THRESHOLD": {"id": "L_GIFT_EXEMPT_THRESHOLD", "kind": "LEGAL", "value": "50000.00", "citation_1961": "s.56(2)(x)(a)", "citation_2025": "UNMAPPED", "source_ref": "IT_ACT_1961_OSRC_PORTAL", "reading_level": "OFFICIAL_SUMMARY_READ"},
+    "L_ENH_COMP_DED_RATE": {"id": "L_ENH_COMP_DED_RATE", "kind": "LEGAL", "value": "0.50", "citation_1961": "s.56(2)(viii) r/w s.57(iv)", "citation_2025": "UNMAPPED", "source_ref": "OSRC_SECONDARY_NOTES", "reading_level": "SECONDARY_SOURCE"}
+  }
+}

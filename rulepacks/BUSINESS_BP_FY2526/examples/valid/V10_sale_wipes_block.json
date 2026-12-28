@@ -1,0 +1,15 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "net_profit_books": "100000.00",
+  "turnover": "500000.00",
+  "wdv_blocks": [
+    {
+      "opening_wdv": "100000.00",
+      "additions_ge_180d": "0.00",
+      "additions_lt_180d": "50000.00",
+      "sales_proceeds": "160000.00",
+      "rate": "0.15"
+    }
+  ]
+}

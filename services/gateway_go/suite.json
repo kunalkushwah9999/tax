@@ -1,0 +1,1 @@
+{"command": ["go", "test", "-race", "-v", "./..."], "requires": ["go"]}

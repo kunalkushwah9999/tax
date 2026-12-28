@@ -1,0 +1,22 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "transfers": [
+    {
+      "id": "DUP_ROW",
+      "transfer_date": "2025-10-01",
+      "asset_symbol": "BTC",
+      "currency": "INR",
+      "full_value_of_consideration": "100.00",
+      "cost_of_acquisition": "50.00"
+    },
+    {
+      "id": "DUP_ROW",
+      "transfer_date": "2025-10-02",
+      "asset_symbol": "ETH",
+      "currency": "INR",
+      "full_value_of_consideration": "200.00",
+      "cost_of_acquisition": "100.00"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "NEW",
+  "taxpayer": {
+    "taxpayer_type": "INDIVIDUAL",
+    "residency": "ROR"
+  },
+  "fno_trades": [
+    {
+      "id": "O1",
+      "instrument": "OPTIONS",
+      "pnl": "5000000.00",
+      "option_sale_premium": "96000000.00"
+    }
+  ]
+}

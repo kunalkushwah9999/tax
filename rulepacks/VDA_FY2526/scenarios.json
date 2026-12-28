@@ -1,0 +1,286 @@
+{
+  "pack_id": "VDA_FY2526",
+  "scenarios": [
+    {
+      "id": "VD-01",
+      "description": "Empty VDA transfers returns 0.00 across all fields.",
+      "derivation": "No rows -> VDA_115BBH=0.00, tds_194s_total=0.00, indicative_base_tax=0.00.",
+      "input": {"period": "FY2025-26", "act": "ITA_1961", "transfers": []},
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "0.00", "disallowed_vda_loss_total": "0.00", "tds_194s_total": "0.00"}
+    },
+    {
+      "id": "VD-02",
+      "description": "Single profitable BTC trade.",
+      "derivation": "Consideration 150000.00 - Cost 100000.00 = 50000.00 taxable VDA_115BBH; 30% indicative tax = 15000.00; TDS 1500.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {
+            "id": "T1",
+            "transfer_date": "2025-05-10",
+            "asset_symbol": "BTC",
+            "currency": "INR",
+            "full_value_of_consideration": "150000.00",
+            "cost_of_acquisition": "100000.00",
+            "tds_194s": "1500.00"
+          }
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "50000.00", "disallowed_vda_loss_total": "0.00", "tds_194s_total": "1500.00"},
+      "expected_indicative_tax": "15000.00"
+    },
+    {
+      "id": "VD-03",
+      "description": "Transfer-level loss isolation across DIFFERENT coins (BTC gain NOT reduced by ETH loss).",
+      "derivation": "T_BTC: 100000 - 60000 = +40000. T_ETH: 50000 - 90000 = -40000 ignored u/s 115BBH(2)(b). Total VDA_115BBH = 40000.00 (NOT 0.00!).",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {"id": "T_BTC", "transfer_date": "2025-06-01", "asset_symbol": "BTC", "currency": "INR", "full_value_of_consideration": "100000.00", "cost_of_acquisition": "60000.00", "tds_194s": "1000.00"},
+          {"id": "T_ETH", "transfer_date": "2025-07-01", "asset_symbol": "ETH", "currency": "INR", "full_value_of_consideration": "50000.00", "cost_of_acquisition": "90000.00", "tds_194s": "500.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "40000.00", "disallowed_vda_loss_total": "40000.00", "tds_194s_total": "1500.00"}
+    },
+    {
+      "id": "VD-04",
+      "description": "Transfer-level loss isolation on the SAME coin (morning BTC gain vs afternoon BTC loss).",
+      "derivation": "Morning BTC sell: 200000 - 150000 = +50000. Afternoon BTC sell: 120000 - 180000 = -60000 ignored. Taxable = 50000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {"id": "BTC_AM", "transfer_date": "2025-08-15", "asset_symbol": "BTC", "currency": "INR", "full_value_of_consideration": "200000.00", "cost_of_acquisition": "150000.00"},
+          {"id": "BTC_PM", "transfer_date": "2025-08-15", "asset_symbol": "BTC", "currency": "INR", "full_value_of_consideration": "120000.00", "cost_of_acquisition": "180000.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "50000.00", "disallowed_vda_loss_total": "60000.00", "tds_194s_total": "0.00"}
+    },
+    {
+      "id": "VD-05",
+      "description": "Disallowed transfer_expenses and mining_or_infra_expenses u/s 115BBH(2)(a).",
+      "derivation": "Cons 80000 - Cost 30000 = 50000.00. Declared transfer_expenses 2000.00 + mining_or_infra_expenses 15000.00 = 17000.00 strictly disallowed.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {
+            "id": "EXP_DIS",
+            "transfer_date": "2025-09-01",
+            "asset_symbol": "SOL",
+            "currency": "INR",
+            "full_value_of_consideration": "80000.00",
+            "cost_of_acquisition": "30000.00",
+            "transfer_expenses": "2000.00",
+            "mining_or_infra_expenses": "15000.00"
+          }
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "50000.00", "disallowed_expenses_total": "17000.00", "disallowed_vda_loss_total": "0.00"}
+    },
+    {
+      "id": "VD-06",
+      "description": "Loss transfer ALSO ignores transfer expenses (loss capped strictly at cost - consideration).",
+      "derivation": "Cons 40000 - Cost 55000 = -15000.00 ignored loss; transfer_expenses 500.00 disallowed separately.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {
+            "id": "LOSS_EXP",
+            "transfer_date": "2025-09-10",
+            "asset_symbol": "ADA",
+            "currency": "INR",
+            "full_value_of_consideration": "40000.00",
+            "cost_of_acquisition": "55000.00",
+            "transfer_expenses": "500.00"
+          }
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "0.00", "disallowed_vda_loss_total": "15000.00", "disallowed_expenses_total": "500.00"}
+    },
+    {
+      "id": "VD-07",
+      "description": "Zero cost of acquisition (0.00) yields full consideration taxable.",
+      "derivation": "Consideration 25000.00 - Cost 0.00 = 25000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {"id": "ZCOST", "transfer_date": "2025-10-05", "asset_symbol": "NFT01", "currency": "INR", "vda_category": "NFT", "full_value_of_consideration": "25000.00", "cost_of_acquisition": "0.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "25000.00", "disallowed_vda_loss_total": "0.00"}
+    },
+    {
+      "id": "VD-08",
+      "description": "Exact break-even trade yields 0.00 gain and 0.00 loss.",
+      "derivation": "75000.00 - 75000.00 = 0.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {"id": "EVEN", "transfer_date": "2025-10-12", "asset_symbol": "XRP", "currency": "INR", "full_value_of_consideration": "75000.00", "cost_of_acquisition": "75000.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "0.00", "disallowed_vda_loss_total": "0.00"}
+    },
+    {
+      "id": "VD-09",
+      "description": "0.01 paise gain vs 0.01 paise loss threshold.",
+      "derivation": "Row1: 100.01 - 100.00 = +0.01; Row2: 100.00 - 100.01 = -0.01 ignored. Taxable = 0.01.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {"id": "P_UP", "transfer_date": "2025-11-01", "asset_symbol": "USDT", "currency": "INR", "full_value_of_consideration": "100.01", "cost_of_acquisition": "100.00"},
+          {"id": "P_DN", "transfer_date": "2025-11-02", "asset_symbol": "USDT", "currency": "INR", "full_value_of_consideration": "100.00", "cost_of_acquisition": "100.01"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "0.01", "disallowed_vda_loss_total": "0.01"}
+    },
+    {
+      "id": "VD-10",
+      "description": "SWAP tx_type across CoinDCX and WazirX exchange metadata + unattributed 194S TDS.",
+      "derivation": "Swap1 gain 12000.50 (tds 250.00), Swap2 loss -3000.25 ignored (tds 100.00), unattributed_tds_194s 500.00 -> taxable 12000.50, tds 850.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "unattributed_tds_194s": "500.00",
+        "transfers": [
+          {"id": "SW1", "transfer_date": "2025-11-15", "asset_symbol": "ETH", "exchange": "CoinDCX", "tx_type": "SWAP", "currency": "INR", "quantity": "0.25000000", "full_value_of_consideration": "62000.50", "cost_of_acquisition": "50000.00", "tds_194s": "250.00"},
+          {"id": "SW2", "transfer_date": "2025-11-20", "asset_symbol": "DOGE", "exchange": "WazirX", "tx_type": "SWAP", "currency": "INR", "quantity": "1000", "full_value_of_consideration": "10000.00", "cost_of_acquisition": "13000.25", "tds_194s": "100.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "12000.50", "disallowed_vda_loss_total": "3000.25", "tds_194s_total": "850.00"}
+    },
+    {
+      "id": "VD-11",
+      "description": "Unattributed TDS only with zero transfers.",
+      "derivation": "No transfers, unattributed_tds_194s 1234.56 -> taxable 0.00, tds_total 1234.56.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "unattributed_tds_194s": "1234.56",
+        "transfers": []
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "0.00", "tds_194s_total": "1234.56"}
+    },
+    {
+      "id": "VD-12",
+      "description": "FY boundary dates inclusive: 2025-04-01 and 2026-03-31.",
+      "derivation": "First day gain 1000.00 + last day gain 2000.00 = 3000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {"id": "FY_FIRST", "transfer_date": "2025-04-01", "acquisition_date": "2020-01-01", "asset_symbol": "BTC", "currency": "INR", "full_value_of_consideration": "5000.00", "cost_of_acquisition": "4000.00"},
+          {"id": "FY_LAST", "transfer_date": "2026-03-31", "acquisition_date": "2026-03-31", "asset_symbol": "BTC", "currency": "INR", "full_value_of_consideration": "7000.00", "cost_of_acquisition": "5000.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "3000.00", "disallowed_vda_loss_total": "0.00"}
+    },
+    {
+      "id": "VD-13",
+      "description": "Indicative 30% tax ROUND_HALF_UP edge on odd paise (0.05 * 0.30 = 0.015 -> 0.02).",
+      "derivation": "Gain 100.05 * 0.30 = 30.015 -> ROUND_HALF_UP = 30.02.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {"id": "RHU", "transfer_date": "2025-12-01", "asset_symbol": "BTC", "currency": "INR", "full_value_of_consideration": "200.05", "cost_of_acquisition": "100.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "100.05"},
+      "expected_indicative_tax": "30.02"
+    },
+    {
+      "id": "VD-14",
+      "description": "Non-resident INDIVIDUAL supported.",
+      "derivation": "NON_RESIDENT VDA transfer gain 100000.00 -> taxable 100000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "taxpayer": {"type": "INDIVIDUAL", "residency": "NON_RESIDENT"},
+        "transfers": [
+          {"id": "NR1", "transfer_date": "2025-12-15", "asset_symbol": "ETH", "currency": "INR", "full_value_of_consideration": "300000.00", "cost_of_acquisition": "200000.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "100000.00"}
+    },
+    {
+      "id": "VD-15",
+      "description": "Large value precision up to P_MAX_ABS_AMOUNT.",
+      "derivation": "9999999999999.99 - 0.01 = 9999999999999.98.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {"id": "MAX1", "transfer_date": "2026-01-15", "asset_symbol": "BTC", "currency": "INR", "full_value_of_consideration": "9999999999999.99", "cost_of_acquisition": "0.01"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "9999999999999.98"}
+    },
+    {
+      "id": "VD-16",
+      "description": "Pure loss portfolio yields 0.00 taxable VDA_115BBH and empty carry_forward_out.",
+      "derivation": "Loss -25000.00 ignored; taxable 0.00, carry_forward_out empty.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {"id": "ALL_LOSS", "transfer_date": "2026-02-01", "asset_symbol": "SHIB", "currency": "INR", "full_value_of_consideration": "5000.00", "cost_of_acquisition": "30000.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "0.00", "disallowed_vda_loss_total": "25000.00"}
+    },
+    {
+      "id": "VD-17",
+      "description": "P2P and SPEND transfer types across 3 rows sum gains only.",
+      "derivation": "+10000.00 + (-4000.00 ignored) + 5000.00 = 15000.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {"id": "P2P_1", "transfer_date": "2026-02-10", "asset_symbol": "USDT", "tx_type": "P2P", "currency": "INR", "full_value_of_consideration": "50000.00", "cost_of_acquisition": "40000.00", "tds_194s": "500.00"},
+          {"id": "SP_1", "transfer_date": "2026-02-11", "asset_symbol": "BTC", "tx_type": "SPEND", "currency": "INR", "full_value_of_consideration": "20000.00", "cost_of_acquisition": "24000.00"},
+          {"id": "NFT_1", "transfer_date": "2026-02-12", "asset_symbol": "ART", "tx_type": "NFT_SALE", "vda_category": "NFT", "currency": "INR", "full_value_of_consideration": "15000.00", "cost_of_acquisition": "10000.00", "tds_194s": "150.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "15000.00", "disallowed_vda_loss_total": "4000.00", "tds_194s_total": "650.00"}
+    },
+    {
+      "id": "VD-18",
+      "description": "Zero consideration transfer (worthless disposal / burn to zero) counts full cost as ignored loss.",
+      "derivation": "0.00 - 12000.00 = -12000.00 ignored; taxable 0.00.",
+      "input": {
+        "period": "FY2025-26",
+        "act": "ITA_1961",
+        "transfers": [
+          {"id": "ZERO_CONS", "transfer_date": "2026-03-01", "asset_symbol": "LUNA_OLD", "currency": "INR", "full_value_of_consideration": "0.00", "cost_of_acquisition": "12000.00"}
+        ]
+      },
+      "expected_status": "CALCULATED_UNAPPROVED",
+      "expected_totals": {"taxable_vda_115bbh": "0.00", "disallowed_vda_loss_total": "12000.00"}
+    }
+  ]
+}

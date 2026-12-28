@@ -43,3 +43,15 @@ Rows 1-4 come from the Income Tax Department Tax Rates page (AY 2026-27), rows 5
 
 **14. Vendored contract check (ici_check.py).**
 Copy of the ICI_0_1 validator (QUESTION Q-003, option A). Risk: drift from the contract. Mitigation: `ici_examples.json` (the ICI examples) is run through it in the tests. Settles: Team Lead.
+
+**15. R-LIAB-16 - ordering of resident basic-exemption shortfall across mixed 20% and 12.5% capital gains.**
+Readings: (A) `HIGHEST_TAX_RATE_FIRST` (`STCG_111A` / `LTCG_112_INDEXED_OPTION` at `20%` offset before `12.5%` `LTCG_112*` / `LTCG_112A` - assessee-beneficial default); (B) `LOWEST_RATE_FIRST`. Vector `V-LIAB-088` produces `52000.00` (A) vs `75400.00` (B). Settles: CA.
+
+**16. R-LIAB-17 - section 87A rebate eligibility on non-112A special-rate buckets.**
+Section `112A(6)` explicitly bars `s.87A` against `LTCG_112A` tax in both regimes, while Finance Act 2025 proviso excludes special-rate income under the enhanced `NEW` regime `s.115BAC(1A)` rebate (`<= 12L`). Readings: (A) exclude all special buckets in `NEW`, exclude `LTCG_112A` only in `OLD`; (B) allow `STCG_111A`/`112`/`VDA`/`115BB` under `87A`. Vector `V-LIAB-111` produces `41600.00` (A) vs `20800.00` (B). Settles: CA / CBDT utility check.
+
+**17. R-LIAB-18 - ICI 0.1 dividend isolation gap for 15% surcharge cap.**
+Finance Act First Schedule extends the `15%` surcharge cap to dividends, but frozen `ICI 0.1` merges dividend income inside `heads.other_sources.normal_rate` without a separate special bucket. Settles: Team Lead / future `ICI 0.2`.
+
+**18. ASSEMBLER_FY2526 M3 wiring (`open_questions` & `G25`).**
+In `ASSEMBLER_FY2526` M1 (`origin/main`), `V-ASM-11` (`G25`) expects `SURCHARGE_RANGE_NOT_IN_M1` (which M3 now computes as `1123210.00`), and `ASSEMBLER._evaluate_order_dependent` only forwards `DEDVIA` alternatives to `COMPUTE_RESULT_V1.open_questions` (crashing `COMPUTE_RESULT_V1` on `G08`/`G09` if `LIABILITY` emits `ORDER_DEPENDENT` warning). Settles: Team Lead / DEV-11 wiring after M3 merges.

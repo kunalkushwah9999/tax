@@ -1,0 +1,52 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "filing_timeliness": "ON_TIME",
+  "base_input": {
+    "regime": "NEW",
+    "salary": "1200000.00",
+    "deductions": {
+      "80C": "50000.00",
+      "80D": "0.00"
+    },
+    "credits": {
+      "tds": "50000.00"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "BLK",
+      "kind": "CUSTOM",
+      "changes": [
+        {
+          "op": "SET",
+          "path": [
+            "salary"
+          ],
+          "value": "50000000.00"
+        }
+      ]
+    },
+    {
+      "id": "OK",
+      "kind": "IDENTITY",
+      "changes": []
+    }
+  ],
+  "precomputed": {
+    "base": {
+      "net_tax_payable": "10000.00"
+    },
+    "by_scenario": {
+      "BLK": {
+        "status": "SCOPE_BLOCKED",
+        "reason_codes": [
+          "SURCHARGE_EXCEEDS_CAP"
+        ]
+      },
+      "OK": {
+        "net_tax_payable": "10000.00"
+      }
+    }
+  }
+}

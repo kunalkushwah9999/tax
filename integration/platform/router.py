@@ -15,6 +15,7 @@ import time
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
+from ..assurance.routing import route_assurance
 from .ids import hash_token, new_id
 from .result_export import EXPORT_HTML_CSP, build_json_export, render_html_export
 from .store import OPENAPI_CLAIMS_FALSE, TaxDeskStore
@@ -62,6 +63,8 @@ MIME_TYPES = {
 API_SECURITY_HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Resource-Policy": "same-origin",
@@ -195,6 +198,8 @@ class EngineWorkerPool:
             if not self._closed:
                 self._pool.put(cli)
 
+    WARMUP_PING_TIMEOUT_MS = 60000  # slow-disk startup guard (WP A13)
+
     def warm_all(self) -> int:
         """Pre-start all pooled worker subprocesses with PING so the first user hits warm processes."""
         clients: list[Any] = []
@@ -206,7 +211,14 @@ class EngineWorkerPool:
                 break
         try:
             for cli in clients:
-                resp = cli.ping()
+                prev_timeout = getattr(cli, "request_timeout_ms", None)
+                if prev_timeout is not None:
+                    cli.request_timeout_ms = max(int(prev_timeout), self.WARMUP_PING_TIMEOUT_MS)
+                try:
+                    resp = cli.ping()
+                finally:
+                    if prev_timeout is not None:
+                        cli.request_timeout_ms = prev_timeout
                 if resp.get("status") == "OK":
                     warmed += 1
         finally:
@@ -247,6 +259,13 @@ class EngineWorkerPool:
             if not isinstance(cr_doc, dict) or cr_doc.get("status") not in ("CALCULATED_UNAPPROVED", "SCOPE_BLOCKED"):
                 raise RequestEdgeError(502, "ENGINE_CONTRACT_VIOLATION", "Engine returned non-contract envelope")
             projected = self._project_openapi_fast(cr_doc, run_id=run_id, duration_ms=dur_ms)
+            if isinstance(payload, dict) and payload.get("return_input_version") == "1.0":
+                b_sha = resp.get("pack_manifest_sha256")
+                if not isinstance(b_sha, str) or len(b_sha) != 64:
+                    b_sha = hashlib.sha256(
+                        json.dumps(cr_doc.get("pack_manifest", []), sort_keys=True, separators=(",", ":")).encode("utf-8")
+                    ).hexdigest()
+                projected["assurance"] = route_assurance(payload, cr_doc, engine_bundle_sha256=b_sha)
             pack_refs = [{"pack_id": p["pack_id"], "pack_version": p["pack_version"]} for p in cr_doc.get("pack_manifest", [])]
             return projected, pack_refs
         except RequestEdgeError:
@@ -457,6 +476,8 @@ class TaxDeskApp:
             "Content-Type": ctype,
             "Content-Security-Policy": UI_CSP,
             "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
+            "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
             "Referrer-Policy": "no-referrer",
             "Cross-Origin-Resource-Policy": "same-origin",
             "Cache-Control": "no-store",

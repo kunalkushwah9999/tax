@@ -1,0 +1,24 @@
+{
+  "period": "FY2025-26",
+  "act": "ITA_1961",
+  "regime": "NEW",
+  "taxpayer": {
+    "taxpayer_type": "INDIVIDUAL",
+    "residency": "ROR"
+  },
+  "scheme": "44AE",
+  "vehicles": [
+    {
+      "id": "L12",
+      "vehicle_kind": "LIGHT",
+      "gross_vehicle_weight_tons": "12.00",
+      "months_owned": 12
+    },
+    {
+      "id": "H12",
+      "vehicle_kind": "HEAVY",
+      "gross_vehicle_weight_tons": "12.01",
+      "months_owned": 10
+    }
+  ]
+}

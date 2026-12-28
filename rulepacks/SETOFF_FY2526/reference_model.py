@@ -662,31 +662,60 @@ def _extract_ici_0_1_block(block, path, P):
     }
     if not isinstance(heads_in["capital_gains"]["special"], list):
         _fail("INVALID_TYPE", path + ".heads.capital_gains.special")
+    seen_cg = set()
     for idx, item in enumerate(heads_in["capital_gains"]["special"]):
         ip = "%s.heads.capital_gains.special[%d]" % (path, idx)
         _keys(item, ("bucket", "amount"), ip)
         b = item["bucket"]
         if b not in cg_map:
             _fail("BAD_BUCKET", ip + ".bucket")
+        if b in seen_cg:
+            _fail("DUPLICATE_BUCKET", ip + ".bucket")
+        seen_cg.add(b)
         _money(item["amount"], ip + ".amount", False, P)
         cg_map[b] = item["amount"]
 
     os_spec_map = {"WINNINGS_115BB": "0.00"}
     if not isinstance(heads_in["other_sources"]["special"], list):
         _fail("INVALID_TYPE", path + ".heads.other_sources.special")
+    seen_os = set()
     for idx, item in enumerate(heads_in["other_sources"]["special"]):
         ip = "%s.heads.other_sources.special[%d]" % (path, idx)
         _keys(item, ("bucket", "amount"), ip)
         b = item["bucket"]
         if b not in os_spec_map:
             _fail("BAD_BUCKET", ip + ".bucket")
+        if b in seen_os:
+            _fail("DUPLICATE_BUCKET", ip + ".bucket")
+        seen_os.add(b)
         _money(item["amount"], ip + ".amount", False, P)
         os_spec_map[b] = item["amount"]
+
+    ded = block["deductions"]
+    if not isinstance(ded, dict):
+        _fail("INVALID_TYPE", path + ".deductions")
+    if "chapter_via_allowed" in ded:
+        _money(ded["chapter_via_allowed"], path + ".deductions.chapter_via_allowed", False, P)
+    if "by_section" in ded:
+        if not isinstance(ded["by_section"], dict):
+            _fail("INVALID_TYPE", path + ".deductions.by_section")
+        for sec, samt in sorted(ded["by_section"].items()):
+            _money(samt, "%s.deductions.by_section.%s" % (path, sec), False, P)
+
+    ex = block["exempt_income_for_rate"]
+    if not isinstance(ex, dict):
+        _fail("INVALID_TYPE", path + ".exempt_income_for_rate")
+    for ek, ev in sorted(ex.items()):
+        _money(ev, "%s.exempt_income_for_rate.%s" % (path, ek), False, P)
 
     so = block["set_off"]
     _keys(so, ("applied", "carry_forward_out"), path + ".set_off")
     if not isinstance(so["applied"], dict) or not isinstance(so["carry_forward_out"], dict):
         _fail("INVALID_TYPE", path + ".set_off")
+    for sk, sv in sorted(so["applied"].items()):
+        _money(sv, "%s.set_off.applied.%s" % (path, sk), False, P)
+    for sk, sv in sorted(so["carry_forward_out"].items()):
+        _money(sv, "%s.set_off.carry_forward_out.%s" % (path, sk), False, P)
     if any(amt < ZERO for amt in (hp_net, bus_net, spec_net)) and len(so["applied"]) > 0:
         _fail("SET_OFF_AMBIGUOUS", path + ".set_off.applied")
 
@@ -723,10 +752,13 @@ def _to_ici_0_1_block(orig_block, a6_part, steps_for_reg):
         item["amount"] = ah["other_sources"]["special"][item["bucket"]]
 
     applied_dict = dict(orig_block["set_off"]["applied"])
+    run_applied = {}
     for a in a6_part["set_off"]["applied"]:
         head_name = a["to"].split(".")[0].upper()
         key = "%s_AGAINST_%s" % (a["loss"], head_name)
-        applied_dict[key] = a["amount"]
+        run_applied[key] = run_applied.get(key, ZERO) + Decimal(a["amount"])
+    for key, total_amt in run_applied.items():
+        applied_dict[key] = _fmt(total_amt)
 
     cf_dict = dict(orig_block["set_off"]["carry_forward_out"])
     has_hp_step = any(s.get("step") == "INTER_HEAD" and Decimal(s.get("hp_loss_total", "0.00")) > ZERO for s in steps_for_reg)
@@ -742,6 +774,7 @@ def _to_ici_0_1_block(orig_block, a6_part, steps_for_reg):
 def _run_ici_0_1(request, P):
     _keys(request, ("ici",), "", optional=("ici", "cg_loss_remaining", "options"))
     doc = request["ici"]
+    _plain(doc, "ici")
     has_single = "regime" in doc
     has_dual = "by_regime" in doc
     if has_single and has_dual:
@@ -754,6 +787,11 @@ def _run_ici_0_1(request, P):
         kind = "DUAL"
     else:
         _fail("MISSING_FIELD", "ici.regime")
+
+    if not isinstance(doc["credits"], dict):
+        _fail("INVALID_TYPE", "ici.credits")
+    for ck, cv in sorted(doc["credits"].items()):
+        _money(cv, "ici.credits.%s" % ck, False, P)
 
     p_obj = doc["period"]
     _keys(p_obj, ("act", "income_fy", "assessment_year", "tax_year"), "ici.period")
@@ -776,6 +814,8 @@ def _run_ici_0_1(request, P):
         a6_doc["heads"] = part["heads"]
         a6_doc["set_off"] = part["set_off"]
     else:
+        if not isinstance(doc["by_regime"], dict):
+            _fail("INVALID_TYPE", "ici.by_regime")
         _keys(doc["by_regime"], ("NEW", "OLD"), "ici.by_regime")
         a6_doc["by_regime"] = {
             "NEW": _extract_ici_0_1_block(doc["by_regime"]["NEW"], "ici.by_regime.NEW", P),
@@ -791,20 +831,25 @@ def _run_ici_0_1(request, P):
     if env["status"] != "CALCULATED_UNAPPROVED":
         return env
 
-    a6_res_doc = env["results"]["document"]
     steps = env["workings"]["steps"]
-    out_doc = copy.deepcopy(doc)
-    if kind == "SINGLE":
-        reg = doc["regime"]
-        reg_steps = [s for s in steps if s.get("regime") == reg]
-        updated = _to_ici_0_1_block(out_doc, a6_res_doc, reg_steps)
-        out_doc["heads"] = updated["heads"]
-        out_doc["set_off"] = updated["set_off"]
-    else:
-        for reg in ("NEW", "OLD"):
+
+    def _to_ici_doc(a6_variant):
+        out_doc = copy.deepcopy(doc)
+        if kind == "SINGLE":
+            reg = doc["regime"]
             reg_steps = [s for s in steps if s.get("regime") == reg]
-            out_doc["by_regime"][reg] = _to_ici_0_1_block(out_doc["by_regime"][reg], a6_res_doc["by_regime"][reg], reg_steps)
-    env["results"]["document"] = out_doc
+            updated = _to_ici_0_1_block(out_doc, a6_variant, reg_steps)
+            out_doc["heads"] = updated["heads"]
+            out_doc["set_off"] = updated["set_off"]
+        else:
+            for reg in ("NEW", "OLD"):
+                reg_steps = [s for s in steps if s.get("regime") == reg]
+                out_doc["by_regime"][reg] = _to_ici_0_1_block(out_doc["by_regime"][reg], a6_variant["by_regime"][reg], reg_steps)
+        return out_doc
+
+    env["results"]["document"] = _to_ici_doc(env["results"]["document"])
+    if env["workings"].get("alternative_document") is not None:
+        env["workings"]["alternative_document"] = _to_ici_doc(env["workings"]["alternative_document"])
     return env
 
 

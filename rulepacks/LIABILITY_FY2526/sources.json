@@ -187,5 +187,41 @@
     "note": "Implausible-dob warning bound.",
     "reading": "PRIMARY_TEXT_READ",
     "url": null
+  },
+  {
+    "checked_on": "2026-12-16",
+    "citation": "Finance (No. 2) Act 2024 & Income-tax Act 1961 ss. 111A (20%), 112 (12.5% / 20% resident indexed option), 112A (12.5%, s.112A(6) 87A bar), basic-exemption shortfall provisos",
+    "id": "S-ITA1961-111A-112-112A",
+    "kind": "OFFICIAL_PAGE",
+    "note": "Official ITD summary guidance verified 2026-12-16; bare Finance (No. 2) Act / 2025 Act text requires CA confirmation before filing use.",
+    "reading": "OFFICIAL_SUMMARY_READ",
+    "url": "https://www.incometax.gov.in"
+  },
+  {
+    "checked_on": "2026-12-16",
+    "citation": "Income-tax Act, 1961, ss. 115BBH (VDA 30%, no VI-A deduction / no basic exemption offset) and 115BB (lottery/winnings 30%)",
+    "id": "S-ITA1961-115BBH-115BB",
+    "kind": "OFFICIAL_PAGE",
+    "note": "Official ITD summary guidance verified 2026-12-16 confirming 30% flat tax without basic-exemption shortfall or Chapter VI-A deductions.",
+    "reading": "OFFICIAL_SUMMARY_READ",
+    "url": "https://www.incometax.gov.in"
+  },
+  {
+    "checked_on": "2026-12-16",
+    "citation": "Finance Act First Schedule Paragraph A & s.115BAC(1A) surcharge slabs (10%/15%/25%/37%), NEW 25% cap, 15% cap on ss.111A/112/112A/dividend + exclusion proviso + marginal relief",
+    "id": "S-FINANCE-ACT-SURCHARGE-2025",
+    "kind": "OFFICIAL_PAGE",
+    "note": "Matches SURCHARGE_FY2526 parameter sources checked 2026-12-16.",
+    "reading": "OFFICIAL_SUMMARY_READ",
+    "url": "https://www.incometax.gov.in"
+  },
+  {
+    "checked_on": "2026-12-16",
+    "citation": "Secondary commentary on basic-exemption shortfall CG bucket ordering, s.87A special-rate / cess marginal-relief interaction, and credits settlement without interest",
+    "id": "S-SECONDARY-M3-STACKING",
+    "kind": "OTHER",
+    "note": "Secondary commentary and ADR-011 parameter defaults requiring CA confirmation.",
+    "reading": "SECONDARY_SOURCE",
+    "url": null
   }
 ]
