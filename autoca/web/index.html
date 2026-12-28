@@ -807,7 +807,10 @@
           <summary class="card-head"><span class="head-title">TDS Pre-FVU Structural Check</span><span class="head-meta">Draft · NOT FVU-Validated</span></summary>
           <div class="card-body">
             <textarea id="fvu-input" aria-label="TDS pre-FVU JSON input" rows="4" class="mono-area">{"deductor_tan":"BLRA12345B","form_type":"26Q","challans":[{"bsr_code":"0510001","serial_no":"00123","deposit_date":"07/08/2025","amount_deposited":"15000.00"}],"deductee_lines":[{"pan":"AAAAA0000A","gross_amount":"50000.00","tax_deducted":"5000.00","challan_ref":"0510001:00123:07/08/2025"},{"pan":"PANNOTAVBL","gross_amount":"50000.00","tax_deducted":"10000.00","challan_ref":"0510001:00123:07/08/2025"}]}</textarea>
-            <div class="action-bar mt-sm"><button id="btn-run-fvu" type="button" class="btn btn-secondary btn-sm">Run Pre-FVU Check</button></div>
+            <div class="action-bar mt-sm">
+              <button id="btn-run-fvu" type="button" class="btn btn-secondary btn-sm">Run Pre-FVU Check</button>
+              <button id="btn-dl-tds-draft" type="button" class="btn btn-ghost btn-sm">Download Draft Workpaper (.txt)</button>
+            </div>
             <div id="fvu-result" class="mt-sm"></div>
           </div>
         </details>
@@ -1063,6 +1066,7 @@
           <label class="check-row"><input id="loss-ontime" type="checkbox" checked><span>Filed within s.139(1) due date</span></label>
           <button id="btn-add-loss" type="button" class="btn btn-primary btn-sm">Add Loss Lot</button>
         </div>
+        <div id="loss-ledger-summary" class="alert alert-info mono mt-sm hidden" role="status" aria-live="polite"></div>
         <div id="loss-ledger-list" class="mt-sm"></div>
       </div>
 

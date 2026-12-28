@@ -1551,12 +1551,21 @@ async function refreshLosses() {
   try {
     const res = await apiJson("GET", "/api/v2/losses");
     const host = $("loss-ledger-list");
+    const sumEl = $("loss-ledger-summary");
     const items = res.items || [];
     host.textContent = "";
     if (!items.length) {
+      if (sumEl) { sumEl.classList.add("hidden"); sumEl.textContent = ""; }
       host.className = "muted";
       host.textContent = "No carried-forward loss lots recorded yet.";
       return;
+    }
+    if (sumEl) {
+      const totalRem = items.reduce((acc, it) => acc + Number(String(it.remaining || "0").replace(/,/g, "")), 0);
+      const expiringSoon = items.filter((it) => it.expiry_fy !== "INDEFINITE" && Number(it.expiry_fy_start) <= 2025).length;
+      const belatedLocked = items.filter((it) => it.filed_within_due_date === false && it.loss_type !== "HP" && it.loss_type !== "UNABSORBED_DEPRECIATION").length;
+      sumEl.classList.remove("hidden");
+      sumEl.textContent = `Active Lots: ${items.length} · Total Remaining: ${formatInr(totalRem.toFixed(2))} · Expiring ≤ FY2025-26: ${expiringSoon} · Belated s.80 Locked: ${belatedLocked}`;
     }
     host.className = "";
     for (const it of items) {
@@ -1794,6 +1803,30 @@ async function init() {
   $("btn-run-gstr9").addEventListener("click", () => runJsonTool("/api/v2/gst/gstr9-draft", "gstr9-input", "gstr9-result", (r) => `Table 4 Taxable: ${formatInr(r.summary.table4_outward_gstr1.taxable_value)} · Mismatch: ${r.summary.table9_tax_declared_diff_gstr1_minus_3b.reconciliation_mismatch} · gstn_filed=${r.summary.claims.gstn_filed}`, "btn-run-gstr9"));
   $("btn-run-einvoice").addEventListener("click", () => runJsonTool("/api/v2/gst/einvoice-validate", "einvoice-input", "einvoice-result", (r) => `Valid: ${r.validation.valid} · Errors: ${r.validation.errors.length} · irp_signed=${r.validation.claims.irp_signed}`, "btn-run-einvoice"));
   $("btn-run-fvu").addEventListener("click", () => runJsonTool("/api/v2/tds/fvu-precheck", "fvu-input", "fvu-result", (r) => `Valid: ${r.precheck.valid} · Challan: ${formatInr(r.precheck.total_challan_deposited)} · Deductee: ${formatInr(r.precheck.total_deductee_tax)} · Warnings: ${r.precheck.warnings.length} · fvu_validated=${r.precheck.claims.fvu_validated}`, "btn-run-fvu"));
+  $("btn-dl-tds-draft")?.addEventListener("click", async () => {
+    await withButtonLock("btn-dl-tds-draft", async () => {
+      const host = $("fvu-result");
+      try {
+        const parsed = JSON.parse(($("fvu-input")?.value || "").trim());
+        const r = await apiJson("POST", "/api/v2/tds/draft-statement-text", parsed);
+        const blob = new Blob([r.statement_text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = r.filename || "draft_tds_workpaper.txt";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (host) {
+          host.className = "alert alert-info mono mt-sm";
+          host.textContent = `Downloaded ${r.filename} (${r.line_count} lines, sha256=${String(r.sha256 || "").slice(0, 12)}…) · official_fvu_file=${r.claims.official_fvu_file} · traces_filed=${r.claims.traces_filed}`;
+        }
+      } catch (err) {
+        if (host) renderError(host, err.message);
+      }
+    });
+  });
   $("btn-run-tds-qtr")?.addEventListener("click", () => runJsonTool("/api/v2/tds/quarterly-draft", "tds-qtr-input", "tds-qtr-result", (r) => `${r.summary.form_type} ${r.summary.quarter} (${r.summary.period}) · Rows: ${r.summary.entry_count} · Gross: ${formatInr(r.summary.total_gross_amount)} · Tax: ${formatInr(r.summary.total_tax_deducted_or_collected)} · traces_filed=${r.summary.claims.traces_filed}`, "btn-run-tds-qtr"));
   $("btn-validate-signoff")?.addEventListener("click", () => runJsonTool("/api/v2/ca/signoff-validate", "signoff-val-input", "signoff-val-result", (r) => `Format/Hash Valid: ${r.validation.format_and_hash_valid} · ICAI Verified: ${r.validation.icai_portal_udin_verified} · approved=${r.validation.claims.approved} · Issues: ${(r.validation.issues || []).join("; ") || "none"}`, "btn-validate-signoff"));
   $("btn-advisor-demo").addEventListener("click", async () => {

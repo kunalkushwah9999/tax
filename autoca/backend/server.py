@@ -89,6 +89,7 @@ from autoca.backend.gst_engine import (  # noqa: E402
     DEMO_GST_PAYLOAD,
     build_gstr9_annual_summary,
     build_quarterly_tds_summary,
+    build_tds_draft_statement_text,
     compute_tcs_compliance,
     compute_tds_compliance,
     prepare_gstr1,
@@ -1149,6 +1150,18 @@ class _Handler(BaseHTTPRequestHandler):
                     body.get("deductee_lines") if body.get("deductee_lines") is not None else [],
                     form_type=str(body.get("form_type") or "26Q"),
                 )})
+                return
+            if path == "/api/v2/tds/draft-statement-text" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                res = build_tds_draft_statement_text(
+                    str(body.get("deductor_tan") or ""),
+                    body.get("challans") if body.get("challans") is not None else [],
+                    body.get("deductee_lines") if body.get("deductee_lines") is not None else [],
+                    form_type=str(body.get("form_type") or "26Q"),
+                    quarter=str(body.get("quarter") or "Q1"),
+                    period=str(body.get("period") or "FY2025-26"),
+                )
+                self._json(200 if res["ok"] else 422, res)
                 return
             if path == "/api/v2/losses":
                 u, _tok, src = self._auth_user(require=False)

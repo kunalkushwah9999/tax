@@ -1084,3 +1084,74 @@ def validate_tds_fvu_draft_lines(
         "warnings": warnings[:25],
         "claims": {"fvu_validated": False, "traces_filed": False, "approved": False},
     }
+
+
+def _clean_tds_token(raw: Any, max_len: int = 24) -> str:
+    s = str(raw or "").strip()
+    if any(ch in s for ch in ("^", "\r", "\n", "\x00")):
+        raise ValueError("Delimiter or control character forbidden in TDS draft statement field")
+    return s[:max_len]
+
+
+def build_tds_draft_statement_text(
+    deductor_tan: str,
+    challans: list[dict[str, Any]],
+    deductee_lines: list[dict[str, Any]],
+    *,
+    form_type: str = "26Q",
+    quarter: str = "Q1",
+    period: str = "FY2025-26",
+) -> dict[str, Any]:
+    """Generate a caret-delimited internal DRAFT TDS workpaper (.txt), strictly NOT an official NSDL/Protean FVU file."""
+    q = str(quarter or "Q1").strip().upper()
+    if q not in ("Q1", "Q2", "Q3", "Q4"):
+        raise ValueError(f"Unsupported quarter {q!r} (expected Q1..Q4)")
+    per = str(period or "FY2025-26").strip().upper()
+    if per not in ("FY2025-26", "TY2026-27"):
+        raise ValueError(f"Unsupported period {per!r}")
+
+    pre = validate_tds_fvu_draft_lines(deductor_tan, challans, deductee_lines, form_type=form_type)
+    if not pre["valid"]:
+        return {
+            "ok": False,
+            "status": "VALIDATION_FAILED_NO_DRAFT_GENERATED",
+            "statement_text": "",
+            "sha256": "",
+            "line_count": 0,
+            "precheck": pre,
+            "claims": {"official_fvu_file": False, "fvu_validated": False, "traces_filed": False, "approved": False},
+        }
+
+    ft = pre["form_type"]
+    tan = pre["deductor_tan"]
+    lines: list[str] = [
+        f"FH^DRAFT_WORKPAPER_NOT_OFFICIAL_NSDL_FVU_FILE^{ft}^{per}^{q}^1",
+        f"BH^{ft}^{tan}^{per}^{q}^{len(challans)}^{len(deductee_lines)}^{pre['total_challan_deposited']}^{pre['total_deductee_tax']}",
+    ]
+    for idx, ch in enumerate(challans[:5_000], start=1):
+        bsr = _clean_tds_token(ch.get("bsr_code"), 7)
+        ser = _clean_tds_token(ch.get("serial_no"), 5)
+        dt = _clean_tds_token(ch.get("deposit_date"), 10)
+        amt = _m(_d(ch.get("amount_deposited")))
+        lines.append(f"CD^{idx}^{bsr}^{ser}^{dt}^{amt}")
+    for idx, dl in enumerate(deductee_lines[:20_000], start=1):
+        pan = _clean_tds_token(dl.get("pan"), 10).upper()
+        sec = _clean_tds_token(dl.get("section") or ("192" if ft == "24Q" else "194J"), 16).upper()
+        gross = _m(_d(dl.get("gross_amount")))
+        tax = _m(_d(dl.get("tax_deducted")))
+        cref = _clean_tds_token(dl.get("challan_ref"), 26)
+        lines.append(f"DD^{idx}^{pan}^{sec}^{gross}^{tax}^{cref}")
+    lines.append(f"TR^DRAFT_END^{len(lines) + 1}")
+    text = "\n".join(lines) + "\n"
+    import hashlib
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return {
+        "ok": True,
+        "status": "DRAFT_WORKPAPER_NOT_OFFICIAL_NSDL_FVU_FILE",
+        "filename": f"draft_tds_{ft}_{per}_{q}.txt",
+        "statement_text": text,
+        "sha256": digest,
+        "line_count": len(lines),
+        "precheck": pre,
+        "claims": {"official_fvu_file": False, "fvu_validated": False, "traces_filed": False, "approved": False},
+    }

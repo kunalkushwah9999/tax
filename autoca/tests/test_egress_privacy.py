@@ -115,6 +115,7 @@ ROUTE_EGRESS_POLICY: dict[str, str] = {
     "/api/v2/tcs/compute": "public_stateless",
     "/api/v2/tds/compute": "public_stateless",
     "/api/v2/tds/fvu-precheck": "public_stateless",
+    "/api/v2/tds/draft-statement-text": "public_stateless",
     "/api/v2/tds/quarterly-draft": "public_stateless",
     "/api/v2/verifier/metrics": "public_stateless",
 }

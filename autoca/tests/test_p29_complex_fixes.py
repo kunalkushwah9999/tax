@@ -14,7 +14,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from autoca.backend.engine_pool import CppEngineRegistry, from_return_input_v1  # noqa: E402
-from autoca.backend.gst_engine import DEMO_BUYER_KA, DEMO_SUPPLIER_GSTIN, build_gstr9_annual_summary, validate_einvoice_inv01_draft, validate_tds_fvu_draft_lines  # noqa: E402
+from autoca.backend.gst_engine import DEMO_BUYER_KA, DEMO_SUPPLIER_GSTIN, build_gstr9_annual_summary, build_tds_draft_statement_text, validate_einvoice_inv01_draft, validate_tds_fvu_draft_lines  # noqa: E402
 from autoca.backend.importers import apply_corporate_actions_to_lots, compute_foreign_rsu_ttbr  # noqa: E402
 from autoca.backend.server import create_server  # noqa: E402
 from autoca.backend.verifier import cross_verify_return  # noqa: E402
@@ -191,6 +191,37 @@ class Phase29ComplexBackendTests(unittest.TestCase):
         self.assertFalse(fvu_over["valid"])
         self.assertTrue(any(e["code"] == "CHALLAN_OVER_ALLOCATED" for e in fvu_over["errors"]))
         self.assertFalse(fvu_over["claims"]["fvu_validated"])
+
+        # Draft TDS statement fails closed on invalid challan allocation (no file emitted)
+        bad_txt = build_tds_draft_statement_text(
+            "BLRA12345B",
+            [{"bsr_code": "0510001", "serial_no": "00001", "deposit_date": "07/08/2025", "amount_deposited": "1000.00"}],
+            [{"pan": "AAAAA0000A", "gross_amount": "50000.00", "tax_deducted": "1500.00", "challan_ref": "0510001:00001:07/08/2025"}],
+        )
+        self.assertFalse(bad_txt["ok"])
+        self.assertEqual(bad_txt["statement_text"], "")
+        self.assertTrue(all(v is False for v in bad_txt["claims"].values()))
+
+        # Valid draft statement generates deterministic caret-delimited workpaper & rejects delimiter injection
+        ok_txt = build_tds_draft_statement_text(
+            "BLRA12345B",
+            [{"bsr_code": "0510001", "serial_no": "00001", "deposit_date": "07/08/2025", "amount_deposited": "5000.00"}],
+            [{"pan": "AAAAA0000A", "section": "194J", "gross_amount": "50000.00", "tax_deducted": "5000.00", "challan_ref": "0510001:00001:07/08/2025"}],
+            form_type="26Q",
+            quarter="Q2",
+            period="FY2025-26",
+        )
+        self.assertTrue(ok_txt["ok"])
+        self.assertIn("DRAFT_WORKPAPER_NOT_OFFICIAL_NSDL_FVU_FILE", ok_txt["statement_text"])
+        self.assertEqual(ok_txt["line_count"], 5)
+        self.assertTrue(all(v is False for v in ok_txt["claims"].values()))
+
+        with self.assertRaises(ValueError):
+            build_tds_draft_statement_text(
+                "BLRA12345B",
+                [{"bsr_code": "0510001", "serial_no": "00001", "deposit_date": "07/08/2025", "amount_deposited": "5000.00"}],
+                [{"pan": "AAAAA0000A", "section": "194J^INJ", "gross_amount": "50000.00", "tax_deducted": "5000.00", "challan_ref": "0510001:00001:07/08/2025"}],
+            )
 
 
 if __name__ == "__main__":
