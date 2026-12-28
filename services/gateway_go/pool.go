@@ -145,6 +145,10 @@ func (w *cppWorker) compute(ctx context.Context, payload []byte) ([]byte, error)
 	case r := <-ch:
 		return r.data, r.err
 	case <-ctx.Done():
+		// Best-effort abort so a wedged C++20 daemon unblocks immediately instead of leaking w.mu.
+		if w.cmd != nil && w.cmd.Process != nil {
+			_ = w.cmd.Process.Kill()
+		}
 		return nil, ctx.Err()
 	}
 }

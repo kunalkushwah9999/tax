@@ -127,3 +127,22 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8795/health
           curl -fsS http://127.0.0.1:8795/ready
+
+  gateway-go-race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 commit
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5 commit
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Build AutoCA C++20 engine
+        run: make -C autoca/cpp_engine
+      - name: Vet and race-test Go gateway with live C++20 workers
+        working-directory: services/gateway_go
+        run: |
+          go vet ./...
+          go test -race -v ./...

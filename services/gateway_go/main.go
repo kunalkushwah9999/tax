@@ -172,6 +172,11 @@ func (g *Gateway) Handler() http.Handler {
 			writeJSONError(w, http.StatusTooManyRequests, "RATE_LIMITED", "Too many requests")
 			return
 		}
+		if ct := r.Header.Get("Content-Type"); !strings.HasPrefix(strings.ToLower(ct), "application/json") {
+			g.errs.Add(1)
+			writeJSONError(w, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "application/json required")
+			return
+		}
 		body, err := io.ReadAll(io.LimitReader(r.Body, maxBatchBytes+1))
 		if err != nil || len(body) > maxBatchBytes {
 			g.errs.Add(1)

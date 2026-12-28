@@ -1,0 +1,22 @@
+# Autonomous Engineering Checkpoint (`docs/release/AUTONOMOUS_ENGINEERING_CHECKPOINT.md`)
+
+- **Branch:** `feat/whole-product-audit-1` (branched from `61a3ac2`, tree identical to merged `main` `bd80c40d59cbdb2ac61d919283d071d61abe8fe1`).
+- **PR #6 Baseline Note:** Prompt cited PR #6 as open, whereas owner ordered `"ye mera order hai merge per krna"` at `23:15:57` IST; PR #6 is already merged (`bd80c40`) with `main` CI run `52350827904` **SUCCESS**. All new work lives on `feat/whole-product-audit-1` (no direct push to `main`).
+- **`taxdesk/` Seal:** `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` (intact).
+- **Completed in This Wave:**
+  - Deep button/XSS/JS/API audit: `autoca/web` 79 buttons (2 submit buttons verified), `web/` 35/35 referenced, `52/52` JS `/api/v2/` calls matched `server.py`, `0` XSS sinks, `0` bare `except:`, `node --check` PASS.
+  - C++20 ASan + UBSan fuzzer: `650` fuzzed inputs (`FY2025-26` + `TY2026-27`) **CLEAN**.
+  - Go gateway hardening (`services/gateway_go/`): added `Content-Type: application/json` check on `POST /api/v3/batch`, kill wedged worker on `ctx.Done()`, added `TestBatchValidationAndWorkerCrashRecovery` (`415`, empty, `>500`, SIGKILL auto-recovery).
+  - Real interactive **Selenium Chromium E2E** (`autoca/tests/test_selenium_e2e.py`): **1/1 PASS (`2.175s`)** — Deep Check, Dukaan GST Cash-Saver, CA Firm signup + reload persistence (`HttpOnly` cookie), `triage-batch` 4-case workflow, zero storage/JS-cookie, mobile `360x800` overflow <= 4px, zero SEVERE console errors. (Note: host Debian `playwright` wheel lacks `cli.js`, so real Chromium+chromedriver via Selenium was used instead.)
+  - CI hardened: added **`gateway-go-race`** job using verified immutable SHA `actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5 commit` (`2025-12-15T18:14:51Z`). `qa/check_ci_workflow.py`: `uses_count=8`, `unpinned_tag_actions=[]`. `scan_repo.py`: `CLEAN (0 findings)`.
+  - Route coverage audit: `59/64` `autoca/backend/server.py` `/api/v2/` routes directly referenced in `autoca/web/src/*.js`; unlinked candidate routes for Wave 2: `/api/v2/plan/advance-tax`, `/api/v2/tds/quarterly-draft`, `/api/v2/ca/signoff-validate`, `/api/v2/losses/` (DELETE ledger), `/api/v2/stats`.
+- **Resume Commands:**
+  - `python3 -I -B integration/run_all_tests.py`
+  - `cd services/gateway_go && go vet ./... && go test -race -v ./...`
+  - `python3 -I -B integration/scan_repo.py --all`
+- **Next 5 Tasks (Post-Merge / External):**
+  1. Owner reviews & approves merge of continuation PR (`feat/whole-product-audit-1`).
+  2. `H-15` brand/domain/trademark decision.
+  3. `H-1` practicing CA review (`0/30` golden & `0/12` ITR) + `H-13` redacted samples.
+  4. `H-4`/`SL1-12` legal/DPDP counsel + Grievance Officer email + `H-7` Hindi translator.
+  5. `H-2`/`H-5`/`H-6`/`H-3`/`FUTURE-09` ERI/GSP, OCI prod infra, load test, human pentest, Tesseract OCR host setup.

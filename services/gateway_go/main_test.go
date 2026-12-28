@@ -118,3 +118,64 @@ func TestRateLimiterBlocksSpoofedBurst(t *testing.T) {
 		t.Fatal("3rd immediate request should be rate limited")
 	}
 }
+
+func TestBatchValidationAndWorkerCrashRecovery(t *testing.T) {
+	bin, params := testPaths(t)
+	pool, err := NewWorkerPool(bin, params, 1)
+	if err != nil {
+		t.Fatalf("NewWorkerPool failed: %v", err)
+	}
+	defer pool.Close()
+
+	gw := &Gateway{pool: pool, limiter: newIPLimiter(500.0, 500.0)} // not money
+	srv := httptest.NewServer(gw.Handler())
+	defer srv.Close()
+
+	// Wrong Content-Type on /api/v3/batch must return 415.
+	rCT, _ := http.Post(srv.URL+"/api/v3/batch", "text/plain", strings.NewReader(`{"cases":[{}]}`))
+	if rCT.StatusCode != http.StatusUnsupportedMediaType {
+		t.Fatalf("batch expected 415, got %d", rCT.StatusCode)
+	}
+	_ = rCT.Body.Close()
+
+	// Empty batch must return 400.
+	rEmpty, _ := http.Post(srv.URL+"/api/v3/batch", "application/json", strings.NewReader(`{"cases":[]}`))
+	if rEmpty.StatusCode != http.StatusBadRequest {
+		t.Fatalf("empty batch expected 400, got %d", rEmpty.StatusCode)
+	}
+	_ = rEmpty.Body.Close()
+
+	// >500 batch must return 400.
+	over := make([]json.RawMessage, maxBatchItems+1)
+	for i := range over {
+		over[i] = json.RawMessage(`{"regime":"NEW","gross_salary":"100000.00"}`)
+	}
+	ob, _ := json.Marshal(map[string]any{"cases": over})
+	rOver, _ := http.Post(srv.URL+"/api/v3/batch", "application/json", bytes.NewReader(ob))
+	if rOver.StatusCode != http.StatusBadRequest {
+		t.Fatalf("oversize batch expected 400, got %d", rOver.StatusCode)
+	}
+	_ = rOver.Body.Close()
+
+	// Simulate worker crash (SIGKILL) and confirm auto-recovery on next compute request.
+	w := pool.workers[0]
+	w.mu.Lock()
+	if w.cmd != nil && w.cmd.Process != nil {
+		_ = w.cmd.Process.Kill()
+		_, _ = w.cmd.Process.Wait()
+	}
+	w.mu.Unlock()
+
+	rRec, err := http.Post(srv.URL+"/api/v3/compute", "application/json", strings.NewReader(`{"regime":"NEW","gross_salary":"1200000.00"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rRec.Body.Close()
+	if rRec.StatusCode != 200 {
+		t.Fatalf("expected recovery 200, got %d", rRec.StatusCode)
+	}
+	var out map[string]any
+	if err := json.NewDecoder(rRec.Body).Decode(&out); err != nil || out["ok"] != true {
+		t.Fatalf("recovery bad payload: err=%v out=%v", err, out)
+	}
+}
