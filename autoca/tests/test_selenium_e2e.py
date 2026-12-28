@@ -150,9 +150,10 @@ class TestSeleniumInteractiveE2E(unittest.TestCase):
                     overflow = drv.execute_script("return document.documentElement.scrollWidth - window.innerWidth;")
                     self.assertLessEqual(overflow, 4, f"Mobile horizontal overflow on tab {tab_id}: {overflow}px")
 
-                # 6b. Toggle Hindi (hi) and confirm zero undefined/null/[object Object] leaks & no overflow
+                # 6b. Toggle Hindi (hi) and confirm zero undefined/null/[object Object] leaks, localized deep-check, & no overflow
                 drv.execute_script("document.querySelector('#tab-lbl-studio').click(); document.querySelector('#lang-btn').click();")
                 wait.until(lambda d: "English" in d.find_element(By.ID, "lang-btn").text)
+                self.assertIn("Draft", drv.find_element(By.ID, "deep-check-btn").text)
                 body_hi = drv.execute_script("return document.body.innerText;")
                 for bad_tok in ("undefined", "[object Object]"):
                     self.assertNotIn(bad_tok, body_hi)

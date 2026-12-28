@@ -1444,6 +1444,8 @@ function applyLang(s) {
   if ($("easy-invest-label")) $("easy-invest-label").textContent = s.easyInvestLabel;
   if ($("easy-tds-label")) $("easy-tds-label").textContent = s.easyTdsLabel;
   if ($("easy-calc-btn")) $("easy-calc-btn").textContent = s.easyCalcBtn;
+  if ($("deep-check-btn")) $("deep-check-btn").textContent = s.deepCheckBtn;
+  if ($("btn-dukaan-gst")) $("btn-dukaan-gst").textContent = s.dukaanGstBtn;
   if ($("easy-trust-1")) $("easy-trust-1").textContent = s.easyTrust1;
   if ($("easy-trust-2")) $("easy-trust-2").textContent = s.easyTrust2;
   if ($("easy-trust-3")) $("easy-trust-3").textContent = s.easyTrust3;
@@ -1747,6 +1749,25 @@ async function init() {
   if ($("btn-pdf-discard")) $("btn-pdf-discard").addEventListener("click", clearPendingPdfDraft);
   if ($("btn-reveal-confirm")) $("btn-reveal-confirm").addEventListener("click", submitRevealPan);
   if ($("btn-reveal-cancel")) $("btn-reveal-cancel").addEventListener("click", closeRevealModal);
+  if ($("reveal-modal")) {
+    $("reveal-modal").addEventListener("click", (ev) => {
+      if (ev.target === $("reveal-modal")) closeRevealModal();
+    });
+  }
+  if ($("reveal-modal-pass")) {
+    $("reveal-modal-pass").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        submitRevealPan();
+      }
+    });
+  }
+  document.addEventListener("keydown", (ev) => {
+    const modal = $("reveal-modal");
+    if (ev.key === "Escape" && modal && !modal.classList.contains("hidden")) {
+      closeRevealModal();
+    }
+  });
   $("btn-run-preflight").addEventListener("click", runEriPreflight);
   $("btn-load-signoff").addEventListener("click", loadCaSignoffPacket);
   $("btn-val-gstin").addEventListener("click", runValidateGstin);
