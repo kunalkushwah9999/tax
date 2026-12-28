@@ -25,6 +25,12 @@
   - `autoca/backend/server.py`: fixed `gst_rate_pct` `Decimal(InvalidOperation)` 500 edge case on `/api/v2/gst/dukaan-monthly` (`"abc"`, `None`, `True`, `18.0` now cleanly return 400/422; `test_dukaan_gst.py` expanded).
   - Added deterministic mutation suites: `services/billing/check_mutations.py` (**`6/6` killed**), `services/notifications/check_mutations.py` (**`5/5` killed**; added `None` code test).
   - `autoca/web/index.html` a11y audit: `0` duplicate IDs, `0` images missing `alt`, `0` buttons missing `type`, all 22 checkboxes wrapped in `<label>`.
+- **Completed in Wave 4:**
+  - `autoca/backend/server.py` (`/api/v2/gst/dukaan-monthly`): rejected negative `sales_taxable`, `itc_books_total`, `itc_in_2b` (`test_dukaan_gst.py` `2/2 OK`).
+  - `integration/engine/autoca_orchestrator.py`: strict finite `Decimal` guard (rejects `NaN`/`Infinity`/`InvalidOperation`), `age_years` int `[0,120]` guard (rejects `bool`), `deductions_claimed` dict guard (`check_orchestrator_mutations.py` **`8/8` killed**, `test_orchestrate_v2.py` `2/2 OK`).
+  - `services/gateway_go/pool.go`: capped `NewWorkerPool` at `maxPoolSize=64` + added CR/LF NDJSON injection tests (`go vet` + `go test -race` **`4/4 PASS`**, batch 400 `15.23 ms` `NOT_REPRESENTATIVE`).
+  - `autoca/backend/store_v3.py` SQL tenant-scoping audit: zero unscoped tenant queries.
+  - `autoca/tests/test_selenium_e2e.py`: added live EN→HI (`#lang-btn`) bilingual switch, zero `undefined`/`[object Object]` check, and mobile `360x800` Hindi overflow check (`1/1 OK`, `3.295s`).
   - `python3 -I -B integration/run_all_tests.py`
   - `cd services/gateway_go && go vet ./... && go test -race -v ./...`
   - `python3 -I -B integration/scan_repo.py --all`

@@ -232,4 +232,12 @@ func TestMetricsMalformedJSONAndTimeoutRaceFree(t *testing.T) {
 	if _, ok := m["workers"]; !ok {
 		t.Fatalf("metrics missing workers field: %v", m)
 	}
+
+	// Reject embedded CR/LF NDJSON injection inside worker.compute directly.
+	if _, err := pool.workers[0].compute(context.Background(), []byte("{\"a\":1}\n{\"b\":2}")); err == nil {
+		t.Fatal("expected newline injection error")
+	}
+	if _, err := pool.workers[0].compute(context.Background(), []byte("{\"a\":1}\r{\"b\":2}")); err == nil {
+		t.Fatal("expected CR injection error")
+	}
 }

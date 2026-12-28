@@ -73,8 +73,18 @@ class TestDukaanMonthlyGst(unittest.TestCase):
         self.assertEqual(d["rule_88a_setoff"]["cash_payable"]["total"], "4000.00")
         self.assertIn("QRMP", d["due_date_note"])
 
-        # Bad rate, non-numeric rate, null/bool/float rate, unknown key rejected
-        for bad in ({"gst_rate_pct": "17"}, {"gst_rate_pct": "abc"}, {"gst_rate_pct": None}, {"gst_rate_pct": True}, {"gst_rate_pct": 18.0}, {"gstin": "29AAAAA0000A1ZY"}):  # not money
+        # Bad rate, non-numeric rate, null/bool/float rate, negative amounts, unknown key rejected
+        for bad in (
+            {"gst_rate_pct": "17"},
+            {"gst_rate_pct": "abc"},
+            {"gst_rate_pct": None},
+            {"gst_rate_pct": True},
+            {"gst_rate_pct": 18.0},  # not money
+            {"sales_taxable": "-100.00"},
+            {"itc_books_total": "-1.00"},
+            {"itc_in_2b": "-1.00"},
+            {"gstin": "29AAAAA0000A1ZY"},
+        ):
             self.assertIn(self._post({"sales_taxable": "100.00", **bad})[0], (400, 422), f"Should reject {bad}")
 
 

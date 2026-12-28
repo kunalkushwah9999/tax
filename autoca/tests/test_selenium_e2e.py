@@ -143,12 +143,21 @@ class TestSeleniumInteractiveE2E(unittest.TestCase):
                 drv.find_element(By.CSS_SELECTOR, "#loss-ledger-list button").click()
                 wait.until(lambda d: "No carried-forward loss lots recorded yet." in d.find_element(By.ID, "loss-ledger-list").text)
 
-                # 6. Mobile 360x800 horizontal-overflow check across ALL 9 tabs
+                # 6. Mobile 360x800 horizontal-overflow check across ALL 9 tabs (EN + HI toggle!)
                 drv.set_window_size(360, 800)
                 for tab_id in ("studio", "import", "optimizer", "planners", "ais", "notice", "gst", "firm", "vault"):
                     drv.execute_script(f"document.querySelector('#tab-lbl-{tab_id}').click();")
                     overflow = drv.execute_script("return document.documentElement.scrollWidth - window.innerWidth;")
                     self.assertLessEqual(overflow, 4, f"Mobile horizontal overflow on tab {tab_id}: {overflow}px")
+
+                # 6b. Toggle Hindi (hi) and confirm zero undefined/null/[object Object] leaks & no overflow
+                drv.execute_script("document.querySelector('#tab-lbl-studio').click(); document.querySelector('#lang-btn').click();")
+                wait.until(lambda d: "English" in d.find_element(By.ID, "lang-btn").text)
+                body_hi = drv.execute_script("return document.body.innerText;")
+                for bad_tok in ("undefined", "[object Object]"):
+                    self.assertNotIn(bad_tok, body_hi)
+                overflow_hi = drv.execute_script("return document.documentElement.scrollWidth - window.innerWidth;")
+                self.assertLessEqual(overflow_hi, 4, f"Mobile Hindi horizontal overflow: {overflow_hi}px")
 
                 # 7. Zero SEVERE JS console errors
                 severe = [e for e in drv.get_log("browser") if e.get("level") == "SEVERE" and "favicon" not in e.get("message", "")]

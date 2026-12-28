@@ -16,6 +16,7 @@ import (
 
 const (
 	maxLineBytes = 2 * 1024 * 1024 // 2 MiB bounded NDJSON frame
+	maxPoolSize  = 64
 )
 
 // cppWorker manages one persistent C++20 tax_engine --daemon subprocess.
@@ -175,6 +176,8 @@ type WorkerPool struct {
 func NewWorkerPool(bin, params string, size int) (*WorkerPool, error) {
 	if size < 1 {
 		size = 1
+	} else if size > maxPoolSize {
+		size = maxPoolSize
 	}
 	p := &WorkerPool{
 		ch:      make(chan *cppWorker, size),
