@@ -49,13 +49,6 @@ _DRAFT_CLAIMS_FALSE = {"approved": False, "filing_ready": False, "official_utili
 _MONEY_RE = re.compile(r"^-?(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$")
 
 
-def _d(v: Any) -> Decimal:
-    try:
-        return Decimal(str(v if v not in (None, "") else "0.00"))
-    except Exception:
-        return Decimal("0.00")
-
-
 def _strict_bool(v: Any) -> bool:
     return v is True
 

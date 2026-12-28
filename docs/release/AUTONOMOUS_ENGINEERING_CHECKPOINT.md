@@ -31,6 +31,11 @@
   - `services/gateway_go/pool.go`: capped `NewWorkerPool` at `maxPoolSize=64` + added CR/LF NDJSON injection tests (`go vet` + `go test -race` **`4/4 PASS`**, batch 400 `15.23 ms` `NOT_REPRESENTATIVE`).
   - `autoca/backend/store_v3.py` SQL tenant-scoping audit: zero unscoped tenant queries.
   - `autoca/tests/test_selenium_e2e.py`: added live EN→HI (`#lang-btn`) bilingual switch, zero `undefined`/`[object Object]` check, and mobile `360x800` Hindi overflow check (`1/1 OK`, `3.295s`).
+  - Rebuilt `integration/MANIFEST.sha256` (`135` files) for `engine/autoca_orchestrator.py`; PR #7 CI runs `52355808714` & `52355797380`: **8/8 checks `SUCCESS`**.
+- **Completed in Wave 5:**
+  - `autoca/backend/gst_engine.py` (`build_gstr9_annual_summary`): strict `fy` format guard (`^(?:FY|TY)20[1-3][0-9]-[0-9]{2}$`) and non-negative GSTR-3B output/ITC/`cash_paid` checks (blocks mismatch masking via negative numbers & XSS in `fy`).
+  - `autoca/backend/eri_adapter.py`: removed dead silent-zero `_d()` helper (`ZERO_NETWORK_IMPORTS` verified across `eri_adapter`, `ca_signoff`, `gst_engine`, `importers`).
+  - `autoca/tests/test_p29_complex_fixes.py`: added GSTR-9 negative/XSS `fy` tests.
   - `python3 -I -B integration/run_all_tests.py`
   - `cd services/gateway_go && go vet ./... && go test -race -v ./...`
   - `python3 -I -B integration/scan_repo.py --all`
