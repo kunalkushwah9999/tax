@@ -127,7 +127,7 @@ class TestSeleniumInteractiveE2E(unittest.TestCase):
                 self.assertIn("ICAI Verified: false", sv_txt)
                 self.assertIn("Format/Hash Valid: false", sv_txt)
 
-                # 5c. Exercise Quarterly TDS Draft Summary (26Q Q1, NOT TRACES-filed)
+                # 5c. Exercise Quarterly TDS Draft Summary (26Q Q1, NOT TRACES-filed) & Draft Workpaper (.txt)
                 drv.find_element(By.ID, "tab-lbl-gst").click()
                 drv.execute_script("document.querySelector('#btn-run-tds-qtr').closest('details').open = true;")
                 drv.find_element(By.ID, "btn-run-tds-qtr").click()
@@ -135,13 +135,20 @@ class TestSeleniumInteractiveE2E(unittest.TestCase):
                 qtr_txt = drv.find_element(By.ID, "tds-qtr-result").text
                 self.assertIn("Rows: 2", qtr_txt)
 
-                # 5d. Loss ledger Add -> Delete round-trip on Vault tab
+                drv.execute_script("document.querySelector('#btn-dl-tds-draft').closest('details').open = true;")
+                drv.find_element(By.ID, "btn-dl-tds-draft").click()
+                wait.until(lambda d: "official_fvu_file=false" in d.find_element(By.ID, "fvu-result").text)
+                self.assertIn("Downloaded draft_tds_26Q_FY2025-26_Q1.txt", drv.find_element(By.ID, "fvu-result").text)
+
+                # 5d. Loss ledger Add -> Summary Bar -> Delete round-trip on Vault tab
                 drv.find_element(By.ID, "tab-lbl-vault").click()
                 wait.until(lambda d: d.find_element(By.ID, "btn-add-loss").is_displayed())
                 drv.find_element(By.ID, "btn-add-loss").click()
                 wait.until(lambda d: len(d.find_elements(By.CSS_SELECTOR, "#loss-ledger-list button")) == 1)
+                self.assertIn("Active Lots: 1", drv.find_element(By.ID, "loss-ledger-summary").text)
                 drv.find_element(By.CSS_SELECTOR, "#loss-ledger-list button").click()
                 wait.until(lambda d: "No carried-forward loss lots recorded yet." in d.find_element(By.ID, "loss-ledger-list").text)
+                self.assertIn("hidden", drv.find_element(By.ID, "loss-ledger-summary").get_attribute("class") or "")
 
                 # 6. Mobile 360x800 horizontal-overflow check across ALL 9 tabs (EN + HI toggle!)
                 drv.set_window_size(360, 800)
