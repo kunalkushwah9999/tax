@@ -1,4 +1,4 @@
-/** Bilingual EN / HI (DRAFT_TRANSLATION) UI labels for LowTax. */
+/** Bilingual EN / HI (DRAFT_TRANSLATION) UI labels for ReduceTaxPe. */
 
 const STRINGS = {
   en: {
