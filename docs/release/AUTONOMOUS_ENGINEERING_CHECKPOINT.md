@@ -10,7 +10,16 @@
   - Real interactive **Selenium Chromium E2E** (`autoca/tests/test_selenium_e2e.py`): **1/1 PASS (`2.175s`)** — Deep Check, Dukaan GST Cash-Saver, CA Firm signup + reload persistence (`HttpOnly` cookie), `triage-batch` 4-case workflow, zero storage/JS-cookie, mobile `360x800` overflow <= 4px, zero SEVERE console errors. (Note: host Debian `playwright` wheel lacks `cli.js`, so real Chromium+chromedriver via Selenium was used instead.)
   - CI hardened: added **`gateway-go-race`** job using verified immutable SHA `actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5 commit` (`2025-12-15T18:14:51Z`). `qa/check_ci_workflow.py`: `uses_count=8`, `unpinned_tag_actions=[]`. `scan_repo.py`: `CLEAN (0 findings)`.
   - Route coverage audit: `59/64` `autoca/backend/server.py` `/api/v2/` routes directly referenced in `autoca/web/src/*.js`; unlinked candidate routes for Wave 2: `/api/v2/plan/advance-tax`, `/api/v2/tds/quarterly-draft`, `/api/v2/ca/signoff-validate`, `/api/v2/losses/` (DELETE ledger), `/api/v2/stats`.
-- **PR #7 (`feat/whole-product-audit-1` -> `main`, UNMERGED):** https://github.com/kunalkushwah9999/tax/pull/7 — Wave 1 commit `895e158d7b1c7bfa3f54674332eff769f0b25af4` CI run **`52352277760`**: **4/4 jobs `SUCCESS`** (`verify`, `mysql-84-integration`, `container-build-smoke`, **`gateway-go-race`**).
+- **PR #9 (`feat/brand-reducetaxpe` -> `main`, OPEN & UNMERGED):** https://github.com/kunalkushwah9999/tax/pull/9 (base `main` `78a3572`, previous PRs #5/#6/#7/#8 all MERGED & 4/4 CI GREEN).
+- **Completed in Wave 10 (Oracle / SEO / Play Store TWA / Brand / Release Reports):**
+  - Updated `/favicon.ico` in `autoca/backend/server.py` from legacy `"A"` to ReduceTaxPe Royal-Indigo `"R"`; updated `robots.txt`, `sitemap.xml`, OG/Twitter SEO meta (`noindex, nofollow` preserved until launch gates pass).
+  - Play Store TWA / PWA readiness: `manifest.webmanifest` (`id`, `lang`, `orientation`, `categories`, `maskable`), minimal static-shell `autoca/web/sw.js` (strictly bypasses `/api/`, `/health`, `/ready`, `/metrics`), `autoca/web/.well-known/assetlinks.json.template`, stdlib `autoca/deploy/generate_pwa_icons.py` (`192`/`512`/maskable PNG without committing binaries), `autoca/deploy/PLAYSTORE_TWA_CHECKLIST.md`.
+  - Oracle Cloud hardening: `autoca/deploy/docker-compose.yml` (`cap_drop: [ALL]`, `pids_limit: 256`, `mem_limit: 1g`, log rotation) + fail-closed `autoca/deploy/env_check.py`.
+  - Regression tests: `autoca/tests/test_brand_reducetaxpe.py`, `autoca/tests/test_env_check.py`.
+  - Release docs: `docs/release/BRAND_CLEARANCE_BRIEF_REDUCETAXPE.md`, `docs/release/SECURITY_AUDIT_REPORT.md`, `docs/release/ENGINEERING_AND_RELEASE_REPORT.md`, updated `PRODUCT_COMPLETION_MATRIX.md`.
+- **Previous Verified Baseline:**
+  - `main` `78a3572`: `4/4` CI jobs SUCCESS (`52362526470`).
+  - `integration/run_all_tests.py`: `76/76 suites PASSED; skipped_not_run=0; failed=[]`.
 - **Completed in Wave 2:**
   - `services/billing/billing.py`: strict `Decimal` GST rate `[0,1]` + numeric SAC + safe webhook JSON/dict/string validation + `ALREADY_PAID` idempotent branch (`3/3` OK).
   - `services/notifications/mailer.py`: backup-code `count` bounds `[1,20]`, empty/non-string rejection, safe malformed-email masking (`2/2` OK).

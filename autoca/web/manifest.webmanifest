@@ -1,10 +1,14 @@
 {
+  "id": "/",
   "name": "ReduceTaxPe — Indian Tax & Business Workspace (Draft)",
   "short_name": "ReduceTaxPe",
   "description": "Simple Indian income-tax, GST & TDS draft preview workspace (not for official CBDT/GSTN filing).",
+  "lang": "en-IN",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
+  "categories": ["finance", "business", "productivity"],
   "background_color": "#f3f6fb",
   "theme_color": "#1d4ed8",
   "icons": [
@@ -12,7 +16,7 @@
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }

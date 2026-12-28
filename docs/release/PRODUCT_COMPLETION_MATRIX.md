@@ -1,6 +1,6 @@
 # Whole-Product Completion Matrix (`docs/release/PRODUCT_COMPLETION_MATRIX.md`)
 
-> Honest, evidence-based audit (branch `feat/whole-product-audit-1`, base `main` `bd80c40`, `taxdesk/` seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`). All practicing CA approvals remain **`0/30` golden & `0/12` ITR**; `production_ready: false` (`GATE_CLOSED` / `DRAFT ONLY`).
+> Honest, evidence-based audit (`main` `78a35729c2a7cd3f6c7b83627eef69f81aff5569`, active PR #9 `feat/brand-reducetaxpe`, `taxdesk/` seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`). All practicing CA approvals remain **`0/30` golden & `0/12` ITR**; `production_ready: false` (`GATE_CLOSED` / `DRAFT ONLY`).
 
 | Feature / Module | Frontend | Backend | DB / Storage | Tests | Status | Missing / Notes |
 |---|---|---|---|---|---|---|
@@ -20,4 +20,6 @@
 | `taxdesk/` Java 5.5.0 Sealed Baseline | Legacy UI | `taxdesk/` | Sealed | `doctor` + seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` | `COMPLETE AND VERIFIED` | Intentionally untouched. |
 | Official CBDT ERI / ITR JSON Export (`A17`/`H-2`) | Preflight draft | `eri_adapter.py` | N/A | Preflight tests only | `EXTERNAL DEPENDENCY BLOCKED` | Needs official ITD schemas + ERI credentials. |
 | DPDP / Legal / Grievance / Hindi Review (`H-4`/`H-7`) | `#privacy-facts-card` | `docs/privacy/` | Consent/export/erase | `PRIVACY_DPDP` 44/44 OK | `EXTERNAL DEPENDENCY BLOCKED` | Counsel review, Grievance email & Hindi translator pending. |
-| Brand / Trademark Lock (`H-15`) | `LowTax` | N/A | N/A | RDAP snapshot | `EXTERNAL DEPENDENCY BLOCKED` | Founder picks `LowTax` / `ShuddhKar` / `ReduceTaxPe`. |
+| Brand / Trademark Lock (`H-15`) | `ReduceTaxPe` (logo `R`, `favicon.ico` `R`, `icon.svg`) | `mailer.py` updated | N/A | `test_brand_reducetaxpe.py` (`ZERO_LOWTAX`) | `EXTERNAL APPROVAL REQUIRED` | IP India Class 9/35/36/42 clearance (`reducetax.in` conflict) pending attorney review. |
+| Oracle Cloud Deploy Kit, SEO & Play Store TWA | `manifest.webmanifest`, `sw.js`, `robots.txt`, `sitemap.xml`, `assetlinks.json.template` | `docker-compose.yml` hardened, `env_check.py`, `generate_pwa_icons.py` | SQLite/MySQL 8.4 CI | `test_env_check.py`, `test_brand_reducetaxpe.py` | `COMPLETE AND VERIFIED` | Real OCI creds, domain TLS/HSTS, Search Console & Play Console upload pending owner (`PLAYSTORE_TWA_CHECKLIST.md`). |
+| TDS Draft Workpaper (`.txt`) & Loss Summary Bar | `#btn-dl-tds-draft`, `#loss-ledger-summary` | `POST /api/v2/tds/draft-statement-text` | Tenant SQLite | `test_p29_complex_fixes.py`, `test_selenium_e2e.py` | `COMPLETE AND VERIFIED` | Draft only (`official_fvu_file=false`, `traces_filed=false`). |

@@ -1,4 +1,4 @@
-# TaxDesk / AutoCA robots.txt (Draft Release Candidate)
+# ReduceTaxPe robots.txt (Draft Release Candidate)
 # APIs, private vaults, CA firm workspaces, and admin routes must NEVER be indexed.
 User-agent: *
 Allow: /
