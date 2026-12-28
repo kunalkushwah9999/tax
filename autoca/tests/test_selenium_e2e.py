@@ -150,6 +150,11 @@ class TestSeleniumInteractiveE2E(unittest.TestCase):
                 wait.until(lambda d: "No carried-forward loss lots recorded yet." in d.find_element(By.ID, "loss-ledger-list").text)
                 self.assertIn("hidden", drv.find_element(By.ID, "loss-ledger-summary").get_attribute("class") or "")
 
+                # 5e. Live Commercial SaaS Draft GST Invoice Preview (live_payments_enabled=false)
+                drv.find_element(By.ID, "btn-saas-preview").click()
+                wait.until(lambda d: "live_payments_enabled=false" in d.find_element(By.ID, "saas-preview-result").text)
+                self.assertIn("NEEDS_VERIFICATION", drv.find_element(By.ID, "saas-preview-result").text)
+
                 # 6. Mobile 360x800 horizontal-overflow check across ALL 9 tabs (EN + HI toggle!)
                 drv.set_window_size(360, 800)
                 for tab_id in ("studio", "import", "optimizer", "planners", "ais", "notice", "gst", "firm", "vault"):

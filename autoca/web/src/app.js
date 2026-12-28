@@ -1828,6 +1828,23 @@ async function init() {
     });
   });
   $("btn-run-tds-qtr")?.addEventListener("click", () => runJsonTool("/api/v2/tds/quarterly-draft", "tds-qtr-input", "tds-qtr-result", (r) => `${r.summary.form_type} ${r.summary.quarter} (${r.summary.period}) · Rows: ${r.summary.entry_count} · Gross: ${formatInr(r.summary.total_gross_amount)} · Tax: ${formatInr(r.summary.total_tax_deducted_or_collected)} · traces_filed=${r.summary.claims.traces_filed}`, "btn-run-tds-qtr"));
+  $("btn-saas-preview")?.addEventListener("click", async () => {
+    await withButtonLock("btn-saas-preview", async () => {
+      const host = $("saas-preview-result");
+      if (!host) return;
+      try {
+        const r = await apiJson("POST", "/api/v2/saas/invoice-preview", {
+          plan_id: $("saas-plan-select")?.value || "PRO_ANNUAL",
+          billing_cycle: $("saas-cycle-select")?.value || "ANNUAL",
+        });
+        const inv = r.invoice;
+        host.className = "alert alert-info mono mt-sm";
+        host.textContent = `DRAFT INVOICE (${inv.plan_name}, ${inv.billing_cycle}) · Base: ${formatInr(inv.taxable_value)} · GST ${inv.gst_rate_pct}% (${inv.gst_rate_status}): ${formatInr(inv.gst_amount)} · Total: ${formatInr(inv.total_inr)} · live_payments_enabled=${inv.live_payments_enabled}`;
+      } catch (err) {
+        renderError(host, err.message);
+      }
+    });
+  });
   $("btn-validate-signoff")?.addEventListener("click", () => runJsonTool("/api/v2/ca/signoff-validate", "signoff-val-input", "signoff-val-result", (r) => `Format/Hash Valid: ${r.validation.format_and_hash_valid} · ICAI Verified: ${r.validation.icai_portal_udin_verified} · approved=${r.validation.claims.approved} · Issues: ${(r.validation.issues || []).join("; ") || "none"}`, "btn-validate-signoff"));
   $("btn-advisor-demo").addEventListener("click", async () => {
     try {

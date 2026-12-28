@@ -1109,10 +1109,34 @@
           </div>
           <div class="plan-box">
             <div class="plan-tier">CA Partner Desk (B2B2C)</div>
-            <div class="plan-price">₹18k–₹48k/yr</div>
-            <p class="muted">Multi-client workspace, document checklists, tamper-evident audit chains, and draft review escalation packets.</p>
+            <div class="plan-price">₹14,999–₹35,999/yr</div>
+            <p class="muted">Multi-client workspace, bulk triage-batch, document checklists, tamper-evident audit chains, and review escalation packets.</p>
           </div>
         </div>
+        <div class="grid-3 mt-md">
+          <div class="field">
+            <label for="saas-plan-select">Preview Plan (Draft — Payments OFF)</label>
+            <select id="saas-plan-select">
+              <option value="FREE">Free Forever (₹0)</option>
+              <option value="PRO_ANNUAL" selected>ReduceTaxPe Pro (₹999/yr)</option>
+              <option value="ELITE_ANNUAL">ReduceTaxPe Elite (₹1,999/yr)</option>
+              <option value="DUKAAN_GST_ANNUAL">Dukaan GST + ITR (₹2,999/yr)</option>
+              <option value="CA_STARTER_ANNUAL">CA Firm Starter (₹14,999/yr)</option>
+              <option value="CA_FIRM_ANNUAL">CA Firm Scale (₹35,999/yr)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="saas-cycle-select">Billing Cycle</label>
+            <select id="saas-cycle-select">
+              <option value="ANNUAL" selected>Annual</option>
+              <option value="MONTHLY">Monthly</option>
+            </select>
+          </div>
+          <div class="action-bar">
+            <button id="btn-saas-preview" type="button" class="btn btn-secondary btn-sm">Preview Draft GST Invoice</button>
+          </div>
+        </div>
+        <div id="saas-preview-result" class="alert hidden mt-sm mono" role="status" aria-live="polite"></div>
       </div>
     </section>
   </main>

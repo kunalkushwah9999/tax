@@ -125,6 +125,7 @@ from autoca.backend.planners import (  # noqa: E402
 )
 from autoca.backend.practice_v8 import SlidingWindowRateLimiter, build_compliance_calendar  # noqa: E402
 from autoca.backend.presets import list_presets  # noqa: E402
+from autoca.backend.saas_billing import check_entitlement, compute_plan_invoice, compute_saas_metrics, list_public_plans  # noqa: E402
 from autoca.backend.store_v3 import AuthError, AutoCAStoreV3  # noqa: E402
 from autoca.backend.verifier import EscalationLedger, cross_verify_return  # noqa: E402
 
@@ -678,6 +679,37 @@ class _Handler(BaseHTTPRequestHandler):
 
             if path == "/api/v2/stats" and self.command == "GET":
                 self._json(200, {"status": "NOT_REPRESENTATIVE", "claims": {"approved": False, "filing_ready": False}, "engines": self.server.registry.stats()})
+                return
+            if path == "/api/v2/saas/plans" and self.command == "GET":
+                self._json(200, list_public_plans())
+                return
+            if path == "/api/v2/saas/invoice-preview" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                res = compute_plan_invoice(
+                    str(body.get("plan_id") or ""),
+                    str(body.get("billing_cycle") or "ANNUAL"),
+                )
+                self._json(200, {"ok": True, "invoice": res})
+                return
+            if path == "/api/v2/saas/entitlement-check" and self.command == "POST":
+                body = parse_strict_json_bytes(raw)
+                usage = body.get("current_usage", 0)
+                if isinstance(usage, bool) or not isinstance(usage, int) or usage < 0:
+                    raise ValueError("current_usage must be a non-negative integer")
+                res = check_entitlement(
+                    str(body.get("plan_id") or "FREE"),
+                    str(body.get("feature") or ""),
+                    usage,
+                )
+                self._json(200, {"ok": True, "entitlement": res})
+                return
+            if path == "/api/v2/saas/metrics" and self.command == "GET":
+                u, _tok, _src = self._auth_user(require=True)
+                assert u is not None
+                if u["role"] != "FIRM_OWNER":
+                    raise AuthError(403, "FORBIDDEN", "Workspace owner role required for SaaS billing metrics")
+                # Honest zero-fake-revenue ledger readout until live PG integration activates (CMP-23).
+                self._json(200, {"ok": True, "metrics": compute_saas_metrics([], data_source="LIVE_LEDGER")})
                 return
             if path == "/api/v2/presets" and self.command == "GET":
                 self._json(200, {"presets": list_presets()})
