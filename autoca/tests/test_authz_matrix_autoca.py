@@ -84,6 +84,7 @@ DECLARED_API_PATHS: dict[str, str] = {
     "/api/v2/saas/invoice-preview": "public_stateless",
     "/api/v2/saas/entitlement-check": "public_stateless",
     "/api/v2/saas/metrics": "auth_owner_only",
+    "/api/v2/integrations/readiness": "auth_owner_only",
     "/api/v2/tasks": "auth_any",
     "/api/v2/tasks/": "auth_any",
     "/api/v2/tcs/compute": "public_stateless",

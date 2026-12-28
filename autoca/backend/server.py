@@ -123,6 +123,7 @@ from autoca.backend.planners import (  # noqa: E402
     generate_document_checklist,
     optimize_ctc_structure,
 )
+from autoca.backend.external_adapters import integrations_readiness  # noqa: E402
 from autoca.backend.practice_v8 import SlidingWindowRateLimiter, build_compliance_calendar  # noqa: E402
 from autoca.backend.presets import list_presets  # noqa: E402
 from autoca.backend.saas_billing import check_entitlement, compute_plan_invoice, compute_saas_metrics, list_public_plans  # noqa: E402
@@ -710,6 +711,13 @@ class _Handler(BaseHTTPRequestHandler):
                     raise AuthError(403, "FORBIDDEN", "Workspace owner role required for SaaS billing metrics")
                 # Honest zero-fake-revenue ledger readout until live PG integration activates (CMP-23).
                 self._json(200, {"ok": True, "metrics": compute_saas_metrics([], data_source="LIVE_LEDGER")})
+                return
+            if path == "/api/v2/integrations/readiness" and self.command == "GET":
+                u, _tok, _src = self._auth_user(require=True)
+                assert u is not None
+                if u["role"] != "FIRM_OWNER":
+                    raise AuthError(403, "FORBIDDEN", "Workspace owner role required for integration readiness")
+                self._json(200, {"ok": True, "readiness": integrations_readiness()})
                 return
             if path == "/api/v2/presets" and self.command == "GET":
                 self._json(200, {"presets": list_presets()})
