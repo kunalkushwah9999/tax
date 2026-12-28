@@ -29,6 +29,10 @@ def _money(val: Decimal) -> str:
 def compute_draft_invoice(plan_id: str, *, gst_rate: Decimal = Decimal("0.18"), sac: str = "998314") -> dict[str, Any]:
     if plan_id not in PLANS:
         raise ValueError(f"UNKNOWN_PLAN: {plan_id}")
+    if isinstance(gst_rate, bool) or not isinstance(gst_rate, Decimal) or gst_rate < Decimal("0") or gst_rate > Decimal("1"):
+        raise ValueError("INVALID_GST_RATE: must be Decimal in [0, 1]")
+    if not isinstance(sac, str) or not sac.isdigit():
+        raise ValueError("INVALID_SAC: digits only")
     base = PLANS[plan_id]["price_inr"]
     tax = (base * gst_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     total = base + tax
@@ -64,22 +68,35 @@ class FakePaymentGateway:
         return "CREATED"
 
     def handle_webhook(self, payload: bytes, signature_hex: str) -> dict[str, Any]:
-        expected = sign_webhook(self._secret, payload)
+        if not isinstance(payload, (bytes, bytearray)) or not isinstance(signature_hex, str):
+            return {"ok": False, "code": "INVALID_SIGNATURE"}
+        expected = sign_webhook(self._secret, bytes(payload))
         if not hmac.compare_digest(expected, signature_hex):
             return {"ok": False, "code": "INVALID_SIGNATURE"}
-        evt = json.loads(payload.decode("utf-8"))
-        eid = str(evt["event_id"])
+        try:
+            evt = json.loads(bytes(payload).decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return {"ok": False, "code": "INVALID_PAYLOAD"}
+        if not isinstance(evt, dict):
+            return {"ok": False, "code": "INVALID_PAYLOAD"}
+        eid = evt.get("event_id")
+        oid = evt.get("order_id")
+        kind = evt.get("type")
+        if not all(isinstance(x, str) and x.strip() for x in (eid, oid, kind)):
+            return {"ok": False, "code": "INVALID_PAYLOAD"}
         if eid in self._seen_events:
             return {"ok": True, "code": "DUPLICATE_IGNORED", "event_id": eid}
-        oid = str(evt["order_id"])
-        kind = str(evt["type"])
         cur = self.orders.get(oid)
         if cur is None:
             return {"ok": False, "code": "UNKNOWN_ORDER"}
         if kind == "PAYMENT_SUCCEEDED":
             if cur == "CREATED":
                 self.orders[oid] = "PAID"
+            elif cur == "PAID":
+                self._seen_events.add(eid)
+                return {"ok": True, "code": "ALREADY_PAID", "event_id": eid, "state": cur}
             elif cur == "REFUNDED":
+                self._seen_events.add(eid)
                 return {"ok": True, "code": "OUT_OF_ORDER_IGNORED", "state": cur}
         elif kind == "REFUND_SUCCEEDED":
             if cur != "PAID":

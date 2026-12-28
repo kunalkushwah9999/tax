@@ -10,7 +10,16 @@
   - Real interactive **Selenium Chromium E2E** (`autoca/tests/test_selenium_e2e.py`): **1/1 PASS (`2.175s`)** — Deep Check, Dukaan GST Cash-Saver, CA Firm signup + reload persistence (`HttpOnly` cookie), `triage-batch` 4-case workflow, zero storage/JS-cookie, mobile `360x800` overflow <= 4px, zero SEVERE console errors. (Note: host Debian `playwright` wheel lacks `cli.js`, so real Chromium+chromedriver via Selenium was used instead.)
   - CI hardened: added **`gateway-go-race`** job using verified immutable SHA `actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5 commit` (`2025-12-15T18:14:51Z`). `qa/check_ci_workflow.py`: `uses_count=8`, `unpinned_tag_actions=[]`. `scan_repo.py`: `CLEAN (0 findings)`.
   - Route coverage audit: `59/64` `autoca/backend/server.py` `/api/v2/` routes directly referenced in `autoca/web/src/*.js`; unlinked candidate routes for Wave 2: `/api/v2/plan/advance-tax`, `/api/v2/tds/quarterly-draft`, `/api/v2/ca/signoff-validate`, `/api/v2/losses/` (DELETE ledger), `/api/v2/stats`.
-- **Resume Commands:**
+- **PR #7 (`feat/whole-product-audit-1` -> `main`, UNMERGED):** https://github.com/kunalkushwah9999/tax/pull/7 — Wave 1 commit `895e158d7b1c7bfa3f54674332eff769f0b25af4` CI run **`52352277760`**: **4/4 jobs `SUCCESS`** (`verify`, `mysql-84-integration`, `container-build-smoke`, **`gateway-go-race`**).
+- **Completed in Wave 2:**
+  - `services/billing/billing.py`: strict `Decimal` GST rate `[0,1]` + numeric SAC + safe webhook JSON/dict/string validation + `ALREADY_PAID` idempotent branch (`3/3` OK).
+  - `services/notifications/mailer.py`: backup-code `count` bounds `[1,20]`, empty/non-string rejection, safe malformed-email masking (`2/2` OK).
+  - `services/docextract/service.py`: reject duplicate JSON keys (`DUPLICATE_JSON_KEY`), guard leading whitespace/tab/CR CSV formulas (`4/4` OK, **`6/6` mutants killed**).
+  - `services/assist/service.py`: case-insensitive PAN + hyphenated Aadhaar redaction (`4/4` OK, **`4/4` mutants killed**).
+  - `services/gateway_go/main.go`: graceful `SIGINT`/`SIGTERM` shutdown (`10s` drain) so persistent C++20 workers close cleanly (`go vet` + `go test -race` `3/3` OK, 400 batch `15.86 ms` `NOT_REPRESENTATIVE`).
+  - `autoca/web/`: wired `DELETE /api/v2/losses/{id}` button, `POST /api/v2/tds/quarterly-draft` accordion (`#btn-run-tds-qtr`, `traces_filed=false`), and `POST /api/v2/ca/signoff-validate` accordion (`#btn-validate-signoff`, `icai_portal_udin_verified=false`, `approved=false`) + `autocomplete` password hygiene (`62/64` routes wired directly in UI; remaining 2 are `advance-tax` via `runCompute` & internal `stats`).
+  - Expanded `autoca/tests/test_selenium_e2e.py`: added signoff-validate, quarterly TDS draft, loss lot Add->Delete round-trip, and **all 9 tabs** mobile `360x800` overflow check (`157/157` `autoca/tests` OK; `manifest OK: 100 file(s)`).
+  - Full master runner `integration/run_all_tests.py`: **`76/76 suites PASSED; skipped_not_run=0; failed=[]; elapsed=128.9s`** (`web/check_mutations` `44/44`, `web/node_tests` `15/15`, `qa/tests` `173/173`, `taxdesk/` seal `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` intact, `qa/release_gates.py` honestly `GATE_CLOSED` / `DRAFT ONLY`).
   - `python3 -I -B integration/run_all_tests.py`
   - `cd services/gateway_go && go vet ./... && go test -race -v ./...`
   - `python3 -I -B integration/scan_repo.py --all`

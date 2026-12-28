@@ -119,11 +119,36 @@ class TestSeleniumInteractiveE2E(unittest.TestCase):
                 js_cookie = drv.execute_script("return document.cookie;")
                 self.assertEqual(js_cookie, "")
 
-                # 6. Mobile 360x800 horizontal-overflow check
+                # 5b. Exercise CA Sign-Off Validator (honestly NEVER approves)
+                drv.execute_script("document.querySelector('#btn-validate-signoff').closest('details').open = true;")
+                drv.find_element(By.ID, "btn-validate-signoff").click()
+                wait.until(lambda d: "approved=false" in d.find_element(By.ID, "signoff-val-result").text)
+                sv_txt = drv.find_element(By.ID, "signoff-val-result").text
+                self.assertIn("ICAI Verified: false", sv_txt)
+                self.assertIn("Format/Hash Valid: false", sv_txt)
+
+                # 5c. Exercise Quarterly TDS Draft Summary (26Q Q1, NOT TRACES-filed)
+                drv.find_element(By.ID, "tab-lbl-gst").click()
+                drv.execute_script("document.querySelector('#btn-run-tds-qtr').closest('details').open = true;")
+                drv.find_element(By.ID, "btn-run-tds-qtr").click()
+                wait.until(lambda d: "traces_filed=false" in d.find_element(By.ID, "tds-qtr-result").text)
+                qtr_txt = drv.find_element(By.ID, "tds-qtr-result").text
+                self.assertIn("Rows: 2", qtr_txt)
+
+                # 5d. Loss ledger Add -> Delete round-trip on Vault tab
+                drv.find_element(By.ID, "tab-lbl-vault").click()
+                wait.until(lambda d: d.find_element(By.ID, "btn-add-loss").is_displayed())
+                drv.find_element(By.ID, "btn-add-loss").click()
+                wait.until(lambda d: len(d.find_elements(By.CSS_SELECTOR, "#loss-ledger-list button")) == 1)
+                drv.find_element(By.CSS_SELECTOR, "#loss-ledger-list button").click()
+                wait.until(lambda d: "No carried-forward loss lots recorded yet." in d.find_element(By.ID, "loss-ledger-list").text)
+
+                # 6. Mobile 360x800 horizontal-overflow check across ALL 9 tabs
                 drv.set_window_size(360, 800)
-                drv.execute_script("document.querySelector('#tab-lbl-studio').click();")
-                overflow = drv.execute_script("return document.documentElement.scrollWidth - window.innerWidth;")
-                self.assertLessEqual(overflow, 4, f"Mobile horizontal overflow: {overflow}px")
+                for tab_id in ("studio", "import", "optimizer", "planners", "ais", "notice", "gst", "firm", "vault"):
+                    drv.execute_script(f"document.querySelector('#tab-lbl-{tab_id}').click();")
+                    overflow = drv.execute_script("return document.documentElement.scrollWidth - window.innerWidth;")
+                    self.assertLessEqual(overflow, 4, f"Mobile horizontal overflow on tab {tab_id}: {overflow}px")
 
                 # 7. Zero SEVERE JS console errors
                 severe = [e for e in drv.get_log("browser") if e.get("level") == "SEVERE" and "favicon" not in e.get("message", "")]

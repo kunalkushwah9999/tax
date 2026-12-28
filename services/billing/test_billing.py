@@ -39,8 +39,29 @@ class BillingTests(unittest.TestCase):
         self.assertEqual(send({"event_id": "e1", "order_id": "ord_1", "type": "REFUND_SUCCEEDED"})["code"], "INVALID_STATE_TRANSITION")
         self.assertEqual(send({"event_id": "e2", "order_id": "ord_1", "type": "PAYMENT_SUCCEEDED"})["state"], "PAID")
         self.assertEqual(send({"event_id": "e2", "order_id": "ord_1", "type": "PAYMENT_SUCCEEDED"})["code"], "DUPLICATE_IGNORED")
+        self.assertEqual(send({"event_id": "e2b", "order_id": "ord_1", "type": "PAYMENT_SUCCEEDED"})["code"], "ALREADY_PAID")
         self.assertEqual(send({"event_id": "e3", "order_id": "ord_1", "type": "REFUND_SUCCEEDED"})["state"], "REFUNDED")
         self.assertEqual(send({"event_id": "e4", "order_id": "ord_1", "type": "PAYMENT_SUCCEEDED"})["code"], "OUT_OF_ORDER_IGNORED")
+
+    def test_invoice_and_webhook_input_guards(self) -> None:
+        from decimal import Decimal
+        with self.assertRaises(ValueError):
+            compute_draft_invoice("NO_SUCH_PLAN")
+        with self.assertRaises(ValueError):
+            compute_draft_invoice("INDIVIDUAL", gst_rate=Decimal("-0.01"))
+        with self.assertRaises(ValueError):
+            compute_draft_invoice("INDIVIDUAL", gst_rate=Decimal("1.5"))
+        with self.assertRaises(ValueError):
+            compute_draft_invoice("INDIVIDUAL", sac="ABC")
+        free = compute_draft_invoice("FREE")
+        self.assertEqual(free["total_inr"], "0.00")
+
+        sec = b"synthetic_test_secret_only"
+        gw = FakePaymentGateway(sec)
+        for bad in (b"{not json", b"[]", b'{"event_id":"x"}', b'{"event_id":"","order_id":"o","type":"PAYMENT_SUCCEEDED"}'):
+            res = gw.handle_webhook(bad, sign_webhook(sec, bad))
+            self.assertFalse(res["ok"])
+            self.assertEqual(res["code"], "INVALID_PAYLOAD")
 
 
 if __name__ == "__main__":

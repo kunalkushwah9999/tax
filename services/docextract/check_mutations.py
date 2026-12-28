@@ -15,8 +15,9 @@ MUTANTS = [
     ("M01_AUTO_APPLY_TRUE", "service.py", "\"auto_applied_to_return\": False,", "\"auto_applied_to_return\": True,", True),
     ("M02_ALLOW_FAILED_VALIDATION", "service.py", "and f[\"validation_status\"] != \"FAILED_VALIDATION\":", "and True:", True),
     ("M03_DROP_SIZE_CHECK", "service.py", "if len(raw) > MAX_INPUT_BYTES:", "if False:", True),
-    ("M04_DROP_CSV_FORMULA_FLAG", "service.py", "if isinstance(val, str) and val and val[0] in (\"=\", \"+\", \"-\", \"@\"):", "if False:", True),
+    ("M04_DROP_CSV_FORMULA_FLAG", "service.py", "if isinstance(val, str) and val and (val[0] in (\"=\", \"+\", \"-\", \"@\", \"\\t\", \"\\r\") or val.lstrip()[:1] in (\"=\", \"+\", \"-\", \"@\")):", "if False:", True),
     ("M05_ENABLE_OCR_BY_DEFAULT", "service.py", "\"ocr_enabled\": False,", "\"ocr_enabled\": True,", True),
+    ("M06_ALLOW_DUP_JSON_KEY", "service.py", "if k in obj:", "if False:", True),
 ]
 
 

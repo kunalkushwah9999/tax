@@ -49,15 +49,16 @@ class DocExtractTests(unittest.TestCase):
     def test_hostile_inputs_rejected_cleanly(self) -> None:
         self.assertEqual(extract_structured_json(b"[" * 1)["code"], "INVALID_JSON")
         self.assertEqual(extract_structured_json(b"[]")["code"], "UNRECOGNISED_LAYOUT")
+        self.assertEqual(extract_structured_json(b'{"pan":"AAAAA0000A","pan":"ZZZZZ9999Z"}')["code"], "DUPLICATE_JSON_KEY")
         self.assertEqual(extract_structured_json(b"x" * (MAX_INPUT_BYTES + 1))["code"], "FILE_TOO_LARGE")
         self.assertEqual(extract_broker_csv(b"a,b\n\x00,1\n")["code"], "HOSTILE_BINARY_CONTENT")
         self.assertEqual(extract_pdf_document(b"NOTPDF")["code"], "NOT_A_PDF")
 
     def test_csv_formula_injection_flagged_for_review(self) -> None:
-        raw = b"symbol,qty\n=cmd|' /C calc'!A0,10\n"
-        out = extract_broker_csv(raw)
-        self.assertTrue(out["ok"])
-        self.assertEqual(out["fields"][0]["validation_status"], "FAILED_VALIDATION")
+        for payload in (b"symbol,qty\n=cmd|' /C calc'!A0,10\n", b"symbol,qty\n =SUM(1,2),10\n", b"symbol,qty\n\t@cmd,10\n"):
+            out = extract_broker_csv(payload)
+            self.assertTrue(out["ok"])
+            self.assertEqual(out["fields"][0]["validation_status"], "FAILED_VALIDATION")
 
     def test_pdf_text_pattern_and_200_doc_timing_not_representative(self) -> None:
         pdf = _tiny_pdf("PAN AAAAA0000A FY 2025-26 Gross Salary 12,00,000.00 Total TDS 50,000.00")

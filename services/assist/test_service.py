@@ -66,6 +66,7 @@ class AssistLayerTests(unittest.TestCase):
         ids = {h["rule_id"] for h in hints}
         self.assertTrue({"AST-001", "AST-002", "AST-003", "AST-999"}.issubset(ids))
         self.assertEqual(redact_pii("PAN ZZZZZ9999Z"), "PAN [REDACTED_PAN]")
+        self.assertEqual(redact_pii("pan zzzzz9999z id 2345-6789-0123"), "pan [REDACTED_PAN] id [REDACTED_AADHAAR]")
 
 
 if __name__ == "__main__":
