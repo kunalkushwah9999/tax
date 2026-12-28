@@ -684,6 +684,23 @@ class TestSurchargeFY2526(unittest.TestCase):
             self.assertEqual(out_ok["status"], "CALCULATED_UNAPPROVED")
             self.assertEqual(out_ok["results"]["surcharge_amount"], "138000.00")
 
+    def test_f05_dividend_fallback_warning_and_explicit_suppression(self) -> None:
+        base = {
+            "period": "FY2025-26",
+            "act": "ITA_1961",
+            "regime": "NEW",
+            "total_income": "25000000.00",
+            "normal_rate_tax": "6500000.00",
+            "special_rate_tax_by_bucket": {"DIVIDEND": "300000.00"},
+        }
+        res_fb = rm.run(base)
+        self.assertEqual(res_fb["status"], "CALCULATED_UNAPPROVED")
+        self.assertTrue(any("DIVIDEND_SLAB_RATE_FALLBACK_HEURISTIC" in w for w in res_fb["warnings"]))
+
+        res_exp = rm.run({**base, "capped_15_income": "1000000.00"})
+        self.assertEqual(res_exp["status"], "CALCULATED_UNAPPROVED")
+        self.assertFalse(any("DIVIDEND_SLAB_RATE_FALLBACK_HEURISTIC" in w for w in res_exp["warnings"]))
+
 
 if __name__ == "__main__":
     unittest.main()

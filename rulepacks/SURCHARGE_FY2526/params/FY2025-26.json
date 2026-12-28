@@ -234,7 +234,7 @@
       "citation_2025": "UNMAPPED",
       "source_ref": "DEV04_SECONDARY_SURCHARGE_BOUNDARY_NOTES",
       "reading_level": "SECONDARY_SOURCE",
-      "note": "Statutory flat tax rates used only when caller omits tax_at_thresholds / capped_15_income."
+      "note": "Special-rate buckets use statutory flat rates. DIVIDEND is NOT a flat 30% tax (post-FA 2020 domestic dividends are taxed at slab rates; only surcharge is capped at 15%). The 0.30 DIVIDEND entry is a top-marginal-slab fallback heuristic used ONLY when caller omits capped_15_income — triggers DIVIDEND_SLAB_RATE_FALLBACK_HEURISTIC warning. Pass explicit capped_15_income from LIABILITY/ASSEMBLER."
     },
     "RD-SUR-01": {
       "id": "RD-SUR-01",

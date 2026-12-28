@@ -794,6 +794,11 @@ def run(doc: Any, params: dict[str, Any] | None = None, readings: dict[str, str]
         (Fraction(Decimal(r["lower"])) for r_name, r_list in bands_by_regime_raw.items() for r in r_list),
         default=Fraction(0),
     )
+    if capped_15_income_explicit is None and special_by_bucket.get("DIVIDEND", Fraction(0)) > 0:
+        warnings.append(
+            "DIVIDEND_SLAB_RATE_FALLBACK_HEURISTIC: DIVIDEND is taxed at slab rates (not flat 30%); "
+            "omitting capped_15_income triggers top-marginal-rate heuristic estimation."
+        )
     if capped_15_income_explicit is None and core["capped_15_tax_exact"] > 0 and any(low < total_income for low, _u, rt in bands if rt > capped_15_max_rate):
         other_rd_01 = "USE_TOTAL_INCOME_THRESHOLD" if rd_01 == "ESTIMATE_CAPPED_INCOME_FROM_TAX" else "ESTIMATE_CAPPED_INCOME_FROM_TAX"
         alt_01 = _compute_core_exact(
