@@ -10,8 +10,8 @@ import hmac
 import secrets
 from typing import Any
 
-ANTI_PHISHING_EN = "TaxDesk/LowTax will never ask for your e-filing password or OTP over phone or chat."
-ANTI_PHISHING_HI = "TaxDesk/LowTax kabhi bhi phone ya chat par aapka e-filing password ya OTP nahi maangega."
+ANTI_PHISHING_EN = "ReduceTaxPe will never ask for your e-filing password or OTP over phone or chat."
+ANTI_PHISHING_HI = "ReduceTaxPe kabhi bhi phone ya chat par aapka e-filing password ya OTP nahi maangega."
 RESET_GENERIC_MSG = "If that email is registered, a recovery notice will arrive shortly."
 
 

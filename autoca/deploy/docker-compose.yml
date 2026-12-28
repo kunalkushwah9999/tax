@@ -5,6 +5,14 @@ services:
       dockerfile: autoca/deploy/Dockerfile
     restart: unless-stopped
     read_only: true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    mem_limit: 1g
+    # Uncomment on OCI VM after populating /etc/autoca/autoca.env (chmod 0600)
+    # and verifying with: python3 -I -B autoca/deploy/env_check.py /etc/autoca/autoca.env
+    # env_file:
+    #   - /etc/autoca/autoca.env
     tmpfs:
       - /tmp
     volumes:
@@ -12,6 +20,11 @@ services:
     network_mode: "host"
     security_opt:
       - no-new-privileges:true
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   autoca_data:

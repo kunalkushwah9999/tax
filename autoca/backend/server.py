@@ -506,7 +506,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._err(405, "METHOD_NOT_ALLOWED", "GET only")
             return True
         if path == "/favicon.ico":
-            svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#0b4f4a"/><text x="4" y="12" font-size="11" font-family="sans-serif" font-weight="bold" fill="#fff">A</text></svg>'
+            svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#1d4ed8"/><text x="4" y="12" font-size="11" font-family="sans-serif" font-weight="bold" fill="#fff">R</text></svg>'
             self._send(200, svg, "image/svg+xml", is_api=False)
             return True
         rel = "index.html" if path in ("/", "/index.html") else unquote(path.lstrip("/"))

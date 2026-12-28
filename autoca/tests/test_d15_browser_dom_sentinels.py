@@ -43,7 +43,8 @@ class TestD15BrowserDomSentinels(unittest.TestCase):
             )
             self.assertEqual(res.returncode, 0, res.stderr)
             dom = res.stdout
-            # 1. Draft banner + clean LowTax title + core D12/D13 markers rendered in real browser DOM
+            # 1. Draft banner + clean ReduceTaxPe title + core D12/D13 markers rendered in real browser DOM
+            self.assertIn("ReduceTaxPe", dom)
             self.assertIn("DRAFT preview", dom)
             self.assertIn("pdf-review-gate", dom)
             self.assertIn("privacy-facts-card", dom)
