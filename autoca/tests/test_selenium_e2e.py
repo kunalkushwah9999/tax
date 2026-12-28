@@ -119,7 +119,10 @@ class TestSeleniumInteractiveE2E(unittest.TestCase):
                 js_cookie = drv.execute_script("return document.cookie;")
                 self.assertEqual(js_cookie, "")
 
-                # 5b. Exercise CA Sign-Off Validator (honestly NEVER approves)
+                # 5b. Exercise CA Sign-Off Validator (honestly NEVER approves) & Owner SaaS Metrics (honest LIVE_LEDGER 0)
+                drv.find_element(By.ID, "btn-saas-metrics").click()
+                wait.until(lambda d: "source=LIVE_LEDGER" in d.find_element(By.ID, "saas-metrics-result").text)
+                self.assertIn("MRR=₹0.00", drv.find_element(By.ID, "saas-metrics-result").text.replace("Rs ", "₹"))
                 drv.execute_script("document.querySelector('#btn-validate-signoff').closest('details').open = true;")
                 drv.find_element(By.ID, "btn-validate-signoff").click()
                 wait.until(lambda d: "approved=false" in d.find_element(By.ID, "signoff-val-result").text)
@@ -149,6 +152,13 @@ class TestSeleniumInteractiveE2E(unittest.TestCase):
                 drv.find_element(By.CSS_SELECTOR, "#loss-ledger-list button").click()
                 wait.until(lambda d: "No carried-forward loss lots recorded yet." in d.find_element(By.ID, "loss-ledger-list").text)
                 self.assertIn("hidden", drv.find_element(By.ID, "loss-ledger-summary").get_attribute("class") or "")
+
+                # 5e. Live Commercial SaaS Draft GST Invoice & Entitlement Preview (live_payments_enabled=false)
+                drv.find_element(By.ID, "btn-saas-preview").click()
+                wait.until(lambda d: "live_payments_enabled=false" in d.find_element(By.ID, "saas-preview-result").text)
+                self.assertIn("NEEDS_VERIFICATION", drv.find_element(By.ID, "saas-preview-result").text)
+                drv.find_element(By.ID, "btn-saas-entitlement").click()
+                wait.until(lambda d: "allowed=" in d.find_element(By.ID, "saas-entitlement-result").text)
 
                 # 6. Mobile 360x800 horizontal-overflow check across ALL 9 tabs (EN + HI toggle!)
                 drv.set_window_size(360, 800)
