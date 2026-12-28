@@ -76,6 +76,49 @@ class TestReduceTaxPeBrandAndPwa(unittest.TestCase):
             w, h = struct.unpack(">II", png[16:24])
             self.assertEqual((w, h), (sz, sz))
 
+    def test_live_http_pwa_seo_mimes_and_template_blocked(self) -> None:
+        import http.client
+        import sys
+        import threading
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
+        from autoca.backend.server import create_server
+
+        srv = create_server(host="127.0.0.1", port=0, db_path=":memory:", pool_size=1, pbkdf2_iterations=500, secure_cookies=False)
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        try:
+            def _get(p: str) -> tuple[int, str]:
+                c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+                c.request("GET", p)
+                r = c.getresponse()
+                r.read()
+                ct = r.getheader("Content-Type") or ""
+                c.close()
+                return r.status, ct
+
+            st_sw, ct_sw = _get("/sw.js")
+            self.assertEqual(st_sw, 200)
+            self.assertIn("javascript", ct_sw)
+            st_man, ct_man = _get("/manifest.webmanifest")
+            self.assertEqual(st_man, 200)
+            self.assertIn("manifest+json", ct_man)
+            st_rob, _ = _get("/robots.txt")
+            self.assertEqual(st_rob, 200)
+            st_sm, _ = _get("/sitemap.xml")
+            self.assertEqual(st_sm, 200)
+            st_fav, ct_fav = _get("/favicon.ico")
+            self.assertEqual(st_fav, 200)
+            self.assertIn("svg+xml", ct_fav)
+            # Unconfigured .template files must never be exposed publicly
+            st_tpl, _ = _get("/.well-known/assetlinks.json.template")
+            self.assertEqual(st_tpl, 404)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            srv.store.close()
+            srv.registry.close()
+
 
 if __name__ == "__main__":
     unittest.main()

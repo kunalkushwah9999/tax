@@ -511,7 +511,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(200, svg, "image/svg+xml", is_api=False)
             return True
         rel = "index.html" if path in ("/", "/index.html") else unquote(path.lstrip("/"))
-        if ".." in rel or "\\" in rel or "\x00" in rel:
+        if ".." in rel or "\\" in rel or "\x00" in rel or rel.endswith(".template"):
             self._err(404, "NOT_FOUND", "Not found")
             return True
         target = (self.server.web_dir / rel).resolve()
