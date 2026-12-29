@@ -132,7 +132,11 @@ class LossLedger:
             "STCG": frozenset({"STCL", "UNABSORBED_DEPRECIATION"}),
             "LTCG": frozenset({"STCL", "LTCL", "UNABSORBED_DEPRECIATION"}),
         }
-        allowed_types = compatible.get(head, frozenset())
+        if head not in compatible:
+            raise ValueError(f"Unsupported target_head: {target_head!r}")
+        if reg not in ("NEW", "OLD"):
+            raise ValueError(f"Unsupported regime: {regime!r} (expected NEW or OLD)")
+        allowed_types = compatible[head]
 
         # Deterministic FIFO ordering: earliest finite expiry first, indefinite last, then lot_id
         for lot in sorted(self._lots.values(), key=lambda x: (99999 if x.expiry_fy_start is None else x.expiry_fy_start, x.lot_id)):

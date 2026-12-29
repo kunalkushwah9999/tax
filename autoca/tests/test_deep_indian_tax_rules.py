@@ -12,6 +12,8 @@ import sys
 import threading
 import unittest
 
+from unittest.mock import patch
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -19,7 +21,9 @@ if str(REPO_ROOT) not in sys.path:
 from autoca.backend.advanced_tax_ai import check_15g_15h_and_197  # noqa: E402
 from autoca.backend.complex_solver import _hist_slab_tax_with_cess  # noqa: E402
 from autoca.backend.doc_parser import parse_cas_text, parse_form16_text  # noqa: E402
+from autoca.backend.egress import scrub_nested  # noqa: E402
 from autoca.backend.engine_pool import CppEngineRegistry  # noqa: E402
+from autoca.backend.export_html import render_a4_report  # noqa: E402
 from autoca.backend.gst_engine import (  # noqa: E402
     build_quarterly_tds_summary,
     build_tds_draft_statement_text,
@@ -27,10 +31,13 @@ from autoca.backend.gst_engine import (  # noqa: E402
     reconcile_gstr2b_and_3b,
     validate_einvoice_inv01_draft,
 )
+from autoca.backend.importers import parse_form16_payload  # noqa: E402
 from autoca.backend.intelligence import optimize_return  # noqa: E402
+from autoca.backend.loss_ledger import LossLedger  # noqa: E402
 from autoca.backend.planners import build_advance_tax_schedule  # noqa: E402
 from autoca.backend.saas_billing import compute_saas_metrics, verify_webhook_event  # noqa: E402
 from autoca.backend.server import create_server  # noqa: E402
+from autoca.backend.store_v3 import AuthError, AutoCAStoreV3  # noqa: E402
 from autoca.backend.tds_recon import _to_paise_pos  # noqa: E402
 from autoca.backend.verifier import cross_verify_return  # noqa: E402
 
@@ -268,6 +275,56 @@ class TestDeepIndianTaxRules(unittest.TestCase):
         self.assertEqual(env["AUTOCA_PORT"], "8801")
         self.assertEqual(env["AUTOCA_WORKERS"], "4")
         self.assertEqual(env["AUTOCA_TRUST_PROXY_IP"], "true")
+
+    def test_09_login_unknown_email_uses_precomputed_dummy_hash_without_lock_stall(self) -> None:
+        st = AutoCAStoreV3(db_path=":memory:", pbkdf2_iterations=1000)
+        try:
+            with patch("autoca.backend.store_v3.hash_password", side_effect=AssertionError("must not hash inside login lock")):
+                with self.assertRaises(AuthError) as ctx:
+                    st.login("nobody@example.invalid", "Synthetic" + "Pass#99999")
+            self.assertEqual(ctx.exception.status, 401)
+            # Also check authenticate() keeps session valid while throttling last_seen_ms write amplification
+            reg = st.register("u@example.invalid", "Synthetic" + "Pass#12345", "Unit")
+            u1 = st.authenticate(reg["access_token"])
+            self.assertIsNotNone(u1)
+            with st._lock:
+                ls1 = st._conn.execute("SELECT last_seen_ms FROM sessions LIMIT 1").fetchone()[0]
+            u2 = st.authenticate(reg["access_token"])
+            self.assertIsNotNone(u2)
+            with st._lock:
+                ls2 = st._conn.execute("SELECT last_seen_ms FROM sessions LIMIT 1").fetchone()[0]
+            self.assertEqual(ls1, ls2)
+        finally:
+            st.close()
+
+    def test_10_scrub_nested_masks_aadhaar_and_phone_but_preserves_money(self) -> None:
+        synth_aadhaar = "2000 " + "0000 " + "0001"
+        synth_phone = "60000" + "00001"
+        cleaned = scrub_nested({
+            "notes": f"Call {synth_phone} ref {synth_aadhaar}",
+            "huge_amount": "9000000000.00",
+        })
+        self.assertNotIn("0000 0001", cleaned["notes"])
+        self.assertNotIn(synth_phone, cleaned["notes"])
+        self.assertEqual(cleaned["huge_amount"], "9000000000.00")
+
+    def test_11_loss_ledger_csv_bool_and_a4_reducetaxpe_brand(self) -> None:
+        led = LossLedger()
+        led.register_loss(lot_id="L1", origin_fy="FY2023-24", loss_type="STCL", amount="50000.00")
+        with self.assertRaises(ValueError):
+            led.apply_setoff(claim_id="CL_TYPO", target_fy="FY2025-26", target_head="STCG_TYPO", available_gain="10000.00")
+        with self.assertRaises(ValueError):
+            led.apply_setoff(claim_id="CL_TYPO", target_fy="FY2025-26", target_head="STCG", available_gain="10000.00", regime="MID")
+        # Claim ID must NOT have been burned by validation failures!
+        ok_res = led.apply_setoff(claim_id="CL_TYPO", target_fy="FY2025-26", target_head="STCG", available_gain="10000.00", regime="NEW")
+        self.assertEqual(ok_res["total_utilized"], "10000.00")
+        # CSV Form 16 importer rejects invalid metro_city string (matches JSON strictness)
+        with self.assertRaises(ValueError):
+            parse_form16_payload("field,amount\nmetro_city,maybe\n", fmt="csv")
+        # A4 report carries ReduceTaxPe brand + AutoCA v9 identifier
+        html = render_a4_report({"id": "ac_test", "engine_result": {"period": "FY2025-26", "by_regime": {}}, "optimizer": {}, "ca_escalation": {}})
+        self.assertIn("ReduceTaxPe", html)
+        self.assertIn("AutoCA v9", html)
 
 
 if __name__ == "__main__":
