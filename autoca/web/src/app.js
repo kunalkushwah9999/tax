@@ -2198,13 +2198,71 @@ async function init() {
   $("auth-login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
-      await apiJson("POST", "/api/v2/auth/login", { email: $("log-email").value.trim(), password: $("log-pass").value });
+      const loginBody = { email: $("log-email").value.trim(), password: $("log-pass").value };
+      const totpVal = ($("log-totp")?.value || "").trim();
+      if (totpVal) loginBody.totp_code = totpVal;
+      await apiJson("POST", "/api/v2/auth/login", loginBody);
       await refreshAuth();
       if ($("log-pass")) $("log-pass").value = "";
+      if ($("log-totp")) $("log-totp").value = "";
       await refreshVault();
       await refreshFirm();
     } catch (err) {
       $("auth-msg").textContent = err.message;
+    }
+  });
+  $("btn-totp-status")?.addEventListener("click", async () => {
+    const host = $("totp-result");
+    if (!host) return;
+    try {
+      const r = await apiJson("GET", "/api/v2/auth/totp/status");
+      host.className = `alert ${r.enabled ? "alert-ok" : "alert-info"} mono mt-sm`;
+      host.textContent = `2FA enabled=${Boolean(r.enabled)} · backup_codes_remaining=${Number(r.backup_codes_remaining || 0)}`;
+    } catch (err) {
+      renderError(host, err.message);
+    }
+  });
+  $("btn-totp-setup")?.addEventListener("click", async () => {
+    const host = $("totp-result");
+    if (!host) return;
+    try {
+      const r = await apiJson("POST", "/api/v2/auth/totp/setup", {});
+      host.className = "alert alert-info mono mt-sm";
+      host.textContent = `Add secret to authenticator app: ${r.secret_b32} · Enter passphrase + 6-digit code below and click Enable 2FA.`;
+    } catch (err) {
+      renderError(host, err.message);
+    }
+  });
+  $("btn-totp-enable")?.addEventListener("click", async () => {
+    const host = $("totp-result");
+    if (!host) return;
+    try {
+      const r = await apiJson("POST", "/api/v2/auth/totp/enable", {
+        password: $("totp-pass")?.value || "",
+        code: ($("totp-code")?.value || "").trim(),
+      });
+      if ($("totp-pass")) $("totp-pass").value = "";
+      if ($("totp-code")) $("totp-code").value = "";
+      host.className = "alert alert-ok mono mt-sm";
+      host.textContent = `2FA ENABLED. Save single-use backup codes safely now (shown once): ${(r.backup_codes || []).join(", ")}`;
+    } catch (err) {
+      renderError(host, err.message);
+    }
+  });
+  $("btn-totp-disable")?.addEventListener("click", async () => {
+    const host = $("totp-result");
+    if (!host) return;
+    try {
+      await apiJson("POST", "/api/v2/auth/totp/disable", {
+        password: $("totp-pass")?.value || "",
+        code: ($("totp-code")?.value || "").trim(),
+      });
+      if ($("totp-pass")) $("totp-pass").value = "";
+      if ($("totp-code")) $("totp-code").value = "";
+      host.className = "alert alert-warn mono mt-sm";
+      host.textContent = "2FA disabled for this account.";
+    } catch (err) {
+      renderError(host, err.message);
     }
   });
   $("btn-logout").addEventListener("click", async () => {

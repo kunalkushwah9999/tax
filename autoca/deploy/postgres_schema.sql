@@ -20,6 +20,10 @@ CREATE TABLE IF NOT EXISTS users (
     role TEXT NOT NULL CHECK (role IN ('OWNER', 'FIRM_OWNER', 'STAFF')),
     failed_logins INTEGER NOT NULL DEFAULT 0,
     locked_until_ms BIGINT NOT NULL DEFAULT 0,
+    totp_secret_enc TEXT NOT NULL DEFAULT '',
+    totp_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    totp_backup_hashes JSONB NOT NULL DEFAULT '[]'::jsonb,
+    totp_last_step BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -84,6 +88,32 @@ CREATE TABLE IF NOT EXISTS audit_events (
     PRIMARY KEY (tenant_id, seq)
 );
 
+CREATE TABLE IF NOT EXISTS billing_orders (
+    tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    order_id TEXT PRIMARY KEY,
+    plan_id TEXT NOT NULL,
+    billing_cycle TEXT NOT NULL CHECK (billing_cycle IN ('ANNUAL', 'MONTHLY')),
+    amount_paise BIGINT NOT NULL CHECK (amount_paise >= 0),
+    tax_paise BIGINT NOT NULL CHECK (tax_paise >= 0),
+    total_paise BIGINT NOT NULL CHECK (total_paise > 0),
+    currency CHAR(3) NOT NULL DEFAULT 'INR',
+    receipt TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('CREATED', 'PAID', 'FAILED', 'REFUNDED')),
+    provider TEXT NOT NULL DEFAULT 'razorpay',
+    pg_order_id TEXT UNIQUE,
+    pg_payment_id TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS billing_webhook_events (
+    event_id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    pg_order_id TEXT,
+    outcome TEXT NOT NULL,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Strict Row-Level Security (connection must run: SELECT set_config('app.tenant_id', $1, true);)
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users FORCE ROW LEVEL SECURITY;
@@ -95,6 +125,8 @@ ALTER TABLE saved_returns ENABLE ROW LEVEL SECURITY;
 ALTER TABLE saved_returns FORCE ROW LEVEL SECURITY;
 ALTER TABLE audit_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit_events FORCE ROW LEVEL SECURITY;
+ALTER TABLE billing_orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing_orders FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS users_tenant_iso ON users;
 CREATE POLICY users_tenant_iso ON users USING (tenant_id = current_setting('app.tenant_id', true));
@@ -110,6 +142,11 @@ CREATE POLICY returns_tenant_iso ON saved_returns USING (tenant_id = current_set
 
 DROP POLICY IF EXISTS audit_tenant_iso ON audit_events;
 CREATE POLICY audit_tenant_iso ON audit_events USING (tenant_id = current_setting('app.tenant_id', true));
+
+DROP POLICY IF EXISTS billing_orders_tenant_iso ON billing_orders;
+CREATE POLICY billing_orders_tenant_iso ON billing_orders
+    USING (tenant_id = current_setting('app.tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.tenant_id', true));
 
 -- Append-only immutability guard for audit_events (blocks UPDATE / DELETE)
 CREATE OR REPLACE FUNCTION prevent_audit_mutation() RETURNS TRIGGER AS $$
@@ -130,3 +167,6 @@ CREATE TRIGGER trg_audit_no_delete BEFORE DELETE ON audit_events
 CREATE INDEX IF NOT EXISTS idx_pg_clients_tenant_status ON clients(tenant_id, status, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_pg_returns_tenant_created ON saved_returns(tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_pg_returns_tenant_client ON saved_returns(tenant_id, client_id);
+CREATE INDEX IF NOT EXISTS idx_pg_billing_orders_tenant_created ON billing_orders(tenant_id, created_at DESC, order_id DESC);
+CREATE INDEX IF NOT EXISTS idx_pg_billing_orders_pg_order ON billing_orders(pg_order_id);
+CREATE INDEX IF NOT EXISTS idx_pg_billing_orders_pg_payment ON billing_orders(pg_payment_id);

@@ -989,7 +989,12 @@ class _Handler(BaseHTTPRequestHandler):
                     self._json(429, format_error_body("RATE_LIMITED", f"Too many auth requests; retry in {retry_au}s", self._req_id), {"Retry-After": str(retry_au)})
                     return
                 body = parse_strict_json_bytes(raw)
-                res = self.server.store.login(str(body.get("email") or ""), str(body.get("password") or ""))
+                totp_in = body.get("totp_code")
+                res = self.server.store.login(
+                    str(body.get("email") or ""),
+                    str(body.get("password") or ""),
+                    totp_code=(str(totp_in) if totp_in is not None else None),
+                )
                 out = filter_response("auth_session", {
                     "ok": True,
                     "user": serialize_user(res["user"]),
@@ -997,6 +1002,41 @@ class _Handler(BaseHTTPRequestHandler):
                     "step_up_active": False,
                 })
                 self._json(200, out, self._auth_response_headers(res["access_token"]))
+                return
+            if path == "/api/v2/auth/totp/status" and self.command == "GET":
+                u, _tok, _src = self._auth_user(require=True)
+                assert u is not None
+                self._json(200, self.server.store.totp_status(u["tenant_id"], u["id"]))
+                return
+            if path == "/api/v2/auth/totp/setup" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                self._json(200, self.server.store.totp_setup(u["tenant_id"], u["id"]))
+                return
+            if path == "/api/v2/auth/totp/enable" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                body = parse_strict_json_bytes(raw)
+                self._json(200, self.server.store.totp_enable(
+                    u["tenant_id"],
+                    u["id"],
+                    str(body.get("password") or ""),
+                    str(body.get("code") or ""),
+                ))
+                return
+            if path == "/api/v2/auth/totp/disable" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                body = parse_strict_json_bytes(raw)
+                self._json(200, self.server.store.totp_disable(
+                    u["tenant_id"],
+                    u["id"],
+                    str(body.get("password") or ""),
+                    str(body.get("code") or ""),
+                ))
                 return
             if path == "/api/v2/auth/logout" and self.command == "POST":
                 _u, tok, src = self._auth_user(require=False)

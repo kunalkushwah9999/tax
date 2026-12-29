@@ -17,6 +17,13 @@ from typing import Any
 from .egress import IDLE_TIMEOUT_MS, STEP_UP_WINDOW_MS, mask_pan as _egress_mask_pan, scrub_text as _scrub_text
 from .jobs_v8 import DurableJobQueue
 from .kms_envelope import KmsProvider, LocalEnvKekProvider
+from .totp import (
+    build_otpauth_uri,
+    consume_backup_code,
+    generate_backup_codes,
+    generate_totp_secret,
+    verify_totp_code,
+)
 
 ZERO_HEX64 = "0" * 64
 RE_EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,24}$")
@@ -317,6 +324,15 @@ class AutoCAStoreV3:
             self._conn.execute("ALTER TABLE sessions ADD COLUMN last_seen_ms INTEGER NOT NULL DEFAULT 0")
         if "step_up_ms" not in scols:
             self._conn.execute("ALTER TABLE sessions ADD COLUMN step_up_ms INTEGER NOT NULL DEFAULT 0")
+        ucols = {str(r[1]) for r in self._conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "totp_secret_enc" not in ucols:
+            self._conn.execute("ALTER TABLE users ADD COLUMN totp_secret_enc TEXT NOT NULL DEFAULT ''")
+        if "totp_enabled" not in ucols:
+            self._conn.execute("ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0")
+        if "totp_backup_hashes" not in ucols:
+            self._conn.execute("ALTER TABLE users ADD COLUMN totp_backup_hashes TEXT NOT NULL DEFAULT '[]'")
+        if "totp_last_step" not in ucols:
+            self._conn.execute("ALTER TABLE users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0")
         idx_cols = [str(r[2]) for r in self._conn.execute("PRAGMA index_info(idx_clients_tenant_updated)").fetchall()]
         if idx_cols != ["tenant_id", "updated_at", "id"]:
             self._conn.execute("DROP INDEX IF EXISTS idx_clients_tenant_updated")
@@ -417,7 +433,7 @@ class AutoCAStoreV3:
             "user": {"id": uid, "email": email_lc, "display_name": display_name[:100], "role": role, "tenant_id": tid, "tenant_kind": kind, "workspace_name": wname},
         }
 
-    def login(self, email: str, password: str) -> dict[str, Any]:
+    def login(self, email: str, password: str, *, totp_code: str | None = None) -> dict[str, Any]:
         email_lc = email.strip().lower()
         now_ms = int(time.time() * 1000)
         with self._lock:
@@ -448,6 +464,31 @@ class AutoCAStoreV3:
                 self._conn.execute("UPDATE users SET failed_logins = ?, locked_until_ms = ? WHERE id = ?", (fails, lock_until, row_id))
                 self._audit_locked(str(fresh["tenant_id"]), row_id, "auth.login_failed", row_id, f"fails={fails}")
                 raise AuthError(401, "INVALID_CREDENTIALS", "Invalid email or passphrase")
+            audit_detail = "ok"
+            if int(fresh["totp_enabled"] or 0) == 1:
+                supplied = str(totp_code or "").strip()
+                if not supplied:
+                    raise AuthError(401, "TOTP_REQUIRED", "6-digit authenticator code or backup recovery code required")
+                tid_f = str(fresh["tenant_id"])
+                dek = self._get_or_create_dek_locked(tid_f)
+                aad = f"{tid_f}:totp:{row_id}".encode("utf-8")
+                secret_b32 = _etm_decrypt(dek, str(fresh["totp_secret_enc"] or ""), aad).decode("ascii")
+                ok_totp, new_step = verify_totp_code(secret_b32, supplied, last_step=int(fresh["totp_last_step"] or 0))
+                if ok_totp:
+                    self._conn.execute("UPDATE users SET totp_last_step = ? WHERE id = ?", (new_step, row_id))
+                    audit_detail = "totp_ok"
+                else:
+                    hashes = json.loads(str(fresh["totp_backup_hashes"] or "[]"))
+                    ok_bk, rem_hashes = consume_backup_code(supplied, hashes if isinstance(hashes, list) else [])
+                    if ok_bk:
+                        self._conn.execute("UPDATE users SET totp_backup_hashes = ? WHERE id = ?", (json.dumps(rem_hashes), row_id))
+                        audit_detail = "totp_backup_used"
+                    else:
+                        fails = int(fresh["failed_logins"]) + 1
+                        lock_until = (int(time.time() * 1000) + 15 * 60 * 1000) if fails >= 5 else 0
+                        self._conn.execute("UPDATE users SET failed_logins = ?, locked_until_ms = ? WHERE id = ?", (fails, lock_until, row_id))
+                        self._audit_locked(tid_f, row_id, "auth.login_totp_failed", row_id, f"fails={fails}")
+                        raise AuthError(401, "INVALID_TOTP_CODE", "Invalid or already-used 2FA code")
             tok = f"actok_{secrets.token_urlsafe(32)}"
             ts = _now_iso()
             exp_ms = int(time.time() * 1000) + 24 * 3600 * 1000
@@ -456,7 +497,7 @@ class AutoCAStoreV3:
                 "INSERT INTO sessions (token_hash, user_id, tenant_id, role, expires_ms, created_at, last_seen_ms, step_up_ms) VALUES (?,?,?,?,?,?,?,0)",
                 (_token_hash(tok), row_id, str(fresh["tenant_id"]), str(fresh["role"]), exp_ms, ts, int(time.time() * 1000)),
             )
-            self._audit_locked(str(fresh["tenant_id"]), row_id, "auth.login", row_id, "ok")
+            self._audit_locked(str(fresh["tenant_id"]), row_id, "auth.login", row_id, audit_detail)
             trow = self._conn.execute("SELECT kind, name FROM tenants WHERE id = ?", (str(fresh["tenant_id"]),)).fetchone()
         return {
             "access_token": tok,
@@ -1348,6 +1389,111 @@ class AutoCAStoreV3:
                 row["refunded_inr"] = f"{Decimal(int(r['total_paise'])) / Decimal('100'):.2f}"
             out.append(row)
         return out
+
+    def totp_status(self, tenant_id: str, user_id: str) -> dict[str, Any]:
+        with self._lock:
+            r = self._conn.execute(
+                "SELECT totp_enabled, totp_backup_hashes FROM users WHERE id = ? AND tenant_id = ?",
+                (user_id, tenant_id),
+            ).fetchone()
+            if r is None:
+                raise AuthError(404, "NOT_FOUND", "User not found")
+            hashes = json.loads(str(r["totp_backup_hashes"] or "[]"))
+            return {
+                "ok": True,
+                "enabled": int(r["totp_enabled"] or 0) == 1,
+                "backup_codes_remaining": len(hashes) if isinstance(hashes, list) else 0,
+            }
+
+    def totp_setup(self, tenant_id: str, user_id: str) -> dict[str, Any]:
+        """Generate a pending encrypted TOTP secret (never overwrites an already-enabled 2FA secret)."""
+        with self._lock:
+            r = self._conn.execute(
+                "SELECT email_lc, totp_enabled FROM users WHERE id = ? AND tenant_id = ?",
+                (user_id, tenant_id),
+            ).fetchone()
+            if r is None:
+                raise AuthError(404, "NOT_FOUND", "User not found")
+            if int(r["totp_enabled"] or 0) == 1:
+                raise AuthError(409, "TOTP_ALREADY_ENABLED", "Disable existing 2FA before generating a new secret")
+            secret_b32 = generate_totp_secret()
+            dek = self._get_or_create_dek_locked(tenant_id)
+            aad = f"{tenant_id}:totp:{user_id}".encode("utf-8")
+            enc = _etm_encrypt(dek, secret_b32.encode("ascii"), aad)
+            self._conn.execute(
+                "UPDATE users SET totp_secret_enc = ?, totp_enabled = 0, totp_last_step = 0 WHERE id = ? AND tenant_id = ?",
+                (enc, user_id, tenant_id),
+            )
+            self._audit_locked(tenant_id, user_id, "auth.totp_setup", user_id, "pending")
+            email_val = str(r["email_lc"])
+        return {
+            "ok": True,
+            "secret_b32": secret_b32,
+            "otpauth_uri": build_otpauth_uri(secret_b32, email_val, issuer="ReduceTaxPe"),
+            "enabled": False,
+        }
+
+    def totp_enable(self, tenant_id: str, user_id: str, password: str, code: str) -> dict[str, Any]:
+        with self._lock:
+            r = self._conn.execute(
+                "SELECT password_hash, totp_secret_enc, totp_enabled FROM users WHERE id = ? AND tenant_id = ?",
+                (user_id, tenant_id),
+            ).fetchone()
+            if r is None:
+                raise AuthError(404, "NOT_FOUND", "User not found")
+            if int(r["totp_enabled"] or 0) == 1:
+                raise AuthError(409, "TOTP_ALREADY_ENABLED", "2FA is already enabled")
+            enc = str(r["totp_secret_enc"] or "")
+            if not enc:
+                raise AuthError(409, "TOTP_SETUP_REQUIRED", "Run 2FA setup first")
+            pw_hash = str(r["password_hash"])
+        if not verify_password(password, pw_hash):
+            raise AuthError(403, "INVALID_PASSWORD", "Current passphrase verification failed")
+        plain_codes, hashed_codes = generate_backup_codes(8)
+        with self._lock:
+            dek = self._get_or_create_dek_locked(tenant_id)
+            aad = f"{tenant_id}:totp:{user_id}".encode("utf-8")
+            secret_b32 = _etm_decrypt(dek, enc, aad).decode("ascii")
+            ok_t, step = verify_totp_code(secret_b32, code, last_step=0)
+            if not ok_t:
+                raise AuthError(401, "INVALID_TOTP_CODE", "Invalid 6-digit authenticator code")
+            self._conn.execute(
+                "UPDATE users SET totp_enabled = 1, totp_backup_hashes = ?, totp_last_step = ? WHERE id = ? AND tenant_id = ?",
+                (json.dumps(hashed_codes), step, user_id, tenant_id),
+            )
+            self._audit_locked(tenant_id, user_id, "auth.totp_enabled", user_id, "ok")
+        return {"ok": True, "enabled": True, "backup_codes": plain_codes}
+
+    def totp_disable(self, tenant_id: str, user_id: str, password: str, code: str) -> dict[str, Any]:
+        with self._lock:
+            r = self._conn.execute(
+                "SELECT password_hash, totp_secret_enc, totp_enabled, totp_backup_hashes, totp_last_step FROM users WHERE id = ? AND tenant_id = ?",
+                (user_id, tenant_id),
+            ).fetchone()
+            if r is None:
+                raise AuthError(404, "NOT_FOUND", "User not found")
+            if int(r["totp_enabled"] or 0) != 1:
+                raise AuthError(409, "TOTP_NOT_ENABLED", "2FA is not currently enabled")
+            pw_hash = str(r["password_hash"])
+            enc = str(r["totp_secret_enc"] or "")
+            hashes = json.loads(str(r["totp_backup_hashes"] or "[]"))
+            last_step = int(r["totp_last_step"] or 0)
+        if not verify_password(password, pw_hash):
+            raise AuthError(403, "INVALID_PASSWORD", "Current passphrase verification failed")
+        with self._lock:
+            dek = self._get_or_create_dek_locked(tenant_id)
+            aad = f"{tenant_id}:totp:{user_id}".encode("utf-8")
+            secret_b32 = _etm_decrypt(dek, enc, aad).decode("ascii")
+            ok_t, _ = verify_totp_code(secret_b32, code, last_step=last_step)
+            ok_bk, _ = consume_backup_code(code, hashes if isinstance(hashes, list) else []) if not ok_t else (False, [])
+            if not ok_t and not ok_bk:
+                raise AuthError(401, "INVALID_TOTP_CODE", "Invalid 2FA or backup recovery code")
+            self._conn.execute(
+                "UPDATE users SET totp_enabled = 0, totp_secret_enc = '', totp_backup_hashes = '[]', totp_last_step = 0 WHERE id = ? AND tenant_id = ?",
+                (user_id, tenant_id),
+            )
+            self._audit_locked(tenant_id, user_id, "auth.totp_disabled", user_id, "backup" if ok_bk else "totp")
+        return {"ok": True, "enabled": False}
 
     def close(self) -> None:
         self.jobs.stop()
