@@ -54,6 +54,52 @@ class TestEnvCheck(unittest.TestCase):
         issues = _MOD.validate_env(env)
         self.assertEqual(len(issues), 5)
 
+    def test_all_7_adapter_flags_https_tan_smtp_and_kms_preflight(self) -> None:
+        env = self._valid_base()
+        env.update({
+            "LIVE_FILING_ENABLED": "true",
+            "CBDT_ERI_LICENSE_ID": "ERI001",
+            "CBDT_ERI_API_BASE_URL": "http://insecure.unit.test",
+            "CBDT_ERI_CERT_PATH": "/etc/autoca/eri.pem",
+            "LIVE_GST_FILING_ENABLED": "true",
+            "GSP_PROVIDER": "unitgsp",
+            "GSP_CLIENT_ID": "cid",
+            "GSP_CLIENT_SECRET": "csec",
+            "GSP_BASE_URL": "http://insecure.unit.test",
+            "LIVE_TDS_FILING_ENABLED": "true",
+            "TRACES_TAN": "BAD_TAN",
+            "TRACES_USER": "tuser",
+            "TRACES_API_KEY": "tkey",
+            "LIVE_PAYMENTS_ENABLED": "true",
+            "PG_KEY_ID": "kid",
+            "PG_KEY_SECRET": "REPLACE_SECRET",
+            "PG_WEBHOOK_SECRET": "whsec",
+            "WHATSAPP_ENABLED": "true",
+            "WABA_PHONE_NUMBER_ID": "not_digits",
+            "WABA_TOKEN": "tok",
+            "SMTP_ENABLED": "true",
+            "SMTP_HOST": "smtp.unit.test",
+            "SMTP_PORT": "99999",
+            "SMTP_USER": "mailer",
+            "SMTP_PASSWORD": "unit-value-only",
+            "SMTP_FROM": "noreply@unit.test",
+            "CLOUD_KMS_ENABLED": "true",
+            "KMS_PROVIDER": "OCI_VAULT",
+            "KMS_KEY_URI": "bad-uri",
+        })
+        issues = _MOD.validate_env(env)
+        self.assertEqual(len(issues), 7)
+        joined = "\n".join(issues)
+        self.assertNotIn("unit-value-only", joined)
+        self.assertNotIn("csec", joined)
+        self.assertIn("https:// CBDT_ERI_API_BASE_URL", joined)
+        self.assertIn("https:// GSP_BASE_URL", joined)
+        self.assertIn("TRACES_TAN", joined)
+        self.assertIn("PG_KEY_SECRET", joined)
+        self.assertIn("WABA_PHONE_NUMBER_ID", joined)
+        self.assertIn("SMTP_PORT", joined)
+        self.assertIn("KMS_KEY_URI", joined)
+
 
 if __name__ == "__main__":
     unittest.main()
