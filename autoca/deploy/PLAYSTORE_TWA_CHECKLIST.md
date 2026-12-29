@@ -19,9 +19,9 @@
    ```bash
    python3 -I -B autoca/deploy/generate_pwa_icons.py --out-dir autoca/web
    ```
-5. Enable `env_file` in `autoca/deploy/docker-compose.yml`, build & launch non-root hardened container:
+5. Start the hardened non-root container using the zero-edit prod overlay (or run `./autoca/deploy/oci_preflight_and_boot.sh /etc/autoca/autoca.env` which runs steps 3–5 + smoke checks automatically):
    ```bash
-   docker compose -f autoca/deploy/docker-compose.yml up -d --build
+   AUTOCA_ENV_FILE=/etc/autoca/autoca.env docker compose -f autoca/deploy/docker-compose.yml -f autoca/deploy/docker-compose.prod.yml up -d --build
    ```
 6. Install Nginx TLS terminator using `autoca/deploy/nginx.conf.example` (Let's Encrypt cert + HSTS + `proxy_set_header Host` matching `AUTOCA_ALLOWED_HOSTS`).
 7. Configure automated daily encrypted backups (`autoca/deploy/backup.sh`) + monthly restore drill (`autoca/deploy/restore.sh`).
