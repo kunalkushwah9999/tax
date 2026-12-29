@@ -130,6 +130,15 @@ class TestEnvCheck(unittest.TestCase):
             with self.assertRaises(KmsError):
                 LocalEnvKekProvider.from_env()
 
+    def test_server_main_rejects_invalid_env_port_and_workers(self) -> None:
+        from autoca.backend import server as srv_mod
+        with patch.dict(os.environ, {"AUTOCA_PORT": "99999"}, clear=True):
+            with self.assertRaises(SystemExit):
+                srv_mod.main([])
+        with patch.dict(os.environ, {"AUTOCA_WORKERS": "0"}, clear=True):
+            with self.assertRaises(SystemExit):
+                srv_mod.main([])
+
 
 if __name__ == "__main__":
     unittest.main()

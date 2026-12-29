@@ -1646,11 +1646,17 @@ def create_server(host: str = "127.0.0.1", port: int = 8795, db_path: str = ":me
 
 
 def main(argv: list[str] | None = None) -> int:
+    env_port_s = os.environ.get("AUTOCA_PORT", "8795").strip()
+    env_workers_s = os.environ.get("AUTOCA_WORKERS", "2").strip()
+    if not (env_port_s.isascii() and env_port_s.isdigit() and 1 <= int(env_port_s) <= 65535):
+        raise SystemExit("Invalid AUTOCA_PORT (expected 1..65535)")
+    if not (env_workers_s.isascii() and env_workers_s.isdigit() and 1 <= int(env_workers_s) <= 64):
+        raise SystemExit("Invalid AUTOCA_WORKERS (expected 1..64)")
     ap = argparse.ArgumentParser(description="AutoCA v3 server (127.0.0.1 only)")
-    ap.add_argument("--host", default="127.0.0.1")
-    ap.add_argument("--port", type=int, default=8795)
-    ap.add_argument("--db", default=":memory:")
-    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--host", default=os.environ.get("AUTOCA_HOST", "127.0.0.1").strip() or "127.0.0.1")
+    ap.add_argument("--port", type=int, default=int(env_port_s))
+    ap.add_argument("--db", default=os.environ.get("AUTOCA_DB", ":memory:").strip() or ":memory:")
+    ap.add_argument("--workers", type=int, default=int(env_workers_s))
     ap.add_argument("--insecure-local-cookies", action="store_true", help="Local plain-HTTP dev only: drop __Host- and Secure on session cookies")
     args = ap.parse_args(argv)
     srv = create_server(host=args.host, port=args.port, db_path=args.db, pool_size=args.workers, secure_cookies=not args.insecure_local_cookies)
