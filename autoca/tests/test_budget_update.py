@@ -12,6 +12,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from autoca.tools.budget_update import (  # noqa: E402
+    check_upcoming_period,
     diff_params,
     load_strict_params,
     scaffold_next_period,
@@ -77,6 +78,18 @@ class TestBudgetUpdateKit(unittest.TestCase):
             scaffold_next_period(base, new_period="TY2026-27")
         with self.assertRaises(ValueError):
             scaffold_next_period(base, new_period="FY2025-26")
+
+    def test_check_upcoming_period_read_only(self) -> None:
+        res_26 = check_upcoming_period(ENGINE_DIR, year=2026)
+        self.assertEqual(res_26["expected_period"], "TY2026-27")
+        self.assertTrue(res_26["exists"])
+        self.assertFalse(res_26["alert_needed"])
+
+        res_27 = check_upcoming_period(ENGINE_DIR, year=2027)
+        self.assertEqual(res_27["expected_period"], "TY2027-28")
+        self.assertFalse(res_27["exists"])
+        self.assertTrue(res_27["alert_needed"])
+        self.assertIn("approve_and_apply_budget.py", res_27["next_command"])
 
 
 if __name__ == "__main__":

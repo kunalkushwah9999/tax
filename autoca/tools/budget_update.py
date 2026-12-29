@@ -268,6 +268,37 @@ def scaffold_next_period(
     return out
 
 
+def check_upcoming_period(params_dir: Path, *, year: int | None = None) -> dict[str, Any]:
+    """Read-only check whether the upcoming Indian Tax Year parameter file is staged."""
+    yr = int(date.today().year if year is None else year)
+    prefix = "TY" if yr >= 2026 else "FY"
+    expected_period = f"{prefix}{yr}-{(yr + 1) % 100:02d}"
+    expected_file = f"params_{prefix.lower()}{yr % 100:02d}{(yr + 1) % 100:02d}.json"
+    existing_periods: list[str] = []
+    if params_dir.is_dir():
+        for fp in sorted(params_dir.glob("params_*.json")):
+            try:
+                p = load_strict_params(fp)
+                existing_periods.append(str(p.get("period") or fp.name))
+            except ValueError:
+                existing_periods.append(f"INVALID:{fp.name}")
+    exists = (params_dir / expected_file).is_file()
+    base_guess = "params_ty2627.json" if (params_dir / "params_ty2627.json").is_file() else "params_fy2526.json"
+    return {
+        "check_year": yr,
+        "expected_period": expected_period,
+        "expected_file": f"autoca/cpp_engine/{expected_file}",
+        "exists": exists,
+        "alert_needed": not exists,
+        "existing_periods": existing_periods,
+        "next_command": (
+            f"python3 -I -B autoca/tools/approve_and_apply_budget.py "
+            f"--base autoca/cpp_engine/{base_guess} --period {expected_period} "
+            f"--overrides enacted_budget_overrides.json"
+        ),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Safe annual Budget parameter scaffold & validator")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -284,6 +315,10 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("--period", required=True)
     ps.add_argument("--out", type=Path, required=True)
     ps.add_argument("--overrides", type=Path, default=None)
+
+    pc = sub.add_parser("check-upcoming", help="Read-only check if upcoming Tax Year params file exists")
+    pc.add_argument("--params-dir", type=Path, default=Path("autoca/cpp_engine"))
+    pc.add_argument("--year", type=int, default=None)
 
     args = ap.parse_args(argv)
     if args.cmd == "validate":
@@ -319,6 +354,9 @@ def main(argv: list[str] | None = None) -> int:
             "ruleset_sha256": canonical_sha256(nxt),
             "diff_count": len(diff_params(base, nxt)),
         }, indent=2))
+        return 0
+    if args.cmd == "check-upcoming":
+        print(json.dumps(check_upcoming_period(args.params_dir, year=args.year), indent=2))
         return 0
     return 1
 
