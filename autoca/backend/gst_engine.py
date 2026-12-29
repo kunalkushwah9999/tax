@@ -720,11 +720,13 @@ def build_quarterly_tds_summary(
         raise ValueError(f"Unsupported period {per!r}")
     if not isinstance(deductions, list):
         raise ValueError("deductions must be a JSON array")
+    if len(deductions) > 10_000:
+        raise ValueError(f"TDS quarterly summary exceeds 10,000 deduction limit ({len(deductions)}); split into smaller batches")
 
     by_sec: dict[str, dict[str, Decimal]] = {}
     tot_gross = tot_tax = ZERO
     row_count = 0
-    for row in deductions[:10_000]:
+    for row in deductions:
         if not isinstance(row, dict):
             raise ValueError("Each deduction entry must be a JSON object")
         sec = str(row.get("section") or ("192" if ft == "24Q" else "194J")).strip().upper()[:24]
@@ -850,8 +852,10 @@ def validate_einvoice_inv01_draft(doc: Any) -> dict[str, Any]:
     sum_ass = sum_igst = sum_cgst = sum_sgst = sum_ces = sum_tot_item = ZERO
     if not isinstance(items, list) or not items:
         errors.append({"path": "ItemList", "message": "At least one line item required"})
+    elif len(items) > 1000:
+        errors.append({"path": "ItemList", "message": f"NIC INV-01 allows at most 1,000 line items (got {len(items)})"})
     else:
-        for idx, it in enumerate(items[:1000]):
+        for idx, it in enumerate(items):
             if not isinstance(it, dict):
                 errors.append({"path": f"ItemList[{idx}]", "message": "Item must be an object"})
                 continue

@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import hashlib
+import hmac
 import http.client
+import importlib.util
 import json
 from pathlib import Path
 import sys
@@ -15,10 +18,18 @@ if str(REPO_ROOT) not in sys.path:
 
 from autoca.backend.advanced_tax_ai import check_15g_15h_and_197  # noqa: E402
 from autoca.backend.complex_solver import _hist_slab_tax_with_cess  # noqa: E402
+from autoca.backend.doc_parser import parse_cas_text, parse_form16_text  # noqa: E402
 from autoca.backend.engine_pool import CppEngineRegistry  # noqa: E402
-from autoca.backend.gst_engine import build_tds_draft_statement_text, prepare_gstr1, reconcile_gstr2b_and_3b  # noqa: E402
+from autoca.backend.gst_engine import (  # noqa: E402
+    build_quarterly_tds_summary,
+    build_tds_draft_statement_text,
+    prepare_gstr1,
+    reconcile_gstr2b_and_3b,
+    validate_einvoice_inv01_draft,
+)
 from autoca.backend.intelligence import optimize_return  # noqa: E402
 from autoca.backend.planners import build_advance_tax_schedule  # noqa: E402
+from autoca.backend.saas_billing import compute_saas_metrics, verify_webhook_event  # noqa: E402
 from autoca.backend.server import create_server  # noqa: E402
 from autoca.backend.tds_recon import _to_paise_pos  # noqa: E402
 from autoca.backend.verifier import cross_verify_return  # noqa: E402
@@ -148,6 +159,115 @@ class TestDeepIndianTaxRules(unittest.TestCase):
         sw = (REPO_ROOT / "autoca" / "web" / "sw.js").read_text(encoding="utf-8")
         for mod in ("/src/app.js", "/src/format.js", "/src/i18n.js", "/src/render.js", "/src/render_v3.js", "/src/render_v8.js"):
             self.assertIn(f'"{mod}"', sw)
+
+    def test_06_form16_part_b_and_cas_parser_indian_edge_cases(self) -> None:
+        sample = (
+            "FORM NO. 16 - PART B\n"
+            "1. Gross Salary\n"
+            "(a) Salary as per provisions contained in sec. 17(1)    18,50,000.00\n"
+            "(b) Value of perquisites u/s 17(2)                         50,000.00\n"
+            "(a) House rent allowance under section 10(13A)           2,40,000.00\n"
+            "(c) Tax on employment u/s 16(iii)                           2,500.00\n"
+            "(a) Deduction in respect of life insurance u/s 80C/80CCC 1,50,000.00\n"
+            "(b) Deduction in respect of health insurance u/s 80D       25,000.00\n"
+            "(c) Deduction under section 80CCD(1B)                      50,000.00\n"
+            "(d) Deduction under section 80CCD(2)                     1,00,000.00\n"
+            "Total Tax Deducted                                       2,15,000.00\n"
+        )
+        parsed = parse_form16_text(sample)
+        self.assertEqual(parsed["employer"]["gross_salary"], "1850000.00")
+        self.assertEqual(parsed["employer"]["hra_received"], "240000.00")
+        self.assertEqual(parsed["deductions"]["80C"], "150000.00")
+        self.assertEqual(parsed["deductions"]["80D"], "25000.00")
+        self.assertEqual(parsed["deductions"]["80CCD_1B"], "50000.00")
+        self.assertEqual(parsed["employer"]["employer_nps_80ccd2"], "100000.00")
+        self.assertEqual(parsed["credits"]["tds"], "215000.00")
+        self.assertTrue(parsed["human_confirmation_required"])
+        # Trailing FY / date / section line must NOT be misread as rupee amounts
+        cas = parse_cas_text(
+            "LTCG Equity u/s 112A FY 2025-26\n"
+            "Dividend IDCW received on 31-03-2026\n"
+            "STCG Equity u/s 111A    42,500.50\n"
+        )
+        self.assertIsNone(cas["capital_gains"]["ltcg_112a"])
+        self.assertIsNone(cas["other_sources"]["dividends"])
+        self.assertEqual(cas["capital_gains"]["stcg_111a"], "42500.50")
+
+    def test_07_tds_summary_einvoice_caps_and_saas_billing_hardening(self) -> None:
+        with self.assertRaises(ValueError):
+            build_quarterly_tds_summary("26Q", "Q1", "FY2025-26", [{}] * 10_001)
+        einv = validate_einvoice_inv01_draft({"Version": "1.1", "TranDtls": {"SupTyp": "B2B"}, "ItemList": [{}] * 1001})
+        self.assertFalse(einv["valid"])
+        self.assertTrue(any("1,000" in e["message"] for e in einv["errors"]))
+        # Empty HMAC key MUST fail closed
+        payload = b'{"event_id":"ev_1","type":"payment.captured"}'
+        empty_sig = hmac.new(b"", payload, hashlib.sha256).hexdigest()
+        self.assertFalse(verify_webhook_event(b"", payload, empty_sig, set())["ok"])
+        # Uppercase hex HMAC with real non-empty test key passes
+        unit_key = b"synthetic-unit-key-value-only"
+        up_sig = hmac.new(unit_key, payload, hashlib.sha256).hexdigest().upper()
+        self.assertTrue(verify_webhook_event(unit_key, payload, up_sig, set())["ok"])
+        # NaN / Infinity / malformed refunded_inr never crash or poison MRR/refunds
+        metrics = compute_saas_metrics([
+            {"status": "ACTIVE", "plan_id": "PRO_ANNUAL", "billing_cycle": "ANNUAL", "refunded_inr": "NaN"},
+            {"status": "ACTIVE", "plan_id": "PRO_ANNUAL", "billing_cycle": "ANNUAL", "refunded_inr": "Infinity"},
+            {"status": "ACTIVE", "plan_id": "PRO_ANNUAL", "billing_cycle": "ANNUAL", "refunded_inr": "125.50"},
+        ])
+        self.assertEqual(metrics["refunded_inr"], "125.50")
+
+    def test_08_trust_proxy_ip_multi_user_rate_limit_isolation_and_env_parse(self) -> None:
+        # Default server (trust_proxy_ip=False): spoofed X-Real-IP shares one bucket (429 fires!)
+        srv_def = create_server(host="127.0.0.1", port=0, db_path=":memory:", pool_size=1, pbkdf2_iterations=500, secure_cookies=False, trust_proxy_ip=False)
+        srv_def.rate_limiter.max_requests = 2
+        th_def = threading.Thread(target=srv_def.serve_forever, daemon=True)
+        th_def.start()
+        try:
+            codes = []
+            for idx in (10, 20, 30):
+                c = http.client.HTTPConnection("127.0.0.1", srv_def.server_address[1], timeout=5)
+                c.request("GET", "/api/v2/presets", headers={"X-Real-IP": f"198.51.100.{idx}"})
+                r = c.getresponse()
+                r.read()
+                c.close()
+                codes.append(r.status)
+            self.assertEqual(codes, [200, 200, 429])
+        finally:
+            srv_def.shutdown()
+            srv_def.server_close()
+            srv_def.registry.close()
+            srv_def.store.close()
+        # Trusted loopback proxy mode: User A's burst does NOT lock out User B!
+        srv_px = create_server(host="127.0.0.1", port=0, db_path=":memory:", pool_size=1, pbkdf2_iterations=500, secure_cookies=False, trust_proxy_ip=True)
+        srv_px.rate_limiter.max_requests = 2
+        th_px = threading.Thread(target=srv_px.serve_forever, daemon=True)
+        th_px.start()
+        try:
+            def _hit(hdr_ip: str) -> int:
+                c = http.client.HTTPConnection("127.0.0.1", srv_px.server_address[1], timeout=5)
+                c.request("GET", "/api/v2/presets", headers={"X-Real-IP": hdr_ip})
+                r = c.getresponse()
+                r.read()
+                c.close()
+                return r.status
+
+            self.assertEqual([_hit("198.51.100.10"), _hit("198.51.100.10"), _hit("198.51.100.10")], [200, 200, 429])
+            self.assertEqual(_hit("198.51.100.20"), 200)
+            # Invalid header falls back to loopback peer IP (which is not exhausted yet)
+            self.assertEqual(_hit("not-an-ip"), 200)
+        finally:
+            srv_px.shutdown()
+            srv_px.server_close()
+            srv_px.registry.close()
+            srv_px.store.close()
+        # env_check.parse_env_text handles export & inline comments
+        spec = importlib.util.spec_from_file_location("env_check_r2", REPO_ROOT / "autoca" / "deploy" / "env_check.py")
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        env = mod.parse_env_text('export AUTOCA_PORT="8801"\nAUTOCA_WORKERS=4 # prod\nAUTOCA_TRUST_PROXY_IP=true\n')
+        self.assertEqual(env["AUTOCA_PORT"], "8801")
+        self.assertEqual(env["AUTOCA_WORKERS"], "4")
+        self.assertEqual(env["AUTOCA_TRUST_PROXY_IP"], "true")
 
 
 if __name__ == "__main__":

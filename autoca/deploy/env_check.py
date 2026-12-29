@@ -36,10 +36,19 @@ def parse_env_text(text: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for raw_line in text.splitlines():
         line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        if "=" not in line:
             continue
         k, v = line.split("=", 1)
-        out[k.strip()] = v.strip().strip('"').strip("'")
+        vs = v.strip()
+        if len(vs) >= 2 and vs[0] == vs[-1] and vs[0] in ("'", '"'):
+            vs = vs[1:-1].strip()
+        else:
+            vs = vs.split("#", 1)[0].strip()
+        out[k.strip()] = vs
     return out
 
 

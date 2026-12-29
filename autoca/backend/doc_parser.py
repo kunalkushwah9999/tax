@@ -374,17 +374,49 @@ def extract_text_from_pdf_bytes(
     }
 
 
+_RE_TRAILING_AMT = re.compile(r"(?:^|[\s₹:]|INR|Rs\.?)\s*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})|[0-9]{1,12}(?:\.[0-9]{1,2})?)\s*$", re.IGNORECASE)
+_RE_DATE_OR_FY_TAIL = re.compile(r"(?:\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\b(?:19|20)\d{2}-\d{2}|\b(?:111A|112A|115BBH|80CCD))\s*$", re.IGNORECASE)
+
+
+def _extract_line_amount(line: str) -> Decimal | None:
+    """Prefer trailing tabular currency amount on a Form 16/CAS line, ignoring section numbers & dates."""
+    s = line.strip()
+    if not s or _RE_DATE_OR_FY_TAIL.search(s):
+        return None
+    m = _RE_TRAILING_AMT.search(s)
+    if not m:
+        return None
+    cleaned = m.group(1).replace(",", "").strip()
+    try:
+        val = Decimal(cleaned).quantize(Decimal("0.01"))
+        return val if val.is_finite() else None
+    except Exception:
+        return None
+
+
 def _find_labeled_amount_opt(text: str, patterns: list[str]) -> Decimal | None:
+    lines = text.splitlines()
     for pat in patterns:
-        m = re.search(pat + r"[^\d\n]{0,45}([0-9][0-9,]*(?:\.[0-9]{1,2})?)", text, re.IGNORECASE)
-        if m:
-            cleaned = m.group(1).replace(",", "").strip()
-            try:
-                val = Decimal(cleaned).quantize(Decimal("0.01"))
-                if val.is_finite():
-                    return val
-            except Exception:
+        rx = re.compile(pat, re.IGNORECASE)
+        for ln in lines:
+            m = rx.search(ln)
+            if not m:
                 continue
+            # 1) Immediate amount right after the label (handles two labels on one line, e.g. PDF text dump)
+            tail = ln[m.end():]
+            m2 = re.search(r"^\s*[:\-–₹\s]*(?:INR|Rs\.?)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\b", tail, re.IGNORECASE)
+            if m2:
+                cleaned = m2.group(1).replace(",", "").strip()
+                try:
+                    v2 = Decimal(cleaned).quantize(Decimal("0.01"))
+                    if v2.is_finite():
+                        return v2
+                except Exception:
+                    pass
+            # 2) Otherwise prefer trailing tabular monetary column (immune to embedded sec. 17(1), 80CCC, 80CCD(1B))
+            val = _extract_line_amount(tail)
+            if val is not None:
+                return val
     return None
 
 
@@ -398,8 +430,8 @@ def parse_form16_text(text: str) -> dict[str, Any]:
     perq = _find_labeled_amount_opt(text, [r"Value of perquisites u/?s\.?\s*17\s*\(\s*2\s*\)", r"Perquisites"])
     hra = _find_labeled_amount_opt(text, [r"House rent allowance(?:\s+under\s+section\s+10\s*\(\s*13A\s*\))?", r"HRA\s+Exempt"])
     pt = _find_labeled_amount_opt(text, [r"Tax on employment u/?s\.?\s*16\s*\(\s*iii\s*\)", r"Professional Tax"])
-    c80 = _find_labeled_amount_opt(text, [r"section\s*80C(?:\s*/\s*80CCC)?", r"\b80C\b"])
-    d80 = _find_labeled_amount_opt(text, [r"section\s*80D", r"\b80D\b"])
+    c80 = _find_labeled_amount_opt(text, [r"section\s*80C(?:\s*/\s*80CCC)?(?![A-Z0-9])", r"\b80C(?:\s*/\s*80CCC)?\b"])
+    d80 = _find_labeled_amount_opt(text, [r"section\s*80D(?![A-Z0-9])", r"\b80D\b"])
     nps1b = _find_labeled_amount_opt(text, [r"80CCD\s*\(\s*1B\s*\)"])
     nps2 = _find_labeled_amount_opt(text, [r"80CCD\s*\(\s*2\s*\)"])
     tds = _find_labeled_amount_opt(text, [r"Total\s+Tax\s+Deducted", r"TDS\s+Deducted", r"Tax\s+Deducted\s+at\s+Source"])
@@ -472,16 +504,20 @@ def parse_cas_text(text: str) -> dict[str, Any]:
         if not ln:
             continue
         low = ln.lower()
-        nums = RE_MONEY.findall(ln)
-        if not nums:
+        if _RE_DATE_OR_FY_TAIL.search(ln):
             continue
-        cleaned = nums[-1].replace(",", "").strip()
-        try:
-            amt = Decimal(cleaned).quantize(Decimal("0.01"))
-            if not amt.is_finite():
+        amt = _extract_line_amount(ln)
+        if amt is None:
+            nums = RE_MONEY.findall(ln)
+            if not nums:
                 continue
-        except Exception:
-            continue
+            cleaned = nums[-1].replace(",", "").strip()
+            try:
+                amt = Decimal(cleaned).quantize(Decimal("0.01"))
+                if not amt.is_finite():
+                    continue
+            except Exception:
+                continue
         if "stcg" in low and ("equity" in low or "111a" in low):
             stcg_111a += amt
             seen["capital_gains.stcg_111a"] = True
