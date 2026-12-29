@@ -383,19 +383,22 @@ class _Handler(BaseHTTPRequestHandler):
             raise AuthError(401, "UNAUTHENTICATED", "Sign in required for this endpoint")
         return None, None, None
 
+    def _enforce_origin_and_fetch_site(self) -> None:
+        sfs = (self._hdr("Sec-Fetch-Site") or "").strip().lower()
+        if sfs and sfs not in ("same-origin", "none"):
+            raise AuthError(403, "CSRF_CROSS_SITE", "Cross-site mutation rejected")
+        origin = (self._hdr("Origin") or "").strip()
+        if origin:
+            if origin.lower() == "null":
+                raise AuthError(403, "CSRF_ORIGIN_MISMATCH", "Opaque Origin rejected on mutation")
+            op = urlparse(origin)
+            host_hdr = (self._hdr("Host") or "").strip().lower()
+            if op.scheme.lower() not in ("http", "https") or not op.netloc or op.netloc.lower() != host_hdr:
+                raise AuthError(403, "CSRF_ORIGIN_MISMATCH", "Foreign Origin rejected on mutation")
+
     def _enforce_csrf(self, src: str | None) -> None:
         if src == "cookie" and self.command in ("POST", "PUT", "PATCH", "DELETE"):
-            sfs = (self._hdr("Sec-Fetch-Site") or "").strip().lower()
-            if sfs and sfs not in ("same-origin", "none"):
-                raise AuthError(403, "CSRF_CROSS_SITE", "Cross-site cookie-authenticated mutation rejected")
-            origin = (self._hdr("Origin") or "").strip()
-            if origin:
-                if origin.lower() == "null":
-                    raise AuthError(403, "CSRF_ORIGIN_MISMATCH", "Opaque Origin rejected on cookie-authenticated mutation")
-                op = urlparse(origin)
-                host_hdr = (self._hdr("Host") or "").strip().lower()
-                if op.scheme.lower() not in ("http", "https") or not op.netloc or op.netloc.lower() != host_hdr:
-                    raise AuthError(403, "CSRF_ORIGIN_MISMATCH", "Foreign Origin rejected on cookie-authenticated mutation")
+            self._enforce_origin_and_fetch_site()
             if not (self._hdr("X-Requested-With") or self._hdr("X-CSRF-Token")):
                 raise AuthError(403, "CSRF_REQUIRED", "Custom CSRF header required on cookie-authenticated mutations")
 
@@ -651,6 +654,12 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if self._serve_static(path):
             return
+        if self.command in ("POST", "PUT", "PATCH", "DELETE") and path.startswith("/api/"):
+            try:
+                self._enforce_origin_and_fetch_site()
+            except AuthError as exc:
+                self._err(exc.status, exc.code, exc.message)
+                return
         if self.command in ("POST", "PUT", "PATCH") and path.startswith("/api/") and len(raw) > 0:
             ct_hdr = (self._hdr("Content-Type") or "").split(";", 1)[0].strip().lower()
             if ct_hdr != "application/json":
