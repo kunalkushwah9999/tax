@@ -1,8 +1,16 @@
 # Autonomous Engineering Checkpoint (`docs/release/AUTONOMOUS_ENGINEERING_CHECKPOINT.md`)
 
-- **Branch:** `feat/whole-product-audit-1` (branched from `61a3ac2`, tree identical to merged `main` `bd80c40d59cbdb2ac61d919283d071d61abe8fe1`).
-- **PR #6 Baseline Note:** Prompt cited PR #6 as open, whereas owner ordered `"ye mera order hai merge per krna"` at `23:15:57` IST; PR #6 is already merged (`bd80c40`) with `main` CI run `52350827904` **SUCCESS**. All new work lives on `feat/whole-product-audit-1` (no direct push to `main`).
+- **Branch:** `feat/external-adapters-ready` (open PR #12 over merged `main` `7111fa55`).
+- **PR #6 / #7 / #8 / #9 / #10 / #11 Baseline:** All previously merged onto `main` (`0` other open PRs). PR #12 remains **OPEN & UNMERGED** awaiting explicit owner merge approval.
 - **`taxdesk/` Seal:** `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` (intact).
+- **Completed in Waves 12–17 (on PR #12):**
+  - Wave 12 (`7a51969`): 7 fail-closed external adapters (`external_adapters.py`), `GET /api/v2/integrations/readiness` (`auth_owner_only`), expanded `.env.example`, `external_launch_readiness.py` CLI, and 4 verified handoff packets in `docs/launch_packets/`.
+  - Wave 13 (`fd72d65`): Real stdlib transports (`smtplib` STARTTLS/SSL + CRLF/NUL guard + EN/HI anti-phishing footer, Meta Graph v21.0 HTTPS POST, Razorpay HMAC-SHA256 sig + integer-paise order creation) + `#btn-int-readiness` owner-only Firm Desk table (`createElement`/`textContent`).
+  - Wave 14 (`5b96aee`): Opt-in local Tesseract OCR (`AUTOCA_LOCAL_OCR_ENABLED=true`, auto-cleaned temp dir, TSV confidence `< 70` flagged, forced `human_confirmation_required=True`), measured orchestrator speedup (`31.27 ms -> 26.18 ms`, `63,958 -> 76,405 cases/s`, `NOT_REPRESENTATIVE`), `idx_loss_ledger_tenant_expiry` (zero temp B-tree sort), `test_real_life_100cr_scenarios.py` (`6/6`), synced completion matrices.
+  - Wave 15 (`35aa303`): Govt adapter HTTPS-only / cert traversal / Indian TAN format guards + `#pdf-review-summary` OCR confidence readout (`76/76` full monorepo suites PASSED, `12/12` external adapter mutants killed).
+  - Wave 16 (`2e5656f`): `env_check.py` hardened across all 7 live flags + `backup.sh` single-quote/newline guard verified with live WAL backup → tamper-reject → clean restore drill.
+  - Wave 17 (this wave): Fixed Nginx `add_header` inheritance drop on `/sw.js` & `/.well-known/assetlinks.json` + missing `X-Forwarded-Proto`/timeout on `/api/v2/auth/`; added 3 tenant-scoped indexes to `postgres_schema.sql`; hardened `autoca.service.example` (systemd kernel/cgroup/SUID/personality guards + ReduceTaxPe description).
+- **Historical Wave 1–11 Notes:**
 - **Completed in This Wave:**
   - Deep button/XSS/JS/API audit: `autoca/web` 79 buttons (2 submit buttons verified), `web/` 35/35 referenced, `52/52` JS `/api/v2/` calls matched `server.py`, `0` XSS sinks, `0` bare `except:`, `node --check` PASS.
   - C++20 ASan + UBSan fuzzer: `650` fuzzed inputs (`FY2025-26` + `TY2026-27`) **CLEAN**.
