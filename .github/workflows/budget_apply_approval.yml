@@ -58,6 +58,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Build AutoCA C++20 engine
+        run: make -C autoca/cpp_engine
+
       - name: Generate, validate, and test draft parameter file
         env:
           BASE_FILE: ${{ inputs.base_file }}
@@ -74,15 +77,23 @@ jobs:
             --ca-ref "$CA_REF" \
             --confirm "$CONFIRM_WORD" \
             --full-tests
+          for f in autoca/cpp_engine/params_*.json; do
+            echo "=== Validating $f ==="
+            python3 -I -B autoca/tools/budget_update.py validate "$f"
+          done
 
       - name: Create feature branch and open draft PR
         env:
           GH_TOKEN: ${{ github.token }}
           NEW_PERIOD: ${{ inputs.new_period }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
           SLUG=$(printf '%s' "$NEW_PERIOD" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-')
           BRANCH="feat/budget-${SLUG}"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            BRANCH="feat/budget-${SLUG}-${RUN_ID}"
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"

@@ -22,7 +22,7 @@ import secrets
 import threading
 from typing import Any
 
-from .engine_pool import CppEngineRegistry, from_return_input_v1
+from .engine_pool import CPP_DIR, CppEngineRegistry, discover_params_by_period, from_return_input_v1
 from .intelligence import route_ca_escalation
 from .py_verifier_v2 import EXTENDED_VERIFIED_FIELDS, compute_independent_py_v2
 
@@ -191,12 +191,30 @@ def classify_tax_case(req: dict[str, Any], period: str = "FY2025-26") -> dict[st
     if isinstance(raw_p, dict):
         raw_p = raw_p.get("income_fy") or raw_p.get("tax_year") or raw_p.get("act")
     norm_p = str(raw_p if raw_p is not None else "FY2025-26").strip().upper()
+    canon_period: str
     if norm_p in ("FY2025-26", "FY 2025-26", "2025-26", "FY2526", "AY2026-27", "ITA_1961"):
+        canon_period = "FY2025-26"
         act = "ITA_1961"
     elif norm_p in ("TY2026-27", "TY 2026-27", "2026-27", "TY2627", "ITA_2025"):
+        canon_period = "TY2026-27"
         act = "ITA_2025"
     else:
-        raise ValueError(f"Unsupported tax period: {raw_p!r}")
+        matched_p: str | None = None
+        matched_act: str | None = None
+        for per, fp in discover_params_by_period(CPP_DIR).items():
+            p_up = per.upper()
+            compact = p_up[:2] + p_up[4:6] + p_up[7:9]
+            short = p_up[2:]
+            spaced = p_up[:2] + " " + short
+            if norm_p in (p_up, compact, short, spaced):
+                meta = json.loads(fp.read_text(encoding="utf-8"))
+                matched_p = per
+                matched_act = str(meta.get("act") or "ITA_2025")
+                break
+        if matched_p is None or matched_act is None:
+            raise ValueError(f"Unsupported tax period: {raw_p!r}")
+        canon_period = matched_p
+        act = matched_act
     emps = req.get("employers") or []
     hps = req.get("house_properties") or []
     cg = req.get("capital_gains") or {}
@@ -257,7 +275,7 @@ def classify_tax_case(req: dict[str, Any], period: str = "FY2025-26") -> dict[st
     deduction_incomplete_blocks_comparison = bool(ded_incomplete and req_regime in ("OLD", "BOTH"))
 
     return {
-        "period": "TY2026-27" if act == "ITA_2025" else "FY2025-26",
+        "period": canon_period,
         "applicable_act": act,
         "income_heads": heads,
         "employer_count": len(emps),

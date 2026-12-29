@@ -1161,6 +1161,11 @@ async function refreshFirm() {
   await refreshCalendar();
   if (!currentUser) {
     clearTenantDom();
+    const bHost = $("budget-status-result");
+    if (bHost) {
+      bHost.replaceChildren();
+      bHost.classList.add("hidden");
+    }
     $("firm-gate-msg").classList.remove("hidden");
     $("firm-workspace").classList.add("hidden");
     return;
@@ -1192,6 +1197,85 @@ async function refreshFirm() {
     await apiJson("PATCH", `/api/v2/tasks/${encodeURIComponent(tid)}`, { status: st });
     await refreshFirm();
   });
+  if (currentUser && currentUser.role === "FIRM_OWNER") {
+    loadBudgetStatus().catch(() => {});
+  }
+}
+
+async function loadBudgetStatus() {
+  const host = $("budget-status-result");
+  if (!host) return;
+  const r = await apiJson("GET", "/api/v2/admin/budget-status");
+  const bs = r.budget_status || {};
+  const cur = bs.current || {};
+  const nxt = bs.upcoming || {};
+  const cl = bs.claims || {};
+  host.replaceChildren();
+  host.className = "card mt-sm";
+  const banner = document.createElement("div");
+  banner.className = `alert ${bs.alert_needed ? "alert-warn" : "alert-info"} mono`;
+  banner.textContent = bs.alert_needed
+    ? `BUDGET ALERT: ${nxt.alert_needed ? nxt.expected_period : cur.expected_period} parameter file missing (${nxt.alert_needed ? nxt.expected_file : cur.expected_file}) — awaiting enacted Finance Act + CA review`
+    : `Current ${cur.expected_period} & upcoming ${nxt.expected_period} files present (draft status; CA sign-off required)`;
+  host.appendChild(banner);
+  const meta = document.createElement("p");
+  meta.className = "muted mono mt-sm";
+  meta.textContent = `auto_scrape=${Boolean(cl.auto_scrape_enabled)} · auto_deploy=${Boolean(cl.auto_deploy_enabled)} · production_ready=${Boolean(cl.production_ready)}`;
+  host.appendChild(meta);
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap mt-sm";
+  const tbl = document.createElement("table");
+  tbl.className = "billing-orders-table";
+  const thead = document.createElement("thead");
+  const htr = document.createElement("tr");
+  for (const h of ["Period", "AY / Tax Year", "Status", "File", "SHA-256"]) {
+    const th = document.createElement("th");
+    th.textContent = h;
+    htr.appendChild(th);
+  }
+  thead.appendChild(htr);
+  tbl.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  for (const p of (bs.loaded_packs || [])) {
+    const tr = document.createElement("tr");
+    const vals = [p.period, p.assessment_year, p.status, p.file, String(p.ruleset_sha256 || "").slice(0, 12)];
+    for (const v of vals) {
+      const td = document.createElement("td");
+      td.className = "mono";
+      td.textContent = v;
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  wrap.appendChild(tbl);
+  host.appendChild(wrap);
+  const links = document.createElement("div");
+  links.className = "action-bar mt-sm";
+  for (const [label, url] of [
+    ["Open Email Alert Guard", bs.email_alert_workflow_url],
+    ["Open 1-Click Approval PR", bs.approval_pr_workflow_url],
+  ]) {
+    let safeHref = "";
+    try {
+      const parsed = new URL(String(url || ""));
+      if (parsed.protocol === "https:" && parsed.hostname === "github.com") {
+        safeHref = parsed.href;
+      }
+    } catch (_e) {
+      safeHref = "";
+    }
+    if (safeHref) {
+      const a = document.createElement("a");
+      a.className = "btn btn-ghost btn-sm";
+      a.href = safeHref;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = label;
+      links.appendChild(a);
+    }
+  }
+  host.appendChild(links);
 }
 
 function updateEasyRoleLabels(s) {
@@ -2105,6 +2189,18 @@ async function init() {
         tbl.appendChild(tbody);
         wrap.appendChild(tbl);
         host.appendChild(wrap);
+      } catch (err) {
+        host.className = "mt-sm";
+        renderError(host, err.message);
+      }
+    });
+  });
+  $("btn-budget-status")?.addEventListener("click", async () => {
+    await withButtonLock("btn-budget-status", async () => {
+      const host = $("budget-status-result");
+      if (!host) return;
+      try {
+        await loadBudgetStatus();
       } catch (err) {
         host.className = "mt-sm";
         renderError(host, err.message);

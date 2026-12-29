@@ -121,6 +121,7 @@ ROUTE_EGRESS_POLICY: dict[str, str] = {
     "/api/v2/saas/orders": "billing_order_meta",
     "/api/v2/saas/verify-payment": "billing_order_meta",
     "/api/v2/saas/webhook": "hmac_webhook_status",
+    "/api/v2/admin/budget-status": "auth_owner_only",
     "/api/v2/integrations/readiness": "auth_owner_only",
     "/api/v2/tasks": "task_meta",
     "/api/v2/tasks/": "task_meta",

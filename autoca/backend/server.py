@@ -125,6 +125,7 @@ from autoca.backend.planners import (  # noqa: E402
     generate_document_checklist,
     optimize_ctc_structure,
 )
+from autoca.backend.engine_pool import CPP_DIR  # noqa: E402
 from autoca.backend.external_adapters import (  # noqa: E402
     create_pg_order,
     integrations_readiness,
@@ -135,6 +136,7 @@ from autoca.backend.presets import list_presets  # noqa: E402
 from autoca.backend.saas_billing import check_entitlement, compute_plan_invoice, compute_saas_metrics, list_public_plans  # noqa: E402
 from autoca.backend.store_v3 import AuthError, AutoCAStoreV3  # noqa: E402
 from autoca.backend.verifier import EscalationLedger, cross_verify_return  # noqa: E402
+from autoca.tools.budget_update import canonical_sha256, check_upcoming_period, load_strict_params  # noqa: E402
 
 MAX_HEADER_BYTES = 16384
 MAX_BODY_BYTES = 8_388_608  # 8 MB for base64 PDFs & broker CSV imports
@@ -961,6 +963,58 @@ class _Handler(BaseHTTPRequestHandler):
                 if u["role"] != "FIRM_OWNER":
                     raise AuthError(403, "FORBIDDEN", "Workspace owner role required for integration readiness")
                 self._json(200, {"ok": True, "readiness": integrations_readiness()})
+                return
+            if path == "/api/v2/admin/budget-status" and self.command == "GET":
+                u, _tok, _src = self._auth_user(require=True)
+                assert u is not None
+                if u["role"] != "FIRM_OWNER":
+                    raise AuthError(403, "FORBIDDEN", "Workspace owner role required for budget status")
+                raw_yr = (qs.get("year") or [""])[0].strip()
+                yr_override: int | None = None
+                if raw_yr:
+                    if not RE_ASCII_DIGITS.fullmatch(raw_yr) or not (2025 <= int(raw_yr) <= 2099):
+                        raise ValueError("year must be an integer between 2025 and 2099")
+                    yr_override = int(raw_yr)
+                cur = check_upcoming_period(CPP_DIR, year=yr_override)
+                nxt = check_upcoming_period(CPP_DIR, year=int(cur["check_year"]) + 1)
+                packs: list[dict[str, Any]] = []
+                if CPP_DIR.is_dir():
+                    for fp in sorted(CPP_DIR.glob("params_*.json")):
+                        try:
+                            obj = load_strict_params(fp)
+                            packs.append({
+                                "file": fp.name,
+                                "period": str(obj.get("period") or ""),
+                                "assessment_year": str(obj.get("assessment_year") or ""),
+                                "act": str(obj.get("act") or ""),
+                                "status": str(obj.get("status") or "DRAFT_UNAPPROVED"),
+                                "ruleset_sha256": canonical_sha256(obj),
+                            })
+                        except (OSError, ValueError):
+                            packs.append({
+                                "file": fp.name,
+                                "period": "INVALID",
+                                "assessment_year": "",
+                                "act": "",
+                                "status": "INVALID_JSON",
+                                "ruleset_sha256": "",
+                            })
+                self._json(200, {
+                    "ok": True,
+                    "budget_status": {
+                        "current": cur,
+                        "upcoming": nxt,
+                        "alert_needed": bool(cur["alert_needed"] or nxt["alert_needed"]),
+                        "loaded_packs": packs,
+                        "email_alert_workflow_url": "https://github.com/kunalkushwah9999/tax/actions/workflows/budget_watch.yml",
+                        "approval_pr_workflow_url": "https://github.com/kunalkushwah9999/tax/actions/workflows/budget_apply_approval.yml",
+                        "claims": {
+                            "auto_scrape_enabled": False,
+                            "auto_deploy_enabled": False,
+                            "production_ready": False,
+                        },
+                    },
+                })
                 return
             if path == "/api/v2/presets" and self.command == "GET":
                 self._json(200, {"presets": list_presets()})
