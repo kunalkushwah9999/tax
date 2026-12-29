@@ -1,0 +1,18 @@
+# ReduceTaxPe production Compose overlay — zero manual YAML edits required.
+# Usage (called automatically by autoca/deploy/oci_preflight_and_boot.sh):
+#   AUTOCA_ENV_FILE=/etc/autoca/autoca.env \
+#     docker compose -f autoca/deploy/docker-compose.yml -f autoca/deploy/docker-compose.prod.yml up -d --build
+services:
+  autoca:
+    env_file:
+      - ${AUTOCA_ENV_FILE:-/etc/autoca/autoca.env}
+    environment:
+      AUTOCA_DB: /data/autoca.db
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 1g
+    restart: unless-stopped

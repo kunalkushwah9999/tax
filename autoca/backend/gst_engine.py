@@ -137,7 +137,9 @@ def prepare_gstr1(supplier_gstin: str, invoices: list[dict[str, Any]]) -> dict[s
     hsn_map: dict[str, dict[str, Decimal]] = {}
     out_igst = out_cgst = out_sgst = out_cess = total_taxable = ZERO
 
-    for inv in invoices[:10_000]:
+    if len(invoices) > 10_000:
+        raise ValueError(f"GSTR-1 batch exceeds 10,000 invoice limit ({len(invoices)}); split into smaller batches instead of silently dropping rows")
+    for inv in invoices:
         inv_no = str(inv.get("invoice_no") or "").strip()
         norm = _norm_inv(inv_no)
         if not norm:
@@ -354,7 +356,9 @@ def reconcile_gstr2b_and_3b(
         raise ValueError(f"tolerance_inr must be >= 0, got {tolerance_inr}")
     idx_2b: dict[tuple[str, str], tuple[str, Decimal, Decimal, Decimal]] = {}
     dup_2b: list[str] = []
-    for inv in gstr2b_invoices[:20_000]:
+    if len(gstr2b_invoices) > 20_000:
+        raise ValueError(f"GSTR-2B batch exceeds 20,000 invoice limit ({len(gstr2b_invoices)}); split into smaller batches")
+    for inv in gstr2b_invoices:
         raw_ino = str(inv.get("invoice_no") or "")
         key = (str(inv.get("supplier_gstin") or "").strip().upper(), _norm_inv(raw_ino))
         if not key[1]:
@@ -375,7 +379,9 @@ def reconcile_gstr2b_and_3b(
     held_itc = ZERO
     counts = {"EXACT_MATCH": 0, "VALUE_MISMATCH": 0, "MISSING_IN_2B_HOLD_ITC": 0, "MISSING_IN_BOOKS": 0}
 
-    for pb in purchase_books[:20_000]:
+    if len(purchase_books) > 20_000:
+        raise ValueError(f"Purchase books batch exceeds 20,000 invoice limit ({len(purchase_books)}); split into smaller batches")
+    for pb in purchase_books:
         sg = str(pb.get("supplier_gstin") or "").strip().upper()
         ino = str(pb.get("invoice_no") or "").strip()
         key = (sg, _norm_inv(ino))
@@ -714,11 +720,13 @@ def build_quarterly_tds_summary(
         raise ValueError(f"Unsupported period {per!r}")
     if not isinstance(deductions, list):
         raise ValueError("deductions must be a JSON array")
+    if len(deductions) > 10_000:
+        raise ValueError(f"TDS quarterly summary exceeds 10,000 deduction limit ({len(deductions)}); split into smaller batches")
 
     by_sec: dict[str, dict[str, Decimal]] = {}
     tot_gross = tot_tax = ZERO
     row_count = 0
-    for row in deductions[:10_000]:
+    for row in deductions:
         if not isinstance(row, dict):
             raise ValueError("Each deduction entry must be a JSON object")
         sec = str(row.get("section") or ("192" if ft == "24Q" else "194J")).strip().upper()[:24]
@@ -844,8 +852,10 @@ def validate_einvoice_inv01_draft(doc: Any) -> dict[str, Any]:
     sum_ass = sum_igst = sum_cgst = sum_sgst = sum_ces = sum_tot_item = ZERO
     if not isinstance(items, list) or not items:
         errors.append({"path": "ItemList", "message": "At least one line item required"})
+    elif len(items) > 1000:
+        errors.append({"path": "ItemList", "message": f"NIC INV-01 allows at most 1,000 line items (got {len(items)})"})
     else:
-        for idx, it in enumerate(items[:1000]):
+        for idx, it in enumerate(items):
             if not isinstance(it, dict):
                 errors.append({"path": f"ItemList[{idx}]", "message": "Item must be an object"})
                 continue
@@ -1019,10 +1029,14 @@ def validate_tds_fvu_draft_lines(
         errors.append({"code": "INVALID_TAN", "message": f"Deductor TAN {tan!r} must match AAAA99999A"})
     if not isinstance(challans, list) or not isinstance(deductee_lines, list):
         raise ValueError("challans and deductee_lines must be JSON arrays")
+    if len(challans) > 5_000:
+        raise ValueError(f"TDS challans exceed 5,000 limit ({len(challans)}); split statement instead of truncating")
+    if len(deductee_lines) > 20_000:
+        raise ValueError(f"TDS deductee lines exceed 20,000 limit ({len(deductee_lines)}); split statement instead of truncating")
 
     challan_map: dict[str, Decimal] = {}
     tot_challan = ZERO
-    for idx, ch in enumerate(challans[:5000]):
+    for idx, ch in enumerate(challans):
         if not isinstance(ch, dict):
             errors.append({"code": "BAD_CHALLAN", "message": f"Challan {idx} must be an object"})
             continue
@@ -1047,7 +1061,7 @@ def validate_tds_fvu_draft_lines(
 
     tot_deducted = ZERO
     challan_used: dict[str, Decimal] = {k: ZERO for k in challan_map}
-    for idx, dl in enumerate(deductee_lines[:20_000]):
+    for idx, dl in enumerate(deductee_lines):
         if not isinstance(dl, dict):
             errors.append({"code": "BAD_DEDUCTEE", "message": f"Deductee line {idx} must be an object"})
             continue
@@ -1128,13 +1142,17 @@ def build_tds_draft_statement_text(
         f"FH^DRAFT_WORKPAPER_NOT_OFFICIAL_NSDL_FVU_FILE^{ft}^{per}^{q}^1",
         f"BH^{ft}^{tan}^{per}^{q}^{len(challans)}^{len(deductee_lines)}^{pre['total_challan_deposited']}^{pre['total_deductee_tax']}",
     ]
-    for idx, ch in enumerate(challans[:5_000], start=1):
+    if len(challans) > 5_000:
+        raise ValueError(f"TDS challans exceed 5,000 limit ({len(challans)}); split statement instead of truncating")
+    if len(deductee_lines) > 20_000:
+        raise ValueError(f"TDS deductee lines exceed 20,000 limit ({len(deductee_lines)}); split statement instead of truncating")
+    for idx, ch in enumerate(challans, start=1):
         bsr = _clean_tds_token(ch.get("bsr_code"), 7)
         ser = _clean_tds_token(ch.get("serial_no"), 5)
         dt = _clean_tds_token(ch.get("deposit_date"), 10)
         amt = _m(_d(ch.get("amount_deposited")))
         lines.append(f"CD^{idx}^{bsr}^{ser}^{dt}^{amt}")
-    for idx, dl in enumerate(deductee_lines[:20_000], start=1):
+    for idx, dl in enumerate(deductee_lines, start=1):
         pan = _clean_tds_token(dl.get("pan"), 10).upper()
         sec = _clean_tds_token(dl.get("section") or ("192" if ft == "24Q" else "194J"), 16).upper()
         gross = _m(_d(dl.get("gross_amount")))

@@ -8,7 +8,7 @@ Modular monolith billing domain for ReduceTaxPe:
 """
 from __future__ import annotations
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import hashlib
 import hmac
 import json
@@ -235,10 +235,13 @@ def compute_proration_credit(from_plan: str, to_plan: str, days_remaining: int, 
 
 
 def verify_webhook_event(secret: bytes, payload: bytes, signature_hex: str, seen_events: set[str]) -> dict[str, Any]:
-    if not isinstance(secret, (bytes, bytearray)) or not isinstance(payload, (bytes, bytearray)) or not isinstance(signature_hex, str):
+    if not isinstance(secret, (bytes, bytearray)) or not secret or not isinstance(payload, (bytes, bytearray)) or not isinstance(signature_hex, str):
+        return {"ok": False, "code": "INVALID_SIGNATURE"}
+    sig_norm = signature_hex.strip().lower()
+    if not sig_norm:
         return {"ok": False, "code": "INVALID_SIGNATURE"}
     expected = hmac.new(bytes(secret), bytes(payload), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, signature_hex):
+    if not hmac.compare_digest(expected, sig_norm):
         return {"ok": False, "code": "INVALID_SIGNATURE"}
     try:
         evt = json.loads(bytes(payload).decode("utf-8"))
@@ -288,7 +291,12 @@ def compute_saas_metrics(subscriptions: list[dict[str, Any]], *, data_source: st
         ref_raw = row.get("refunded_inr")
         if ref_raw not in (None, "", "0", "0.00"):
             if not isinstance(ref_raw, (bool, float)):
-                refunded_total += max(ZERO, Decimal(str(ref_raw)))
+                try:
+                    ref_dec = Decimal(str(ref_raw).strip())
+                    if ref_dec.is_finite() and ref_dec > ZERO:
+                        refunded_total += ref_dec
+                except (InvalidOperation, ValueError):
+                    pass
 
     arr = (mrr * Decimal("12")).quantize(CENT, rounding=ROUND_HALF_UP)
     arpa = (mrr / Decimal(active)).quantize(CENT, rounding=ROUND_HALF_UP) if active > 0 else ZERO

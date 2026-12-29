@@ -304,17 +304,18 @@ def check_15g_15h_and_197(engine_res: dict[str, Any], tds_projected: Any, regime
     reg = "OLD" if str(regime).upper() == "OLD" else "NEW"
     r = (engine_res.get("by_regime") or {}).get(reg) or {}
     age_cat = str(engine_res.get("age_category") or "BELOW_60")
+    is_resident = str(engine_res.get("residency") or "ROR").upper() in ("ROR", "RNOR")
     ti = _d(r.get("total_income_rounded"), "ti")
     tax = _d(r.get("total_tax"), "tax")
     tds = _d(tds_projected, "tds_projected")
     basic_ex = (
-        Decimal("500000.00") if (reg == "OLD" and age_cat == "SUPER_SENIOR")
-        else Decimal("300000.00") if (reg == "OLD" and age_cat == "SENIOR")
+        Decimal("500000.00") if (is_resident and reg == "OLD" and age_cat == "SUPER_SENIOR")
+        else Decimal("300000.00") if (is_resident and reg == "OLD" and age_cat == "SENIOR")
         else Decimal("250000.00") if reg == "OLD"
         else Decimal("400000.00")
     )
-    elig_15g = (age_cat == "BELOW_60") and (tax == ZERO) and (ti <= basic_ex)
-    elig_15h = (age_cat in ("SENIOR", "SUPER_SENIOR")) and (tax == ZERO)
+    elig_15g = is_resident and (age_cat == "BELOW_60") and (tax == ZERO) and (ti <= basic_ex)
+    elig_15h = is_resident and (age_cat in ("SENIOR", "SUPER_SENIOR")) and (tax == ZERO)
     elig_197 = (tds > tax) and ((tds - tax) >= Decimal("10000.00") or (tax > ZERO and (tds - tax) * Decimal("4") >= tax))
     return {
         "regime_evaluated": reg,

@@ -1,7 +1,7 @@
 """O(N) Multi-Source TDS/TCS Tax Credit Reconciliation Engine (Phase D)."""
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
 from typing import Any
 
@@ -20,7 +20,7 @@ def _to_paise_pos(val: Any) -> int:
         raise ValueError(f"Invalid TDS/TCS decimal: {val!r}") from exc
     if not d.is_finite() or d < 0:
         raise ValueError(f"TDS/TCS amount must be finite and >= 0: {val!r}")
-    return int((d * Decimal(PAISE)).to_integral_exact()) if d.as_tuple().exponent >= -2 else int((d * Decimal(PAISE)).quantize(Decimal("1")))
+    return int((d * Decimal(PAISE)).to_integral_exact()) if d.as_tuple().exponent >= -2 else int((d * Decimal(PAISE)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 def _fmt(paise: int) -> str:

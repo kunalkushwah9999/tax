@@ -781,10 +781,10 @@ static int64_t months_delay(const std::string& from_s, const std::string& to_s) 
     return max128(1, diff_months);
 }
 
-static const std::vector<Slab>& pick_slabs(const Params& p, bool is_new, const std::string& age_cat) {
+static const std::vector<Slab>& pick_slabs(const Params& p, bool is_new, const std::string& age_cat, bool is_resident) {
     if (is_new) return p.slabs_new;
-    if (age_cat == "SUPER_SENIOR") return p.slabs_old_sup;
-    if (age_cat == "SENIOR") return p.slabs_old_sen;
+    if (is_resident && age_cat == "SUPER_SENIOR") return p.slabs_old_sup;
+    if (is_resident && age_cat == "SENIOR") return p.slabs_old_sen;
     return p.slabs_old_b60;
 }
 
@@ -985,7 +985,7 @@ static bool compute_one_regime(
     };
 
     const bool is_resident = (residency == "ROR" || residency == "RNOR");
-    const auto& slabs = pick_slabs(p, is_new, age_cat);
+    const auto& slabs = pick_slabs(p, is_new, age_cat, is_resident);
     const i128 basic_exemp = basic_exemption_limit(slabs);
 
     // 1. SALARY (s.15-17)
@@ -1484,9 +1484,10 @@ static bool compute_one_regime(
     }
 
     if (!is_new) {
+        const bool self_sen_res = (is_resident && self_senior);
         res.ded_80c = min128(max128(0, c80c), p.cap_80c);
         res.ded_80ccd1b = min128(max128(0, c80ccd1b), p.cap_80ccd1b);
-        i128 sb_cap = self_senior ? p.cap_80d_ss : p.cap_80d_sb;
+        i128 sb_cap = self_sen_res ? p.cap_80d_ss : p.cap_80d_sb;
         i128 pb_cap = parents_senior ? p.cap_80d_ps : p.cap_80d_pb;
         i128 prev_ok = min128(max128(0, c80d_prev), p.cap_80d_prev);
         i128 d_self = min128(max128(0, c80d_s) + prev_ok, sb_cap);
@@ -1494,10 +1495,28 @@ static bool compute_one_regime(
         res.ded_80d = d_self + d_par;
         res.ded_80e = max128(0, c80e);
         res.ded_80eeb = min128(max128(0, c80eeb), p.cap_80eeb);
-        if (c80ddb > 0) res.ded_80ddb = min128(c80ddb, ddb_senior ? p.cap_80ddb_sen : p.cap_80ddb_norm);
-        if (c80u_amt > 0) res.ded_80u_dd += (severe_dis ? p.cap_80u_sev : p.cap_80u_norm);
-        if (c80dd_amt > 0) res.ded_80u_dd += (severe_dis ? p.cap_80u_sev : p.cap_80u_norm);
-        res.ded_80tta_ttb = self_senior ? min128(os_sav + os_fd, p.cap_80ttb) : min128(os_sav, p.cap_80tta);
+        if (c80ddb > 0) {
+            if (is_resident) {
+                res.ded_80ddb = min128(c80ddb, ddb_senior ? p.cap_80ddb_sen : p.cap_80ddb_norm);
+            } else {
+                warnings.push_back("s.80DDB deduction disallowed for Non-Resident (resident individuals/HUFs only).");
+            }
+        }
+        if (c80u_amt > 0) {
+            if (is_resident) {
+                res.ded_80u_dd += (severe_dis ? p.cap_80u_sev : p.cap_80u_norm);
+            } else {
+                warnings.push_back("s.80U deduction disallowed for Non-Resident (resident individuals only).");
+            }
+        }
+        if (c80dd_amt > 0) {
+            if (is_resident) {
+                res.ded_80u_dd += (severe_dis ? p.cap_80u_sev : p.cap_80u_norm);
+            } else {
+                warnings.push_back("s.80DD deduction disallowed for Non-Resident (resident individuals/HUFs only).");
+            }
+        }
+        res.ded_80tta_ttb = self_sen_res ? min128(os_sav + os_fd, p.cap_80ttb) : min128(os_sav, p.cap_80tta);
 
         // Pre-80G/80GG sum for Adjusted Total Income (ATI)
         i128 pre_via = res.ded_80c + res.ded_80ccd1b + res.ded_80ccd2 + res.ded_80d +
@@ -1747,8 +1766,8 @@ static bool compute_one_regime(
     if (is_belated && shortfall_234a > 0) {
         res.interest_234a = mul_bps(shortfall_234a, p.c234_rate_bps * late_months, false);
     }
-    // 234B interest (waived for senior citizen without PGBP u/s 207(2)!)
-    bool senior_exempt_adv = (self_senior && !has_biz);
+    // 234B interest (waived for RESIDENT senior citizen without PGBP u/s 207(2)!)
+    bool senior_exempt_adv = (is_resident && self_senior && !has_biz);
     if (!senior_exempt_adv && assessed_tax >= p.c234b_min_tax && adv_total * 10000 < assessed_tax * p.c234b_thr_bps) {
         int64_t m234b = max128(1, months_delay(p.fy_end_date, filing_date));
         i128 base_b = floor_100(clamp0(assessed_tax - adv_total));
@@ -1880,6 +1899,9 @@ static EngineOutput compute_request(const JsonVal& req, const Params& p) {
     const JsonVal* tp = req.get("taxpayer");
     std::string dob = tp ? tp->get_str("dob", "1995-06-15") : "1995-06-15";
     out.residency = tp ? tp->get_str("residency", "ROR") : "ROR";
+    for (char& ch : out.residency) {
+        if (ch >= 'a' && ch <= 'z') ch = static_cast<char>(ch - 'a' + 'A');
+    }
     out.age_cat = derive_age_cat(dob, p.age_ref_year);
     std::string regime_req = req.get_str("regime", "BOTH");
     const JsonVal* fl = req.get("filing");

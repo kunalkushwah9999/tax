@@ -260,6 +260,8 @@ class AutoCAStoreV3:
     def __init__(self, db_path: str = ":memory:", pbkdf2_iterations: int = 210_000, kms_provider: KmsProvider | None = None) -> None:
         self.db_path = db_path
         self.pbkdf2_iterations = max(1000, int(pbkdf2_iterations))
+        # Precomputed once off-lock so unknown-email logins run constant-work PBKDF2 without stalling self._lock!
+        self._dummy_pw_hash = hash_password(secrets.token_urlsafe(24), self.pbkdf2_iterations)
         self.kms: KmsProvider | None = kms_provider if kms_provider is not None else LocalEnvKekProvider.from_env()
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(db_path, check_same_thread=False, isolation_level=None)
@@ -389,8 +391,8 @@ class AutoCAStoreV3:
                 (email_lc,),
             ).fetchone()
             if row is None:
-                # Constant-work dummy hash prevents user enumeration timing oracle
-                stored_hash = hash_password("dummy_timing_pad", self.pbkdf2_iterations)
+                # Constant-work dummy hash (precomputed off-lock) prevents enumeration oracle & global lock stall
+                stored_hash = self._dummy_pw_hash
                 row_id = None
             else:
                 if int(row["locked_until_ms"]) > now_ms:
@@ -452,7 +454,8 @@ class AutoCAStoreV3:
             if last_seen > 0 and (now_ms - last_seen) > IDLE_TIMEOUT_MS:
                 self._conn.execute("DELETE FROM sessions WHERE token_hash = ?", (th,))
                 return None
-            self._conn.execute("UPDATE sessions SET last_seen_ms = ? WHERE token_hash = ?", (now_ms, th))
+            if last_seen == 0 or (now_ms - last_seen) >= 30_000:
+                self._conn.execute("UPDATE sessions SET last_seen_ms = ? WHERE token_hash = ?", (now_ms, th))
             step_up_ms = int(row["step_up_ms"] or 0)
             return {
                 "id": str(row["user_id"]),

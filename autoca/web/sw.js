@@ -1,6 +1,17 @@
 /** Minimal static-shell Service Worker for ReduceTaxPe PWA (zero API/PII caching). */
-const CACHE_NAME = "reducetaxpe-shell-v1";
-const SHELL_URLS = ["/", "/styles/app.css", "/src/app.js", "/src/i18n.js", "/src/render.js", "/icon.svg", "/manifest.webmanifest"];
+const CACHE_NAME = "reducetaxpe-shell-v2";
+const SHELL_URLS = [
+  "/",
+  "/styles/app.css",
+  "/src/app.js",
+  "/src/format.js",
+  "/src/i18n.js",
+  "/src/render.js",
+  "/src/render_v3.js",
+  "/src/render_v8.js",
+  "/icon.svg",
+  "/manifest.webmanifest",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -66,7 +66,7 @@ def _rupee(v: Decimal) -> Decimal:
     return v.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
 
 
-def _hist_slab_tax_with_cess(ti_raw: Decimal, fy: str, regime: str, age_cat: str = "BELOW_60") -> Decimal:
+def _hist_slab_tax_with_cess(ti_raw: Decimal, fy: str, regime: str, age_cat: str = "BELOW_60", residency: str = "ROR") -> Decimal:
     """Verified historical Indian income-tax slab calculator for Rule 21A prior-year diffs (FY 2020-21..2025-26)."""
     fy_norm = str(fy or "").strip().upper()
     reg = str(regime or "NEW").strip().upper()
@@ -85,10 +85,11 @@ def _hist_slab_tax_with_cess(ti_raw: Decimal, fy: str, regime: str, age_cat: str
                 prev = up
         return _rupee(tax)
 
+    is_resident = str(residency or "ROR").strip().upper() in ("ROR", "RNOR")
     if reg == "OLD":
         if fy_norm not in ("FY2020-21", "FY2021-22", "FY2022-23", "FY2023-24", "FY2024-25", "FY2025-26"):
             raise ValueError(f"Unsupported historical FY {fy!r} for OLD regime; pass explicit prior_tax_without/with")
-        b0 = Decimal("500000") if age_cat == "SUPER_SENIOR" else (Decimal("300000") if age_cat == "SENIOR" else Decimal("250000"))
+        b0 = Decimal("500000") if (is_resident and age_cat == "SUPER_SENIOR") else (Decimal("300000") if (is_resident and age_cat == "SENIOR") else Decimal("250000"))
         bands_old: list[tuple[Decimal | None, Decimal]] = [
             (b0, ZERO),
             (Decimal("500000"), Decimal("0.05")),
@@ -96,7 +97,7 @@ def _hist_slab_tax_with_cess(ti_raw: Decimal, fy: str, regime: str, age_cat: str
             (None, Decimal("0.30")),
         ]
         slab = _apply_bands(bands_old)
-        reb = min(slab, Decimal("12500")) if ti <= Decimal("500000") else ZERO
+        reb = min(slab, Decimal("12500")) if (is_resident and ti <= Decimal("500000")) else ZERO
         after_reb = slab - reb
     elif reg == "NEW":
         if fy_norm in ("FY2020-21", "FY2021-22", "FY2022-23"):
@@ -106,7 +107,7 @@ def _hist_slab_tax_with_cess(ti_raw: Decimal, fy: str, regime: str, age_cat: str
                 (Decimal("1250000"), Decimal("0.20")), (Decimal("1500000"), Decimal("0.25")),
                 (None, Decimal("0.30")),
             ])
-            reb = min(slab, Decimal("12500")) if ti <= Decimal("500000") else ZERO
+            reb = min(slab, Decimal("12500")) if (is_resident and ti <= Decimal("500000")) else ZERO
             after_reb = slab - reb
         elif fy_norm == "FY2023-24":
             slab = _apply_bands([
@@ -114,7 +115,9 @@ def _hist_slab_tax_with_cess(ti_raw: Decimal, fy: str, regime: str, age_cat: str
                 (Decimal("900000"), Decimal("0.10")), (Decimal("1200000"), Decimal("0.15")),
                 (Decimal("1500000"), Decimal("0.20")), (None, Decimal("0.30")),
             ])
-            if ti <= Decimal("700000"):
+            if not is_resident:
+                after_reb = slab
+            elif ti <= Decimal("700000"):
                 after_reb = ZERO
             else:
                 after_reb = min(slab, ti - Decimal("700000"))
@@ -124,7 +127,9 @@ def _hist_slab_tax_with_cess(ti_raw: Decimal, fy: str, regime: str, age_cat: str
                 (Decimal("1000000"), Decimal("0.10")), (Decimal("1200000"), Decimal("0.15")),
                 (Decimal("1500000"), Decimal("0.20")), (None, Decimal("0.30")),
             ])
-            if ti <= Decimal("700000"):
+            if not is_resident:
+                after_reb = slab
+            elif ti <= Decimal("700000"):
                 after_reb = ZERO
             else:
                 after_reb = min(slab, ti - Decimal("700000"))
@@ -135,7 +140,9 @@ def _hist_slab_tax_with_cess(ti_raw: Decimal, fy: str, regime: str, age_cat: str
                 (Decimal("2000000"), Decimal("0.20")), (Decimal("2400000"), Decimal("0.25")),
                 (None, Decimal("0.30")),
             ])
-            if ti <= Decimal("1200000"):
+            if not is_resident:
+                after_reb = slab
+            elif ti <= Decimal("1200000"):
                 after_reb = ZERO
             else:
                 after_reb = min(slab, ti - Decimal("1200000"))

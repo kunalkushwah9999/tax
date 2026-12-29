@@ -407,7 +407,7 @@ def parse_form16_payload(raw_text: str, fmt: str = "auto") -> dict[str, Any]:
             "basic_plus_da": _m(_d_non_neg(_first_present(kv, "basic_plus_da"), "basic_plus_da")),
             "hra_received": _m(_d_non_neg(_first_present(kv, "hra_received"), "hra_received")),
             "rent_paid": _m(_d_non_neg(_first_present(kv, "rent_paid"), "rent_paid")),
-            "metro_city": kv.get("metro_city", "false").lower() in ("true", "1", "yes"),
+            "metro_city": _parse_bool_strict(kv.get("metro_city"), False),
             "professional_tax": _m(_d_non_neg(_first_present(kv, "professional_tax"), "professional_tax")),
             "employer_nps_80ccd2": _m(_d_non_neg(_first_present(kv, "employer_nps_80ccd2"), "employer_nps_80ccd2")),
             "employer_type": kv.get("employer_type", "PRIVATE").upper(),

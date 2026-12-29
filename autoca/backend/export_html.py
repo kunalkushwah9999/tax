@@ -116,7 +116,7 @@ def render_a4_report(record: dict[str, Any]) -> str:
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{_e(EXPORT_CSP)}">
-<title>AutoCA v9 Computation Sheet — {_e(record.get('id', 'DRAFT'))}</title>
+<title>ReduceTaxPe (AutoCA v9) Computation Sheet — {_e(record.get('id', 'DRAFT'))}</title>
 <style>
   @page {{ size: A4; margin: 14mm; }}
   body {{ font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #111827; line-height: 1.4; font-size: 12px; }}
@@ -135,7 +135,7 @@ def render_a4_report(record: dict[str, Any]) -> str:
 </head>
 <body>
   <div class="banner">DRAFT — CALCULATED_UNAPPROVED — Not reviewed by a CA — Not for electronic filing (approved=false, filing_ready=false)</div>
-  <h1>AutoCA Income-Tax Computation &amp; CA Handoff Packet</h1>
+  <h1>ReduceTaxPe Income-Tax Computation &amp; CA Handoff Packet</h1>
   <div class="meta">
     ID: <strong>{_e(record.get('id'))}</strong> &nbsp;|&nbsp;
     Label: <strong>{_e(record.get('label', 'Untitled Return'))}</strong> &nbsp;|&nbsp;
@@ -159,7 +159,7 @@ def render_a4_report(record: dict[str, Any]) -> str:
     <tbody>{wk_html}</tbody>
   </table>
   <div class="foot">
-    Generated deterministically by AutoCA v9 ({_e(eng.get('engine'))}). Zero floating-point math.
+    Generated deterministically by ReduceTaxPe (AutoCA v9, {_e(eng.get('engine'))}). Zero floating-point math.
     Official ITD ITR JSON utility schemas are not embedded in this draft worksheet; verify statutory readings with a practicing CA before filing.
   </div>
 </body>

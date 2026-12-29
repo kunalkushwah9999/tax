@@ -220,11 +220,15 @@ def scrub_nested(value: Any, *, _depth: int = 0) -> Any:
     if isinstance(value, list):
         return [scrub_nested(item, _depth=_depth + 1) for item in value]
     if isinstance(value, str):
-        # Preserve safe money strings while scrubbing emails/PANs/tokens/IFSCs/tenant IDs
+        # Preserve exact numeric money strings (e.g. 9000000000.00) while scrubbing emails, PANs, Aadhaar, phones, tokens, IFSCs & tenant IDs
+        if re.fullmatch(r"-?[0-9]+(?:\.[0-9]{1,2})?", value.strip()):
+            return value
         s = RE_BEARER_TOK.sub("[TOKEN_REDACTED]", value)
         s = RE_INTERNAL_ID.sub("[TENANT_REDACTED]", s)
         s = RE_EMAIL.sub(lambda m: mask_email(m.group(0)) or "[EMAIL_REDACTED]", s)
         s = RE_PAN.sub(lambda m: mask_pan(m.group(0)) or "[PAN_REDACTED]", s)
+        s = RE_AADHAAR.sub(lambda m: mask_aadhaar(m.group(0)) or "[AADHAAR_REDACTED]", s)
+        s = RE_PHONE.sub(lambda m: mask_phone(m.group(0)) or "[PHONE_REDACTED]", s)
         s = RE_IFSC.sub("[IFSC_REDACTED]", s)
         return s
     return value

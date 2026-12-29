@@ -11,7 +11,7 @@ the C++20 engine binary. Always keeps independent CA approval claims strictly Fa
 """
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import json
 from pathlib import Path
 from typing import Any
@@ -62,7 +62,7 @@ def _p(val: Any) -> int:
         raise ValueError(f"Invalid money string: {val!r}") from exc
     if not d.is_finite():
         raise ValueError(f"Non-finite money value: {val!r}")
-    return int((d * Decimal(PAISE)).to_integral_exact()) if d.as_tuple().exponent >= -2 else int((d * Decimal(PAISE)).quantize(Decimal("1")))
+    return int((d * Decimal(PAISE)).to_integral_exact()) if d.as_tuple().exponent >= -2 else int((d * Decimal(PAISE)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 def _fmt(paise: int) -> str:
@@ -182,9 +182,9 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
     slabs_cfg = params["slabs"]
     if is_new:
         slabs = slabs_cfg["new"]
-    elif age_cat == "SUPER_SENIOR":
+    elif is_resident and age_cat == "SUPER_SENIOR":
         slabs = slabs_cfg["old_super_senior"]
-    elif age_cat == "SENIOR":
+    elif is_resident and age_cat == "SENIOR":
         slabs = slabs_cfg["old_senior"]
     else:
         slabs = slabs_cfg["old_below_60"]
@@ -494,7 +494,7 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
     ded_80ccd2 = min(c80ccd2_raw, _mul_bps(base_nps2, rate_nps2, False)) if c80ccd2_raw > 0 else 0
 
     if not is_new:
-        self_sen = age_cat in ("SENIOR", "SUPER_SENIOR")
+        self_sen = is_resident and (age_cat in ("SENIOR", "SUPER_SENIOR"))
         par_sen = bool(ded.get("parents_senior", False))
         sev_dis = bool(ded.get("severe_disability", False))
         ddb_sen = bool(ded.get("ddb_senior", self_sen))
@@ -508,11 +508,11 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
         d_80e = max(0, _p(ded.get("80E")))
         d_80eeb = min(max(0, _p(ded.get("80EEB"))), _p(ded_cfg["cap_80eeb"]))
         c80ddb = _p(ded.get("80DDB"))
-        d_80ddb = min(c80ddb, _p(ded_cfg["cap_80ddb_senior" if ddb_sen else "cap_80ddb_normal"])) if c80ddb > 0 else 0
+        d_80ddb = min(c80ddb, _p(ded_cfg["cap_80ddb_senior" if ddb_sen else "cap_80ddb_normal"])) if (is_resident and c80ddb > 0) else 0
         d_80u_dd = 0
-        if _p(ded.get("80U")) > 0:
+        if is_resident and _p(ded.get("80U")) > 0:
             d_80u_dd += _p(ded_cfg["cap_80u_severe" if sev_dis else "cap_80u_normal"])
-        if _p(ded.get("80DD")) > 0:
+        if is_resident and _p(ded.get("80DD")) > 0:
             d_80u_dd += _p(ded_cfg["cap_80u_severe" if sev_dis else "cap_80u_normal"])
         d_80tta_ttb = min(os_sav + os_fd, _p(ded_cfg["cap_80ttb"])) if self_sen else min(os_sav, _p(ded_cfg["cap_80tta"]))
 

@@ -41,8 +41,9 @@ def optimize_return(req: dict[str, Any], base_res: dict[str, Any], pool: CppEngi
     rn = by_reg.get("NEW")
     ro = by_reg.get("OLD")
     is_belated = base_res.get("filing_type") == "BELATED"
+    is_resident = str(base_res.get("residency") or "ROR").upper() in ("ROR", "RNOR")
     age_cat = base_res.get("age_category", "BELOW_60")
-    is_senior = age_cat in ("SENIOR", "SUPER_SENIOR")
+    is_senior = is_resident and (age_cat in ("SENIOR", "SUPER_SENIOR"))
 
     # 1. Pre-23-Jul-2024 real estate indexation savings
     ref_reg = rn or ro or {}

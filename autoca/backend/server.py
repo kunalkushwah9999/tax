@@ -6,6 +6,7 @@ import base64
 from decimal import Decimal, InvalidOperation
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -290,12 +291,13 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 128
 
-    def __init__(self, addr: tuple[str, int], registry: CppEngineRegistry, store: AutoCAStoreV3, web_dir: Path = WEB_DIR, *, secure_cookies: bool = True) -> None:
+    def __init__(self, addr: tuple[str, int], registry: CppEngineRegistry, store: AutoCAStoreV3, web_dir: Path = WEB_DIR, *, secure_cookies: bool = True, trust_proxy_ip: bool = False) -> None:
         self.registry = registry
         self.pool = registry  # backwards-compatible close handle
         self.store = store
         self.web_dir = web_dir
         self.secure_cookies = secure_cookies
+        self.trust_proxy_ip = bool(trust_proxy_ip)
         self.req_total = 0
         self.err_total = 0
         self._stats_lock = threading.Lock()
@@ -381,19 +383,22 @@ class _Handler(BaseHTTPRequestHandler):
             raise AuthError(401, "UNAUTHENTICATED", "Sign in required for this endpoint")
         return None, None, None
 
+    def _enforce_origin_and_fetch_site(self) -> None:
+        sfs = (self._hdr("Sec-Fetch-Site") or "").strip().lower()
+        if sfs and sfs not in ("same-origin", "none"):
+            raise AuthError(403, "CSRF_CROSS_SITE", "Cross-site mutation rejected")
+        origin = (self._hdr("Origin") or "").strip()
+        if origin:
+            if origin.lower() == "null":
+                raise AuthError(403, "CSRF_ORIGIN_MISMATCH", "Opaque Origin rejected on mutation")
+            op = urlparse(origin)
+            host_hdr = (self._hdr("Host") or "").strip().lower()
+            if op.scheme.lower() not in ("http", "https") or not op.netloc or op.netloc.lower() != host_hdr:
+                raise AuthError(403, "CSRF_ORIGIN_MISMATCH", "Foreign Origin rejected on mutation")
+
     def _enforce_csrf(self, src: str | None) -> None:
         if src == "cookie" and self.command in ("POST", "PUT", "PATCH", "DELETE"):
-            sfs = (self._hdr("Sec-Fetch-Site") or "").strip().lower()
-            if sfs and sfs not in ("same-origin", "none"):
-                raise AuthError(403, "CSRF_CROSS_SITE", "Cross-site cookie-authenticated mutation rejected")
-            origin = (self._hdr("Origin") or "").strip()
-            if origin:
-                if origin.lower() == "null":
-                    raise AuthError(403, "CSRF_ORIGIN_MISMATCH", "Opaque Origin rejected on cookie-authenticated mutation")
-                op = urlparse(origin)
-                host_hdr = (self._hdr("Host") or "").strip().lower()
-                if op.scheme.lower() not in ("http", "https") or not op.netloc or op.netloc.lower() != host_hdr:
-                    raise AuthError(403, "CSRF_ORIGIN_MISMATCH", "Foreign Origin rejected on cookie-authenticated mutation")
+            self._enforce_origin_and_fetch_site()
             if not (self._hdr("X-Requested-With") or self._hdr("X-CSRF-Token")):
                 raise AuthError(403, "CSRF_REQUIRED", "Custom CSRF header required on cookie-authenticated mutations")
 
@@ -649,6 +654,12 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if self._serve_static(path):
             return
+        if self.command in ("POST", "PUT", "PATCH", "DELETE") and path.startswith("/api/"):
+            try:
+                self._enforce_origin_and_fetch_site()
+            except AuthError as exc:
+                self._err(exc.status, exc.code, exc.message)
+                return
         if self.command in ("POST", "PUT", "PATCH") and path.startswith("/api/") and len(raw) > 0:
             ct_hdr = (self._hdr("Content-Type") or "").split(";", 1)[0].strip().lower()
             if ct_hdr != "application/json":
@@ -692,6 +703,13 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             # Per-client sliding window rate limit on API routes (skip health/ready/metrics)
             ip = str(self.client_address[0]) if self.client_address else "local"
+            if self.server.trust_proxy_ip and ip in ("127.0.0.1", "::1"):
+                real_ip = (self.headers.get("X-Real-IP") or "").strip()
+                if real_ip:
+                    try:
+                        ip = str(ipaddress.ip_address(real_ip))
+                    except ValueError:
+                        pass
             ok_rl, retry_s = self.server.rate_limiter.allow(ip)
             if not ok_rl:
                 self._json(429, format_error_body("RATE_LIMITED", f"Too many requests; retry in {retry_s}s", self._req_id), {"Retry-After": str(retry_s)})
@@ -1089,13 +1107,16 @@ class _Handler(BaseHTTPRequestHandler):
                     raise ValueError("sales_taxable must be non-negative")
                 rate_raw = body.get("gst_rate_pct", "18")
                 if isinstance(rate_raw, bool) or not isinstance(rate_raw, (str, int)):
-                    raise ValueError("gst_rate_pct must be one of 0, 5, 12, 18, 28, 40 (string/int)")
+                    raise ValueError("gst_rate_pct must be one of 0, 0.25, 3, 5, 12, 18, 28, 40 (string/int)")
                 try:
                     rate_d = Decimal(str(rate_raw).strip())
                 except Exception as exc:
                     raise ValueError("gst_rate_pct must be a valid GST slab number") from exc
-                if rate_d not in (Decimal("0"), Decimal("5"), Decimal("12"), Decimal("18"), Decimal("28"), Decimal("40")):
-                    raise ValueError("gst_rate_pct must be one of 0, 5, 12, 18, 28, 40 (string/int)")
+                if rate_d not in (
+                    Decimal("0"), Decimal("0.25"), Decimal("3"), Decimal("5"),
+                    Decimal("12"), Decimal("18"), Decimal("28"), Decimal("40"),
+                ):
+                    raise ValueError("gst_rate_pct must be one of 0, 0.25, 3, 5, 12, 18, 28, 40 (string/int)")
                 inter_state = _parse_strict_bool(body.get("inter_state"), False)
                 is_qrmp = _parse_strict_bool(body.get("is_qrmp"), False)
                 itc_books = _parse_money_strict(body.get("itc_books_total", "0.00"), "itc_books_total")
@@ -1638,11 +1659,11 @@ class _Handler(BaseHTTPRequestHandler):
             self._err(500, "INTERNAL", "Internal server error")
 
 
-def create_server(host: str = "127.0.0.1", port: int = 8795, db_path: str = ":memory:", pool_size: int = 2, pbkdf2_iterations: int = 210_000, *, secure_cookies: bool = True) -> AutoCAHTTPServer:
+def create_server(host: str = "127.0.0.1", port: int = 8795, db_path: str = ":memory:", pool_size: int = 2, pbkdf2_iterations: int = 210_000, *, secure_cookies: bool = True, trust_proxy_ip: bool = False) -> AutoCAHTTPServer:
     reg = CppEngineRegistry(size_per_period=pool_size)
     reg.warm()
     store = AutoCAStoreV3(db_path=db_path, pbkdf2_iterations=pbkdf2_iterations)
-    return AutoCAHTTPServer((host, port), reg, store, web_dir=WEB_DIR, secure_cookies=secure_cookies)
+    return AutoCAHTTPServer((host, port), reg, store, web_dir=WEB_DIR, secure_cookies=secure_cookies, trust_proxy_ip=trust_proxy_ip)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1659,7 +1680,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--workers", type=int, default=int(env_workers_s))
     ap.add_argument("--insecure-local-cookies", action="store_true", help="Local plain-HTTP dev only: drop __Host- and Secure on session cookies")
     args = ap.parse_args(argv)
-    srv = create_server(host=args.host, port=args.port, db_path=args.db, pool_size=args.workers, secure_cookies=not args.insecure_local_cookies)
+    env_trust_proxy = os.environ.get("AUTOCA_TRUST_PROXY_IP", "false").strip().lower() == "true"
+    srv = create_server(
+        host=args.host,
+        port=args.port,
+        db_path=args.db,
+        pool_size=args.workers,
+        secure_cookies=not args.insecure_local_cookies,
+        trust_proxy_ip=env_trust_proxy,
+    )
     stopping = threading.Event()
 
     def _request_stop(_signum: int, _frame: Any) -> None:
