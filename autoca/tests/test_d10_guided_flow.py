@@ -16,6 +16,10 @@ class TestD10GuidedFlow(unittest.TestCase):
         for key in ("other", "ded", "special"):
             for val in ("HAAN", "NAHI", "PATA_NAHI"):
                 self.assertIn(f'data-tri-key="{key}" data-tri-val="{val}"', html)
+        self.assertIn("Quick Confirm (Yes / No / Not sure)", html)
+        self.assertNotIn(">Haan<", html)
+        self.assertNotIn(">Nahi<", html)
+        self.assertNotIn(">Pata nahi<", html)
         self.assertIn('id="tri-needs-info-host"', html)
         self.assertIn("renderTriNeedsInfo", js)
         self.assertIn('triState.other === "PATA_NAHI"', js)

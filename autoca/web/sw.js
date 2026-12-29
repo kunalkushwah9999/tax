@@ -1,5 +1,5 @@
 /** Minimal static-shell Service Worker for ReduceTaxPe PWA (zero API/PII caching). */
-const CACHE_NAME = "reducetaxpe-shell-v5";
+const CACHE_NAME = "reducetaxpe-shell-v6";
 const SHELL_URLS = [
   "/",
   "/styles/app.css",

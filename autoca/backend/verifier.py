@@ -367,7 +367,7 @@ def cross_verify_return(
             "reason": "Core income completeness is UNKNOWN; never silently coerced to 0.00.",
             "evidence": ["screening.income_completeness=UNKNOWN"],
             "financial_impact": "UNDETERMINED",
-            "resolution": "Confirm missing income schedules or mark Haan/Nahi explicitly.",
+            "resolution": "Confirm missing income schedules or mark Yes/No explicitly.",
         }]
         if ledger is not None:
             ledger.record(case_state="DATA_INCOMPLETE", dual_matched=False, ca_required=True, reason_codes=[classification["incomplete_reason"]])

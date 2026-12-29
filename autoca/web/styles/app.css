@@ -322,18 +322,15 @@ body.privacy-hidden input:focus {
 /* Quick profile chips — sleek single-row compact strip */
 .preset-strip {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
   padding-bottom: 2px;
 }
 .preset-strip::-webkit-scrollbar { display: none; }
 .preset-label { font-size: 11.5px; font-weight: 700; color: var(--muted); flex-shrink: 0; white-space: nowrap; }
-.preset-buttons { display: flex; flex-wrap: nowrap; gap: 6px; min-width: 0; }
+.preset-buttons { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .preset-chip {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1089,6 +1086,9 @@ th { background: #f1f5fb; font-weight: 700; color: var(--brand-dark); font-size:
 .money { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .billing-orders-table { min-width: 560px; }
 .billing-orders-table th, .billing-orders-table td { white-space: nowrap; }
+.triage-table { min-width: 780px; }
+.triage-table th, .triage-table td { white-space: nowrap; }
+.triage-table td.triage-reasons { white-space: normal; min-width: 220px; }
 .row-highlight td { background: var(--brand-soft); font-weight: 700; color: var(--brand-dark); }
 
 /* Alerts */

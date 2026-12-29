@@ -2482,8 +2482,10 @@ function renderTriageBatchOutput(host, resp) {
     host.appendChild(empty);
     return;
   }
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap mt-sm";
   const tbl = document.createElement("table");
-  tbl.className = "data-table mt-sm";
+  tbl.className = "data-table triage-table";
   const thead = document.createElement("thead");
   const hr = document.createElement("tr");
   for (const h of ["Case Ref", "Route", "Status", "Flags / Reasons", "Opps", "Plan Hash"]) {
@@ -2497,15 +2499,19 @@ function renderTriageBatchOutput(host, resp) {
   for (const it of items) {
     const tr = document.createElement("tr");
     const reasons = [].concat(it.ca_required_reasons || [], it.needs_info_reasons || [], it.risk_flags || []).join(", ") || "none";
-    for (const val of [it.case_ref, it.route, it.status, reasons, String(it.opportunity_count ?? 0), String(it.plan_hash || "").slice(0, 12)]) {
+    const vals = [it.case_ref, it.route, it.status, reasons, String(it.opportunity_count ?? 0), String(it.plan_hash || "").slice(0, 12)];
+    vals.forEach((val, idx) => {
       const td = document.createElement("td");
+      if (idx === 3) td.className = "triage-reasons";
+      if (idx === 5) td.className = "mono";
       td.textContent = String(val);
       tr.appendChild(td);
-    }
+    });
     tbody.appendChild(tr);
   }
   tbl.appendChild(tbody);
-  host.appendChild(tbl);
+  wrap.appendChild(tbl);
+  host.appendChild(wrap);
 }
 
 async function runTriageBatch() {
