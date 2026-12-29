@@ -48,6 +48,7 @@ python3 -I -B autoca/deploy/post_deploy_smoke.py https://your-approved-domain.ex
 1. Fill `PG_PROVIDER=razorpay`, `PG_KEY_ID`, `PG_KEY_SECRET`, `PG_WEBHOOK_SECRET`, and flip `LIVE_PAYMENTS_ENABLED=true` in `/etc/autoca/autoca.env`.
 2. In Razorpay Dashboard → Webhooks, register `https://<your-domain>/api/v2/saas/webhook` with the exact `PG_WEBHOOK_SECRET` and events: `payment.captured`, `payment.failed`, `refund.processed`.
 3. Endpoints wired fail-closed (zero card data stored, server-computed plan pricing, HMAC-SHA256 verification, durable SQLite replay protection): `GET/POST /api/v2/saas/orders`, `POST /api/v2/saas/verify-payment`, `POST /api/v2/saas/webhook`.
+4. **Conditional Checkout CSP:** Backend keeps `script-src 'self'` strictly locked when payments are OFF. Only when `LIVE_PAYMENTS_ENABLED=true`, `PG_PROVIDER=razorpay`, valid `PG_KEY_ID` (`rzp_test_*` or `rzp_live_*`), `PG_KEY_SECRET`, and `PG_WEBHOOK_SECRET` are set does it emit the Razorpay Checkout CSP (`https://checkout.razorpay.com`, `https://api.razorpay.com`, `https://lumberjack.razorpay.com`) in both HTTP headers and `index.html` `<meta>`. Do not override CSP globally in nginx.
 
 ## 7. Physical / External Launch Packets (Complete Before Flipping Live Flags)
 - `docs/launch_packets/CA_REVIEW_HANDOFF.md` (`H-1`: 30 golden + 12 ITR + COP/UDIN)

@@ -1863,6 +1863,174 @@ async function init() {
       }
     });
   });
+  let razorpayScriptPromise = null;
+  function loadCheckoutScriptOnce(scriptUrl) {
+    if (typeof window.Razorpay === "function") return Promise.resolve();
+    let parsed;
+    try {
+      parsed = new URL(String(scriptUrl || ""));
+    } catch {
+      return Promise.reject(new Error("Invalid checkout script URL"));
+    }
+    if (parsed.protocol !== "https:" || parsed.hostname !== "checkout.razorpay.com" || parsed.pathname !== "/v1/checkout.js") {
+      return Promise.reject(new Error("Blocked untrusted checkout script host"));
+    }
+    if (razorpayScriptPromise) return razorpayScriptPromise;
+    razorpayScriptPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = parsed.href;
+      s.async = true;
+      s.crossOrigin = "anonymous";
+      s.onload = () => (typeof window.Razorpay === "function" ? resolve() : reject(new Error("Checkout SDK did not initialize")));
+      s.onerror = () => {
+        razorpayScriptPromise = null;
+        reject(new Error("Could not load Razorpay Checkout SDK (check network/CSP)"));
+      };
+      document.head.appendChild(s);
+    });
+    return razorpayScriptPromise;
+  }
+  async function refreshBillingOrders(targetEl) {
+    const host = targetEl || $("saas-orders-result");
+    if (!host) return;
+    host.classList.remove("hidden");
+    host.replaceChildren();
+    const r = await apiJson("GET", "/api/v2/saas/orders");
+    const hdr = document.createElement("div");
+    hdr.className = "alert alert-info mono";
+    hdr.textContent = `checkout_ui_enabled=${Boolean(r.checkout_ui_enabled)} · mode=${String(r.checkout_mode || "disabled")} · orders=${(r.orders || []).length}`;
+    host.appendChild(hdr);
+    const orders = Array.isArray(r.orders) ? r.orders : [];
+    if (!orders.length) return;
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap mt-sm";
+    const tbl = document.createElement("table");
+    tbl.className = "billing-orders-table";
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    ["Order", "Plan", "Total", "Status", "Gateway ID"].forEach((lbl) => {
+      const th = document.createElement("th");
+      th.textContent = lbl;
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    tbl.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    orders.forEach((o) => {
+      const tr = document.createElement("tr");
+      const totalInr = (Number(o.total_paise || 0) / 100).toFixed(2);
+      [o.order_id, `${o.plan_id} (${o.billing_cycle})`, formatInr(totalInr), o.status, o.pg_order_id || "-"].forEach((val) => {
+        const td = document.createElement("td");
+        td.textContent = String(val ?? "");
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    host.appendChild(wrap);
+  }
+  $("btn-saas-orders")?.addEventListener("click", async () => {
+    await withButtonLock("btn-saas-orders", async () => {
+      const host = $("saas-orders-result");
+      if (!host) return;
+      try {
+        await refreshBillingOrders(host);
+      } catch (err) {
+        host.classList.remove("hidden");
+        host.replaceChildren();
+        const e = document.createElement("div");
+        renderError(e, err.message);
+        host.appendChild(e);
+      }
+    });
+  });
+  $("btn-saas-checkout")?.addEventListener("click", async () => {
+    await withButtonLock("btn-saas-checkout", async () => {
+      const host = $("saas-checkout-result");
+      if (!host) return;
+      const planId = $("saas-plan-select")?.value || "PRO_ANNUAL";
+      const cycle = $("saas-cycle-select")?.value || "ANNUAL";
+      if (planId === "FREE") {
+        host.className = "alert alert-info mono mt-sm";
+        host.textContent = "FREE tier requires no payment. Select a paid plan to test Razorpay checkout.";
+        return;
+      }
+      try {
+        const resp = await fetch("/api/v2/saas/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Requested-With": "AutoCA" },
+          credentials: "same-origin",
+          body: JSON.stringify({ plan_id: planId, billing_cycle: cycle }),
+        });
+        let data = {};
+        try { data = await resp.json(); } catch { data = {}; }
+        if (resp.status === 503) {
+          const code = String(data.code || "PAYMENT_GATEWAY_UNAVAILABLE");
+          const miss = Array.isArray(data.missing_env_vars) && data.missing_env_vars.length ? ` · missing=${data.missing_env_vars.join(",")}` : "";
+          host.className = "alert alert-warn mono mt-sm";
+          host.textContent = `Payments OFF (fail-closed ${code}${miss}). Add Razorpay keys in /etc/autoca/autoca.env & set LIVE_PAYMENTS_ENABLED=true on server.`;
+          return;
+        }
+        if (resp.status === 401) {
+          renderError(host, "Please sign in first to create a billing order.");
+          return;
+        }
+        if (!resp.ok || !data.ok || !data.checkout) {
+          renderError(host, String(data?.error?.message || data?.code || `Order failed (${resp.status})`));
+          return;
+        }
+        const ck = data.checkout;
+        if (!ck.script_url && typeof window.Razorpay !== "function") {
+          host.className = "alert alert-warn mono mt-sm";
+          host.textContent = "Order created, but checkout UI is disabled (check PG_KEY_ID starts with rzp_test_ or rzp_live_).";
+          return;
+        }
+        host.className = "alert alert-info mono mt-sm";
+        host.textContent = `Opening Razorpay (${ck.mode || "live"}) checkout for ${ck.order_id} · ${(Number(ck.amount_paise || 0) / 100).toFixed(2)} INR...`;
+        await loadCheckoutScriptOnce(ck.script_url);
+        const rzp = new window.Razorpay({
+          key: ck.key_id,
+          amount: ck.amount_paise,
+          currency: ck.currency || "INR",
+          order_id: ck.order_id,
+          name: ck.name || "ReduceTaxPe",
+          description: ck.description || `${planId} (${cycle})`,
+          theme: { color: "#1d4ed8" },
+          modal: {
+            ondismiss: () => {
+              host.className = "alert alert-info mono mt-sm";
+              host.textContent = `Checkout cancelled for ${ck.order_id}. No payment verified.`;
+            },
+          },
+          handler: async (payResp) => {
+            try {
+              const v = await apiJson("POST", "/api/v2/saas/verify-payment", {
+                pg_order_id: String(payResp?.razorpay_order_id || ck.order_id),
+                pg_payment_id: String(payResp?.razorpay_payment_id || ""),
+                signature: String(payResp?.razorpay_signature || ""),
+              });
+              host.className = "alert alert-ok mono mt-sm";
+              host.textContent = `Payment verified: status=${v.order?.status} · order=${v.order?.order_id} · payment=${v.order?.pg_payment_id} · card_data_stored=${Boolean(v.card_data_stored)}`;
+              refreshBillingOrders().catch(() => {});
+            } catch (verErr) {
+              renderError(host, `Payment verification failed: ${verErr.message}`);
+            }
+          },
+        });
+        if (typeof rzp.on === "function") {
+          rzp.on("payment.failed", (failEvt) => {
+            const msg = String(failEvt?.error?.description || failEvt?.error?.code || "Payment failed");
+            host.className = "alert alert-warn mono mt-sm";
+            host.textContent = `Payment failed (not charged/verified): ${msg}`;
+          });
+        }
+        rzp.open();
+      } catch (err) {
+        renderError(host, err.message);
+      }
+    });
+  });
   $("btn-saas-entitlement")?.addEventListener("click", async () => {
     await withButtonLock("btn-saas-entitlement", async () => {
       const host = $("saas-entitlement-result");

@@ -1117,9 +1117,9 @@
             <p class="muted">Multi-client workspace, bulk triage-batch, document checklists, tamper-evident audit chains, and review escalation packets.</p>
           </div>
         </div>
-        <div class="grid-3 mt-md">
+        <div class="grid-2 mt-md">
           <div class="field">
-            <label for="saas-plan-select">Preview Plan (Draft — Payments OFF)</label>
+            <label for="saas-plan-select">Select Plan (Checkout stays OFF until keys enabled)</label>
             <select id="saas-plan-select">
               <option value="FREE">Free Forever (₹0)</option>
               <option value="PRO_ANNUAL" selected>ReduceTaxPe Pro (₹999/yr)</option>
@@ -1136,11 +1136,15 @@
               <option value="MONTHLY">Monthly</option>
             </select>
           </div>
-          <div class="action-bar">
-            <button id="btn-saas-preview" type="button" class="btn btn-secondary btn-sm">Preview Draft GST Invoice</button>
-          </div>
+        </div>
+        <div class="action-bar mt-sm">
+          <button id="btn-saas-preview" type="button" class="btn btn-secondary btn-sm">Preview Draft GST Invoice</button>
+          <button id="btn-saas-checkout" type="button" class="btn btn-primary btn-sm">Pay via Razorpay</button>
+          <button id="btn-saas-orders" type="button" class="btn btn-ghost btn-sm">My Billing Orders</button>
         </div>
         <div id="saas-preview-result" class="alert hidden mt-sm mono" role="status" aria-live="polite"></div>
+        <div id="saas-checkout-result" class="alert hidden mt-sm mono" role="status" aria-live="polite"></div>
+        <div id="saas-orders-result" class="hidden mt-sm" role="status" aria-live="polite"></div>
         <div class="grid-3 mt-sm">
           <div class="field">
             <label for="saas-feature-select">Check Feature / Quota Gate</label>

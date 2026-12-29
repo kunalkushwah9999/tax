@@ -1087,6 +1087,8 @@ tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover td { background: #f8faff; }
 th { background: #f1f5fb; font-weight: 700; color: var(--brand-dark); font-size: 12px; text-transform: uppercase; letter-spacing: 0.02em; }
 .money { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.billing-orders-table { min-width: 560px; }
+.billing-orders-table th, .billing-orders-table td { white-space: nowrap; }
 .row-highlight td { background: var(--brand-soft); font-weight: 700; color: var(--brand-dark); }
 
 /* Alerts */
