@@ -1,11 +1,19 @@
 """Unit tests for autoca/deploy/env_check.py (fail-closed OCI preflight validator)."""
 from __future__ import annotations
 
+import base64
 import importlib.util
+import os
 from pathlib import Path
+import secrets
+import sys
 import unittest
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from autoca.backend.kms_envelope import KmsError, LocalEnvKekProvider  # noqa: E402
 _SPEC = importlib.util.spec_from_file_location("env_check", REPO_ROOT / "autoca" / "deploy" / "env_check.py")
 assert _SPEC is not None and _SPEC.loader is not None
 _MOD = importlib.util.module_from_spec(_SPEC)
@@ -99,6 +107,28 @@ class TestEnvCheck(unittest.TestCase):
         self.assertIn("WABA_PHONE_NUMBER_ID", joined)
         self.assertIn("SMTP_PORT", joined)
         self.assertIn("KMS_KEY_URI", joined)
+
+    def test_kms_from_env_accepts_autoca_kek_hex_and_rejects_ambiguous_dual_kek(self) -> None:
+        kek_hex = "0123456789abcdef" * 4
+        with patch.dict(os.environ, {"AUTOCA_KEK_HEX": kek_hex, "AUTOCA_KEK_ID": "oci-beta-v1"}, clear=True):
+            prov = LocalEnvKekProvider.from_env()
+            self.assertIsNotNone(prov)
+            assert prov is not None
+            self.assertEqual(prov.key_id, "oci-beta-v1")
+            dek = secrets.token_bytes(32)
+            wrapped = prov.wrap_dek(dek, "ten_alpha")
+            self.assertEqual(prov.unwrap_dek(wrapped, "ten_alpha"), dek)
+            with self.assertRaises(KmsError):
+                prov.unwrap_dek(wrapped, "ten_beta")
+
+        with patch.dict(os.environ, {"AUTOCA_KEK_HEX": "a" * 64}, clear=True):
+            with self.assertRaises(KmsError):
+                LocalEnvKekProvider.from_env()
+
+        kek_b64 = base64.b64encode(bytes.fromhex(kek_hex)).decode("ascii")
+        with patch.dict(os.environ, {"AUTOCA_KEK_HEX": kek_hex, "AUTOCA_MASTER_KEK_B64": kek_b64}, clear=True):
+            with self.assertRaises(KmsError):
+                LocalEnvKekProvider.from_env()
 
 
 if __name__ == "__main__":
