@@ -1,14 +1,24 @@
 name: Annual Budget Parameter Guard
 
-# Read-only scheduled check during Union Budget / Finance Act season (Feb-Apr).
+# Scheduled weekly check during Union Budget / Finance Act season (Feb-Apr)
+# plus manual dispatch. Validates existing parameter files and opens ONE
+# deduplicated GitHub Issue assigned to the repo owner (triggering GitHub's
+# native email alert) if the upcoming Tax Year file is missing.
 # Never scrapes untrusted pages and never auto-merges unreviewed tax rules.
 on:
   schedule:
     - cron: "0 4 * 2-4 1"
   workflow_dispatch:
+    inputs:
+      check_year:
+        description: "Optional year override (e.g. 2027); blank uses current UTC year"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   verify-params:
@@ -31,18 +41,66 @@ jobs:
             python3 -I -B autoca/tools/budget_update.py validate "$f"
           done
 
-      - name: Emit safe CA-review reminder
+      - name: Check upcoming Tax Year parameter file
+        id: upcoming
+        env:
+          CHECK_YEAR: ${{ inputs.check_year }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CHECK_YEAR" ]; then
+            OUT=$(python3 -I -B autoca/tools/budget_update.py check-upcoming --year "$CHECK_YEAR")
+          else
+            OUT=$(python3 -I -B autoca/tools/budget_update.py check-upcoming)
+          fi
+          echo "$OUT"
+          ALERT=$(printf '%s' "$OUT" | python3 -I -B -c "import json,sys; print(str(json.load(sys.stdin)['alert_needed']).lower())")
+          PERIOD=$(printf '%s' "$OUT" | python3 -I -B -c "import json,sys; print(json.load(sys.stdin)['expected_period'])")
+          EXPECTED_FILE=$(printf '%s' "$OUT" | python3 -I -B -c "import json,sys; print(json.load(sys.stdin)['expected_file'])")
+          echo "alert_needed=$ALERT" >> "$GITHUB_OUTPUT"
+          echo "period=$PERIOD" >> "$GITHUB_OUTPUT"
+          echo "expected_file=$EXPECTED_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Open deduplicated owner email alert Issue (native GitHub email)
+        if: steps.upcoming.outputs.alert_needed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          PERIOD: ${{ steps.upcoming.outputs.period }}
+          EXPECTED_FILE: ${{ steps.upcoming.outputs.expected_file }}
+        run: |
+          set -euo pipefail
+          TITLE="[Budget Alert] ${PERIOD} parameter file pending CA review"
+          EXISTING=$(gh issue list -R "$REPO" --state open --search "\"$TITLE\" in:title" --json number --jq 'length')
+          if [ "$EXISTING" != "0" ]; then
+            echo "Alert issue already open for ${PERIOD}; skipping duplicate."
+            exit 0
+          fi
+          BODY=$(printf '%s\n' \
+            "Upcoming Indian Tax Year parameter file **\`${EXPECTED_FILE}\`** is not yet present in \`main\`." \
+            "" \
+            "### Safe 1-Click Approval Steps" \
+            "1. Confirm the **enacted Finance Act** primary Gazette text (never auto-scraped)." \
+            "2. Open **Actions -> Budget Update (1-Click Approval PR) -> Run workflow**." \
+            "3. Enter \`new_period = ${PERIOD}\`, \`overrides_json\`, optional \`ca_ref\`, and \`confirm_word = ALLOW\`." \
+            "4. Complete practicing CA sign-off (\`docs/launch_packets/CA_REVIEW_HANDOFF.md\`) and merge the draft PR." \
+            "5. On your OCI VM, deploy with:" \
+            "\`\`\`bash" \
+            "git pull origin main && docker compose -f autoca/deploy/docker-compose.yml -f autoca/deploy/docker-compose.prod.yml up -d --build" \
+            "\`\`\`" \
+            "" \
+            "*(CC @${OWNER} — automated reminder; production_ready stays false until CA sign-off & external gates pass.)*")
+          gh issue create -R "$REPO" --title "$TITLE" --body "$BODY" --assignee "$OWNER" || \
+            gh issue create -R "$REPO" --title "$TITLE" --body "$BODY"
+
+      - name: Emit Job Summary
+        env:
+          PERIOD: ${{ steps.upcoming.outputs.period }}
+          ALERT: ${{ steps.upcoming.outputs.alert_needed }}
         run: |
           {
-            echo "### Annual Budget / Finance Act Checklist"
-            echo "- Automated rule scraping/auto-merge is intentionally **disabled** for statutory safety."
-            echo "- After the Finance Act is enacted, verify Gazette primary text and run:"
-            echo '  ```bash'
-            echo '  python3 -I -B autoca/tools/budget_update.py scaffold \'
-            echo '    --base autoca/cpp_engine/params_ty2627.json \'
-            echo '    --period TY2027-28 \'
-            echo '    --out autoca/cpp_engine/params_ty2728.json \'
-            echo '    --overrides enacted_budget_overrides.json'
-            echo '  ```'
-            echo "- Add golden cases + practicing CA sign-off (`docs/launch_packets/CA_REVIEW_HANDOFF.md`), pass CI, then merge via PR."
+            echo "### Annual Budget Guard Summary"
+            echo "- Expected period: \`${PERIOD}\`"
+            echo "- Alert needed (file missing): \`${ALERT}\`"
+            echo "- Unsupervised scraping/auto-merge remains intentionally **disabled**."
           } >> "$GITHUB_STEP_SUMMARY"
