@@ -1089,13 +1089,16 @@ class _Handler(BaseHTTPRequestHandler):
                     raise ValueError("sales_taxable must be non-negative")
                 rate_raw = body.get("gst_rate_pct", "18")
                 if isinstance(rate_raw, bool) or not isinstance(rate_raw, (str, int)):
-                    raise ValueError("gst_rate_pct must be one of 0, 5, 12, 18, 28, 40 (string/int)")
+                    raise ValueError("gst_rate_pct must be one of 0, 0.25, 3, 5, 12, 18, 28, 40 (string/int)")
                 try:
                     rate_d = Decimal(str(rate_raw).strip())
                 except Exception as exc:
                     raise ValueError("gst_rate_pct must be a valid GST slab number") from exc
-                if rate_d not in (Decimal("0"), Decimal("5"), Decimal("12"), Decimal("18"), Decimal("28"), Decimal("40")):
-                    raise ValueError("gst_rate_pct must be one of 0, 5, 12, 18, 28, 40 (string/int)")
+                if rate_d not in (
+                    Decimal("0"), Decimal("0.25"), Decimal("3"), Decimal("5"),
+                    Decimal("12"), Decimal("18"), Decimal("28"), Decimal("40"),
+                ):
+                    raise ValueError("gst_rate_pct must be one of 0, 0.25, 3, 5, 12, 18, 28, 40 (string/int)")
                 inter_state = _parse_strict_bool(body.get("inter_state"), False)
                 is_qrmp = _parse_strict_bool(body.get("is_qrmp"), False)
                 itc_books = _parse_money_strict(body.get("itc_books_total", "0.00"), "itc_books_total")

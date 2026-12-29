@@ -35,7 +35,7 @@ python3 -I -B autoca/deploy/post_deploy_smoke.py https://your-approved-domain.ex
 
 ## 5. Daily Online Backup, Tamper-Proof Restore & Rollback
 ```bash
-# Online WAL backup + SHA-256 + integrity check
+# Online WAL backup + SHA-256 + integrity check (verify volume name via `docker volume ls --filter name=autoca_data` if COMPOSE_PROJECT_NAME is customized)
 ./autoca/deploy/backup.sh /var/lib/docker/volumes/deploy_autoca_data/_data/autoca.db /var/backups/reducetaxpe
 
 # Verified restore (refuses symlinks & existing target unless --force; enforces 0600)

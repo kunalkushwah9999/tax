@@ -55,8 +55,30 @@ AUTOCA_ENV_FILE="${ENV_FILE}" docker compose \
   -f "${REPO_ROOT}/autoca/deploy/docker-compose.prod.yml" \
   up -d --build
 
-APP_PORT="$(grep -E '^AUTOCA_PORT=' "${ENV_FILE}" | tail -n 1 | cut -d= -f2 | tr -d '[:space:]\"'\''' || true)"
-APP_PORT="${APP_PORT:-8795}"
+APP_PORT="$(python3 -I -B -c '
+import re, sys
+val = "8795"
+with open(sys.argv[1], "r", encoding="utf-8") as fh:
+    for raw in fh:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        m = re.match(r"^AUTOCA_PORT\s*=\s*(.+)$", line)
+        if not m:
+            continue
+        v = m.group(1).strip()
+        if (len(v) >= 2 and v[0] == v[-1] and v[0] in "\"\x27"):
+            v = v[1:-1].strip()
+        else:
+            v = v.split("#", 1)[0].strip()
+        if v.isdigit() and 1 <= int(v) <= 65535:
+            val = v
+        else:
+            raise SystemExit(f"ERROR: invalid AUTOCA_PORT in env file: {v!r}")
+print(val)
+' "${ENV_FILE}")"
 
 echo "[4/4] Checking /ready and running zero-PII post_deploy_smoke.py on http://127.0.0.1:${APP_PORT}..."
 for i in $(seq 1 15); do

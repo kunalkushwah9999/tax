@@ -52,10 +52,11 @@ def build_advance_tax_schedule(req: dict[str, Any], eng_res: dict[str, Any]) -> 
     tds_tcs = _d((req.get("credits") or {}).get("tds")) + _d((req.get("credits") or {}).get("tcs"))
     net_due = max(ZERO, total_tax - tds_tcs)
 
-    if age_cat in ("SENIOR", "SUPER_SENIOR") and not has_any_biz:
+    is_resident = str(eng_res.get("residency") or "ROR").upper() in ("ROR", "RNOR")
+    if is_resident and age_cat in ("SENIOR", "SUPER_SENIOR") and not has_any_biz:
         return {
             "applicable": False,
-            "reason": "Senior citizen (60+) without business/profession income is exempt from advance tax u/s 207(2).",
+            "reason": "Resident senior citizen (60+) without business/profession income is exempt from advance tax u/s 207(2).",
             "assessed_tax": _m(net_due),
             "installments": [],
         }
