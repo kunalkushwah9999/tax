@@ -41,19 +41,28 @@ echo "[2/4] Generating Play Store TWA / PWA PNG icons (192, 512, maskable-512)..
 python3 -I -B "${REPO_ROOT}/autoca/deploy/generate_pwa_icons.py" --out-dir "${REPO_ROOT}/autoca/web"
 
 if [[ "${DRY_RUN}" -eq 1 ]]; then
-  echo "[3/4] DRY-RUN: verifying bash syntax & compose file presence..."
+  echo "[3/4] DRY-RUN: verifying bash syntax, compose base & prod overlay presence..."
   test -f "${REPO_ROOT}/autoca/deploy/docker-compose.yml"
+  test -f "${REPO_ROOT}/autoca/deploy/docker-compose.prod.yml"
+  test -f "${REPO_ROOT}/autoca/deploy/post_deploy_smoke.py"
   echo "[4/4] DRY-RUN OK — ready to boot on OCI VM once real credentials are in ${ENV_FILE}."
   exit 0
 fi
 
-echo "[3/4] Building & starting hardened non-root container via Docker Compose..."
-docker compose -f "${REPO_ROOT}/autoca/deploy/docker-compose.yml" up -d --build
+echo "[3/4] Building & starting hardened non-root container via Docker Compose (prod env overlay)..."
+AUTOCA_ENV_FILE="${ENV_FILE}" docker compose \
+  -f "${REPO_ROOT}/autoca/deploy/docker-compose.yml" \
+  -f "${REPO_ROOT}/autoca/deploy/docker-compose.prod.yml" \
+  up -d --build
 
-echo "[4/4] Checking /health and /ready probes..."
+APP_PORT="$(grep -E '^AUTOCA_PORT=' "${ENV_FILE}" | tail -n 1 | cut -d= -f2 | tr -d '[:space:]\"'\''' || true)"
+APP_PORT="${APP_PORT:-8795}"
+
+echo "[4/4] Checking /ready and running zero-PII post_deploy_smoke.py on http://127.0.0.1:${APP_PORT}..."
 for i in $(seq 1 15); do
-  if python3 -I -B -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8795/ready', timeout=2)" >/dev/null 2>&1; then
-    echo "OK: ReduceTaxPe container is healthy & ready on 127.0.0.1:8795 (keep behind Nginx TLS)."
+  if python3 -I -B -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${APP_PORT}/ready', timeout=2)" >/dev/null 2>&1; then
+    python3 -I -B "${REPO_ROOT}/autoca/deploy/post_deploy_smoke.py" "http://127.0.0.1:${APP_PORT}"
+    echo "OK: ReduceTaxPe container is healthy, smoke-tested & ready on 127.0.0.1:${APP_PORT} (keep behind Nginx TLS)."
     exit 0
   fi
   sleep 2
