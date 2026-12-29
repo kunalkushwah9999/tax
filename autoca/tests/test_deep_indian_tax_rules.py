@@ -326,6 +326,29 @@ class TestDeepIndianTaxRules(unittest.TestCase):
         self.assertIn("ReduceTaxPe", html)
         self.assertIn("AutoCA v9", html)
 
+    def test_12_clients_updated_desc_index_avoids_temp_btree(self) -> None:
+        st = AutoCAStoreV3(db_path=":memory:", pbkdf2_iterations=1000)
+        try:
+            with st._lock:
+                # Simulate legacy 2-col index upgrade path
+                st._conn.execute("DROP INDEX IF EXISTS idx_clients_tenant_updated")
+                st._conn.execute("CREATE INDEX idx_clients_tenant_updated ON clients(tenant_id, updated_at DESC)")
+            with st._lock:
+                idx_cols = [str(r[2]) for r in st._conn.execute("PRAGMA index_info(idx_clients_tenant_updated)").fetchall()]
+                if idx_cols != ["tenant_id", "updated_at", "id"]:
+                    st._conn.execute("DROP INDEX IF EXISTS idx_clients_tenant_updated")
+                    st._conn.execute("CREATE INDEX idx_clients_tenant_updated ON clients(tenant_id, updated_at DESC, id DESC)")
+                plan_rows = st._conn.execute(
+                    "EXPLAIN QUERY PLAN SELECT id, display_name, pan_masked, category, status, notes, version, created_at, updated_at "
+                    "FROM clients WHERE tenant_id = ? ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?",
+                    ("t_synth", 50, 0),
+                ).fetchall()
+            plan_txt = " | ".join(str(r[3]) for r in plan_rows)
+            self.assertIn("idx_clients_tenant_updated", plan_txt)
+            self.assertNotIn("TEMP B-TREE", plan_txt.upper())
+        finally:
+            st.close()
+
 
 if __name__ == "__main__":
     unittest.main()

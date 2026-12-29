@@ -12,7 +12,7 @@ TEST = REPO_ROOT / "autoca" / "tests" / "test_saas_billing.py"
 MUTANTS = [
     ("NOOP", "def _m(val: Decimal)", "def _m(val: Decimal)", False),
     ("M01_FLIP_LIVE_PAYMENTS_TRUE", "\nLIVE_PAYMENTS_ENABLED = False\n", "\nLIVE_PAYMENTS_ENABLED = True\n", True),
-    ("M02_DROP_HMAC_CHECK", "if not hmac.compare_digest(expected, signature_hex):", "if False:", True),
+    ("M02_DROP_HMAC_CHECK", "if not hmac.compare_digest(expected, sig_norm):", "if False:", True),
     ("M03_DROP_REPLAY_CHECK", "if eid in seen_events:", "if False:", True),
     ("M04_DROP_QUOTA_GATE", "allowed = current_usage < limit", "allowed = True", True),
     ("M05_DROP_FEATURE_GATE", 'allowed = feat in plan["features"]', "allowed = True", True),
