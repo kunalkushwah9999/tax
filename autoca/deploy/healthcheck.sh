@@ -5,10 +5,12 @@ set -euo pipefail
 
 BASE_URL="${1:-http://127.0.0.1:8795}"
 
-python3 - "$BASE_URL" <<'PY'
+python3 -I -B - "$BASE_URL" <<'PY'
 import json, sys, urllib.request
 
 base = sys.argv[1].rstrip("/")
+if not base.startswith(("http://", "https://")):
+    raise SystemExit("UNHEALTHY invalid scheme; http:// or https:// required")
 for path in ("/ready", "/api/v2/stats"):
     with urllib.request.urlopen(base + path, timeout=5) as resp:
         if resp.status != 200:

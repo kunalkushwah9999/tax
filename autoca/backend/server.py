@@ -303,6 +303,7 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
         self.rule_registry = RuleRegistry()
         self.dag_orchestrator = TaxDagOrchestrator(self.registry, rule_registry=self.rule_registry)
         self.rate_limiter = SlidingWindowRateLimiter(max_requests=600, window_s=60.0)  # not money
+        self.auth_limiter = SlidingWindowRateLimiter(max_requests=60, window_s=60.0)  # not money
         self.reveal_limiter = SlidingWindowRateLimiter(max_requests=10, window_s=60.0)  # not money
         # Register durable background jobs & start daemon worker ONLY after socket bind succeeds!
         super().__init__(addr, _Handler)
@@ -741,6 +742,10 @@ class _Handler(BaseHTTPRequestHandler):
 
             # --- Auth ---
             if path == "/api/v2/auth/register" and self.command == "POST":
+                ok_au, retry_au = self.server.auth_limiter.allow(f"auth:{ip}")
+                if not ok_au:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many auth requests; retry in {retry_au}s", self._req_id), {"Retry-After": str(retry_au)})
+                    return
                 body = parse_strict_json_bytes(raw)
                 res = self.server.store.register(
                     email=str(body.get("email") or ""),
@@ -758,6 +763,10 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(201, out, self._auth_response_headers(res["access_token"]))
                 return
             if path == "/api/v2/auth/login" and self.command == "POST":
+                ok_au, retry_au = self.server.auth_limiter.allow(f"auth:{ip}")
+                if not ok_au:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many auth requests; retry in {retry_au}s", self._req_id), {"Retry-After": str(retry_au)})
+                    return
                 body = parse_strict_json_bytes(raw)
                 res = self.server.store.login(str(body.get("email") or ""), str(body.get("password") or ""))
                 out = filter_response("auth_session", {
