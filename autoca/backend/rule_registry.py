@@ -12,6 +12,7 @@ from typing import Any
 
 PARAMS_DIR = Path(__file__).resolve().parent.parent / "cpp_engine"
 ISO_DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+PERIOD_RE = re.compile(r"^(FY|TY)(20[2-9][0-9])-([0-9]{2})$")
 
 STATUTORY_ORDER: tuple[dict[str, str], ...] = (
     {"stage": "1", "rule_id": "R-CLASSIFY-PERIOD", "section": "FY/TY", "basis": "Income period determines ITA 1961 vs ITA 2025"},
@@ -80,7 +81,7 @@ def _canonical_hash(obj: Any) -> str:
     return hashlib.sha256(txt.encode("utf-8")).hexdigest()
 
 
-def _build_rules_for_pack(period: str, act: str, eff_from: str, eff_to: str, params: dict[str, Any]) -> tuple[RuleEntry, ...]:
+def _build_rules_for_pack(period: str, act: str, eff_from: str, eff_to: str, params: dict[str, Any], source_filename: str | None = None) -> tuple[RuleEntry, ...]:
     sec_map = params.get("section_map_ita_2025") or {}
     specs = [
         ("R-SAL-STD-DED", "16_ia", "salary", "Salary standard deduction & HRA Rule 2A", ("TD-VER-01", "TD-VER-02")),
@@ -110,7 +111,7 @@ def _build_rules_for_pack(period: str, act: str, eff_from: str, eff_to: str, par
             effective_to=eff_to,
             reading_level=rl,
             status="DRAFT_UNAPPROVED",
-            source_ref=f"{block} in params_{'ty2627' if act == 'ITA_2025' else 'fy2526'}.json",
+            source_ref=f"{block} in {source_filename or ('params_ty2627.json' if act == 'ITA_2025' else 'params_fy2526.json')}",
             test_refs=tests,
             description=desc,
         ))
@@ -123,15 +124,20 @@ class RuleRegistry:
     def __init__(self, params_dir: Path = PARAMS_DIR) -> None:
         self._records: dict[str, RuleSetRecord] = {}
         self._rules_by_key: dict[tuple[str, str], RuleEntry] = {}
-        for period, fname, eff_from, eff_to in (
-            ("FY2025-26", "params_fy2526.json", "2025-04-01", "2026-03-31"),
-            ("TY2026-27", "params_ty2627.json", "2026-04-01", "2027-03-31"),
-        ):
-            raw_bytes = (params_dir / fname).read_bytes()
+        self._aliases: dict[str, str] = {}
+        for fp in sorted(Path(params_dir).glob("params_*.json")):
+            raw_bytes = fp.read_bytes()
             parsed = json.loads(raw_bytes.decode("utf-8"), parse_float=Decimal)
+            period = str(parsed.get("period") or "").strip()
+            m = PERIOD_RE.fullmatch(period)
+            if not m:
+                continue
+            start_y = int(m.group(2))
+            eff_from = f"{start_y}-04-01"
+            eff_to = f"{start_y + 1}-03-31"
             sha = _canonical_hash(parsed)
             act = str(parsed["act"])
-            rules = _build_rules_for_pack(period, act, eff_from, eff_to, parsed)
+            rules = _build_rules_for_pack(period, act, eff_from, eff_to, parsed, source_filename=fp.name)
             rec = RuleSetRecord(
                 period=period,
                 act=act,
@@ -145,6 +151,18 @@ class RuleRegistry:
                 rules=rules,
             )
             self._records[period] = rec
+            p_up = period.upper()
+            yy_s = m.group(2)[2:]
+            yy_e = m.group(3)
+            self._aliases[p_up] = period
+            self._aliases[f"{m.group(1)}{yy_s}{yy_e}"] = period
+            self._aliases[f"{m.group(2)}-{yy_e}"] = period
+            self._aliases[f"{m.group(1)} {m.group(2)}-{yy_e}"] = period
+            if period == "FY2025-26":
+                self._aliases["AY2026-27"] = period
+                self._aliases["ITA_1961"] = period
+            elif period == "TY2026-27":
+                self._aliases["ITA_2025"] = period
             for r in rules:
                 self._rules_by_key[(period, r.rule_id)] = r
 
@@ -154,16 +172,16 @@ class RuleRegistry:
             if not ISO_DATE_RE.fullmatch(income_date):
                 raise ValueError(f"Invalid ISO income_date: {income_date!r}")
             dt = date.fromisoformat(income_date)  # validates calendar day
-            if date(2025, 4, 1) <= dt <= date(2026, 3, 31):
-                return self._records["FY2025-26"]
-            if date(2026, 4, 1) <= dt <= date(2027, 3, 31):
-                return self._records["TY2026-27"]
-            raise ValueError(f"Income date {income_date} outside supported statutory rule range (2025-04-01..2027-03-31)")
+            ordered = sorted(self._records.values(), key=lambda r: r.effective_from)
+            for rec in ordered:
+                if date.fromisoformat(rec.effective_from) <= dt <= date.fromisoformat(rec.effective_to):
+                    return rec
+            span = f"{ordered[0].effective_from}..{ordered[-1].effective_to}" if ordered else "none"
+            raise ValueError(f"Income date {income_date} outside supported statutory rule range ({span})")
         norm = str(period or "FY2025-26").strip().upper()
-        if norm in ("FY2025-26", "FY2526", "AY2026-27", "ITA_1961"):
-            return self._records["FY2025-26"]
-        if norm in ("TY2026-27", "TY2627", "2026-27", "ITA_2025"):
-            return self._records["TY2026-27"]
+        canon = self._aliases.get(norm)
+        if canon is not None and canon in self._records:
+            return self._records[canon]
         raise ValueError(f"Unsupported tax period: {period!r}")
 
     def get_rule(self, period: str, rule_id: str) -> RuleEntry:

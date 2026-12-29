@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import select
 import subprocess
 import threading
@@ -15,20 +16,56 @@ from typing import Any
 CPP_DIR = Path(__file__).resolve().parent.parent / "cpp_engine"
 DEFAULT_BIN = CPP_DIR / "tax_engine"
 DEFAULT_PARAMS = CPP_DIR / "params_fy2526.json"
-PARAMS_BY_PERIOD = {
-    "FY2025-26": CPP_DIR / "params_fy2526.json",
-    "TY2026-27": CPP_DIR / "params_ty2627.json",
-}
+_PERIOD_RE = re.compile(r"^(FY|TY)(20[2-9][0-9])-([0-9]{2})$")
+
+
+def discover_params_by_period(cpp_dir: Path = CPP_DIR) -> dict[str, Path]:
+    """Discover all versioned statutory params_*.json files by their declared period."""
+    found: dict[str, Path] = {}
+    if Path(cpp_dir).is_dir():
+        for fp in sorted(Path(cpp_dir).glob("params_*.json")):
+            try:
+                meta = json.loads(fp.read_text(encoding="utf-8"))
+                per = str(meta.get("period") or "").strip()
+            except (OSError, ValueError):
+                continue
+            if _PERIOD_RE.fullmatch(per):
+                found[per] = fp
+    return found
+
+
+def _build_period_aliases(periods: dict[str, Path]) -> dict[str, str]:
+    aliases: dict[str, str] = {}
+    for per in periods:
+        m = _PERIOD_RE.fullmatch(per)
+        if not m:
+            continue
+        aliases[per.upper()] = per
+        aliases[f"{m.group(1)}{m.group(2)[2:]}{m.group(3)}"] = per
+        aliases[f"{m.group(2)}-{m.group(3)}"] = per
+        aliases[f"{m.group(1)} {m.group(2)}-{m.group(3)}"] = per
+        if per == "FY2025-26":
+            aliases["AY2026-27"] = per
+            aliases["ITA_1961"] = per
+        elif per == "TY2026-27":
+            aliases["ITA_2025"] = per
+    return aliases
+
+
+PARAMS_BY_PERIOD = discover_params_by_period(CPP_DIR)
 
 
 class CppEngineRegistry:
-    """Multi-act pool registry routing FY2025-26 (ITA 1961) and TY2026-27 (ITA 2025) to warm C++20 daemons."""
+    """Multi-act pool registry routing each versioned params_*.json period to warm C++20 daemons."""
 
-    def __init__(self, size_per_period: int = 2, binary: Path = DEFAULT_BIN) -> None:
+    def __init__(self, size_per_period: int = 2, binary: Path = DEFAULT_BIN, params_dir: Path | None = None) -> None:
         self.binary = Path(binary)
+        self.params_dir = Path(params_dir) if params_dir is not None else CPP_DIR
+        self._params_by_period = discover_params_by_period(self.params_dir)
+        self._aliases = _build_period_aliases(self._params_by_period)
         self.pools: dict[str, CppEnginePool] = {
             period: CppEnginePool(binary=self.binary, params_path=pp, size=size_per_period)
-            for period, pp in PARAMS_BY_PERIOD.items()
+            for period, pp in self._params_by_period.items()
         }
 
     def warm(self) -> dict[str, int]:
@@ -36,11 +73,11 @@ class CppEngineRegistry:
 
     def get(self, period: str | None) -> CppEnginePool:
         key = str(period or "FY2025-26").strip().upper()
-        if key in ("TY2026-27", "2026-27", "ITA_2025"):
-            return self.pools["TY2026-27"]
-        if key in ("FY2025-26", "2025-26", "ITA_1961"):
-            return self.pools["FY2025-26"]
-        raise ValueError(f"Unsupported tax period: {period!r} (allowed: FY2025-26, TY2026-27)")
+        canon = self._aliases.get(key)
+        if canon is not None and canon in self.pools:
+            return self.pools[canon]
+        allowed = ", ".join(sorted(self.pools.keys()))
+        raise ValueError(f"Unsupported tax period: {period!r} (allowed: {allowed})")
 
     def ping_all(self) -> bool:
         return all(p.ping() for p in self.pools.values())

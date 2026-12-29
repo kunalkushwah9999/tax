@@ -14,10 +14,12 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import json
 from pathlib import Path
+import re
 from typing import Any
 
 PARAMS_DIR = Path(__file__).resolve().parent.parent / "cpp_engine"
 PAISE = 100
+_PERIOD_RE = re.compile(r"^(FY|TY)(20[2-9][0-9])-([0-9]{2})$")
 
 EXTENDED_VERIFIED_FIELDS: tuple[str, ...] = (
     "gross_total_income",
@@ -36,15 +38,51 @@ EXTENDED_VERIFIED_FIELDS: tuple[str, ...] = (
     "cg_vda_115bbh",
 )
 
-_PARAMS_CACHE: dict[str, dict[str, Any]] = {}
+_PARAMS_CACHE: dict[tuple[str, str], dict[str, Any]] = {}
 
 
-def _load_params(period: str) -> dict[str, Any]:
-    norm = "TY2026-27" if str(period).strip().upper() in ("TY2026-27", "2026-27", "ITA_2025") else "FY2025-26"
-    if norm not in _PARAMS_CACHE:
-        fname = "params_ty2627.json" if norm == "TY2026-27" else "params_fy2526.json"
-        _PARAMS_CACHE[norm] = json.loads((PARAMS_DIR / fname).read_text(encoding="utf-8"))
-    return _PARAMS_CACHE[norm]
+def _clear_params_cache() -> None:
+    _PARAMS_CACHE.clear()
+
+
+def _discover_params_files(params_dir: Path) -> tuple[dict[str, Path], dict[str, str]]:
+    files: dict[str, Path] = {}
+    aliases: dict[str, str] = {}
+    if params_dir.is_dir():
+        for fp in sorted(params_dir.glob("params_*.json")):
+            try:
+                meta = json.loads(fp.read_text(encoding="utf-8"))
+                per = str(meta.get("period") or "").strip()
+            except (OSError, ValueError):
+                continue
+            m = _PERIOD_RE.fullmatch(per)
+            if not m:
+                continue
+            files[per] = fp
+            aliases[per.upper()] = per
+            aliases[f"{m.group(1)}{m.group(2)[2:]}{m.group(3)}"] = per
+            aliases[f"{m.group(2)}-{m.group(3)}"] = per
+            aliases[f"{m.group(1)} {m.group(2)}-{m.group(3)}"] = per
+            if per == "FY2025-26":
+                aliases["AY2026-27"] = per
+                aliases["ITA_1961"] = per
+            elif per == "TY2026-27":
+                aliases["ITA_2025"] = per
+    return files, aliases
+
+
+def _load_params(period: str, *, params_dir: Path | None = None) -> dict[str, Any]:
+    pdir = Path(params_dir) if params_dir is not None else PARAMS_DIR
+    files, aliases = _discover_params_files(pdir)
+    key = str(period or "FY2025-26").strip().upper()
+    canon = aliases.get(key)
+    if canon is None or canon not in files:
+        allowed = ", ".join(sorted(files.keys()))
+        raise ValueError(f"Unsupported tax period: {period!r} (allowed: {allowed})")
+    ck = (str(pdir.resolve()), canon)
+    if ck not in _PARAMS_CACHE:
+        _PARAMS_CACHE[ck] = json.loads(files[canon].read_text(encoding="utf-8"))
+    return _PARAMS_CACHE[ck]
 
 
 def _p(val: Any) -> int:

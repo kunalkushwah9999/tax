@@ -91,6 +91,7 @@ DECLARED_API_PATHS: dict[str, str] = {
     "/api/v2/saas/orders": "auth_owner_or_individual",
     "/api/v2/saas/verify-payment": "auth_owner_or_individual",
     "/api/v2/saas/webhook": "hmac_webhook_signed",
+    "/api/v2/admin/budget-status": "auth_owner_only",
     "/api/v2/integrations/readiness": "auth_owner_only",
     "/api/v2/tasks": "auth_any",
     "/api/v2/tasks/": "auth_any",
