@@ -125,7 +125,11 @@ from autoca.backend.planners import (  # noqa: E402
     generate_document_checklist,
     optimize_ctc_structure,
 )
-from autoca.backend.external_adapters import integrations_readiness  # noqa: E402
+from autoca.backend.external_adapters import (  # noqa: E402
+    create_pg_order,
+    integrations_readiness,
+    verify_razorpay_payment_signature,
+)
 from autoca.backend.practice_v8 import SlidingWindowRateLimiter, build_compliance_calendar  # noqa: E402
 from autoca.backend.presets import list_presets  # noqa: E402
 from autoca.backend.saas_billing import check_entitlement, compute_plan_invoice, compute_saas_metrics, list_public_plans  # noqa: E402
@@ -298,6 +302,7 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
         self.web_dir = web_dir
         self.secure_cookies = secure_cookies
         self.trust_proxy_ip = bool(trust_proxy_ip)
+        self.pg_http_opener: Any = None
         self.req_total = 0
         self.err_total = 0
         self._stats_lock = threading.Lock()
@@ -746,8 +751,145 @@ class _Handler(BaseHTTPRequestHandler):
                 assert u is not None
                 if u["role"] != "FIRM_OWNER":
                     raise AuthError(403, "FORBIDDEN", "Workspace owner role required for SaaS billing metrics")
-                # Honest zero-fake-revenue ledger readout until live PG integration activates (CMP-23).
-                self._json(200, {"ok": True, "metrics": compute_saas_metrics([], data_source="LIVE_LEDGER")})
+                # Honest live ledger readout (0 active / ₹0.00 until real verified payments occur).
+                self._json(200, {"ok": True, "metrics": compute_saas_metrics(self.server.store.list_live_subscription_rows(), data_source="LIVE_LEDGER")})
+                return
+            if path == "/api/v2/saas/orders":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                if u["role"] == "STAFF":
+                    raise AuthError(403, "FORBIDDEN", "Workspace owner or individual account required for billing")
+                if self.command == "GET":
+                    self._json(200, {"ok": True, "orders": self.server.store.list_billing_orders(u["tenant_id"])})
+                    return
+                if self.command == "POST":
+                    body = parse_strict_json_bytes(raw)
+                    extra_bk = sorted(set(body.keys()) - {"plan_id", "billing_cycle"})
+                    if extra_bk:
+                        raise ValueError(f"Unexpected billing field(s) rejected (server prices plans): {', '.join(extra_bk[:5])}")
+                    inv = compute_plan_invoice(str(body.get("plan_id") or ""), str(body.get("billing_cycle") or "ANNUAL"))
+                    base_paise = int((Decimal(inv["taxable_value"]) * Decimal("100")).to_integral_exact())
+                    tax_paise = int((Decimal(inv["gst_amount"]) * Decimal("100")).to_integral_exact())
+                    total_paise = int((Decimal(inv["total_inr"]) * Decimal("100")).to_integral_exact())
+                    if total_paise < 100:
+                        raise ValueError("Paid order requires plan total >= INR 1.00 (use FREE tier directly)")
+                    receipt = f"rcpt_{secrets.token_hex(8)}"
+                    pg_res = create_pg_order(total_paise, receipt, currency="INR", http_opener=self.server.pg_http_opener)
+                    if not pg_res.get("ok"):
+                        self._json(503, {
+                            "ok": False,
+                            "code": pg_res.get("code", "PAYMENT_GATEWAY_UNAVAILABLE"),
+                            "external_call_made": bool(pg_res.get("external_call_made")),
+                            "missing_env_vars": pg_res.get("missing_env_vars", []),
+                        })
+                        return
+                    order = self.server.store.create_billing_order(
+                        u["tenant_id"],
+                        u["id"],
+                        plan_id=inv["plan_id"],
+                        billing_cycle=inv["billing_cycle"],
+                        amount_paise=base_paise,
+                        tax_paise=tax_paise,
+                        total_paise=total_paise,
+                        receipt=receipt,
+                        pg_order_id=str(pg_res["order_id"]),
+                    )
+                    pub_key_id = str(os.environ.get("PG_KEY_ID") or "").strip()
+                    self._json(201, {
+                        "ok": True,
+                        "order": order,
+                        "invoice": inv,
+                        "checkout": {
+                            "provider": "razorpay",
+                            "key_id": pub_key_id,
+                            "order_id": order["pg_order_id"],
+                            "amount_paise": total_paise,
+                            "currency": "INR",
+                        },
+                        "card_data_stored": False,
+                    })
+                    return
+            if path == "/api/v2/saas/verify-payment" and self.command == "POST":
+                u, _tok, src = self._auth_user(require=True)
+                assert u is not None
+                self._enforce_csrf(src)
+                if u["role"] == "STAFF":
+                    raise AuthError(403, "FORBIDDEN", "Workspace owner or individual account required for billing")
+                body = parse_strict_json_bytes(raw)
+                extra_vk = sorted(set(body.keys()) - {"pg_order_id", "pg_payment_id", "signature"})
+                if extra_vk:
+                    raise ValueError(f"Unexpected field(s): {', '.join(extra_vk[:5])}")
+                pg_oid = str(body.get("pg_order_id") or "").strip()
+                pg_pid = str(body.get("pg_payment_id") or "").strip()
+                sig = str(body.get("signature") or "").strip()
+                v_res = verify_razorpay_payment_signature(pg_oid, pg_pid, sig)
+                if not v_res.get("ok"):
+                    code = str(v_res.get("code") or "INVALID_PAYMENT_SIGNATURE")
+                    status = 503 if code in ("CREDENTIALS_REQUIRED", "LIVE_FLAG_DISABLED") else 401
+                    self._json(status, {"ok": False, "code": code, "external_call_made": False})
+                    return
+                updated = self.server.store.mark_billing_order_paid(u["tenant_id"], pg_oid, pg_pid, u["id"])
+                if updated is None:
+                    self._err(404, "NOT_FOUND", "Billing order not found for this workspace")
+                    return
+                self._json(200, {"ok": True, "order": updated, "card_data_stored": False})
+                return
+            if path == "/api/v2/saas/webhook" and self.command == "POST":
+                if str(os.environ.get("LIVE_PAYMENTS_ENABLED") or "false").strip().lower() != "true":
+                    self._json(503, {"ok": False, "code": "LIVE_FLAG_DISABLED", "external_call_made": False})
+                    return
+                wh_secret = str(os.environ.get("PG_WEBHOOK_SECRET") or "").strip()
+                if not wh_secret or "REPLACE_" in wh_secret.upper() or "PLACEHOLDER" in wh_secret.upper():
+                    self._json(503, {"ok": False, "code": "CREDENTIALS_REQUIRED", "missing_env_vars": ["PG_WEBHOOK_SECRET"], "external_call_made": False})
+                    return
+                sig_hdr = (self._hdr("X-Razorpay-Signature") or "").strip().lower()
+                if not sig_hdr or len(sig_hdr) != 64:
+                    self._json(401, {"ok": False, "code": "INVALID_SIGNATURE"})
+                    return
+                import hmac as _hmac
+                exp_sig = _hmac.new(wh_secret.encode("utf-8"), raw, hashlib.sha256).hexdigest()
+                if not _hmac.compare_digest(exp_sig, sig_hdr):
+                    self._json(401, {"ok": False, "code": "INVALID_SIGNATURE"})
+                    return
+                evt = parse_strict_json_bytes(raw)
+                eid = str(evt.get("event_id") or self._hdr("X-Razorpay-Event-Id") or "").strip()
+                etype = str(evt.get("type") or evt.get("event") or "").strip()
+                if not eid or not etype:
+                    raise ValueError("Webhook event_id/X-Razorpay-Event-Id and event/type are required")
+                pg_oid: str | None = str(evt.get("order_id") or "").strip() or None
+                pg_pid: str | None = str(evt.get("payment_id") or "").strip() or None
+                amt_p: int | None = None
+                cur_s: str | None = None
+                if isinstance(evt.get("amount_paise"), int) and not isinstance(evt.get("amount_paise"), bool):
+                    amt_p = int(evt["amount_paise"])
+                if isinstance(evt.get("currency"), str) and evt["currency"].strip():
+                    cur_s = evt["currency"].strip().upper()
+                payload_obj = evt.get("payload")
+                if isinstance(payload_obj, dict):
+                    pay_ent = ((payload_obj.get("payment") or {}).get("entity") or {}) if isinstance(payload_obj.get("payment"), dict) else {}
+                    if isinstance(pay_ent, dict):
+                        pg_oid = pg_oid or (str(pay_ent.get("order_id") or "").strip() or None)
+                        pg_pid = pg_pid or (str(pay_ent.get("id") or "").strip() or None)
+                        if amt_p is None and isinstance(pay_ent.get("amount"), int) and not isinstance(pay_ent.get("amount"), bool):
+                            amt_p = int(pay_ent["amount"])
+                        if cur_s is None and isinstance(pay_ent.get("currency"), str) and pay_ent["currency"].strip():
+                            cur_s = pay_ent["currency"].strip().upper()
+                    ref_ent = ((payload_obj.get("refund") or {}).get("entity") or {}) if isinstance(payload_obj.get("refund"), dict) else {}
+                    if isinstance(ref_ent, dict):
+                        if not pg_oid and ref_ent.get("order_id"):
+                            pg_oid = str(ref_ent.get("order_id") or "").strip() or None
+                        if not pg_pid and ref_ent.get("payment_id"):
+                            pg_pid = str(ref_ent.get("payment_id") or "").strip() or None
+                wres = self.server.store.apply_billing_webhook_event(
+                    event_id=eid,
+                    event_type=etype,
+                    pg_order_id=pg_oid,
+                    pg_payment_id=pg_pid,
+                    amount_paise=amt_p,
+                    currency=cur_s,
+                )
+                self._json(200, wres)
                 return
             if path == "/api/v2/integrations/readiness" and self.command == "GET":
                 u, _tok, _src = self._auth_user(require=True)

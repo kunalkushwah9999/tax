@@ -44,7 +44,12 @@ python3 -I -B autoca/deploy/post_deploy_smoke.py https://your-approved-domain.ex
 - Graceful shutdown: container honors `STOPSIGNAL SIGTERM` (drains HTTP, checkpoints SQLite WAL, closes C++20 workers, exits `0`).
 - Metrics & readiness (`GET /ready`, `GET /metrics`) remain loopback-only in `nginx.conf.example`.
 
-## 6. Physical / External Launch Packets (Complete Before Flipping Live Flags)
+## 6. Razorpay Payment Activation (After KYC Approval — CMP-23)
+1. Fill `PG_PROVIDER=razorpay`, `PG_KEY_ID`, `PG_KEY_SECRET`, `PG_WEBHOOK_SECRET`, and flip `LIVE_PAYMENTS_ENABLED=true` in `/etc/autoca/autoca.env`.
+2. In Razorpay Dashboard → Webhooks, register `https://<your-domain>/api/v2/saas/webhook` with the exact `PG_WEBHOOK_SECRET` and events: `payment.captured`, `payment.failed`, `refund.processed`.
+3. Endpoints wired fail-closed (zero card data stored, server-computed plan pricing, HMAC-SHA256 verification, durable SQLite replay protection): `GET/POST /api/v2/saas/orders`, `POST /api/v2/saas/verify-payment`, `POST /api/v2/saas/webhook`.
+
+## 7. Physical / External Launch Packets (Complete Before Flipping Live Flags)
 - `docs/launch_packets/CA_REVIEW_HANDOFF.md` (`H-1`: 30 golden + 12 ITR + COP/UDIN)
 - `docs/launch_packets/LEGAL_DPDP_COUNSEL_BRIEF.md` (`H-4` / `H-7` / `H-15`)
 - `docs/launch_packets/PENTEST_SCOPE_BRIEF.md` (`H-3`: independent human pentest on staging)

@@ -248,6 +248,36 @@ CREATE TABLE IF NOT EXISTS loss_ledger_entries (
     created_at TEXT NOT NULL,
     PRIMARY KEY (tenant_id, lot_id)
 );
+
+CREATE TABLE IF NOT EXISTS billing_orders (
+    tenant_id TEXT NOT NULL,
+    order_id TEXT PRIMARY KEY,
+    plan_id TEXT NOT NULL,
+    billing_cycle TEXT NOT NULL CHECK (billing_cycle IN ('ANNUAL','MONTHLY')),
+    amount_paise INTEGER NOT NULL CHECK (amount_paise >= 0),
+    tax_paise INTEGER NOT NULL CHECK (tax_paise >= 0),
+    total_paise INTEGER NOT NULL CHECK (total_paise > 0),
+    currency TEXT NOT NULL DEFAULT 'INR',
+    receipt TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('CREATED','PAID','FAILED','REFUNDED')),
+    provider TEXT NOT NULL DEFAULT 'razorpay',
+    pg_order_id TEXT UNIQUE,
+    pg_payment_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS billing_webhook_events (
+    event_id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    pg_order_id TEXT,
+    outcome TEXT NOT NULL,
+    received_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_billing_orders_tenant_created ON billing_orders(tenant_id, created_at DESC, order_id DESC);
+CREATE INDEX IF NOT EXISTS idx_billing_orders_pg_order ON billing_orders(pg_order_id);
+CREATE INDEX IF NOT EXISTS idx_billing_orders_pg_payment ON billing_orders(pg_payment_id);
 """
 
 VALID_TASK_TYPES = ("FILING", "DOC_REQUEST", "RECON", "NOTICE", "GST", "TDS")
@@ -1007,6 +1037,11 @@ class AutoCAStoreV3:
             self._conn.execute("DELETE FROM saved_returns WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM ca_tasks WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM loss_ledger_entries WHERE tenant_id = ?", (tenant_id,))
+            self._conn.execute(
+                "UPDATE billing_webhook_events SET pg_order_id = NULL WHERE pg_order_id IN (SELECT pg_order_id FROM billing_orders WHERE tenant_id = ? AND pg_order_id IS NOT NULL)",
+                (tenant_id,),
+            )
+            self._conn.execute("DELETE FROM billing_orders WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM idempotency_keys WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM jobs WHERE tenant_id = ?", (tenant_id,))
             self._conn.execute("DELETE FROM clients WHERE tenant_id = ?", (tenant_id,))
@@ -1099,6 +1134,220 @@ class AutoCAStoreV3:
                 return False
             self._audit_locked(tenant_id, actor_uid, "LOSS_LOT_DELETED", lot_id, "removed")
         return True
+
+    def create_billing_order(
+        self,
+        tenant_id: str,
+        actor_uid: str,
+        *,
+        plan_id: str,
+        billing_cycle: str,
+        amount_paise: int,
+        tax_paise: int,
+        total_paise: int,
+        receipt: str,
+        pg_order_id: str,
+        provider: str = "razorpay",
+        currency: str = "INR",
+    ) -> dict[str, Any]:
+        """Persist a verified gateway order created from server-side plan pricing (zero card data)."""
+        oid = f"ord_{secrets.token_hex(8)}"
+        ts = _now_iso()
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                self._conn.execute(
+                    "INSERT INTO billing_orders (tenant_id, order_id, plan_id, billing_cycle, amount_paise, tax_paise, total_paise, currency, receipt, status, provider, pg_order_id, pg_payment_id, created_at, updated_at) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (tenant_id, oid, plan_id, billing_cycle, int(amount_paise), int(tax_paise), int(total_paise), currency, receipt, "CREATED", provider, pg_order_id, None, ts, ts),
+                )
+                self._audit_locked(tenant_id, actor_uid, "billing.order_create", oid, f"plan={plan_id};cycle={billing_cycle};total_paise={int(total_paise)}")
+                self._conn.execute("COMMIT")
+            except BaseException:
+                self._conn.execute("ROLLBACK")
+                raise
+        return {
+            "order_id": oid,
+            "plan_id": plan_id,
+            "billing_cycle": billing_cycle,
+            "amount_paise": int(amount_paise),
+            "tax_paise": int(tax_paise),
+            "total_paise": int(total_paise),
+            "currency": currency,
+            "receipt": receipt,
+            "status": "CREATED",
+            "provider": provider,
+            "pg_order_id": pg_order_id,
+            "created_at": ts,
+            "updated_at": ts,
+        }
+
+    def list_billing_orders(self, tenant_id: str, limit: int = 50) -> list[dict[str, Any]]:
+        lim = max(1, min(200, int(limit)))
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT order_id, plan_id, billing_cycle, amount_paise, tax_paise, total_paise, currency, receipt, status, provider, pg_order_id, pg_payment_id, created_at, updated_at "
+                "FROM billing_orders WHERE tenant_id = ? ORDER BY created_at DESC, order_id DESC LIMIT ?",
+                (tenant_id, lim),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def mark_billing_order_paid(self, tenant_id: str, pg_order_id: str, pg_payment_id: str, actor_uid: str) -> dict[str, Any] | None:
+        """Transition tenant-owned order CREATED->PAID after verified Razorpay signature (idempotent on PAID)."""
+        ts = _now_iso()
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                r = self._conn.execute(
+                    "SELECT order_id, plan_id, billing_cycle, amount_paise, tax_paise, total_paise, currency, receipt, status, provider, pg_order_id, pg_payment_id, created_at, updated_at "
+                    "FROM billing_orders WHERE tenant_id = ? AND pg_order_id = ?",
+                    (tenant_id, pg_order_id),
+                ).fetchone()
+                if r is None:
+                    self._conn.execute("COMMIT")
+                    return None
+                cur = str(r["status"])
+                if cur == "PAID":
+                    self._conn.execute("COMMIT")
+                    return dict(r)
+                if cur == "REFUNDED":
+                    self._conn.execute("ROLLBACK")
+                    raise AuthError(409, "INVALID_ORDER_STATE", "Refunded order cannot be marked paid")
+                self._conn.execute(
+                    "UPDATE billing_orders SET status = 'PAID', pg_payment_id = ?, updated_at = ? WHERE tenant_id = ? AND pg_order_id = ?",
+                    (pg_payment_id, ts, tenant_id, pg_order_id),
+                )
+                self._audit_locked(tenant_id, actor_uid, "billing.order_paid", str(r["order_id"]), f"plan={r['plan_id']};pg_order={pg_order_id}")
+                out = dict(r)
+                out["status"] = "PAID"
+                out["pg_payment_id"] = pg_payment_id
+                out["updated_at"] = ts
+                self._conn.execute("COMMIT")
+                return out
+            except BaseException:
+                if self._conn.in_transaction:
+                    self._conn.execute("ROLLBACK")
+                raise
+
+    def apply_billing_webhook_event(
+        self,
+        *,
+        event_id: str,
+        event_type: str,
+        pg_order_id: str | None,
+        pg_payment_id: str | None = None,
+        amount_paise: int | None = None,
+        currency: str | None = None,
+    ) -> dict[str, Any]:
+        """Durable replay-protected webhook state transition with amount/currency check & monotonic state machine."""
+        ts = _now_iso()
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                cur_dup = self._conn.execute(
+                    "INSERT OR IGNORE INTO billing_webhook_events (event_id, event_type, pg_order_id, outcome, received_at) VALUES (?,?,?,?,?)",
+                    (event_id, event_type, pg_order_id, "PROCESSING", ts),
+                )
+                if cur_dup.rowcount == 0:
+                    self._conn.execute("COMMIT")
+                    return {"ok": True, "code": "DUPLICATE_IGNORED", "event_id": event_id}
+
+                outcome = "IGNORED_UNHANDLED_EVENT"
+                order_state: str | None = None
+                r = None
+                if pg_order_id:
+                    r = self._conn.execute(
+                        "SELECT tenant_id, order_id, plan_id, status, total_paise, currency FROM billing_orders WHERE pg_order_id = ?",
+                        (pg_order_id,),
+                    ).fetchone()
+                elif pg_payment_id:
+                    r = self._conn.execute(
+                        "SELECT tenant_id, order_id, plan_id, status, total_paise, currency FROM billing_orders WHERE pg_payment_id = ?",
+                        (pg_payment_id,),
+                    ).fetchone()
+                if pg_order_id or pg_payment_id:
+                    if r is None:
+                        outcome = "ORDER_NOT_FOUND"
+                    else:
+                        tid, oid, cur_st = str(r["tenant_id"]), str(r["order_id"]), str(r["status"])
+                        order_state = cur_st
+                        et = event_type.strip().lower()
+                        if et == "payment.captured":
+                            if amount_paise is not None and int(amount_paise) != int(r["total_paise"]):
+                                outcome = "AMOUNT_MISMATCH"
+                            elif currency is not None and currency.strip().upper() != str(r["currency"]).upper():
+                                outcome = "CURRENCY_MISMATCH"
+                            elif cur_st in ("CREATED", "FAILED"):
+                                self._conn.execute(
+                                    "UPDATE billing_orders SET status = 'PAID', pg_payment_id = COALESCE(?, pg_payment_id), updated_at = ? WHERE order_id = ?",
+                                    (pg_payment_id, ts, oid),
+                                )
+                                self._audit_locked(tid, None, "billing.webhook_paid", oid, f"event={event_id}")
+                                outcome = "APPLIED"
+                                order_state = "PAID"
+                            elif cur_st == "PAID":
+                                outcome = "ALREADY_PAID"
+                            else:
+                                outcome = "INVALID_STATE_TRANSITION"
+                        elif et == "payment.failed":
+                            if cur_st == "CREATED":
+                                self._conn.execute(
+                                    "UPDATE billing_orders SET status = 'FAILED', updated_at = ? WHERE order_id = ?",
+                                    (ts, oid),
+                                )
+                                self._audit_locked(tid, None, "billing.webhook_failed", oid, f"event={event_id}")
+                                outcome = "APPLIED"
+                                order_state = "FAILED"
+                            else:
+                                outcome = "INVALID_STATE_TRANSITION"
+                        elif et == "refund.processed":
+                            if cur_st == "PAID":
+                                self._conn.execute(
+                                    "UPDATE billing_orders SET status = 'REFUNDED', updated_at = ? WHERE order_id = ?",
+                                    (ts, oid),
+                                )
+                                self._audit_locked(tid, None, "billing.webhook_refunded", oid, f"event={event_id}")
+                                outcome = "APPLIED"
+                                order_state = "REFUNDED"
+                            else:
+                                outcome = "INVALID_STATE_TRANSITION"
+                self._conn.execute(
+                    "UPDATE billing_webhook_events SET outcome = ? WHERE event_id = ?",
+                    (outcome, event_id),
+                )
+                self._conn.execute("COMMIT")
+                return {
+                    "ok": True,
+                    "code": outcome,
+                    "event_id": event_id,
+                    "event_type": event_type,
+                    "state": order_state,
+                }
+            except BaseException:
+                if self._conn.in_transaction:
+                    self._conn.execute("ROLLBACK")
+                raise
+
+    def list_live_subscription_rows(self) -> list[dict[str, Any]]:
+        """Honest ledger rows for compute_saas_metrics() — zero fake revenue/customers."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT plan_id, billing_cycle, status, total_paise FROM billing_orders WHERE status IN ('PAID','FAILED','REFUNDED')"
+            ).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            st = str(r["status"])
+            row: dict[str, Any] = {
+                "plan_id": str(r["plan_id"]),
+                "billing_cycle": str(r["billing_cycle"]),
+                "status": "ACTIVE" if st == "PAID" else ("CHURNED" if st == "REFUNDED" else "FAILED"),
+            }
+            if st == "FAILED":
+                row["payment_failed"] = True
+            if st == "REFUNDED":
+                row["refunded_inr"] = f"{Decimal(int(r['total_paise'])) / Decimal('100'):.2f}"
+            out.append(row)
+        return out
 
     def close(self) -> None:
         self.jobs.stop()
