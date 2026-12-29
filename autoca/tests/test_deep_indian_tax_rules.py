@@ -349,6 +349,83 @@ class TestDeepIndianTaxRules(unittest.TestCase):
         finally:
             st.close()
 
+    def test_13_hardened_preflight_jobs_backup_kek_and_pdf_kind(self) -> None:
+        import base64, os, tempfile
+        from autoca.backend.eri_adapter import validate_draft_itr_schedule_schema, validate_itr_preflight
+        from autoca.backend.kms_envelope import KmsError, LocalEnvKekProvider
+        from autoca.backend.ops_v4 import online_backup
+
+        # 1. Negative TI/TT and belated Form 10-IEA blocked in preflight
+        pf_neg = validate_itr_preflight({}, {
+            "engine_result": {
+                "period": "FY2025-26", "itr_form": "ITR-3", "filing_type": "BELATED",
+                "comparison": {"cheaper_regime": "OLD"},
+                "by_regime": {"OLD": {"total_income_rounded": "-100.00", "total_tax": "-10.00", "form_10iea_required": True}},
+            },
+        }, {"pan": "AAAAA0000A", "aadhaar_linked": True, "bank_ifsc": "SBIN0001234", "bank_account": "1234567890", "form_10iea_filed": True})
+        codes = {b["code"] for b in pf_neg["blockers"]}
+        self.assertIn("S288A_ROUNDING", codes)
+        self.assertIn("S288B_ROUNDING", codes)
+        self.assertIn("FORM_10IEA_BELATED_INVALID", codes)
+        # Negative TI rejected by draft schema validator too
+        sch_neg = validate_draft_itr_schedule_schema({
+            "schema_status": "DRAFT_NOT_OFFICIAL_ITD_SCHEMA",
+            "warning": "draft",
+            "claims": {"approved": False, "filing_ready": False, "official_utility_verified": False},
+            "meta": {"period": "FY2025-26", "recommended_form": "ITR-1", "regime_mapped": "NEW"},
+            "PartA_GEN1": {}, "Schedule_S": {}, "Schedule_HP": {}, "Schedule_BP": {}, "Schedule_CG": {},
+            "Schedule_OS": {}, "Schedule_VIA": {},
+            "PartB_TI": {"total_income_rounded_288A": "-100.00"},
+            "PartB_TTI": {"total_tax_288B": "-10.00"},
+        })
+        scodes = {e["code"] for e in sch_neg["errors"]}
+        self.assertIn("S288A_ROUNDING", scodes)
+        self.assertIn("S288B_ROUNDING", scodes)
+
+        # 2. Low-entropy base64 KEK rejected
+        with patch.dict(os.environ, {"AUTOCA_MASTER_KEK_B64": base64.b64encode(b"\x00" * 32).decode("ascii"), "AUTOCA_KEK_HEX": ""}, clear=False):
+            with self.assertRaises(KmsError):
+                LocalEnvKekProvider.from_env()
+
+        # 3. Job max_attempts capped at 10 & online_backup creates 0o600 staging/target DB
+        with tempfile.TemporaryDirectory() as td:
+            src_db = Path(td) / "src.db"
+            dst_db = Path(td) / "bak.db"
+            st = AutoCAStoreV3(db_path=str(src_db), pbkdf2_iterations=1000)
+            try:
+                st.jobs.enqueue("ten_local_demo", "BULK_PORTFOLIO_AUDIT", {}, max_attempts=99999)
+                jl = st.jobs.list_jobs("ten_local_demo")
+                self.assertEqual(jl[0]["max_attempts"], 10)
+            finally:
+                st.close()
+            online_backup(src_db, dst_db)
+            self.assertEqual(os.stat(dst_db).st_mode & 0o777, 0o600)
+
+        # 4. Unsupported doc_kind fails closed (422)
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("POST", "/api/v2/import/document-pdf", body=json.dumps({"doc_kind": "BOGUS", "raw_text": "hello"}).encode("utf-8"), headers={"Content-Type": "application/json", "X-Requested-With": "AutoCA"})
+        r = c.getresponse(); r.read(); c.close()
+        self.assertEqual(r.status, 422)
+
+        # 5. Dukaan GST uses ROUND_HALF_UP (Rs 2.00 @ 0.25% = 0.005 -> 0.01, not banker's 0.00)
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("POST", "/api/v2/gst/dukaan-monthly", body=json.dumps({"sales_taxable": "2.00", "gst_rate_pct": "0.25", "inter_state": True}).encode("utf-8"), headers={"Content-Type": "application/json", "X-Requested-With": "AutoCA"})
+        r = c.getresponse(); dk = json.loads(r.read().decode("utf-8")); c.close()
+        self.assertEqual(r.status, 200)
+        self.assertEqual(dk["output_gst"]["total"], "0.01")
+
+        # 6. bulk-recompute strips arbitrary caller payload (stores {})
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("POST", "/api/v2/auth/register", body=json.dumps({"email": "t13@example.invalid", "password": "Synthetic" + "T13#99999", "display_name": "T13", "account_kind": "FIRM"}).encode("utf-8"), headers={"Content-Type": "application/json", "X-Requested-With": "AutoCA", "X-Auth-Mode": "bearer"})
+        r = c.getresponse(); r.read(); tok = r.getheader("X-Session-Token"); c.close()
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("POST", "/api/v2/firm/bulk-recompute", body=json.dumps({"junk": "x" * 2048}).encode("utf-8"), headers={"Content-Type": "application/json", "Authorization": f"Bearer {tok}", "X-Requested-With": "AutoCA"})
+        r = c.getresponse(); jb = json.loads(r.read().decode("utf-8")); c.close()
+        self.assertEqual(r.status, 202)
+        with self.srv.store._lock:
+            pjson = self.srv.store._conn.execute("SELECT payload_json FROM jobs WHERE id = ?", (jb["job"]["id"],)).fetchone()[0]
+        self.assertEqual(pjson, "{}")
+
 
 if __name__ == "__main__":
     unittest.main()

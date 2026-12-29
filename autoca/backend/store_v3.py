@@ -969,7 +969,7 @@ class AutoCAStoreV3:
                 (tenant_id,),
             ).fetchall()
             c_rows = self._conn.execute(
-                "SELECT id, display_name, pan_masked, category, status, notes, version, created_at, updated_at FROM clients WHERE tenant_id = ? ORDER BY updated_at DESC",
+                "SELECT id, display_name, pan_masked, category, status, notes, version, created_at, updated_at FROM clients WHERE tenant_id = ? ORDER BY updated_at DESC, id DESC",
                 (tenant_id,),
             ).fetchall()
             r_rows = self._conn.execute(

@@ -81,7 +81,7 @@ class DurableJobQueue:
             self._conn.execute(
                 "INSERT INTO jobs (id, tenant_id, kind, dedup_key, payload_json, status, attempts, max_attempts, next_run_ms, created_at, updated_at) "
                 "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                (jid, tenant_id, kind, dedup_key, json.dumps(payload, separators=(",", ":")), "PENDING", 0, max(1, max_attempts), now_ms, now, now),
+                (jid, tenant_id, kind, dedup_key, json.dumps(payload, separators=(",", ":")), "PENDING", 0, max(1, min(10, int(max_attempts))), now_ms, now, now),
             )
         self._wake.set()
         return {"id": jid, "kind": kind, "status": "PENDING", "attempts": 0, "deduplicated": False, "created_at": now}
@@ -106,7 +106,7 @@ class DurableJobQueue:
     def list_jobs(self, tenant_id: str, limit: int = 25) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT id, kind, status, attempts, max_attempts, last_error, result_json, created_at, updated_at FROM jobs WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?",
+                "SELECT id, kind, status, attempts, max_attempts, last_error, result_json, created_at, updated_at FROM jobs WHERE tenant_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
                 (tenant_id, max(1, min(100, limit))),
             ).fetchall()
         return [
