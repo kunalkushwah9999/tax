@@ -21,7 +21,7 @@ class Mutant:
 
 
 MUTANTS: list[Mutant] = [
-    Mutant("M01", "params/FY2025-26.json", '"value": ["54", "54F", "54EC", "54B"]', '"value": ["54", "54F", "54EC", "54B", "54GB"]', "Allow unsourced 54GB"),
+    Mutant("M01", "params/FY2025-26.json", '"54EC",\n        "54B"', '"54EC",\n        "54B",\n        "54GB"', "Allow unsourced 54GB"),
     Mutant("M02", "params/FY2025-26.json", '"id": "L_54_MAX_COST_CAP",\n      "kind": "LEGAL",\n      "value": "100000000.00"', '"id": "L_54_MAX_COST_CAP",\n      "kind": "LEGAL",\n      "value": "200000000.00"', "Double s.54 10Cr cap"),
     Mutant("M03", "params/FY2025-26.json", '"id": "L_54F_MAX_COST_CAP",\n      "kind": "LEGAL",\n      "value": "100000000.00"', '"id": "L_54F_MAX_COST_CAP",\n      "kind": "LEGAL",\n      "value": "200000000.00"', "Double s.54F 10Cr cap"),
     Mutant("M04", "params/FY2025-26.json", '"value": "20000000.00"', '"value": "50000000.00"', "Raise s.54 2-house 2Cr cap to 5Cr"),
@@ -31,7 +31,7 @@ MUTANTS: list[Mutant] = [
     Mutant("M08", "params/FY2025-26.json", '"value": "STRICT_POST_TRANSFER_ONLY"', '"value": "ALLOW_PRE_SALE_IF_WITHIN_3Y"', "Flip default RD-CGX-01"),
     Mutant("M09", "params/FY2025-26.json", '"value": "HIGHEST_TAX_RATE_BUCKET_FIRST"', '"value": "SORTED_BY_ID"', "Flip default RD-CGX-02"),
     Mutant("M10", "params/FY2025-26.json", '"value": "ROUND_HALF_UP"', '"value": "ROUND_DOWN"', "Change rounding HALF_UP->DOWN"),
-    Mutant("M11", "params/FY2025-26.json", '"value": ["INDIVIDUAL"]', '"value": ["INDIVIDUAL", "HUF"]', "Allow HUF taxpayer"),
+    Mutant("M11", "params/FY2025-26.json", '"value": [\n        "INDIVIDUAL"\n      ]', '"value": [\n        "INDIVIDUAL",\n        "HUF"\n      ]', "Allow HUF taxpayer"),
     Mutant("M12", "reference_model.py", "if capped_cost >= c[\"net_consideration\"]:", "if True:", "Always treat s.54F as 100% exempt without proportion"),
     Mutant("M13", "reference_model.py", "if c[\"two_houses\"] and c[\"gain_amount\"] > norm[\"cap_54_two_house\"]:", "if c[\"two_houses\"] and c[\"gain_amount\"] >= norm[\"cap_54_two_house\"] + Decimal(\"10.00\"):", "Relax 2-house gain cap boundary"),
     Mutant("M14", "reference_model.py", "if c[\"owns_multi\"]:", "if False:", "Ignore multiple-house disqualification on 54F"),

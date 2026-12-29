@@ -30,7 +30,7 @@ MUTANTS: list[Mutant] = [
     Mutant("M07", "params/FY2025-26.json", '"value": "FMV_ONLY_S49_2AA"', '"value": "HIGHER_OF_FMV_AND_PRICE_PAID"', "Flip default RD-ESOP-02"),
     Mutant("M08", "params/FY2025-26.json", '"value": "INR"', '"value": "USD"', "Flip required currency INR->USD"),
     Mutant("M09", "params/FY2025-26.json", '"value": "ROUND_HALF_UP"', '"value": "ROUND_DOWN"', "Change rounding mode HALF_UP->DOWN"),
-    Mutant("M10", "params/FY2025-26.json", '"value": ["INDIVIDUAL"]', '"value": ["INDIVIDUAL", "HUF"]', "Allow HUF taxpayer"),
+    Mutant("M10", "params/FY2025-26.json", '"value": [\n        "INDIVIDUAL"\n      ]', '"value": [\n        "INDIVIDUAL",\n        "HUF"\n      ]', "Allow HUF taxpayer"),
     Mutant("M11", "reference_model.py", "is_long = s[\"sale_date\"] > cutoff", "is_long = s[\"sale_date\"] >= cutoff", "Strict > boundary to >= on months"),
     Mutant("M12", "reference_model.py", 'else:\n            cost_unit = s["fmv"]', 'else:\n            cost_unit = s["exercise_price"]', "Use strike price instead of s.49(2AA) FMV"),
     Mutant("M13", "reference_model.py", "taxable_perq = raw_perq.quantize(CENT, rounding=mode) if (lot[\"in_fy_exercise\"] and raw_perq > ZERO) else ZERO", "taxable_perq = raw_perq.quantize(CENT, rounding=mode) if raw_perq > ZERO else ZERO", "Include prior-FY exercises in FY2526 salary perquisite"),
