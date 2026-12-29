@@ -7,6 +7,7 @@ from decimal import Decimal
 import hashlib
 import hmac
 import json
+import os
 import re
 import secrets
 import sqlite3
@@ -301,6 +302,8 @@ class AutoCAStoreV3:
         # Precomputed once off-lock so unknown-email logins run constant-work PBKDF2 without stalling self._lock!
         self._dummy_pw_hash = hash_password(secrets.token_urlsafe(24), self.pbkdf2_iterations)
         self.kms: KmsProvider | None = kms_provider if kms_provider is not None else LocalEnvKekProvider.from_env()
+        if str(os.environ.get("AUTOCA_REQUIRE_KEK") or "false").strip().lower() == "true" and self.kms is None:
+            raise RuntimeError("AUTOCA_REQUIRE_KEK=true requires AUTOCA_MASTER_KEK_B64, AUTOCA_KEK_HEX, or an active KmsProvider")
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(db_path, check_same_thread=False, isolation_level=None)
         self._conn.row_factory = sqlite3.Row
@@ -1314,9 +1317,13 @@ class AutoCAStoreV3:
                         order_state = cur_st
                         et = event_type.strip().lower()
                         if et == "payment.captured":
-                            if amount_paise is not None and int(amount_paise) != int(r["total_paise"]):
+                            if amount_paise is None or isinstance(amount_paise, bool) or not isinstance(amount_paise, int):
+                                outcome = "AMOUNT_REQUIRED"
+                            elif int(amount_paise) != int(r["total_paise"]):
                                 outcome = "AMOUNT_MISMATCH"
-                            elif currency is not None and currency.strip().upper() != str(r["currency"]).upper():
+                            elif not isinstance(currency, str) or not currency.strip():
+                                outcome = "CURRENCY_REQUIRED"
+                            elif currency.strip().upper() != str(r["currency"]).upper():
                                 outcome = "CURRENCY_MISMATCH"
                             elif cur_st in ("CREATED", "FAILED"):
                                 self._conn.execute(
@@ -1434,13 +1441,16 @@ class AutoCAStoreV3:
         }
 
     def totp_enable(self, tenant_id: str, user_id: str, password: str, code: str) -> dict[str, Any]:
+        now_ms = int(time.time() * 1000)
         with self._lock:
             r = self._conn.execute(
-                "SELECT password_hash, totp_secret_enc, totp_enabled FROM users WHERE id = ? AND tenant_id = ?",
+                "SELECT password_hash, totp_secret_enc, totp_enabled, locked_until_ms FROM users WHERE id = ? AND tenant_id = ?",
                 (user_id, tenant_id),
             ).fetchone()
             if r is None:
                 raise AuthError(404, "NOT_FOUND", "User not found")
+            if int(r["locked_until_ms"] or 0) > now_ms:
+                raise AuthError(429, "ACCOUNT_LOCKED", "Account temporarily locked after failed attempts; retry later")
             if int(r["totp_enabled"] or 0) == 1:
                 raise AuthError(409, "TOTP_ALREADY_ENABLED", "2FA is already enabled")
             enc = str(r["totp_secret_enc"] or "")
@@ -1448,30 +1458,46 @@ class AutoCAStoreV3:
                 raise AuthError(409, "TOTP_SETUP_REQUIRED", "Run 2FA setup first")
             pw_hash = str(r["password_hash"])
         if not verify_password(password, pw_hash):
+            with self._lock:
+                fr = self._conn.execute("SELECT failed_logins FROM users WHERE id = ? AND tenant_id = ?", (user_id, tenant_id)).fetchone()
+                fails = (int(fr["failed_logins"]) if fr else 0) + 1
+                lock_until = (int(time.time() * 1000) + 15 * 60 * 1000) if fails >= 5 else 0
+                self._conn.execute("UPDATE users SET failed_logins = ?, locked_until_ms = ? WHERE id = ? AND tenant_id = ?", (fails, lock_until, user_id, tenant_id))
+                self._audit_locked(tenant_id, user_id, "auth.totp_enable_failed", user_id, f"reason=bad_pw;fails={fails}")
             raise AuthError(403, "INVALID_PASSWORD", "Current passphrase verification failed")
         plain_codes, hashed_codes = generate_backup_codes(8)
         with self._lock:
+            fr = self._conn.execute("SELECT failed_logins, locked_until_ms FROM users WHERE id = ? AND tenant_id = ?", (user_id, tenant_id)).fetchone()
+            if fr is None or int(fr["locked_until_ms"] or 0) > int(time.time() * 1000):
+                raise AuthError(429, "ACCOUNT_LOCKED", "Account temporarily locked after failed attempts; retry later")
             dek = self._get_or_create_dek_locked(tenant_id)
             aad = f"{tenant_id}:totp:{user_id}".encode("utf-8")
             secret_b32 = _etm_decrypt(dek, enc, aad).decode("ascii")
             ok_t, step = verify_totp_code(secret_b32, code, last_step=0)
             if not ok_t:
+                fails = int(fr["failed_logins"] or 0) + 1
+                lock_until = (int(time.time() * 1000) + 15 * 60 * 1000) if fails >= 5 else 0
+                self._conn.execute("UPDATE users SET failed_logins = ?, locked_until_ms = ? WHERE id = ? AND tenant_id = ?", (fails, lock_until, user_id, tenant_id))
+                self._audit_locked(tenant_id, user_id, "auth.totp_enable_failed", user_id, f"reason=bad_code;fails={fails}")
                 raise AuthError(401, "INVALID_TOTP_CODE", "Invalid 6-digit authenticator code")
             self._conn.execute(
-                "UPDATE users SET totp_enabled = 1, totp_backup_hashes = ?, totp_last_step = ? WHERE id = ? AND tenant_id = ?",
+                "UPDATE users SET totp_enabled = 1, totp_backup_hashes = ?, totp_last_step = ?, failed_logins = 0, locked_until_ms = 0 WHERE id = ? AND tenant_id = ?",
                 (json.dumps(hashed_codes), step, user_id, tenant_id),
             )
             self._audit_locked(tenant_id, user_id, "auth.totp_enabled", user_id, "ok")
         return {"ok": True, "enabled": True, "backup_codes": plain_codes}
 
     def totp_disable(self, tenant_id: str, user_id: str, password: str, code: str) -> dict[str, Any]:
+        now_ms = int(time.time() * 1000)
         with self._lock:
             r = self._conn.execute(
-                "SELECT password_hash, totp_secret_enc, totp_enabled, totp_backup_hashes, totp_last_step FROM users WHERE id = ? AND tenant_id = ?",
+                "SELECT password_hash, totp_secret_enc, totp_enabled, totp_backup_hashes, totp_last_step, locked_until_ms FROM users WHERE id = ? AND tenant_id = ?",
                 (user_id, tenant_id),
             ).fetchone()
             if r is None:
                 raise AuthError(404, "NOT_FOUND", "User not found")
+            if int(r["locked_until_ms"] or 0) > now_ms:
+                raise AuthError(429, "ACCOUNT_LOCKED", "Account temporarily locked after failed attempts; retry later")
             if int(r["totp_enabled"] or 0) != 1:
                 raise AuthError(409, "TOTP_NOT_ENABLED", "2FA is not currently enabled")
             pw_hash = str(r["password_hash"])
@@ -1479,17 +1505,30 @@ class AutoCAStoreV3:
             hashes = json.loads(str(r["totp_backup_hashes"] or "[]"))
             last_step = int(r["totp_last_step"] or 0)
         if not verify_password(password, pw_hash):
+            with self._lock:
+                fr = self._conn.execute("SELECT failed_logins FROM users WHERE id = ? AND tenant_id = ?", (user_id, tenant_id)).fetchone()
+                fails = (int(fr["failed_logins"]) if fr else 0) + 1
+                lock_until = (int(time.time() * 1000) + 15 * 60 * 1000) if fails >= 5 else 0
+                self._conn.execute("UPDATE users SET failed_logins = ?, locked_until_ms = ? WHERE id = ? AND tenant_id = ?", (fails, lock_until, user_id, tenant_id))
+                self._audit_locked(tenant_id, user_id, "auth.totp_disable_failed", user_id, f"reason=bad_pw;fails={fails}")
             raise AuthError(403, "INVALID_PASSWORD", "Current passphrase verification failed")
         with self._lock:
+            fr = self._conn.execute("SELECT failed_logins, locked_until_ms FROM users WHERE id = ? AND tenant_id = ?", (user_id, tenant_id)).fetchone()
+            if fr is None or int(fr["locked_until_ms"] or 0) > int(time.time() * 1000):
+                raise AuthError(429, "ACCOUNT_LOCKED", "Account temporarily locked after failed attempts; retry later")
             dek = self._get_or_create_dek_locked(tenant_id)
             aad = f"{tenant_id}:totp:{user_id}".encode("utf-8")
             secret_b32 = _etm_decrypt(dek, enc, aad).decode("ascii")
             ok_t, _ = verify_totp_code(secret_b32, code, last_step=last_step)
             ok_bk, _ = consume_backup_code(code, hashes if isinstance(hashes, list) else []) if not ok_t else (False, [])
             if not ok_t and not ok_bk:
+                fails = int(fr["failed_logins"] or 0) + 1
+                lock_until = (int(time.time() * 1000) + 15 * 60 * 1000) if fails >= 5 else 0
+                self._conn.execute("UPDATE users SET failed_logins = ?, locked_until_ms = ? WHERE id = ? AND tenant_id = ?", (fails, lock_until, user_id, tenant_id))
+                self._audit_locked(tenant_id, user_id, "auth.totp_disable_failed", user_id, f"reason=bad_code;fails={fails}")
                 raise AuthError(401, "INVALID_TOTP_CODE", "Invalid 2FA or backup recovery code")
             self._conn.execute(
-                "UPDATE users SET totp_enabled = 0, totp_secret_enc = '', totp_backup_hashes = '[]', totp_last_step = 0 WHERE id = ? AND tenant_id = ?",
+                "UPDATE users SET totp_enabled = 0, totp_secret_enc = '', totp_backup_hashes = '[]', totp_last_step = 0, failed_logins = 0, locked_until_ms = 0 WHERE id = ? AND tenant_id = ?",
                 (user_id, tenant_id),
             )
             self._audit_locked(tenant_id, user_id, "auth.totp_disabled", user_id, "backup" if ok_bk else "totp")
