@@ -1354,14 +1354,29 @@ async function applyEasyAndCompute() {
     const cash = easyRole === "shop" ? normEasy("easy-cash-income") : "0.00";
     const inv = normEasy("easy-invest");
     const tds = normEasy("easy-tds");
-    // Reset conflicting heads cleanly so switching from Salaried -> Dukaandaar never double-counts
+    // Reset ALL conflicting / preset heads cleanly so typing 3 numbers in Simple Mode
+    // never silently mixes hidden FD/dividend/HRA/80D/capital-gains from a prior preset.
     clearActivePresetChips();
     for (const id of [
       "in-sal-gross", "in-sal-basic", "in-sal-perq", "in-sal-hra", "in-sal-rent", "in-sal-pt", "in-sal-nps2",
       "in-sal2-gross", "in-sal2-basic", "in-sal2-perq", "in-sal2-hra", "in-sal2-rent", "in-sal2-pt", "in-sal2-nps2",
       "in-biz-ad-dig", "in-biz-ad-cash", "in-biz-ada-gr", "in-biz-ada-cash",
+      "in-biz-reg", "in-biz-fno-turn", "in-biz-fno-prof", "in-biz-spec",
+      "in-hp-rent", "in-hp-muntax", "in-hp-interest",
+      "in-os-sav", "in-os-fd", "in-os-div", "in-os-fp", "in-os-win", "in-os-agri",
+      "in-cg-stcg-norm", "in-cg-111a", "in-cg-112a", "in-cg-112",
+      "in-cg-vda-proc", "in-cg-vda-cost", "in-cg-bb-proc", "in-cg-bb-cost", "in-cg-bb-ltcg",
+      "in-cg-ex54", "in-cg-ex54ec", "in-prop-sale", "in-prop-cost",
+      "in-bf-hp", "in-bf-biz", "in-bf-spec", "in-bf-stcl", "in-bf-ltcl",
+      "in-ded-80c", "in-ded-80d", "in-ded-80dp", "in-ded-80ccd1b", "in-ded-80e", "in-ded-80eeb",
+      "in-cr-tcs", "in-cr-q1", "in-cr-q2", "in-cr-q3", "in-cr-q4", "in-cr-sat", "in-cr-rel89", "in-cr-ftc",
     ]) {
-      $(id).value = "0.00";
+      if ($(id)) $(id).value = "0.00";
+    }
+    if ($("in-hp-type")) $("in-hp-type").value = "NONE";
+    if ($("in-ded-par-sen")) $("in-ded-par-sen").checked = false;
+    for (const cid of ["in-cx-fa", "in-cx-dir", "in-cx-tp", "in-cx-148"]) {
+      if ($(cid)) $(cid).checked = false;
     }
     if (easyRole === "shop") {
       $("in-biz-ad-dig").value = inc;

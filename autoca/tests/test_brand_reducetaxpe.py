@@ -22,6 +22,7 @@ class TestReduceTaxPeBrandAndPwa(unittest.TestCase):
             REPO_ROOT / "autoca" / "web" / "src" / "render.js",
             REPO_ROOT / "autoca" / "web" / "styles" / "app.css",
             REPO_ROOT / "web" / "site" / "index.html",
+            REPO_ROOT / "autoca" / "backend" / "intelligence.py",
             REPO_ROOT / "services" / "notifications" / "mailer.py",
         ]
         for path in targets:
