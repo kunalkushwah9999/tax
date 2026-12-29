@@ -1,0 +1,97 @@
+name: Budget Update (1-Click Approval PR)
+
+# Manual approval-gated workflow: stages a validated DRAFT_UNAPPROVED parameter
+# file on a feature branch and opens a Pull Request. Never pushes to main and
+# never approves unreviewed tax law for production.
+on:
+  workflow_dispatch:
+    inputs:
+      base_file:
+        description: "Prior year params file path"
+        required: true
+        default: "autoca/cpp_engine/params_ty2627.json"
+        type: string
+      new_period:
+        description: "New period (e.g. TY2027-28)"
+        required: true
+        type: string
+      overrides_json:
+        description: "Optional JSON object of enacted Finance Act overrides"
+        required: false
+        default: "{}"
+        type: string
+      ca_ref:
+        description: "Optional CA review reference (stored as draft note only)"
+        required: false
+        default: ""
+        type: string
+      confirm_word:
+        description: "Type ALLOW to create the draft update PR"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  stage-draft-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify explicit ALLOW approval word
+        env:
+          CONFIRM_WORD: ${{ inputs.confirm_word }}
+        run: |
+          if [ "$CONFIRM_WORD" != "ALLOW" ]; then
+            echo "Aborted: confirm_word must be exactly ALLOW."
+            exit 1
+          fi
+
+      - name: Checkout main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 commit
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5 commit
+        with:
+          python-version: "3.12"
+
+      - name: Generate, validate, and test draft parameter file
+        env:
+          BASE_FILE: ${{ inputs.base_file }}
+          NEW_PERIOD: ${{ inputs.new_period }}
+          OVERRIDES_JSON: ${{ inputs.overrides_json }}
+          CA_REF: ${{ inputs.ca_ref }}
+          CONFIRM_WORD: ${{ inputs.confirm_word }}
+        run: |
+          set -euo pipefail
+          python3 -I -B autoca/tools/approve_and_apply_budget.py \
+            --base "$BASE_FILE" \
+            --period "$NEW_PERIOD" \
+            --overrides-json "$OVERRIDES_JSON" \
+            --ca-ref "$CA_REF" \
+            --confirm "$CONFIRM_WORD" \
+            --full-tests
+
+      - name: Create feature branch and open draft PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_PERIOD: ${{ inputs.new_period }}
+        run: |
+          set -euo pipefail
+          SLUG=$(printf '%s' "$NEW_PERIOD" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-')
+          BRANCH="feat/budget-${SLUG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add autoca/cpp_engine/params_*.json autoca/MANIFEST.sha256
+          git commit -m "feat(budget): stage ${NEW_PERIOD} draft parameter file (pending CA sign-off)"
+          git push -u origin "$BRANCH"
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --draft \
+            --title "feat(budget): stage ${NEW_PERIOD} draft parameters (pending CA sign-off)" \
+            --body "Auto-staged via approval-gated Budget workflow after explicit \`ALLOW\`. Prior tax-year files untouched; status locked to \`DRAFT_UNAPPROVED\` (\`production_ready: false\`). Complete practicing CA review before marking ready & merging."
