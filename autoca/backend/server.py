@@ -991,7 +991,12 @@ class _Handler(BaseHTTPRequestHandler):
                     raw_text = ext["text"]
                     method = str(ext["method"])
                 parsed_doc = parse_cas_text(raw_text) if kind == "CAS" else parse_form16_text(raw_text)
-                self._json(200, {"ok": True, "extract_method": method, "doc_kind": kind, "imported": parsed_doc})
+                resp_doc: dict[str, Any] = {"ok": True, "extract_method": method, "doc_kind": kind, "imported": parsed_doc}
+                if method == "tesseract_local_ocr":
+                    resp_doc["ocr_avg_confidence"] = ext.get("ocr_avg_confidence")
+                    resp_doc["low_confidence_count"] = ext.get("low_confidence_count")
+                    resp_doc["low_confidence_tokens"] = ext.get("low_confidence_tokens")
+                self._json(200, resp_doc)
                 return
             if path == "/api/v2/eri/preflight" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)

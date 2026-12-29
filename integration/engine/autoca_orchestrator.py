@@ -16,7 +16,7 @@ Honest governance:
 """
 from __future__ import annotations
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import hashlib
 import importlib.util
 import json
@@ -61,15 +61,14 @@ _PACK_CACHE: dict[str, Any] = {}
 
 
 def _d(raw: Any) -> Decimal:
-    if raw is None or raw == "":
+    if raw is None or raw == "" or raw == "0" or raw == "0.00":
         return ZERO
     if isinstance(raw, bool):
         raise ValueError("Boolean passed where Decimal money string expected")
     if isinstance(raw, float):
         raise ValueError("Float money forbidden; pass exact Decimal string")
-    from decimal import InvalidOperation
     try:
-        v = Decimal(str(raw))
+        v = Decimal(raw) if isinstance(raw, str) else Decimal(str(raw))
     except InvalidOperation as exc:
         raise ValueError("Invalid Decimal money string") from exc
     if not v.is_finite():

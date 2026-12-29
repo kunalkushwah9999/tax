@@ -310,6 +310,10 @@ class AutoCAStoreV3:
             except Exception:
                 self._conn.execute("ROLLBACK")
                 raise
+        self._conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_loss_ledger_tenant_expiry "
+            "ON loss_ledger_entries(tenant_id, expiry_fy_start ASC, lot_id ASC)"
+        )
         self.jobs = DurableJobQueue(self._conn, self._lock)
         # Ensure dedicated local anonymous demo workspace exists for frictionless free preview saves
         self._ensure_public_demo_tenant()

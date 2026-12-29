@@ -7,14 +7,18 @@ import re
 import select
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
-from typing import Any
+from typing import Any, Callable
 import zlib
 
 MAX_PDF_BYTES = 5_242_880  # 5 MB
 MAX_STREAM_OUT_BYTES = 4_194_304  # 4 MB per FlateDecode stream (anti-zip-bomb)
 MAX_TOTAL_OUT_BYTES = 16_777_216  # 16 MB cumulative extracted text cap
+MAX_OCR_PAGES = 10
+OCR_DPI = 200
+OCR_LOW_CONF_THRESHOLD = 70
 ZERO = Decimal("0.00")
 
 RE_MONEY = re.compile(r"(-?[0-9][0-9,]*(?:\.[0-9]{1,2})?)")
@@ -153,8 +157,136 @@ def _run_pdftotext_capped(cmd: list[str], pdf_bytes: bytes, *, max_out_bytes: in
         feeder.join(timeout=0.5)  # not money
 
 
-def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> dict[str, Any]:
-    """Extract text locally from a PDF using pdftotext (stdin, no temp files) or pure-stdlib fallback."""
+def parse_tesseract_tsv(tsv_text: str, *, low_conf_threshold: int = OCR_LOW_CONF_THRESHOLD) -> dict[str, Any]:
+    """Parse Tesseract TSV output with integer confidence math (zero float money)."""
+    lines_by_key: dict[tuple[str, str, str], list[str]] = {}
+    conf_sum = 0
+    word_count = 0
+    low_tokens: list[dict[str, Any]] = []
+    for idx, raw_ln in enumerate(tsv_text.splitlines()):
+        if idx == 0 and raw_ln.startswith("level\t"):
+            continue
+        cols = raw_ln.split("\t")
+        if len(cols) < 12 or cols[0] != "5":
+            continue
+        word = cols[11].strip()
+        if not word:
+            continue
+        try:
+            conf_int = int(Decimal(cols[10].strip()))
+        except Exception:
+            conf_int = -1
+        if conf_int < 0:
+            continue
+        conf_int = min(100, conf_int)
+        key = (cols[2], cols[3], cols[4])
+        lines_by_key.setdefault(key, []).append(word)
+        conf_sum += conf_int
+        word_count += 1
+        if conf_int < low_conf_threshold and len(low_tokens) < 50:
+            low_tokens.append({"word": word[:64], "confidence": conf_int})
+    text = "\n".join(" ".join(ws) for ws in lines_by_key.values()).strip()
+    avg_conf = (conf_sum // word_count) if word_count > 0 else 0
+    return {
+        "text": text,
+        "word_count": word_count,
+        "avg_confidence": avg_conf,
+        "low_confidence_count": len(low_tokens),
+        "low_confidence_tokens": low_tokens,
+    }
+
+
+def _default_local_tesseract_runner(pdf_bytes: bytes, *, max_pages: int = MAX_OCR_PAGES, dpi: int = OCR_DPI, timeout_s: float = 15.0) -> dict[str, Any]:  # not money
+    """Rasterize up to max_pages via pdftoppm and OCR via Tesseract in an auto-cleaned temp dir (zero cloud)."""
+    pdftoppm = shutil.which("pdftoppm")
+    tesseract = shutil.which("tesseract")
+    if not pdftoppm or not tesseract:
+        return {"ok": False, "code": "OCR_ENGINE_NOT_INSTALLED", "text": ""}
+    deadline = time.monotonic() + timeout_s
+    env = dict(os.environ)
+    env["OMP_THREAD_LIMIT"] = "1"
+    try:
+        with tempfile.TemporaryDirectory(prefix="rtp_ocr_") as tmp:
+            pdf_path = os.path.join(tmp, "in.pdf")
+            with open(pdf_path, "wb") as fh:
+                fh.write(pdf_bytes)
+            rem = max(0.5, deadline - time.monotonic())  # not money
+            r_ppm = subprocess.run(
+                [pdftoppm, "-png", "-r", str(int(dpi)), "-f", "1", "-l", str(int(max_pages)), pdf_path, os.path.join(tmp, "pg")],
+                capture_output=True,
+                timeout=rem,
+                env=env,
+                check=False,
+            )
+            if r_ppm.returncode != 0:
+                return {"ok": False, "code": "OCR_RASTERIZE_FAILED", "text": ""}
+            imgs = sorted(f for f in os.listdir(tmp) if f.startswith("pg-") and f.endswith(".png"))[:max_pages]
+            if not imgs:
+                return {"ok": False, "code": "OCR_NO_PAGES_RENDERED", "text": ""}
+            page_texts: list[str] = []
+            low_tokens: list[dict[str, Any]] = []
+            weighted_conf = 0
+            total_words = 0
+            pages_prov: list[dict[str, Any]] = []
+            for p_idx, name in enumerate(imgs, start=1):
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    return {"ok": False, "code": "OCR_TIMEOUT", "text": ""}
+                r_tess = subprocess.run(
+                    [tesseract, os.path.join(tmp, name), "stdout", "--psm", "6", "-l", "eng", "tsv"],
+                    capture_output=True,
+                    timeout=rem,
+                    env=env,
+                    check=False,
+                )
+                if r_tess.returncode != 0:
+                    return {"ok": False, "code": "OCR_EXECUTION_FAILED", "text": ""}
+                parsed = parse_tesseract_tsv(r_tess.stdout.decode("utf-8", errors="ignore"))
+                if parsed["text"]:
+                    page_texts.append(parsed["text"])
+                wc = int(parsed["word_count"])
+                total_words += wc
+                weighted_conf += int(parsed["avg_confidence"]) * wc
+                for tok in parsed["low_confidence_tokens"]:
+                    if len(low_tokens) < 50:
+                        low_tokens.append({**tok, "page": p_idx})
+                pages_prov.append({"page": p_idx, "chars": len(parsed["text"]), "empty": len(parsed["text"]) < 5, "avg_confidence": parsed["avg_confidence"]})
+            full_text = "\n".join(page_texts).strip()
+            if len(full_text) < 10:
+                return {"ok": False, "code": "OCR_REQUIRED_SCANNED_PDF", "text": ""}
+            avg_all = (weighted_conf // total_words) if total_words > 0 else 0
+            return {
+                "ok": True,
+                "method": "tesseract_local_ocr",
+                "chars": len(full_text),
+                "page_count": len(imgs),
+                "empty_pages": sum(1 for pg in pages_prov if pg["empty"]),
+                "pages_provenance": pages_prov,
+                "text": full_text,
+                "untrusted_ocr_data": True,
+                "human_confirmation_required": True,
+                "auto_applied_to_tax_engine": False,
+                "ocr_word_count": total_words,
+                "ocr_avg_confidence": avg_all,
+                "low_confidence_count": len(low_tokens),
+                "low_confidence_tokens": low_tokens,
+                "warnings": [
+                    "UNTRUSTED LOCAL OCR output — manually confirm every tax amount against the original scanned document before filing.",
+                ] + ([f"Low-confidence OCR tokens detected ({len(low_tokens)} below {OCR_LOW_CONF_THRESHOLD}% confidence)."] if low_tokens else []),
+            }
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "code": "OCR_TIMEOUT", "text": ""}
+    except OSError:
+        return {"ok": False, "code": "OCR_ENGINE_ERROR", "text": ""}
+
+
+def extract_text_from_pdf_bytes(
+    pdf_bytes: bytes,
+    *,
+    enable_ocr: bool | None = None,
+    ocr_runner: Callable[[bytes], dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Extract text locally from a PDF using pdftotext (stdin, no temp files), stdlib fallback, or opt-in local Tesseract OCR."""
     if not pdf_bytes.startswith(b"%PDF-"):
         return {"ok": False, "code": "NOT_A_PDF", "message": "Input does not start with %PDF- magic header.", "text": ""}
     if len(pdf_bytes) > MAX_PDF_BYTES:
@@ -200,10 +332,30 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> dict[str, Any]:
         raw_pages = [text] if text else []
 
     if len(text) < 10:
+        has_ocr = bool(shutil.which("tesseract") and shutil.which("pdftoppm"))
+        ocr_on = (os.environ.get("AUTOCA_LOCAL_OCR_ENABLED", "false").strip().lower() == "true") if enable_ocr is None else bool(enable_ocr)
+        if ocr_on and (ocr_runner is not None or has_ocr):
+            runner = ocr_runner or _default_local_tesseract_runner
+            ocr_res = runner(pdf_bytes)
+            if isinstance(ocr_res, dict) and ocr_res.get("ok") and len(str(ocr_res.get("text") or "")) >= 10:
+                return {
+                    **ocr_res,
+                    "untrusted_ocr_data": True,
+                    "human_confirmation_required": True,
+                    "auto_applied_to_tax_engine": False,
+                }
+            code = str(ocr_res.get("code") or "OCR_REQUIRED_SCANNED_PDF") if isinstance(ocr_res, dict) else "OCR_REQUIRED_SCANNED_PDF"
+            return {
+                "ok": False,
+                "code": code,
+                "ocr_engine_available": has_ocr,
+                "message": "Local OCR did not produce usable text; upload clearer scan or structured CSV/JSON.",
+                "text": "",
+            }
         return {
             "ok": False,
             "code": "OCR_REQUIRED_SCANNED_PDF",
-            "ocr_engine_available": bool(shutil.which("tesseract")),
+            "ocr_engine_available": has_ocr,
             "message": "No selectable text found (likely scanned image PDF). Run local OCR (e.g. Tesseract) or upload structured CSV/JSON.",
             "text": "",
         }
