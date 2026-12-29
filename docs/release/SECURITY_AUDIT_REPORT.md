@@ -1,6 +1,6 @@
 # Security Audit Report — TaxDesk → ReduceTaxPe
 
-> **Date:** 2026-12-29 | **Branch:** `feat/brand-reducetaxpe` (PR #9) | **Seal:** `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`  
+> **Date:** 2026-12-29 | **Branch:** `feat/external-adapters-ready` (PR #12) | **Seal:** `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8`  
 > **Scope:** Automated & code-level defensive audit across `autoca/`, `services/`, `integration/`, `app/`, `ops/`, and `web/`. **Does NOT substitute for an independent external human penetration test (`H-3`).**
 
 ## Fixed Findings (Verified by Regression Tests)
@@ -21,6 +21,18 @@
 | `SEC-W8-01` | Medium | `autoca/backend/planners.py` | `_d()` silently converted malformed strings to `0.00` and let `NaN` pass. | Strict finite `Decimal` + `bool` rejection (`test_p40_optimizer_planners.py`). |
 | `SEC-W9-01` | Medium | `autoca/backend/dag_orchestrator.py`, `intelligence.py` | Final 2 silent-zero catches (plus missing `InvalidOperation` import in `dag_orchestrator.py`). | Strict finite `Decimal` + `bool` rejection; `157/157` `autoca/tests` OK. |
 | `SEC-W10-01` | Low | `autoca/deploy/docker-compose.yml` | Container lacked `cap_drop: [ALL]`, `pids_limit`, `mem_limit`, and log rotation. | Hardened Compose + added fail-closed `autoca/deploy/env_check.py`. |
+| `SEC-W15-01` | Medium | `autoca/backend/external_adapters.py` | Govt adapters lacked HTTPS-only / cert traversal / Indian TAN format guards prior to live hooks. | Enforced `HTTPS_REQUIRED`, `CERT_FILE_MISSING`, and `INVALID_TAN_FORMAT`; **12/12 mutants killed**. |
+| `SEC-W16-01` | Medium | `autoca/deploy/backup.sh`, `env_check.py` | sqlite3 `.backup` path lacked single-quote/newline guard; `env_check.py` missed live checks for 4 adapters & `PG_KEY_SECRET`. | Added path guard (live WAL backup/restore drill OK) + all 7 live flag checks (`test_env_check.py` 4/4 OK). |
+| `SEC-W17-01` | Medium | `autoca/deploy/nginx.conf.example` | `location = /sw.js` & `assetlinks.json` `add_header` directives silently dropped server-level HSTS/nosniff/XFO; `/api/v2/auth/` lacked `X-Forwarded-Proto`. | Re-declared security headers inside both locations + added `X-Forwarded-Proto` & `proxy_read_timeout 30s`. |
+| `SEC-W18-01` | High | `autoca/backend/server.py` | Cookie-authenticated mutation accepted `Origin: https://evil.invalid` when `X-Requested-With: fetch` was sent (`HTTP 201`). | `_enforce_csrf()` now rejects foreign `Origin`, `Origin: null`, and `Sec-Fetch-Site: cross-site` with `403`; verified in `test_security_pentest_guards.py` (2/2 OK) & Selenium E2E. |
+| `SEC-W18-02` | Medium | `autoca/backend/server.py` | Non-empty `POST /api/v2/orchestrate/deep-check` accepted `Content-Type: text/plain` (`HTTP 200`). | Enforced `Content-Type: application/json` (`415`) on all non-empty `/api/*` `POST`/`PUT`/`PATCH` requests; `test_security_pentest_guards.py` & `183/183` AutoCA tests OK. |
+
+## Deep QA & Red-Team Verification (Wave 18)
+- `docs/security/tests`: **`350/350 OK`** (`10.5s`).
+- `app/redteam/run_redteam.py`: **`82/84 PASS`** — verified `RT-25` & `RT-26` (`GET /api/v1/clients/{id}` and `/assignments`) are **non-oracle RBAC** (nonexistent client ID also returns identical `403 Role INDIVIDUAL lacks clients:read` / `assignments:read`).
+- `qa/check_ci_workflow.py`: `uses_count=8`, `unpinned_tag_actions=[]`, `has_seal_check=true`, `has_permissions_read=true` (only `|| true` is informational pre-launch `launch_gate_check.py`).
+- `qa/release_gates.py`: honestly reports `verdict=GATE_CLOSED`, `production_ready=false`, `banner=DRAFT ONLY`.
+- `autoca/tests/test_security_pentest_guards.py`: **`2/2 OK`** (foreign `Origin` `403`, `Origin: null` `403`, `Sec-Fetch-Site: cross-site` `403`, `text/plain` `415`, cross-tenant `PATCH`/`DELETE`/`reveal` `404`, path traversal/template `404`, Host rebinding `421`, `Transfer-Encoding` smuggling `400`, duplicate JSON/`NaN`/deep-nesting `422`).
 
 ## Repo-Wide Static Checks (Clean)
 - `0` `shell=True` subprocess calls across `autoca/backend/`, `integration/`, `app/`, `ops/`, `services/`.
