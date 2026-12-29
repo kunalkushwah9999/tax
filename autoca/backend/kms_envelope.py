@@ -96,17 +96,28 @@ class LocalEnvKekProvider(KmsProvider):
     @classmethod
     def from_env(cls) -> LocalEnvKekProvider | None:
         raw_b64 = os.environ.get("AUTOCA_MASTER_KEK_B64", "").strip()
-        if not raw_b64:
+        raw_hex = os.environ.get("AUTOCA_KEK_HEX", "").strip()
+        if raw_b64 and raw_hex:
+            raise KmsError("Set only one of AUTOCA_MASTER_KEK_B64 or AUTOCA_KEK_HEX")
+        if not raw_b64 and not raw_hex:
             return None
         ver_s = os.environ.get("AUTOCA_MASTER_KEK_VERSION", "1").strip()
         if not (ver_s.isascii() and ver_s.isdigit()):
             raise KmsError("AUTOCA_MASTER_KEK_VERSION must be ASCII digits")
         ver = int(ver_s)
+        key_id = os.environ.get("AUTOCA_KEK_ID", "").strip() or "local-env-kek"
+        if raw_hex:
+            if len(raw_hex) != 64 or not all(ch in "0123456789abcdefABCDEF" for ch in raw_hex):
+                raise KmsError("AUTOCA_KEK_HEX must be exactly 64 ASCII hex chars (32 bytes)")
+            if len(set(raw_hex.lower())) <= 2:
+                raise KmsError("AUTOCA_KEK_HEX has dangerously low entropy")
+            kek_bytes = bytes.fromhex(raw_hex)
+            return cls({ver: kek_bytes}, active_version=ver, key_id=key_id)
         try:
             kek_bytes = base64.b64decode(raw_b64.encode("ascii"), validate=True)
         except (ValueError, UnicodeEncodeError) as exc:
             raise KmsError("Malformed base64 in AUTOCA_MASTER_KEK_B64") from exc
-        return cls({ver: kek_bytes}, active_version=ver)
+        return cls({ver: kek_bytes}, active_version=ver, key_id=key_id)
 
     @property
     def key_id(self) -> str:

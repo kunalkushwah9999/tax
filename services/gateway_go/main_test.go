@@ -133,12 +133,14 @@ func TestBatchValidationAndWorkerCrashRecovery(t *testing.T) {
 	srv := httptest.NewServer(gw.Handler())
 	defer srv.Close()
 
-	// Wrong Content-Type on /api/v3/batch must return 415.
-	rCT, _ := http.Post(srv.URL+"/api/v3/batch", "text/plain", strings.NewReader(`{"cases":[{}]}`))
-	if rCT.StatusCode != http.StatusUnsupportedMediaType {
-		t.Fatalf("batch expected 415, got %d", rCT.StatusCode)
+	// Wrong or prefix-spoofed Content-Type on /api/v3/batch must return 415.
+	for _, ct := range []string{"text/plain", "application/json-evil"} {
+		rCT, _ := http.Post(srv.URL+"/api/v3/batch", ct, strings.NewReader(`{"cases":[{}]}`))
+		if rCT.StatusCode != http.StatusUnsupportedMediaType {
+			t.Fatalf("batch expected 415 for %q, got %d", ct, rCT.StatusCode)
+		}
+		_ = rCT.Body.Close()
 	}
-	_ = rCT.Body.Close()
 
 	// Empty batch must return 400.
 	rEmpty, _ := http.Post(srv.URL+"/api/v3/batch", "application/json", strings.NewReader(`{"cases":[]}`))

@@ -1,5 +1,5 @@
 [Unit]
-Description=AutoCA v4 Multi-Act Tax Engine & API Server (127.0.0.1 only)
+Description=ReduceTaxPe Multi-Act Tax Engine & API Server (127.0.0.1 only)
 After=network-online.target
 Wants=network-online.target
 
@@ -17,6 +17,10 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
 ReadWritePaths=/var/lib/autoca
 MemoryMax=1G
 LimitNOFILE=8192

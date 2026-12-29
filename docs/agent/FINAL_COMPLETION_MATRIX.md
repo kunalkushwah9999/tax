@@ -1,6 +1,6 @@
 # TaxDesk Final Application Completion Matrix (Phase 25)
 
-> **Date:** 2026-12-24 | **Branch:** `feat/blocker-closure-b1-b7` | **Overall Release State:** `DRAFT_UNAPPROVED` / `LAUNCH_BLOCKED` (`production_ready: false`)  
+> **Date:** 2026-12-29 | **Branch:** `feat/external-adapters-ready` (PR #12 over `main` `7111fa55`) | **Overall Release State:** `DRAFT_UNAPPROVED` / `LAUNCH_BLOCKED` (`production_ready: false`)  
 > **Honesty rule:** No item is marked `VERIFIED_COMPLETE` unless backed by reproducible code and executed test evidence in this repo. External dependencies are marked `BLOCKED_EXTERNAL` or `BLOCKED_APPROVAL` and are never fabricated.
 
 Status legend: `VERIFIED_COMPLETE`, `IMPLEMENTATION_COMPLETE_TESTING_PENDING`, `IN_PROGRESS`, `PARTIAL`, `NOT_IMPLEMENTED`, `BLOCKED_EXTERNAL`, `BLOCKED_APPROVAL`, `DEFERRED_BY_DESIGN`.

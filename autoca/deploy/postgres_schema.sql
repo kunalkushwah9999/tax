@@ -125,3 +125,8 @@ CREATE TRIGGER trg_audit_no_update BEFORE UPDATE ON audit_events
 DROP TRIGGER IF EXISTS trg_audit_no_delete ON audit_events;
 CREATE TRIGGER trg_audit_no_delete BEFORE DELETE ON audit_events
     FOR EACH ROW EXECUTE FUNCTION prevent_audit_mutation();
+
+-- High-scale tenant-scoped lookup indexes (prevents sequential scans under CA firm growth)
+CREATE INDEX IF NOT EXISTS idx_pg_clients_tenant_status ON clients(tenant_id, status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_pg_returns_tenant_created ON saved_returns(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_pg_returns_tenant_client ON saved_returns(tenant_id, client_id);

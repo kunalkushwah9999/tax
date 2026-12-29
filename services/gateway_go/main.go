@@ -8,12 +8,12 @@ import (
 	"flag"
 	"io"
 	"log"
+	"mime"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -111,6 +111,11 @@ func compactSingleJSON(raw []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+func isJSONMediaType(r *http.Request) bool {
+	mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	return err == nil && mt == "application/json"
+}
+
 func (g *Gateway) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -139,7 +144,7 @@ func (g *Gateway) Handler() http.Handler {
 			writeJSONError(w, http.StatusTooManyRequests, "RATE_LIMITED", "Too many requests")
 			return
 		}
-		if ct := r.Header.Get("Content-Type"); !strings.HasPrefix(strings.ToLower(ct), "application/json") {
+		if !isJSONMediaType(r) {
 			g.errs.Add(1)
 			writeJSONError(w, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "application/json required")
 			return
@@ -176,7 +181,7 @@ func (g *Gateway) Handler() http.Handler {
 			writeJSONError(w, http.StatusTooManyRequests, "RATE_LIMITED", "Too many requests")
 			return
 		}
-		if ct := r.Header.Get("Content-Type"); !strings.HasPrefix(strings.ToLower(ct), "application/json") {
+		if !isJSONMediaType(r) {
 			g.errs.Add(1)
 			writeJSONError(w, http.StatusUnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE", "application/json required")
 			return

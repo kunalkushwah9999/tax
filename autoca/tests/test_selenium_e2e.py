@@ -119,10 +119,16 @@ class TestSeleniumInteractiveE2E(unittest.TestCase):
                 js_cookie = drv.execute_script("return document.cookie;")
                 self.assertEqual(js_cookie, "")
 
-                # 5b. Exercise CA Sign-Off Validator (honestly NEVER approves) & Owner SaaS Metrics (honest LIVE_LEDGER 0)
+                # 5b. Exercise CA Sign-Off Validator (honestly NEVER approves), Owner SaaS Metrics & Integrations Readiness
                 drv.find_element(By.ID, "btn-saas-metrics").click()
                 wait.until(lambda d: "source=LIVE_LEDGER" in d.find_element(By.ID, "saas-metrics-result").text)
                 self.assertIn("MRR=₹0.00", drv.find_element(By.ID, "saas-metrics-result").text.replace("Rs ", "₹"))
+                drv.find_element(By.ID, "btn-int-readiness").click()
+                wait.until(lambda d: "production_verified=false" in d.find_element(By.ID, "int-readiness-result").text)
+                ir_txt = drv.find_element(By.ID, "int-readiness-result").text
+                self.assertIn("configured=0/7", ir_txt)
+                self.assertIn("CBDT_ERI", ir_txt)
+                self.assertIn("CLOUD_KMS", ir_txt)
                 drv.execute_script("document.querySelector('#btn-validate-signoff').closest('details').open = true;")
                 drv.find_element(By.ID, "btn-validate-signoff").click()
                 wait.until(lambda d: "approved=false" in d.find_element(By.ID, "signoff-val-result").text)

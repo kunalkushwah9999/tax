@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 ENGINE_DIR = Path(__file__).resolve().parent
+_DEFAULT_REPO_ROOT = ENGINE_DIR.parent.parent
 
 PERIOD_REGISTRY: dict[str, dict[str, Any]] = {
     "FY2025-26": {
@@ -27,6 +28,12 @@ PERIOD_REGISTRY: dict[str, dict[str, Any]] = {
         "status": "SCOPE_BLOCKED",
         "reason_code": "PERIOD_NOT_ENABLED_PENDING_F01",
     },
+}
+
+_DEFAULT_CONFIG_PATHS: dict[str, Path] = {
+    k: _DEFAULT_REPO_ROOT / str(v["config_path"])
+    for k, v in PERIOD_REGISTRY.items()
+    if v.get("config_path")
 }
 
 
@@ -71,11 +78,11 @@ def resolve_period_config(period_obj: dict[str, Any] | str, repo_root: Path | No
             raise PeriodResolutionError("ACT_PERIOD_MISMATCH", f"Period {key} requires act={entry['act']}, got {period_obj['act']}")
     if not entry.get("enabled"):
         raise PeriodResolutionError(str(entry.get("reason_code") or "PERIOD_DISABLED"), f"Period {key} is gated until WP F01 is VERIFIED.")
-    root = ENGINE_DIR.parent.parent if repo_root is None else repo_root
+    cfg_path = _DEFAULT_CONFIG_PATHS[key] if repo_root is None else (repo_root / str(entry["config_path"]))
     return {
         "period_key": key,
         "act": entry["act"],
         "assessment_year": entry["assessment_year"],
-        "config_path": root / str(entry["config_path"]),
+        "config_path": cfg_path,
         "status": entry["status"],
     }

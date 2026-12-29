@@ -16,6 +16,10 @@ chmod 700 "$OUT_DIR"
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 DEST="${OUT_DIR}/autoca_${STAMP}.db"
+if [[ "$DEST" == *"'"* || "$DEST" == *$'\n'* ]]; then
+  echo "ERROR: unsafe characters in backup destination path" >&2
+  exit 1
+fi
 
 sqlite3 "$DB_PATH" ".backup '${DEST}'"
 INTEGRITY="$(sqlite3 "$DEST" "PRAGMA integrity_check;")"

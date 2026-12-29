@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import signal
 import socket
 import sys
 import threading
@@ -123,6 +124,7 @@ from autoca.backend.planners import (  # noqa: E402
     generate_document_checklist,
     optimize_ctc_structure,
 )
+from autoca.backend.external_adapters import integrations_readiness  # noqa: E402
 from autoca.backend.practice_v8 import SlidingWindowRateLimiter, build_compliance_calendar  # noqa: E402
 from autoca.backend.presets import list_presets  # noqa: E402
 from autoca.backend.saas_billing import check_entitlement, compute_plan_invoice, compute_saas_metrics, list_public_plans  # noqa: E402
@@ -302,6 +304,8 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
         self.rule_registry = RuleRegistry()
         self.dag_orchestrator = TaxDagOrchestrator(self.registry, rule_registry=self.rule_registry)
         self.rate_limiter = SlidingWindowRateLimiter(max_requests=600, window_s=60.0)  # not money
+        self.auth_limiter = SlidingWindowRateLimiter(max_requests=60, window_s=60.0)  # not money
+        self.batch_limiter = SlidingWindowRateLimiter(max_requests=30, window_s=60.0)  # not money
         self.reveal_limiter = SlidingWindowRateLimiter(max_requests=10, window_s=60.0)  # not money
         # Register durable background jobs & start daemon worker ONLY after socket bind succeeds!
         super().__init__(addr, _Handler)
@@ -379,6 +383,17 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _enforce_csrf(self, src: str | None) -> None:
         if src == "cookie" and self.command in ("POST", "PUT", "PATCH", "DELETE"):
+            sfs = (self._hdr("Sec-Fetch-Site") or "").strip().lower()
+            if sfs and sfs not in ("same-origin", "none"):
+                raise AuthError(403, "CSRF_CROSS_SITE", "Cross-site cookie-authenticated mutation rejected")
+            origin = (self._hdr("Origin") or "").strip()
+            if origin:
+                if origin.lower() == "null":
+                    raise AuthError(403, "CSRF_ORIGIN_MISMATCH", "Opaque Origin rejected on cookie-authenticated mutation")
+                op = urlparse(origin)
+                host_hdr = (self._hdr("Host") or "").strip().lower()
+                if op.scheme.lower() not in ("http", "https") or not op.netloc or op.netloc.lower() != host_hdr:
+                    raise AuthError(403, "CSRF_ORIGIN_MISMATCH", "Foreign Origin rejected on cookie-authenticated mutation")
             if not (self._hdr("X-Requested-With") or self._hdr("X-CSRF-Token")):
                 raise AuthError(403, "CSRF_REQUIRED", "Custom CSRF header required on cookie-authenticated mutations")
 
@@ -634,6 +649,11 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if self._serve_static(path):
             return
+        if self.command in ("POST", "PUT", "PATCH") and path.startswith("/api/") and len(raw) > 0:
+            ct_hdr = (self._hdr("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if ct_hdr != "application/json":
+                self._err(415, "UNSUPPORTED_MEDIA_TYPE", "Content-Type: application/json required")
+                return
         try:
             # --- Public Health, Metrics & Meta ---
             with self.server._stats_lock:
@@ -711,12 +731,23 @@ class _Handler(BaseHTTPRequestHandler):
                 # Honest zero-fake-revenue ledger readout until live PG integration activates (CMP-23).
                 self._json(200, {"ok": True, "metrics": compute_saas_metrics([], data_source="LIVE_LEDGER")})
                 return
+            if path == "/api/v2/integrations/readiness" and self.command == "GET":
+                u, _tok, _src = self._auth_user(require=True)
+                assert u is not None
+                if u["role"] != "FIRM_OWNER":
+                    raise AuthError(403, "FORBIDDEN", "Workspace owner role required for integration readiness")
+                self._json(200, {"ok": True, "readiness": integrations_readiness()})
+                return
             if path == "/api/v2/presets" and self.command == "GET":
                 self._json(200, {"presets": list_presets()})
                 return
 
             # --- Auth ---
             if path == "/api/v2/auth/register" and self.command == "POST":
+                ok_au, retry_au = self.server.auth_limiter.allow(f"auth:{ip}")
+                if not ok_au:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many auth requests; retry in {retry_au}s", self._req_id), {"Retry-After": str(retry_au)})
+                    return
                 body = parse_strict_json_bytes(raw)
                 res = self.server.store.register(
                     email=str(body.get("email") or ""),
@@ -734,6 +765,10 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(201, out, self._auth_response_headers(res["access_token"]))
                 return
             if path == "/api/v2/auth/login" and self.command == "POST":
+                ok_au, retry_au = self.server.auth_limiter.allow(f"auth:{ip}")
+                if not ok_au:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many auth requests; retry in {retry_au}s", self._req_id), {"Retry-After": str(retry_au)})
+                    return
                 body = parse_strict_json_bytes(raw)
                 res = self.server.store.login(str(body.get("email") or ""), str(body.get("password") or ""))
                 out = filter_response("auth_session", {
@@ -983,7 +1018,12 @@ class _Handler(BaseHTTPRequestHandler):
                     raw_text = ext["text"]
                     method = str(ext["method"])
                 parsed_doc = parse_cas_text(raw_text) if kind == "CAS" else parse_form16_text(raw_text)
-                self._json(200, {"ok": True, "extract_method": method, "doc_kind": kind, "imported": parsed_doc})
+                resp_doc: dict[str, Any] = {"ok": True, "extract_method": method, "doc_kind": kind, "imported": parsed_doc}
+                if method == "tesseract_local_ocr":
+                    resp_doc["ocr_avg_confidence"] = ext.get("ocr_avg_confidence")
+                    resp_doc["low_confidence_count"] = ext.get("low_confidence_count")
+                    resp_doc["low_confidence_tokens"] = ext.get("low_confidence_tokens")
+                self._json(200, resp_doc)
                 return
             if path == "/api/v2/eri/preflight" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)
@@ -1473,6 +1513,10 @@ class _Handler(BaseHTTPRequestHandler):
                 self._enforce_csrf(src)
                 if u["role"] not in ("FIRM_OWNER", "FIRM_ADMIN", "STAFF"):
                     raise AuthError(403, "FORBIDDEN", "Firm role required for bulk client triage")
+                ok_bt, retry_bt = self.server.batch_limiter.allow(f"bt:{u['tenant_id']}:{ip}")
+                if not ok_bt:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many batch triage requests; retry in {retry_bt}s", self._req_id), {"Retry-After": str(retry_bt)})
+                    return
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
                 if set(body.keys()) - {"cases"}:
                     raise ValueError("Only 'cases' key is allowed")
@@ -1602,14 +1646,30 @@ def create_server(host: str = "127.0.0.1", port: int = 8795, db_path: str = ":me
 
 
 def main(argv: list[str] | None = None) -> int:
+    env_port_s = os.environ.get("AUTOCA_PORT", "8795").strip()
+    env_workers_s = os.environ.get("AUTOCA_WORKERS", "2").strip()
+    if not (env_port_s.isascii() and env_port_s.isdigit() and 1 <= int(env_port_s) <= 65535):
+        raise SystemExit("Invalid AUTOCA_PORT (expected 1..65535)")
+    if not (env_workers_s.isascii() and env_workers_s.isdigit() and 1 <= int(env_workers_s) <= 64):
+        raise SystemExit("Invalid AUTOCA_WORKERS (expected 1..64)")
     ap = argparse.ArgumentParser(description="AutoCA v3 server (127.0.0.1 only)")
-    ap.add_argument("--host", default="127.0.0.1")
-    ap.add_argument("--port", type=int, default=8795)
-    ap.add_argument("--db", default=":memory:")
-    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--host", default=os.environ.get("AUTOCA_HOST", "127.0.0.1").strip() or "127.0.0.1")
+    ap.add_argument("--port", type=int, default=int(env_port_s))
+    ap.add_argument("--db", default=os.environ.get("AUTOCA_DB", ":memory:").strip() or ":memory:")
+    ap.add_argument("--workers", type=int, default=int(env_workers_s))
     ap.add_argument("--insecure-local-cookies", action="store_true", help="Local plain-HTTP dev only: drop __Host- and Secure on session cookies")
     args = ap.parse_args(argv)
     srv = create_server(host=args.host, port=args.port, db_path=args.db, pool_size=args.workers, secure_cookies=not args.insecure_local_cookies)
+    stopping = threading.Event()
+
+    def _request_stop(_signum: int, _frame: Any) -> None:
+        if not stopping.is_set():
+            stopping.set()
+            threading.Thread(target=srv.shutdown, daemon=True).start()
+
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGTERM, _request_stop)
+        signal.signal(signal.SIGINT, _request_stop)
     print(f"AUTOCA_LISTENING http://{srv.server_address[0]}:{srv.server_address[1]}/", flush=True)
     try:
         srv.serve_forever()

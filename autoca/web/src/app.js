@@ -907,16 +907,19 @@ async function runPdfExtract() {
     // WP D12: Never write extracted PDF values into Tax Studio inputs before explicit human confirmation.
     pendingPdfDraft = { kind, imp, method: res.extract_method };
     let summaryText = "";
+    const ocrTag = res.extract_method === "tesseract_local_ocr"
+      ? ` · OCR avg=${res.ocr_avg_confidence ?? "?"}% · low_conf_tokens=${res.low_confidence_count ?? 0}`
+      : "";
     if (kind === "FORM16") {
       const gDisp = imp.employer.gross_salary != null ? `₹${imp.employer.gross_salary}` : "MISSING (confirm manually)";
       const tDisp = imp.credits.tds != null ? `₹${imp.credits.tds}` : "MISSING (confirm manually)";
       const mCnt = Array.isArray(imp.missing_fields) ? imp.missing_fields.length : 0;
-      summaryText = `UNVERIFIED Form 16 (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}, missing=${mCnt}): Gross ${gDisp}, TDS ${tDisp}`;
+      summaryText = `UNVERIFIED Form 16 (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}, missing=${mCnt}${ocrTag}): Gross ${gDisp}, TDS ${tDisp}`;
     } else {
       const sDisp = imp.capital_gains.stcg_111a != null ? `₹${imp.capital_gains.stcg_111a}` : "MISSING";
       const lDisp = imp.capital_gains.ltcg_112a != null ? `₹${imp.capital_gains.ltcg_112a}` : "MISSING";
       const dDisp = imp.other_sources.dividends != null ? `₹${imp.other_sources.dividends}` : "MISSING";
-      summaryText = `UNVERIFIED CAS (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}): STCG ${sDisp}, LTCG ${lDisp}, Div ${dDisp}`;
+      summaryText = `UNVERIFIED CAS (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}${ocrTag}): STCG ${sDisp}, LTCG ${lDisp}, Div ${dDisp}`;
     }
     $("pdf-result").textContent = summaryText + " — awaiting your confirmation below.";
     $("pdf-result").className = "alert alert-warn";
@@ -1875,6 +1878,52 @@ async function init() {
         host.className = "alert alert-info mono mt-sm";
         host.textContent = `source=${m.data_source} · projected=${m.projected} · active=${m.active_accounts} · MRR=${formatInr(m.mrr_inr)} · ARR=${formatInr(m.arr_inr)} · refunded=${formatInr(m.refunded_inr)} · live_payments_enabled=${m.live_payments_enabled}`;
       } catch (err) {
+        renderError(host, err.message);
+      }
+    });
+  });
+  $("btn-int-readiness")?.addEventListener("click", async () => {
+    await withButtonLock("btn-int-readiness", async () => {
+      const host = $("int-readiness-result");
+      if (!host) return;
+      try {
+        const r = await apiJson("GET", "/api/v2/integrations/readiness");
+        const rd = r.readiness;
+        host.replaceChildren();
+        host.className = "card mt-sm";
+        const summary = document.createElement("div");
+        summary.className = "alert alert-info mono";
+        summary.textContent = `configured=${rd.credentials_configured}/${rd.total_adapters} · missing=${rd.credentials_missing} · production_verified=${rd.production_verified} · live_filing_verified=${rd.claims.live_filing_verified}`;
+        host.appendChild(summary);
+        const wrap = document.createElement("div");
+        wrap.className = "table-wrap mt-sm";
+        const tbl = document.createElement("table");
+        const thead = document.createElement("thead");
+        const htr = document.createElement("tr");
+        for (const h of ["Adapter", "Gate", "Status", "Live Flag", "Missing Env Vars"]) {
+          const th = document.createElement("th");
+          th.textContent = h;
+          htr.appendChild(th);
+        }
+        thead.appendChild(htr);
+        tbl.appendChild(thead);
+        const tbody = document.createElement("tbody");
+        for (const a of (rd.adapters || [])) {
+          const tr = document.createElement("tr");
+          const vals = [a.name, a.external_gate, a.status, `${a.live_flag}=${a.live_enabled}`, (a.missing_env_vars || []).join(", ") || "none"];
+          for (const v of vals) {
+            const td = document.createElement("td");
+            td.className = "mono";
+            td.textContent = v;
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        tbl.appendChild(tbody);
+        wrap.appendChild(tbl);
+        host.appendChild(wrap);
+      } catch (err) {
+        host.className = "mt-sm";
         renderError(host, err.message);
       }
     });
