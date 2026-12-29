@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     updated_at TEXT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_tenant_dedup ON jobs(tenant_id, dedup_key) WHERE dedup_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_jobs_tenant_created ON jobs(tenant_id, created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_jobs_ready ON jobs(status, next_run_ms);
 """
 
@@ -106,7 +107,7 @@ class DurableJobQueue:
     def list_jobs(self, tenant_id: str, limit: int = 25) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT id, kind, status, attempts, max_attempts, last_error, result_json, created_at, updated_at FROM jobs WHERE tenant_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                "SELECT id, kind, status, attempts, max_attempts, last_error, result_json, created_at, updated_at FROM jobs WHERE tenant_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
                 (tenant_id, max(1, min(100, limit))),
             ).fetchall()
         return [

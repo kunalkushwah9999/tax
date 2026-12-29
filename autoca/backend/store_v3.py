@@ -227,6 +227,7 @@ CREATE TABLE IF NOT EXISTS ca_tasks (
 
 CREATE INDEX IF NOT EXISTS idx_clients_tenant_status ON clients(tenant_id, status, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_clients_tenant_updated ON clients(tenant_id, updated_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_clients_tenant_name ON clients(tenant_id, LOWER(display_name) ASC, id ASC);
 CREATE INDEX IF NOT EXISTS idx_returns_tenant_created ON saved_returns(tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_returns_tenant_client ON saved_returns(tenant_id, client_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_tenant_user ON sessions(tenant_id, user_id);

@@ -426,6 +426,32 @@ class TestDeepIndianTaxRules(unittest.TestCase):
             pjson = self.srv.store._conn.execute("SELECT payload_json FROM jobs WHERE id = ?", (jb["job"]["id"],)).fetchone()[0]
         self.assertEqual(pjson, "{}")
 
+    def test_14_all_core_store_and_job_queries_use_indexes_zero_full_scans(self) -> None:
+        st = AutoCAStoreV3(db_path=":memory:", pbkdf2_iterations=1000)
+        try:
+            checks = [
+                ("clients_updated_desc", "SELECT id FROM clients WHERE tenant_id = ? ORDER BY updated_at DESC, id DESC LIMIT 50", ("t",)),
+                ("clients_status_upd", "SELECT id FROM clients WHERE tenant_id = ? AND status = ? ORDER BY updated_at DESC LIMIT 50", ("t", "INTAKE")),
+                ("clients_name_asc", "SELECT id FROM clients WHERE tenant_id = ? ORDER BY LOWER(display_name) ASC, id ASC LIMIT 50", ("t",)),
+                ("returns_created", "SELECT id FROM saved_returns WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 50", ("t",)),
+                ("tasks_status_due", "SELECT id FROM ca_tasks WHERE tenant_id = ? AND status = ? ORDER BY due_date ASC LIMIT 50", ("t", "OPEN")),
+                ("jobs_list", "SELECT id FROM jobs WHERE tenant_id = ? ORDER BY created_at DESC, id DESC LIMIT 25", ("t",)),
+                ("jobs_ready", "SELECT id FROM jobs WHERE status = 'PENDING' AND next_run_ms <= ? ORDER BY next_run_ms ASC LIMIT 1", (999,)),
+                ("sessions_exp", "DELETE FROM sessions WHERE expires_ms < ?", (999,)),
+                ("audit_verify", "SELECT seq FROM audit_events WHERE tenant_id = ? ORDER BY seq ASC", ("t",)),
+            ]
+            with st._lock:
+                for lbl, sql, params in checks:
+                    rows = [str(r[3]) for r in st._conn.execute("EXPLAIN QUERY PLAN " + sql, params).fetchall()]
+                    joined = " | ".join(rows).upper()
+                    self.assertNotIn("TEMP B-TREE", joined, f"{lbl} used temp B-tree: {joined}")
+                    self.assertFalse(
+                        any("SCAN " in x.upper() and "COVERING" not in x.upper() and "USING INDEX" not in x.upper() for x in rows),
+                        f"{lbl} did a full table scan: {joined}",
+                    )
+        finally:
+            st.close()
+
 
 if __name__ == "__main__":
     unittest.main()
