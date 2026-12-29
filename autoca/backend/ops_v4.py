@@ -74,6 +74,8 @@ def online_backup(src_db: Path, dst_db: Path, *, overwrite: bool = False) -> dic
         raise RuntimeError(f"Destination exists: {dst_db}")
     dst_db.parent.mkdir(parents=True, exist_ok=True)
     stage = dst_db.with_name(f".{dst_db.name}.{secrets.token_hex(4)}.tmp")
+    fd = os.open(str(stage), os.O_CREAT | os.O_RDWR | os.O_TRUNC, 0o600)
+    os.close(fd)
     sconn = sqlite3.connect(str(src_db), isolation_level=None)
     dconn = sqlite3.connect(str(stage), isolation_level=None)
     try:

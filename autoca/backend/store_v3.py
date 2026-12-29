@@ -226,7 +226,8 @@ CREATE TABLE IF NOT EXISTS ca_tasks (
 );
 
 CREATE INDEX IF NOT EXISTS idx_clients_tenant_status ON clients(tenant_id, status, updated_at DESC);
-CREATE INDEX IF NOT EXISTS idx_clients_tenant_updated ON clients(tenant_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_clients_tenant_updated ON clients(tenant_id, updated_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_clients_tenant_name ON clients(tenant_id, LOWER(display_name) ASC, id ASC);
 CREATE INDEX IF NOT EXISTS idx_returns_tenant_created ON saved_returns(tenant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_returns_tenant_client ON saved_returns(tenant_id, client_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_tenant_user ON sessions(tenant_id, user_id);
@@ -286,6 +287,10 @@ class AutoCAStoreV3:
             self._conn.execute("ALTER TABLE sessions ADD COLUMN last_seen_ms INTEGER NOT NULL DEFAULT 0")
         if "step_up_ms" not in scols:
             self._conn.execute("ALTER TABLE sessions ADD COLUMN step_up_ms INTEGER NOT NULL DEFAULT 0")
+        idx_cols = [str(r[2]) for r in self._conn.execute("PRAGMA index_info(idx_clients_tenant_updated)").fetchall()]
+        if idx_cols != ["tenant_id", "updated_at", "id"]:
+            self._conn.execute("DROP INDEX IF EXISTS idx_clients_tenant_updated")
+            self._conn.execute("CREATE INDEX idx_clients_tenant_updated ON clients(tenant_id, updated_at DESC, id DESC)")
         ll_sql_row = self._conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='loss_ledger_entries'").fetchone()
         if ll_sql_row is not None and "UNABSORBED_DEPRECIATION" not in str(ll_sql_row[0]):
             self._conn.execute("BEGIN IMMEDIATE")
@@ -965,7 +970,7 @@ class AutoCAStoreV3:
                 (tenant_id,),
             ).fetchall()
             c_rows = self._conn.execute(
-                "SELECT id, display_name, pan_masked, category, status, notes, version, created_at, updated_at FROM clients WHERE tenant_id = ? ORDER BY updated_at DESC",
+                "SELECT id, display_name, pan_masked, category, status, notes, version, created_at, updated_at FROM clients WHERE tenant_id = ? ORDER BY updated_at DESC, id DESC",
                 (tenant_id,),
             ).fetchall()
             r_rows = self._conn.execute(

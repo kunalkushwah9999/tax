@@ -102,16 +102,19 @@ def validate_itr_preflight(
     # Exact s.288A & s.288B rounding-to-nearest-10 invariants (fail closed on missing/corrupt fields!)
     ti = _d_strict(r.get("total_income_rounded"))
     tt = _d_strict(r.get("total_tax"))
-    if ti is None or ti % 10 != 0:
-        blockers.append({"code": "S288A_ROUNDING", "message": f"Total income {r.get('total_income_rounded')} missing or not rounded to multiple of ₹10 u/s 288A."})
-    if tt is None or tt % 10 != 0:
-        blockers.append({"code": "S288B_ROUNDING", "message": f"Total tax {r.get('total_tax')} missing or not rounded to multiple of ₹10 u/s 288B."})
+    if ti is None or ti < 0 or ti % 10 != 0:
+        blockers.append({"code": "S288A_ROUNDING", "message": f"Total income {r.get('total_income_rounded')} missing, negative, or not rounded to multiple of ₹10 u/s 288A."})
+    if tt is None or tt < 0 or tt % 10 != 0:
+        blockers.append({"code": "S288B_ROUNDING", "message": f"Total tax {r.get('total_tax')} missing, negative, or not rounded to multiple of ₹10 u/s 288B."})
 
     # Statutory form blockers (strict boolean True only — string "false" NEVER bypasses!)
     if r.get("audit_44ab_required") and not _strict_bool(meta.get("form_3cd_filed")):
         blockers.append({"code": "FORM_3CD_MISSING", "message": "Tax audit u/s 44AB triggered — upload CA-signed Form 3CA/3CB-3CD with UDIN first."})
-    if r.get("form_10iea_required") and reg_key == "OLD" and not _strict_bool(meta.get("form_10iea_filed")):
-        blockers.append({"code": "FORM_10IEA_MISSING", "message": "Business/profession opting OLD regime requires Form 10-IEA filed on or before s.139(1) due date."})
+    if r.get("form_10iea_required") and reg_key == "OLD":
+        if eng.get("filing_type") == "BELATED":
+            blockers.append({"code": "FORM_10IEA_BELATED_INVALID", "message": "Form 10-IEA cannot opt into OLD regime on a belated return u/s 139(4) — must file within s.139(1) due date."})
+        elif not _strict_bool(meta.get("form_10iea_filed")):
+            blockers.append({"code": "FORM_10IEA_MISSING", "message": "Business/profession opting OLD regime requires Form 10-IEA filed on or before s.139(1) due date."})
     cr = req.get("credits") or {}
     for cfield, fkey, code, msg in (
         ("relief_89_1", "form_10e_filed", "FORM_10E_MISSING", "Arrears relief u/s 89(1) requires Form 10E filed online prior to ITR."),
@@ -222,8 +225,8 @@ def validate_draft_itr_schedule_schema(doc: Any) -> dict[str, Any]:
         ("PartB_TTI.total_tax_288B", tt, "S288B_ROUNDING"),
     ):
         parsed = _d_strict(val) if isinstance(val, str) else None
-        if parsed is None or parsed % 10 != 0:
-            errors.append({"path": path_lbl, "code": code, "message": f"{path_lbl} must be a multiple of 10."})
+        if parsed is None or parsed < 0 or parsed % 10 != 0:
+            errors.append({"path": path_lbl, "code": code, "message": f"{path_lbl} must be a non-negative multiple of 10."})
 
     via = doc.get("Schedule_VIA")
     if via is not None and not isinstance(via, dict):

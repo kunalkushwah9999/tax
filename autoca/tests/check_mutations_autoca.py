@@ -24,7 +24,7 @@ MUTANTS: list[tuple[str, str, str, str]] = [
     ("M08_dup_key_bypass", "backend/intelligence.py", 'if k in out:\n                raise ValueError(f"Duplicate JSON key: {k!r}")', "if False:\n                pass"),
     ("M09_float_literal_allow", "backend/intelligence.py", 'raise ValueError(f"Numeric float literal not allowed for money safety: {tok!r}")', "return Decimal(tok)"),
     ("M10_belated_opt_leak", "backend/intelligence.py", "if ro is not None and not is_belated and", "if ro is not None and"),
-    ("M11_adv_senior_exempt", "backend/planners.py", 'if age_cat in ("SENIOR", "SUPER_SENIOR") and not has_any_biz:', "if False:"),
+    ("M11_adv_senior_exempt", "backend/planners.py", 'if is_resident and age_cat in ("SENIOR", "SUPER_SENIOR") and not has_any_biz:', "if False:"),
     ("M12_44ada_single_inst", "backend/planners.py", "if only_presumptive:", "if False:"),
     ("M13_itr_fake_claim", "backend/planners.py", '"filing_ready": False,', '"filing_ready": True,'),
     ("M14_lockout_bypass", "backend/store_v3.py", "lock_until = (int(time.time() * 1000) + 15 * 60 * 1000) if fails >= 5 else 0", "lock_until = 0"),
@@ -46,7 +46,7 @@ FIRST_FAIL_RE = re.compile(r"^(?:FAIL|ERROR): (\S+)", re.MULTILINE)
 def _make_sandbox(tmp_root: Path, tag: str) -> Path:
     base = tmp_root / tag
     base.mkdir()
-    for ro_dir in ("taxdesk", "rulepacks", "integration", "contrib", "web", ".github"):
+    for ro_dir in ("taxdesk", "rulepacks", "integration", "contrib", "web", "services", "docs", ".github"):
         if (REPO_ROOT / ro_dir).exists():
             (base / ro_dir).symlink_to(REPO_ROOT / ro_dir)
     shutil.copytree(AUTOCA_DIR, base / "autoca")

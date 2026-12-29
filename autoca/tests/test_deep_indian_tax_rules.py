@@ -326,6 +326,132 @@ class TestDeepIndianTaxRules(unittest.TestCase):
         self.assertIn("ReduceTaxPe", html)
         self.assertIn("AutoCA v9", html)
 
+    def test_12_clients_updated_desc_index_avoids_temp_btree(self) -> None:
+        st = AutoCAStoreV3(db_path=":memory:", pbkdf2_iterations=1000)
+        try:
+            with st._lock:
+                # Simulate legacy 2-col index upgrade path
+                st._conn.execute("DROP INDEX IF EXISTS idx_clients_tenant_updated")
+                st._conn.execute("CREATE INDEX idx_clients_tenant_updated ON clients(tenant_id, updated_at DESC)")
+            with st._lock:
+                idx_cols = [str(r[2]) for r in st._conn.execute("PRAGMA index_info(idx_clients_tenant_updated)").fetchall()]
+                if idx_cols != ["tenant_id", "updated_at", "id"]:
+                    st._conn.execute("DROP INDEX IF EXISTS idx_clients_tenant_updated")
+                    st._conn.execute("CREATE INDEX idx_clients_tenant_updated ON clients(tenant_id, updated_at DESC, id DESC)")
+                plan_rows = st._conn.execute(
+                    "EXPLAIN QUERY PLAN SELECT id, display_name, pan_masked, category, status, notes, version, created_at, updated_at "
+                    "FROM clients WHERE tenant_id = ? ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?",
+                    ("t_synth", 50, 0),
+                ).fetchall()
+            plan_txt = " | ".join(str(r[3]) for r in plan_rows)
+            self.assertIn("idx_clients_tenant_updated", plan_txt)
+            self.assertNotIn("TEMP B-TREE", plan_txt.upper())
+        finally:
+            st.close()
+
+    def test_13_hardened_preflight_jobs_backup_kek_and_pdf_kind(self) -> None:
+        import base64, os, tempfile
+        from autoca.backend.eri_adapter import validate_draft_itr_schedule_schema, validate_itr_preflight
+        from autoca.backend.kms_envelope import KmsError, LocalEnvKekProvider
+        from autoca.backend.ops_v4 import online_backup
+
+        # 1. Negative TI/TT and belated Form 10-IEA blocked in preflight
+        pf_neg = validate_itr_preflight({}, {
+            "engine_result": {
+                "period": "FY2025-26", "itr_form": "ITR-3", "filing_type": "BELATED",
+                "comparison": {"cheaper_regime": "OLD"},
+                "by_regime": {"OLD": {"total_income_rounded": "-100.00", "total_tax": "-10.00", "form_10iea_required": True}},
+            },
+        }, {"pan": "AAAAA0000A", "aadhaar_linked": True, "bank_ifsc": "SBIN0001234", "bank_account": "1234567890", "form_10iea_filed": True})
+        codes = {b["code"] for b in pf_neg["blockers"]}
+        self.assertIn("S288A_ROUNDING", codes)
+        self.assertIn("S288B_ROUNDING", codes)
+        self.assertIn("FORM_10IEA_BELATED_INVALID", codes)
+        # Negative TI rejected by draft schema validator too
+        sch_neg = validate_draft_itr_schedule_schema({
+            "schema_status": "DRAFT_NOT_OFFICIAL_ITD_SCHEMA",
+            "warning": "draft",
+            "claims": {"approved": False, "filing_ready": False, "official_utility_verified": False},
+            "meta": {"period": "FY2025-26", "recommended_form": "ITR-1", "regime_mapped": "NEW"},
+            "PartA_GEN1": {}, "Schedule_S": {}, "Schedule_HP": {}, "Schedule_BP": {}, "Schedule_CG": {},
+            "Schedule_OS": {}, "Schedule_VIA": {},
+            "PartB_TI": {"total_income_rounded_288A": "-100.00"},
+            "PartB_TTI": {"total_tax_288B": "-10.00"},
+        })
+        scodes = {e["code"] for e in sch_neg["errors"]}
+        self.assertIn("S288A_ROUNDING", scodes)
+        self.assertIn("S288B_ROUNDING", scodes)
+
+        # 2. Low-entropy base64 KEK rejected
+        with patch.dict(os.environ, {"AUTOCA_MASTER_KEK_B64": base64.b64encode(b"\x00" * 32).decode("ascii"), "AUTOCA_KEK_HEX": ""}, clear=False):
+            with self.assertRaises(KmsError):
+                LocalEnvKekProvider.from_env()
+
+        # 3. Job max_attempts capped at 10 & online_backup creates 0o600 staging/target DB
+        with tempfile.TemporaryDirectory() as td:
+            src_db = Path(td) / "src.db"
+            dst_db = Path(td) / "bak.db"
+            st = AutoCAStoreV3(db_path=str(src_db), pbkdf2_iterations=1000)
+            try:
+                st.jobs.enqueue("ten_local_demo", "BULK_PORTFOLIO_AUDIT", {}, max_attempts=99999)
+                jl = st.jobs.list_jobs("ten_local_demo")
+                self.assertEqual(jl[0]["max_attempts"], 10)
+            finally:
+                st.close()
+            online_backup(src_db, dst_db)
+            self.assertEqual(os.stat(dst_db).st_mode & 0o777, 0o600)
+
+        # 4. Unsupported doc_kind fails closed (422)
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("POST", "/api/v2/import/document-pdf", body=json.dumps({"doc_kind": "BOGUS", "raw_text": "hello"}).encode("utf-8"), headers={"Content-Type": "application/json", "X-Requested-With": "AutoCA"})
+        r = c.getresponse(); r.read(); c.close()
+        self.assertEqual(r.status, 422)
+
+        # 5. Dukaan GST uses ROUND_HALF_UP (Rs 2.00 @ 0.25% = 0.005 -> 0.01, not banker's 0.00)
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("POST", "/api/v2/gst/dukaan-monthly", body=json.dumps({"sales_taxable": "2.00", "gst_rate_pct": "0.25", "inter_state": True}).encode("utf-8"), headers={"Content-Type": "application/json", "X-Requested-With": "AutoCA"})
+        r = c.getresponse(); dk = json.loads(r.read().decode("utf-8")); c.close()
+        self.assertEqual(r.status, 200)
+        self.assertEqual(dk["output_gst"]["total"], "0.01")
+
+        # 6. bulk-recompute strips arbitrary caller payload (stores {})
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("POST", "/api/v2/auth/register", body=json.dumps({"email": "t13@example.invalid", "password": "Synthetic" + "T13#99999", "display_name": "T13", "account_kind": "FIRM"}).encode("utf-8"), headers={"Content-Type": "application/json", "X-Requested-With": "AutoCA", "X-Auth-Mode": "bearer"})
+        r = c.getresponse(); r.read(); tok = r.getheader("X-Session-Token"); c.close()
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("POST", "/api/v2/firm/bulk-recompute", body=json.dumps({"junk": "x" * 2048}).encode("utf-8"), headers={"Content-Type": "application/json", "Authorization": f"Bearer {tok}", "X-Requested-With": "AutoCA"})
+        r = c.getresponse(); jb = json.loads(r.read().decode("utf-8")); c.close()
+        self.assertEqual(r.status, 202)
+        with self.srv.store._lock:
+            pjson = self.srv.store._conn.execute("SELECT payload_json FROM jobs WHERE id = ?", (jb["job"]["id"],)).fetchone()[0]
+        self.assertEqual(pjson, "{}")
+
+    def test_14_all_core_store_and_job_queries_use_indexes_zero_full_scans(self) -> None:
+        st = AutoCAStoreV3(db_path=":memory:", pbkdf2_iterations=1000)
+        try:
+            checks = [
+                ("clients_updated_desc", "SELECT id FROM clients WHERE tenant_id = ? ORDER BY updated_at DESC, id DESC LIMIT 50", ("t",)),
+                ("clients_status_upd", "SELECT id FROM clients WHERE tenant_id = ? AND status = ? ORDER BY updated_at DESC LIMIT 50", ("t", "INTAKE")),
+                ("clients_name_asc", "SELECT id FROM clients WHERE tenant_id = ? ORDER BY LOWER(display_name) ASC, id ASC LIMIT 50", ("t",)),
+                ("returns_created", "SELECT id FROM saved_returns WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 50", ("t",)),
+                ("tasks_status_due", "SELECT id FROM ca_tasks WHERE tenant_id = ? AND status = ? ORDER BY due_date ASC LIMIT 50", ("t", "OPEN")),
+                ("jobs_list", "SELECT id FROM jobs WHERE tenant_id = ? ORDER BY created_at DESC, id DESC LIMIT 25", ("t",)),
+                ("jobs_ready", "SELECT id FROM jobs WHERE status = 'PENDING' AND next_run_ms <= ? ORDER BY next_run_ms ASC LIMIT 1", (999,)),
+                ("sessions_exp", "DELETE FROM sessions WHERE expires_ms < ?", (999,)),
+                ("audit_verify", "SELECT seq FROM audit_events WHERE tenant_id = ? ORDER BY seq ASC", ("t",)),
+            ]
+            with st._lock:
+                for lbl, sql, params in checks:
+                    rows = [str(r[3]) for r in st._conn.execute("EXPLAIN QUERY PLAN " + sql, params).fetchall()]
+                    joined = " | ".join(rows).upper()
+                    self.assertNotIn("TEMP B-TREE", joined, f"{lbl} used temp B-tree: {joined}")
+                    self.assertFalse(
+                        any("SCAN " in x.upper() and "COVERING" not in x.upper() and "USING INDEX" not in x.upper() for x in rows),
+                        f"{lbl} did a full table scan: {joined}",
+                    )
+        finally:
+            st.close()
+
 
 if __name__ == "__main__":
     unittest.main()

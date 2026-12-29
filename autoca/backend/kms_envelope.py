@@ -117,6 +117,8 @@ class LocalEnvKekProvider(KmsProvider):
             kek_bytes = base64.b64decode(raw_b64.encode("ascii"), validate=True)
         except (ValueError, UnicodeEncodeError) as exc:
             raise KmsError("Malformed base64 in AUTOCA_MASTER_KEK_B64") from exc
+        if len(kek_bytes) == 32 and len(set(kek_bytes)) <= 2:
+            raise KmsError("AUTOCA_MASTER_KEK_B64 has dangerously low entropy")
         return cls({ver: kek_bytes}, active_version=ver, key_id=key_id)
 
     @property

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import base64
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
@@ -1012,6 +1012,8 @@ class _Handler(BaseHTTPRequestHandler):
             if path == "/api/v2/import/document-pdf" and self.command == "POST":
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
                 kind = str(body.get("doc_kind") or "FORM16").strip().upper()
+                if kind not in ("FORM16", "CAS"):
+                    raise ValueError(f"Unsupported doc_kind {kind!r} (expected FORM16 or CAS)")
                 raw_text = str(body.get("raw_text") or "").strip()
                 method = "direct_text"
                 if not raw_text:
@@ -1124,14 +1126,14 @@ class _Handler(BaseHTTPRequestHandler):
                 if itc_books < Decimal("0") or itc_2b < Decimal("0"):
                     raise ValueError("itc_books_total and itc_in_2b must be non-negative")
                 month_lbl = str(body.get("month_label") or "Current Month")[:32]
-                out_total = (sales * rate_d / Decimal("100")).quantize(Decimal("0.01"))
+                out_total = (sales * rate_d / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 if inter_state:
                     oi, oc, os_ = out_total, Decimal("0.00"), Decimal("0.00")
                     ci, cc, cs = itc_2b, Decimal("0.00"), Decimal("0.00")
                 else:
-                    half_out = (out_total / Decimal("2")).quantize(Decimal("0.01"))
+                    half_out = (out_total / Decimal("2")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                     oi, oc, os_ = Decimal("0.00"), half_out, out_total - half_out
-                    half_itc = (itc_2b / Decimal("2")).quantize(Decimal("0.01"))
+                    half_itc = (itc_2b / Decimal("2")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                     ci, cc, cs = Decimal("0.00"), half_itc, itc_2b - half_itc
                 from autoca.backend.gst_engine import apply_rule_88a_itc_setoff as _r88a
                 setoff = _r88a(oi, oc, os_, ci, cc, cs)
@@ -1525,7 +1527,7 @@ class _Handler(BaseHTTPRequestHandler):
                 self._enforce_csrf(src)
                 body = parse_strict_json_bytes(raw) if raw else {}
                 dedup = _parse_opt_str_id(body.get("dedup_key"), "dedup_key")
-                job = self.server.store.jobs.enqueue(u["tenant_id"], "BULK_PORTFOLIO_AUDIT", body, dedup_key=dedup)
+                job = self.server.store.jobs.enqueue(u["tenant_id"], "BULK_PORTFOLIO_AUDIT", {}, dedup_key=dedup)
                 self._json(202, {"ok": True, "job": job})
                 return
             if path == "/api/v2/firm/triage-batch" and self.command == "POST":
