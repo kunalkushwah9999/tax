@@ -138,6 +138,7 @@ from autoca.backend.verifier import EscalationLedger, cross_verify_return  # noq
 
 MAX_HEADER_BYTES = 16384
 MAX_BODY_BYTES = 8_388_608  # 8 MB for base64 PDFs & broker CSV imports
+WEBHOOK_MAX_BODY_BYTES = 262_144  # 256 KB strict cap for payment webhooks
 SESSION_COOKIE = "ac_sid"
 SECURE_SESSION_COOKIE = "__Host-ac_sid"
 RE_SAFE_REQ_ID = re.compile(r"^[A-Za-z0-9._\-]{4,64}$")
@@ -353,6 +354,7 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
         self.auth_limiter = SlidingWindowRateLimiter(max_requests=60, window_s=60.0)  # not money
         self.batch_limiter = SlidingWindowRateLimiter(max_requests=30, window_s=60.0)  # not money
         self.reveal_limiter = SlidingWindowRateLimiter(max_requests=10, window_s=60.0)  # not money
+        self.totp_limiter = SlidingWindowRateLimiter(max_requests=10, window_s=60.0)  # not money
         # Register durable background jobs & start daemon worker ONLY after socket bind succeeds!
         super().__init__(addr, _Handler)
         self.store.jobs.register("BULK_PORTFOLIO_AUDIT", self._job_bulk_portfolio_audit)
@@ -895,6 +897,9 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(200, {"ok": True, "order": updated, "card_data_stored": False})
                 return
             if path == "/api/v2/saas/webhook" and self.command == "POST":
+                if len(raw) > WEBHOOK_MAX_BODY_BYTES:
+                    self._err(413, "PAYLOAD_TOO_LARGE", f"Webhook body exceeds {WEBHOOK_MAX_BODY_BYTES} bytes")
+                    return
                 if str(os.environ.get("LIVE_PAYMENTS_ENABLED") or "false").strip().lower() != "true":
                     self._json(503, {"ok": False, "code": "LIVE_FLAG_DISABLED", "external_call_made": False})
                     return
@@ -1012,12 +1017,20 @@ class _Handler(BaseHTTPRequestHandler):
                 u, _tok, src = self._auth_user(require=True)
                 assert u is not None
                 self._enforce_csrf(src)
+                ok_tp, retry_tp = self.server.totp_limiter.allow(f"totp:{u['id']}:{ip}")
+                if not ok_tp:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many 2FA requests; retry in {retry_tp}s", self._req_id), {"Retry-After": str(retry_tp)})
+                    return
                 self._json(200, self.server.store.totp_setup(u["tenant_id"], u["id"]))
                 return
             if path == "/api/v2/auth/totp/enable" and self.command == "POST":
                 u, _tok, src = self._auth_user(require=True)
                 assert u is not None
                 self._enforce_csrf(src)
+                ok_tp, retry_tp = self.server.totp_limiter.allow(f"totp:{u['id']}:{ip}")
+                if not ok_tp:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many 2FA requests; retry in {retry_tp}s", self._req_id), {"Retry-After": str(retry_tp)})
+                    return
                 body = parse_strict_json_bytes(raw)
                 self._json(200, self.server.store.totp_enable(
                     u["tenant_id"],
@@ -1030,6 +1043,10 @@ class _Handler(BaseHTTPRequestHandler):
                 u, _tok, src = self._auth_user(require=True)
                 assert u is not None
                 self._enforce_csrf(src)
+                ok_tp, retry_tp = self.server.totp_limiter.allow(f"totp:{u['id']}:{ip}")
+                if not ok_tp:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many 2FA requests; retry in {retry_tp}s", self._req_id), {"Retry-After": str(retry_tp)})
+                    return
                 body = parse_strict_json_bytes(raw)
                 self._json(200, self.server.store.totp_disable(
                     u["tenant_id"],
