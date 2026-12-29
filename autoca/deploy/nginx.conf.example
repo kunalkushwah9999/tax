@@ -32,6 +32,7 @@ server {
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
     add_header Referrer-Policy "no-referrer" always;
     add_header Cross-Origin-Resource-Policy "same-origin" always;
+    # Content-Security-Policy is emitted by the backend so Razorpay Checkout allowlist stays strictly conditional on LIVE_PAYMENTS_ENABLED.
 
     location = /ready {
         allow 127.0.0.1;

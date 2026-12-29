@@ -247,6 +247,56 @@ class TestBillingApiHooksSecurity(unittest.TestCase):
                 self.assertNotIn("TEMP B-TREE", joined, f"{lbl}: {joined}")
                 self.assertFalse(any("SCAN " in x.upper() and "INDEX" not in x.upper() for x in rows), f"{lbl}: {joined}")
 
+    def test_06_conditional_csp_and_checkout_ui_mode(self) -> None:
+        def _get_root():
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+            conn.request("GET", "/")
+            r = conn.getresponse()
+            body = r.read().decode("utf-8")
+            csp = r.getheader("Content-Security-Policy", "")
+            conn.close()
+            return r.status, csp, body
+
+        # 1. Default / flag OFF -> zero Razorpay domains in CSP header or <meta>, checkout_ui_enabled=False
+        with patch.dict(os.environ, {"LIVE_PAYMENTS_ENABLED": "false"}, clear=False):
+            st, csp, html = _get_root()
+            self.assertEqual(st, 200)
+            self.assertIn("script-src 'self'", csp)
+            self.assertNotIn("razorpay.com", csp)
+            self.assertNotIn("razorpay.com", html)
+            self.assertIn("frame-ancestors 'none'", csp)
+            st_o, o_d, _ = _http(self.port, "GET", "/api/v2/saas/orders", headers={"Authorization": f"Bearer {self.tokA}"})
+            self.assertEqual(st_o, 200)
+            self.assertFalse(o_d["checkout_ui_enabled"])
+            self.assertEqual(o_d["checkout_mode"], "disabled")
+
+        # 2. Flag ON with garbage PG_KEY_ID -> CSP stays locked down!
+        bad_env = {**LIVE_ENV, "PG_KEY_ID": "not_a_rzp_key"}
+        with patch.dict(os.environ, bad_env, clear=False):
+            _, csp, html = _get_root()
+            self.assertNotIn("razorpay.com", csp)
+            self.assertNotIn("razorpay.com", html)
+            _, o_d, _ = _http(self.port, "GET", "/api/v2/saas/orders", headers={"Authorization": f"Bearer {self.tokA}"})
+            self.assertFalse(o_d["checkout_ui_enabled"])
+            self.assertEqual(o_d["checkout_mode"], "disabled")
+
+        # 3. Flag ON with valid rzp_test_ key -> conditional allowlist active on HTTP header & <meta>
+        with patch.dict(os.environ, LIVE_ENV, clear=False):
+            st, csp, html = _get_root()
+            self.assertEqual(st, 200)
+            self.assertIn("script-src 'self' https://checkout.razorpay.com", csp)
+            self.assertIn("frame-src https://api.razorpay.com https://checkout.razorpay.com", csp)
+            self.assertIn("frame-ancestors 'none'", csp)
+            self.assertIn("script-src 'self' https://checkout.razorpay.com", html)
+            self.assertNotIn("frame-ancestors", html.split("</head>", 1)[0])
+            _, o_d, _ = _http(self.port, "GET", "/api/v2/saas/orders", headers={"Authorization": f"Bearer {self.tokA}"})
+            self.assertTrue(o_d["checkout_ui_enabled"])
+            self.assertEqual(o_d["checkout_mode"], "test")
+            st_c, cd, _ = _http(self.port, "POST", "/api/v2/saas/orders", {"plan_id": "PRO_ANNUAL", "billing_cycle": "ANNUAL"}, {"Authorization": f"Bearer {self.tokA}"})
+            self.assertEqual(st_c, 201)
+            self.assertEqual(cd["checkout"]["script_url"], "https://checkout.razorpay.com/v1/checkout.js")
+            self.assertEqual(cd["checkout"]["mode"], "test")
+
 
 if __name__ == "__main__":
     unittest.main()

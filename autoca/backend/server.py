@@ -245,11 +245,50 @@ API_HEADERS = {
     "Cross-Origin-Resource-Policy": "same-origin",
 }
 
+RAZORPAY_CHECKOUT_JS_URL = "https://checkout.razorpay.com/v1/checkout.js"
+
 UI_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; "
     "img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; "
     "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 )
+
+UI_CSP_RAZORPAY_META = (
+    "default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self'; "
+    "img-src 'self' data: https://*.razorpay.com; font-src 'self'; "
+    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com; "
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
+    "manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
+)
+
+UI_CSP_RAZORPAY = UI_CSP_RAZORPAY_META + "; frame-ancestors 'none'"
+
+_META_CSP_RE = re.compile(
+    r'(<meta\s+http-equiv="Content-Security-Policy"\s+content=")[^"]*(")',
+    re.IGNORECASE,
+)
+
+
+def _razorpay_ui_mode(env: dict[str, str] | os._Environ[str] | None = None) -> str:
+    """Return 'test' | 'live' | 'disabled' — never leaks secrets."""
+    src = os.environ if env is None else env
+    if str(src.get("LIVE_PAYMENTS_ENABLED") or "false").strip().lower() != "true":
+        return "disabled"
+    if str(src.get("PG_PROVIDER") or "").strip().lower() != "razorpay":
+        return "disabled"
+    pg_item = next((a for a in integrations_readiness(src)["adapters"] if a["name"] == "PAYMENT_GATEWAY"), None)
+    if not pg_item or not pg_item.get("configured"):
+        return "disabled"
+    kid = str(src.get("PG_KEY_ID") or "").strip()
+    if kid.startswith("rzp_test_"):
+        return "test"
+    if kid.startswith("rzp_live_"):
+        return "live"
+    return "disabled"
+
+
+def _effective_ui_csp() -> str:
+    return UI_CSP_RAZORPAY if _razorpay_ui_mode() != "disabled" else UI_CSP
 
 MIME_MAP = {
     ".html": "text/html; charset=utf-8",
@@ -420,7 +459,7 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             self.send_response(status)
             hdrs = dict(API_HEADERS) if is_api else {
-                "Content-Security-Policy": UI_CSP,
+                "Content-Security-Policy": _effective_ui_csp(),
                 "X-Content-Type-Options": "nosniff",
                 "X-Frame-Options": "DENY",
                 "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
@@ -548,7 +587,12 @@ class _Handler(BaseHTTPRequestHandler):
         if not target.is_file():
             self._err(404, "NOT_FOUND", "Not found")
             return True
-        self._send(200, target.read_bytes(), MIME_MAP.get(target.suffix.lower(), "application/octet-stream"), is_api=False)
+        raw_bytes = target.read_bytes()
+        if rel == "index.html" and _razorpay_ui_mode() != "disabled":
+            html_txt = raw_bytes.decode("utf-8")
+            html_txt = _META_CSP_RE.sub(lambda m: m.group(1) + UI_CSP_RAZORPAY_META + m.group(2), html_txt, count=1)
+            raw_bytes = html_txt.encode("utf-8")
+        self._send(200, raw_bytes, MIME_MAP.get(target.suffix.lower(), "application/octet-stream"), is_api=False)
         return True
 
     @staticmethod
@@ -752,7 +796,11 @@ class _Handler(BaseHTTPRequestHandler):
                 if u["role"] != "FIRM_OWNER":
                     raise AuthError(403, "FORBIDDEN", "Workspace owner role required for SaaS billing metrics")
                 # Honest live ledger readout (0 active / ₹0.00 until real verified payments occur).
-                self._json(200, {"ok": True, "metrics": compute_saas_metrics(self.server.store.list_live_subscription_rows(), data_source="LIVE_LEDGER")})
+                met = compute_saas_metrics(self.server.store.list_live_subscription_rows(), data_source="LIVE_LEDGER")
+                ui_mode = _razorpay_ui_mode()
+                met["live_payments_enabled"] = ui_mode != "disabled"
+                met["checkout_mode"] = ui_mode
+                self._json(200, {"ok": True, "metrics": met})
                 return
             if path == "/api/v2/saas/orders":
                 u, _tok, src = self._auth_user(require=True)
@@ -761,7 +809,13 @@ class _Handler(BaseHTTPRequestHandler):
                 if u["role"] == "STAFF":
                     raise AuthError(403, "FORBIDDEN", "Workspace owner or individual account required for billing")
                 if self.command == "GET":
-                    self._json(200, {"ok": True, "orders": self.server.store.list_billing_orders(u["tenant_id"])})
+                    mode = _razorpay_ui_mode()
+                    self._json(200, {
+                        "ok": True,
+                        "orders": self.server.store.list_billing_orders(u["tenant_id"]),
+                        "checkout_ui_enabled": mode != "disabled",
+                        "checkout_mode": mode,
+                    })
                     return
                 if self.command == "POST":
                     body = parse_strict_json_bytes(raw)
@@ -796,6 +850,7 @@ class _Handler(BaseHTTPRequestHandler):
                         pg_order_id=str(pg_res["order_id"]),
                     )
                     pub_key_id = str(os.environ.get("PG_KEY_ID") or "").strip()
+                    ui_mode = _razorpay_ui_mode()
                     self._json(201, {
                         "ok": True,
                         "order": order,
@@ -806,6 +861,10 @@ class _Handler(BaseHTTPRequestHandler):
                             "order_id": order["pg_order_id"],
                             "amount_paise": total_paise,
                             "currency": "INR",
+                            "name": "ReduceTaxPe",
+                            "description": f"{inv['plan_name']} ({inv['billing_cycle']})",
+                            "script_url": RAZORPAY_CHECKOUT_JS_URL if ui_mode != "disabled" else None,
+                            "mode": ui_mode,
                         },
                         "card_data_stored": False,
                     })
