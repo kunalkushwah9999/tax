@@ -1023,6 +1023,7 @@
           <form id="auth-login-form" novalidate>
             <div class="field"><label for="log-email">Email</label><input id="log-email" type="email"></div>
             <div class="field"><label for="log-pass">Passphrase</label><input id="log-pass" type="password" autocomplete="current-password"></div>
+            <div class="field"><label for="log-totp">2FA Code / Backup Code (only if enabled)</label><input id="log-totp" type="text" inputmode="text" autocomplete="one-time-code" placeholder="6-digit or XXXX-XXXX"></div>
             <div class="action-bar">
               <button id="btn-login" type="submit" class="btn btn-primary btn-sm">Sign In</button>
               <button id="btn-logout" type="button" class="btn btn-secondary btn-sm">Sign Out</button>
@@ -1032,6 +1033,22 @@
           </form>
           <div id="auth-msg" class="mt-sm muted">Anonymous free-preview mode active. Sign in for private tenant isolation.</div>
         </div>
+      </div>
+
+      <div class="card mt-md" id="totp-card">
+        <h3>Two-Factor Authentication (Optional TOTP — RFC 6238)</h3>
+        <p class="muted">Protect your CA firm or personal vault with an authenticator app (Google Authenticator, Authy, etc.). Secrets are encrypted at rest and backup codes are single-use hashed.</p>
+        <div class="grid-2 mt-sm">
+          <div class="field"><label for="totp-pass">Current Passphrase</label><input id="totp-pass" type="password" autocomplete="current-password"></div>
+          <div class="field"><label for="totp-code">6-Digit Code / Backup Code</label><input id="totp-code" type="text" inputmode="text" autocomplete="one-time-code" placeholder="123456"></div>
+        </div>
+        <div class="action-bar mt-sm">
+          <button id="btn-totp-status" type="button" class="btn btn-ghost btn-sm">Check 2FA Status</button>
+          <button id="btn-totp-setup" type="button" class="btn btn-secondary btn-sm">Set Up 2FA</button>
+          <button id="btn-totp-enable" type="button" class="btn btn-primary btn-sm">Enable 2FA</button>
+          <button id="btn-totp-disable" type="button" class="btn btn-danger btn-sm">Disable 2FA</button>
+        </div>
+        <div id="totp-result" class="alert hidden mt-sm mono" role="status" aria-live="polite"></div>
       </div>
 
       <div class="card mt-md">

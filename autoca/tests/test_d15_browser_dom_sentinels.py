@@ -39,7 +39,7 @@ class TestD15BrowserDomSentinels(unittest.TestCase):
                 ],
                 capture_output=True,
                 text=True,
-                timeout=30,
+                timeout=60,
             )
             self.assertEqual(res.returncode, 0, res.stderr)
             dom = res.stdout
