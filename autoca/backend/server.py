@@ -304,6 +304,7 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
         self.dag_orchestrator = TaxDagOrchestrator(self.registry, rule_registry=self.rule_registry)
         self.rate_limiter = SlidingWindowRateLimiter(max_requests=600, window_s=60.0)  # not money
         self.auth_limiter = SlidingWindowRateLimiter(max_requests=60, window_s=60.0)  # not money
+        self.batch_limiter = SlidingWindowRateLimiter(max_requests=30, window_s=60.0)  # not money
         self.reveal_limiter = SlidingWindowRateLimiter(max_requests=10, window_s=60.0)  # not money
         # Register durable background jobs & start daemon worker ONLY after socket bind succeeds!
         super().__init__(addr, _Handler)
@@ -382,7 +383,7 @@ class _Handler(BaseHTTPRequestHandler):
     def _enforce_csrf(self, src: str | None) -> None:
         if src == "cookie" and self.command in ("POST", "PUT", "PATCH", "DELETE"):
             sfs = (self._hdr("Sec-Fetch-Site") or "").strip().lower()
-            if sfs == "cross-site":
+            if sfs and sfs not in ("same-origin", "none"):
                 raise AuthError(403, "CSRF_CROSS_SITE", "Cross-site cookie-authenticated mutation rejected")
             origin = (self._hdr("Origin") or "").strip()
             if origin:
@@ -1511,6 +1512,10 @@ class _Handler(BaseHTTPRequestHandler):
                 self._enforce_csrf(src)
                 if u["role"] not in ("FIRM_OWNER", "FIRM_ADMIN", "STAFF"):
                     raise AuthError(403, "FORBIDDEN", "Firm role required for bulk client triage")
+                ok_bt, retry_bt = self.server.batch_limiter.allow(f"bt:{u['tenant_id']}:{ip}")
+                if not ok_bt:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many batch triage requests; retry in {retry_bt}s", self._req_id), {"Retry-After": str(retry_bt)})
+                    return
                 body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
                 if set(body.keys()) - {"cases"}:
                     raise ValueError("Only 'cases' key is allowed")
