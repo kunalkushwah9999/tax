@@ -15,8 +15,27 @@ ENV_FILE="${1:-/etc/autoca/autoca.env}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
-echo "[1/4] Validating environment file (zero secrets printed)..."
+echo "[1/4] Validating environment file permissions & schema (zero secrets printed)..."
+if [[ -L "${ENV_FILE}" ]]; then
+  echo "ERROR: env file must not be a symlink: ${ENV_FILE}" >&2
+  exit 1
+fi
+if [[ "${DRY_RUN}" -eq 0 ]]; then
+  if [[ ! -f "${ENV_FILE}" ]]; then
+    echo "ERROR: env file not found: ${ENV_FILE}" >&2
+    exit 1
+  fi
+  ENV_PERM="$(stat -c '%a' "${ENV_FILE}")"
+  if [[ "${ENV_PERM}" != "600" && "${ENV_PERM}" != "400" ]]; then
+    echo "ERROR: insecure permissions (${ENV_PERM}) on ${ENV_FILE}; run chmod 600 ${ENV_FILE}" >&2
+    exit 1
+  fi
+fi
 python3 -I -B "${REPO_ROOT}/autoca/deploy/env_check.py" "${ENV_FILE}"
+python3 -I -B "${REPO_ROOT}/autoca/deploy/external_launch_readiness.py" "${ENV_FILE}" >/dev/null || {
+  echo "ERROR: external_launch_readiness.py failed (check /etc/autoca/autoca.env)" >&2
+  exit 1
+}
 
 echo "[2/4] Generating Play Store TWA / PWA PNG icons (192, 512, maskable-512)..."
 python3 -I -B "${REPO_ROOT}/autoca/deploy/generate_pwa_icons.py" --out-dir "${REPO_ROOT}/autoca/web"

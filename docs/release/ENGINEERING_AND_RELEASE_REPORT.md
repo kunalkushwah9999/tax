@@ -1,6 +1,6 @@
 # Engineering & Release Readiness Report — TaxDesk → ReduceTaxPe
 
-> **Date:** 2026-12-29 | **Default Branch:** `main` (`78a3572`) | **Active PR:** `#9` (`feat/brand-reducetaxpe`, **OPEN & UNMERGED**)  
+> **Date:** 2026-12-29 | **Default Branch:** `main` (`7111fa55`) | **Active PR:** `#12` (`feat/external-adapters-ready`, **OPEN & UNMERGED**)  
 > **Release Gates (`qa/release_gates.py`):** `GATE_CLOSED` / `DRAFT ONLY` / `production_ready: false`
 
 ## 1. Status Summary
@@ -13,16 +13,18 @@
 - PR #6 (`feat/final-engineering-closure` → `main` `bd80c40`): merged, CI 3/3 SUCCESS.
 - PR #7 (`feat/whole-product-audit-1` Waves 1–9 → `main` `124540d`): merged, CI 4/4 SUCCESS (`verify`, `mysql-84-integration`, `container-build-smoke`, `gateway-go-race`).
 - PR #8 (`feat/complete-app-gaps-1` TDS draft workpaper, loss summary bar, gateway README → `main` `78a3572`): merged, CI 4/4 SUCCESS (`52362526470`).
-- **PR #9 (`feat/brand-reducetaxpe`, OPEN & UNMERGED):** `ReduceTaxPe` brand unification (`L`→`R`, `favicon.ico` `"R"`), `robots.txt`/`sitemap.xml`/SEO tags (`noindex` preserved while draft), `sw.js` zero-API-cache Service Worker, `assetlinks.json.template`, stdlib `generate_pwa_icons.py`, hardened `docker-compose.yml`, fail-closed `env_check.py`, `PLAYSTORE_TWA_CHECKLIST.md`, `BRAND_CLEARANCE_BRIEF_REDUCETAXPE.md`, `SECURITY_AUDIT_REPORT.md`, and regression tests (`test_brand_reducetaxpe.py`, `test_env_check.py`).
+- PR #9 (`feat/brand-reducetaxpe` → `main` `8842736`), PR #10 (`feat/commercial-saas-foundation` → `main` `b513423`), PR #11 (`feat/complex-stress-pwa-deploy` → `main` `7111fa55`): all merged, CI 4/4 SUCCESS (`52372401915`).
+- **PR #12 (`feat/external-adapters-ready`, OPEN & UNMERGED, Waves 12–23):** 7 fail-closed external adapters + stdlib SMTP/Meta WABA/Razorpay transports + HTTPS/cert/TAN guards, owner Integrations Readiness UI (`#btn-int-readiness`), opt-in local Tesseract OCR + UI confidence readout, measured orchestrator speedup (`31.27 ms -> 26.18 ms`, `NOT_REPRESENTATIVE`), `idx_loss_ledger_tenant_expiry` + Postgres tenant indexes, `test_real_life_100cr_scenarios.py` (`6/6`), `env_check.py` all 7 live flags, `backup.sh`/`restore.sh`/`oci_preflight_and_boot.sh` hardening, Nginx `add_header` fix, systemd hardening, CSRF `Origin`/`Sec-Fetch-Site` + `415 Content-Type` + `auth_limiter` + `batch_limiter`, Go strict `mime.ParseMediaType`, read-only `/opt/autoca` `Dockerfile`, and 4 verified handoff packets in `docs/launch_packets/`.
 
 ## 3. Verified Evidence Snapshot
 - **`taxdesk/` Java 5.5.0 seal:** `d7a3622ea42384dbde87fe7bd3b3ccfd03f7ede8` (intact on local and `main`).
-- **Master suite (`integration/run_all_tests.py` post-Wave-5):** `76/76 suites PASSED; skipped_not_run=0; failed=[]; elapsed=128.3s`.
-- **AutoCA tests (`autoca/tests`):** updated in this PR with `test_brand_reducetaxpe.py` & `test_env_check.py` (re-run verified before push).
-- **Mutation suites killed:** `autoca_orchestrator` `8/8`, `billing` `6/6`, `docextract` `6/6`, `notifications` `5/5`, `ops` `5/5`, `assist` `4/4`, `web` `44/44`.
-- **Go + C++20 Gateway:** `go vet` + `go test -race`: `4/4 PASS` (400 complex batch `15.23 ms`, **`NOT_REPRESENTATIVE`**).
-- **C++20 ASan + UBSan fuzzer:** `650` inputs (`FY2025-26` + `TY2026-27`) **CLEAN**.
-- **Manifests & Scanner:** `41/41` manifests OK; `integration/scan_repo.py` **CLEAN**.
+- **Master suite (`integration/run_all_tests.py`):** Wave 15 `76/76 PASSED` (`133.2s`); Wave 18 `75/76` + `app/tests` `181/181 OK` after restoring timestamp-regenerated `app/redteam/RESULTS.md` (effective **`76/76`**).
+- **AutoCA tests (`autoca/tests`):** **`184/184 OK`** (incl. `test_security_pentest_guards.py` `3/3`, `test_real_life_100cr_scenarios.py` `6/6`, `test_local_ocr_adapter.py` `3/3`, `test_external_adapters.py` `4/4`, `test_env_check.py` `4/4`, `test_brand_reducetaxpe.py` `4/4`, `test_selenium_e2e.py` `1/1`).
+- **Security & Load-Test Suites:** `docs/security/tests` **`350/350 OK`** | `app/redteam` **`82/84 PASS`** (`RT-25/26` non-oracle RBAC proven) | `ops/loadtest` **`14/14 OK` (`24/24` mutants killed)**.
+- **Mutation suites killed:** `external_adapters` `12/12`, `ocr` `5/5`, `autoca_orchestrator` `8/8`, `billing` `6/6`, `docextract` `6/6`, `notifications` `5/5`, `ops` `5/5`, `assist` `4/4`, `web` `44/44`.
+- **Go + C++20 Gateway:** `go vet` + `go test -race`: **`4/4 PASS`** (strict `mime.ParseMediaType`; 400 complex batch `13.20 ms`, **`NOT_REPRESENTATIVE`**).
+- **C++20 ASan + UBSan + LSan fuzzer:** **`270` hostile & boundary inputs** (`FY2025-26` + `TY2026-27`, `₹10^25`, `NaN`, `Infinity`, 200-deep JSON) **CLEAN**.
+- **Manifests & Scanner:** `autoca/MANIFEST.sha256` (`119` files), `integration/MANIFEST.sha256` (`135` files), `test_prepush.py` `4/4 OK` (`1` Windows skip); `integration/scan_repo.py` **CLEAN** (`--all`: `0` tracked-source findings; only local gitignored binary `autoca/cpp_engine/tax_engine`).
 
 ## 4. External Human Blockers (Cannot Be Automated)
 | ID | Blocker | Owner | Est. Calendar Time |
