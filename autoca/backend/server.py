@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import signal
 import socket
 import sys
 import threading
@@ -1653,6 +1654,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--insecure-local-cookies", action="store_true", help="Local plain-HTTP dev only: drop __Host- and Secure on session cookies")
     args = ap.parse_args(argv)
     srv = create_server(host=args.host, port=args.port, db_path=args.db, pool_size=args.workers, secure_cookies=not args.insecure_local_cookies)
+    stopping = threading.Event()
+
+    def _request_stop(_signum: int, _frame: Any) -> None:
+        if not stopping.is_set():
+            stopping.set()
+            threading.Thread(target=srv.shutdown, daemon=True).start()
+
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGTERM, _request_stop)
+        signal.signal(signal.SIGINT, _request_stop)
     print(f"AUTOCA_LISTENING http://{srv.server_address[0]}:{srv.server_address[1]}/", flush=True)
     try:
         srv.serve_forever()

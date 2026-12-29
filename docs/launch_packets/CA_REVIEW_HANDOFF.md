@@ -17,6 +17,6 @@
 
 ## Verification Command
 ```bash
-python3 -I -B docs/ca_review/verify_review.py
+python3 -I -B docs/ca_review/verify_review.py --golden <signed_golden.json> --itr <signed_itr.json>
 ```
 Only after real independent sign-offs verify cleanly should gate flags in `qa/release_gates.py` be updated.
