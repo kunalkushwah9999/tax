@@ -54,6 +54,33 @@ class TestExternalAdaptersFailClosed(unittest.TestCase):
         self.assertFalse(cbdt["configured"])
         self.assertEqual(len(cbdt["missing_env_vars"]), 3)
 
+        # Plaintext HTTP, missing cert, and invalid TAN must fail closed even with LIVE flags on
+        self.assertEqual(submit_itr_via_cbdt_eri({"x": 1}, {
+            "LIVE_FILING_ENABLED": "true",
+            "CBDT_ERI_LICENSE_ID": "ERI123",
+            "CBDT_ERI_API_BASE_URL": "http://insecure.unit.test/eri",
+            "CBDT_ERI_CERT_PATH": "/nonexistent/cert.pem",
+        })["code"], "HTTPS_REQUIRED")
+        self.assertEqual(submit_itr_via_cbdt_eri({"x": 1}, {
+            "LIVE_FILING_ENABLED": "true",
+            "CBDT_ERI_LICENSE_ID": "ERI123",
+            "CBDT_ERI_API_BASE_URL": "https://eri.unit.test/v1",
+            "CBDT_ERI_CERT_PATH": "/nonexistent/../cert.pem",
+        })["code"], "CERT_FILE_MISSING")
+        self.assertEqual(submit_gstr_via_gsp("GSTR1", "29AAAAA0000A1ZY", {
+            "LIVE_GST_FILING_ENABLED": "true",
+            "GSP_PROVIDER": "unitgsp",
+            "GSP_CLIENT_ID": "cid",
+            "GSP_CLIENT_SECRET": "csec",
+            "GSP_BASE_URL": "http://insecure.unit.test/gst",
+        })["code"], "HTTPS_REQUIRED")
+        self.assertEqual(submit_tds_via_traces("a" * 64, {
+            "LIVE_TDS_FILING_ENABLED": "true",
+            "TRACES_TAN": "BAD_TAN",
+            "TRACES_USER": "tuser",
+            "TRACES_API_KEY": "tkey",
+        })["code"], "INVALID_TAN_FORMAT")
+
     def test_whatsapp_consent_smtp_masking_and_kms_uri(self) -> None:
         w_env = {
             "WHATSAPP_ENABLED": "true",

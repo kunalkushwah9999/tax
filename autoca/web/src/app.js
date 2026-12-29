@@ -907,16 +907,19 @@ async function runPdfExtract() {
     // WP D12: Never write extracted PDF values into Tax Studio inputs before explicit human confirmation.
     pendingPdfDraft = { kind, imp, method: res.extract_method };
     let summaryText = "";
+    const ocrTag = res.extract_method === "tesseract_local_ocr"
+      ? ` · OCR avg=${res.ocr_avg_confidence ?? "?"}% · low_conf_tokens=${res.low_confidence_count ?? 0}`
+      : "";
     if (kind === "FORM16") {
       const gDisp = imp.employer.gross_salary != null ? `₹${imp.employer.gross_salary}` : "MISSING (confirm manually)";
       const tDisp = imp.credits.tds != null ? `₹${imp.credits.tds}` : "MISSING (confirm manually)";
       const mCnt = Array.isArray(imp.missing_fields) ? imp.missing_fields.length : 0;
-      summaryText = `UNVERIFIED Form 16 (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}, missing=${mCnt}): Gross ${gDisp}, TDS ${tDisp}`;
+      summaryText = `UNVERIFIED Form 16 (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}, missing=${mCnt}${ocrTag}): Gross ${gDisp}, TDS ${tDisp}`;
     } else {
       const sDisp = imp.capital_gains.stcg_111a != null ? `₹${imp.capital_gains.stcg_111a}` : "MISSING";
       const lDisp = imp.capital_gains.ltcg_112a != null ? `₹${imp.capital_gains.ltcg_112a}` : "MISSING";
       const dDisp = imp.other_sources.dividends != null ? `₹${imp.other_sources.dividends}` : "MISSING";
-      summaryText = `UNVERIFIED CAS (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}): STCG ${sDisp}, LTCG ${lDisp}, Div ${dDisp}`;
+      summaryText = `UNVERIFIED CAS (${res.extract_method}, confidence=${imp.extraction_confidence || "LOW"}${ocrTag}): STCG ${sDisp}, LTCG ${lDisp}, Div ${dDisp}`;
     }
     $("pdf-result").textContent = summaryText + " — awaiting your confirmation below.";
     $("pdf-result").className = "alert alert-warn";

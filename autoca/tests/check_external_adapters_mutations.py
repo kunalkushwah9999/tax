@@ -20,6 +20,9 @@ MUTANTS = [
     ("M07_DROP_SMTP_CRLF_GUARD", "if _has_crlf(to_s) or _has_crlf(subj_s):", "if False:", True),
     ("M08_DROP_PG_PAISE_INT_CHECK", "if isinstance(amount_paise, bool) or not isinstance(amount_paise, int) or amount_paise < 100:", "if False:", True),
     ("M09_DROP_RZP_SIG_CHECK", "if not hmac.compare_digest(expected, sig):", "if False:", True),
+    ("M10_DROP_ERI_HTTPS_CHECK", 'if not base_url.startswith("https://") or _has_crlf(base_url):', "if False:", True),
+    ("M11_DROP_GSP_HTTPS_CHECK", 'if not gsp_url.startswith("https://") or _has_crlf(gsp_url):', "if False:", True),
+    ("M12_DROP_TAN_FORMAT_CHECK", "if not _TAN_RE.match(tan):", "if False:", True),
 ]
 
 

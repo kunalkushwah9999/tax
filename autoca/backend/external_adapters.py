@@ -23,6 +23,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import smtplib
 import ssl
 from typing import Any, Callable, Mapping
@@ -173,6 +174,12 @@ def submit_itr_via_cbdt_eri(draft_payload: dict[str, Any], env: Mapping[str, str
     blocked = _gate_result("CBDT_ERI", src, action="SUBMIT_ITR")
     if blocked:
         return blocked
+    base_url = str(src["CBDT_ERI_API_BASE_URL"]).strip()
+    if not base_url.startswith("https://") or _has_crlf(base_url):
+        return {"ok": False, "code": "HTTPS_REQUIRED", "adapter": "CBDT_ERI", "external_call_made": False}
+    cert_path = str(src["CBDT_ERI_CERT_PATH"]).strip()
+    if ".." in cert_path or _has_crlf(cert_path) or not os.path.isfile(cert_path):
+        return {"ok": False, "code": "CERT_FILE_MISSING", "adapter": "CBDT_ERI", "external_call_made": False}
     return {
         "ok": False,
         "code": "HTTP_TRANSPORT_PENDING_OFFICIAL_ERI_SPEC",
@@ -192,12 +199,18 @@ def submit_gstr_via_gsp(return_type: str, gstin: str, env: Mapping[str, str] | N
     blocked = _gate_result("GSTN_GSP", src, action=f"FILE_{rt}")
     if blocked:
         return blocked
+    gsp_url = str(src["GSP_BASE_URL"]).strip()
+    if not gsp_url.startswith("https://") or _has_crlf(gsp_url):
+        return {"ok": False, "code": "HTTPS_REQUIRED", "adapter": "GSTN_GSP", "external_call_made": False}
     return {
         "ok": False,
         "code": "HTTP_TRANSPORT_PENDING_GSP_SANDBOX",
         "adapter": "GSTN_GSP",
         "external_call_made": False,
     }
+
+
+_TAN_RE = re.compile(r"^[A-Z]{4}[0-9]{5}[A-Z]$")
 
 
 def submit_tds_via_traces(workpaper_sha256: str, env: Mapping[str, str] | None = None) -> dict[str, Any]:
@@ -208,6 +221,9 @@ def submit_tds_via_traces(workpaper_sha256: str, env: Mapping[str, str] | None =
     blocked = _gate_result("TRACES_FVU", src, action="UPLOAD_TDS_FVU")
     if blocked:
         return blocked
+    tan = str(src["TRACES_TAN"]).strip().upper()
+    if not _TAN_RE.match(tan):
+        return {"ok": False, "code": "INVALID_TAN_FORMAT", "adapter": "TRACES_FVU", "external_call_made": False}
     return {
         "ok": False,
         "code": "HTTP_TRANSPORT_PENDING_PROTEAN_FVU",
