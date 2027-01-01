@@ -39,6 +39,7 @@ class SlidingWindowRateLimiter:
         self.max_requests = max(1, int(max_requests))
         self.window_s = max(1.0, float(window_s))  # not money
         self._buckets: dict[str, deque[float]] = {}  # not money
+        self._last_prune_ts = 0.0  # not money
         self._lock = threading.Lock()
 
     def allow(self, key: str) -> tuple[bool, int]:
@@ -55,13 +56,13 @@ class SlidingWindowRateLimiter:
                 retry_s = max(1, int(self.window_s - (now - dq[0])) + 1)
                 return False, retry_s
             dq.append(now)
-            # Strict bounded dictionary size (prevents OOM under key-rotation flooding)
+            # Strict bounded dictionary size with O(1) steady-state eviction and 5s prune cooldown
             if len(self._buckets) > 4096:
-                stale = [k for k, v in self._buckets.items() if not v or v[-1] < cutoff]
-                for k in stale[:1024]:
-                    self._buckets.pop(k, None)
-                if len(self._buckets) > 4096:
-                    # Drop oldest keys if attacker rotates >4096 fresh keys inside window
-                    while len(self._buckets) > 4096:
-                        self._buckets.pop(next(iter(self._buckets)), None)
+                if (now - self._last_prune_ts) >= 5.0:  # not money
+                    self._last_prune_ts = now
+                    stale = [k for k, v in self._buckets.items() if not v or v[-1] < cutoff]
+                    for k in stale[:1024]:
+                        self._buckets.pop(k, None)
+                while len(self._buckets) > 4096:
+                    self._buckets.pop(next(iter(self._buckets)), None)
             return True, 0
