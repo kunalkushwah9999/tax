@@ -48,8 +48,27 @@ func (l *ipLimiter) allow(ip string) bool {
 	now := time.Now()
 	b, ok := l.buckets[ip]
 	if !ok {
-		if len(l.buckets) > 10000 {
-			clear(l.buckets)
+		if len(l.buckets) >= 10000 {
+			for k, v := range l.buckets {
+				if now.Sub(v.last) > 60*time.Second {
+					delete(l.buckets, k)
+				}
+			}
+			// If still full with active IPs, evict a single entry with oldest timestamp rather than clearing all throttled callers.
+			for len(l.buckets) >= 10000 {
+				var oldestKey string
+				var oldestAt time.Time
+				first := true
+				for k, v := range l.buckets {
+					if first || v.last.Before(oldestAt) {
+						oldestKey, oldestAt, first = k, v.last, false
+					}
+				}
+				if oldestKey == "" {
+					break
+				}
+				delete(l.buckets, oldestKey)
+			}
 		}
 		b = &rateBucket{tokens: l.burst, last: now}
 		l.buckets[ip] = b
@@ -81,6 +100,9 @@ func setSecurityHeaders(w http.ResponseWriter) {
 	h.Set("Cache-Control", "no-store")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("X-Frame-Options", "DENY")
+	h.Set("X-Permitted-Cross-Domain-Policies", "none")
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	h.Set("Cross-Origin-Opener-Policy", "same-origin")
 	h.Set("X-Engine", "cpp20-int128-via-go")
 }
 

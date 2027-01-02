@@ -258,7 +258,8 @@ def parse_broker_pnl_csv(csv_text: str) -> dict[str, Any]:
             if dt is None:
                 warnings.append(f"Missing trade_date for {_safe_text(sym)} — s.112A grandfathering blocked.")
             enriched.append((dt, idx, sym, side, qty, (val / qty if qty > 0 else ZERO), at, stt, fmv_u))
-        enriched.sort(key=lambda x: (x[0] is None, x[0] or date.max, x[1]))
+        # Sort chronologically; on the same trade_date process BUY lots before SELL (handles newest-first broker CSVs).
+        enriched.sort(key=lambda x: (x[0] is None, x[0] or date.max, 0 if x[3] in ("BUY", "B") else 1, x[1]))
 
         buy_q: dict[tuple[str, str], deque[list[Any]]] = defaultdict(deque)
         for dt, _idx, sym, side, qty, unit_p, at, stt, fmv_u in enriched:

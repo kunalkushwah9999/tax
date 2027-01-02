@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -241,5 +242,44 @@ func TestMetricsMalformedJSONAndTimeoutRaceFree(t *testing.T) {
 	}
 	if _, err := pool.workers[0].compute(context.Background(), []byte("{\"a\":1}\r{\"b\":2}")); err == nil {
 		t.Fatal("expected CR injection error")
+	}
+
+	// Verify hardened cross-origin & policy headers on healthz.
+	rh, err := http.Get(srv.URL + "/healthz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rh.Body.Close()
+	if rh.Header.Get("X-Permitted-Cross-Domain-Policies") != "none" ||
+		rh.Header.Get("Cross-Origin-Resource-Policy") != "same-origin" ||
+		rh.Header.Get("Cross-Origin-Opener-Policy") != "same-origin" {
+		t.Fatalf("missing hardened security headers: %v", rh.Header)
+	}
+}
+
+func TestIPLimiterPreservesActiveBucketsUnderFlood(t *testing.T) {
+	lim := newIPLimiter(0.01, 1.0) // not money
+	if !lim.allow("198.51.100.1") {
+		t.Fatal("expected first request from attacker IP to pass")
+	}
+	if lim.allow("198.51.100.1") {
+		t.Fatal("expected second request from attacker IP to be throttled")
+	}
+	// Mark attacker bucket as recently active while flooding 10,050 rotating IPs.
+	for i := 0; i < 10050; i++ {
+		ip := "203.0.113." + strconv.Itoa(i%250) + ":" + strconv.Itoa(i)
+		_ = lim.allow(ip)
+		if i%500 == 0 {
+			// Attacker keeps hitting continuously; bucket must stay throttled and NOT get cleared!
+			if lim.allow("198.51.100.1") {
+				t.Fatalf("rotating-IP flood reset throttled bucket at i=%d", i)
+			}
+		}
+	}
+	lim.mu.Lock()
+	n := len(lim.buckets)
+	lim.mu.Unlock()
+	if n > 10000 {
+		t.Fatalf("expected bounded bucket map <= 10000, got %d", n)
 	}
 }
