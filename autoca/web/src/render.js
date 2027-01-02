@@ -251,13 +251,24 @@ export function renderComplianceCard(container, bundle) {
   const f234f = toPaiseBigInt(r.fee_234f);
   const propSave = toPaiseBigInt(r.cg_prop_savings);
   const bflaBlocked = Boolean(r.bfla_blocked_belated);
+  const fws = eng.filing_window_status || "TIMELY";
   const warns = eng.warnings || [];
-  if (i234a + i234b + i234c + f234f === 0n && propSave === 0n && !bflaBlocked && warns.length === 0) {
+  if (i234a + i234b + i234c + f234f === 0n && propSave === 0n && !bflaBlocked && fws === "TIMELY" && warns.length === 0) {
     container.classList.add("hidden");
     return;
   }
   container.classList.remove("hidden");
   container.appendChild(el("h3", "", "Interest, Penalties & Alerts"));
+
+  if (fws === "BELATED_WINDOW_CLOSED") {
+    container.appendChild(el("div", "alert alert-risk", `Belated window closed (${eng.belated_deadline || "deadline passed"}). Non-filers may only file ITR-U (u/s 139(8A); additional tax, cannot claim a refund). Revised returns for already-filed returns stay open till ${eng.revised_deadline || "31 Mar"}.`));
+  } else if (fws === "BELATED") {
+    container.appendChild(el("div", "alert alert-warn", `Belated return (filed ${eng.filing_date || "-"} after due date ${eng.due_date || "-"}): regime recommendation suppressed per s.115BAC(6).`));
+  } else if (fws === "REVISED_WINDOW_OPEN") {
+    container.appendChild(el("div", "alert alert-info", `Revised return window (s.139(5)) open till ${eng.revised_deadline || "-"} only if an original return was already filed.`));
+  } else if (fws === "REVISED_WINDOW_CLOSED") {
+    container.appendChild(el("div", "alert alert-risk", `Revised return window closed (${eng.revised_deadline || "deadline passed"}). Only ITR-U may apply if eligible.`));
+  }
 
   if (bflaBlocked) {
     container.appendChild(el("div", "alert alert-risk", "s.80 BFLA Guard: Brought-forward business/speculative/capital losses disallowed because prior loss return was filed belatedly. House Property loss remains allowed."));
@@ -270,7 +281,8 @@ export function renderComplianceCard(container, bundle) {
   }
   if (propSave > 0n) {
     const pbox = el("div", "alert alert-ok");
-    pbox.textContent = `Pre-2024 Property CII=376 Option (${r.cg_prop_best_mode}) saves ${formatInr(r.cg_prop_savings)} (12.5%: ${formatInr(r.cg_prop_no_index_tax)} vs 20% Indexed: ${formatInr(r.cg_prop_indexed_tax)}).`;
+    const ciiLbl = eng.period === "TY2026-27" ? "384" : "376";
+    pbox.textContent = `Pre-2024 Property CII=${ciiLbl} Option (${r.cg_prop_best_mode}) saves ${formatInr(r.cg_prop_savings)} (12.5%: ${formatInr(r.cg_prop_no_index_tax)} vs 20% Indexed: ${formatInr(r.cg_prop_indexed_tax)}).`;
     container.appendChild(pbox);
   }
   if (warns.length > 0) {

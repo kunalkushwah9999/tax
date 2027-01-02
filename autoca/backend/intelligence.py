@@ -40,7 +40,11 @@ def optimize_return(req: dict[str, Any], base_res: dict[str, Any], pool: CppEngi
     by_reg = base_res.get("by_regime") or {}
     rn = by_reg.get("NEW")
     ro = by_reg.get("OLD")
-    is_belated = base_res.get("filing_type") == "BELATED"
+    is_belated = (
+        bool(base_res.get("is_belated"))
+        or base_res.get("filing_type") == "BELATED"
+        or base_res.get("filing_window_status") in ("BELATED", "BELATED_WINDOW_CLOSED", "REVISED_WINDOW_CLOSED")
+    )
     is_resident = str(base_res.get("residency") or "ROR").upper() in ("ROR", "RNOR")
     age_cat = base_res.get("age_category", "BELOW_60")
     is_senior = is_resident and (age_cat in ("SENIOR", "SUPER_SENIOR"))
@@ -60,7 +64,7 @@ def optimize_return(req: dict[str, Any], base_res: dict[str, Any], pool: CppEngi
                 "detail": (
                     f"Best method: {ref_reg.get('cg_prop_best_mode')} "
                     f"(12.5% no-index tax {fmt_inr(ref_reg.get('cg_prop_no_index_tax'))} vs "
-                    f"20% CII=376 indexed tax {fmt_inr(ref_reg.get('cg_prop_indexed_tax'))})."
+                    f"20% indexed tax {fmt_inr(ref_reg.get('cg_prop_indexed_tax'))})."
                 ),
             }
         )

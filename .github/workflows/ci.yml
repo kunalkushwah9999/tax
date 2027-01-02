@@ -45,6 +45,9 @@ jobs:
       - name: Report DPDP & launch gate status (informational while pre-launch)
         run: python3 -I -B integration/platform/launch_gate_check.py || true
 
+      - name: Install cryptography dependency for AES-256-GCM envelope encryption
+        run: pip install --no-cache-dir "cryptography>=44.0.0,<50.0.0"
+
       - name: Run AutoCA tests
         run: python3 -I -B -m unittest discover -s autoca/tests -p "test_*.py"
 

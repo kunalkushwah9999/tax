@@ -6,7 +6,10 @@
   "age_ref_year": 2026,
   "default_filing_date": "2026-07-20",
   "default_due_date_non_audit": "2026-07-31",
+  "default_due_date_non_audit_business": "2026-08-31",
   "default_due_date_audit": "2026-10-31",
+  "belated_deadline": "2026-12-31",
+  "revised_deadline": "2027-03-31",
   "fy_end_date": "2026-03-31",
   "status": "DRAFT_UNAPPROVED",
   "claims": {
@@ -40,6 +43,7 @@
     "hra_metro_bps": 5000,
     "hra_non_metro_bps": 4000,
     "hra_rent_floor_bps": 1000,
+    "hra_metro_cities": ["MUMBAI", "DELHI", "KOLKATA", "CHENNAI"],
     "reading_level": "SECONDARY_SOURCE"
   },
   "house_property": {

@@ -80,9 +80,27 @@ class DeepAdversarialV10Tests(unittest.TestCase):
             "capital_gains": {"stcg_111a": "200000.00"},
         })
         rn = out_sr["by_regime"]["NEW"]
-        # Normal slab tax rebated completely; STCG 111A 20% = 40,000 + 4% cess = 41,600 (NOT rebated!)
+        # Total income = 10.25L + 2L = 12.25L (> 12L): no full 87A rebate.
+        # Under reference_impl (s.87A proviso, NEEDS_VERIFICATION vs official ITD calculator when special-rate income exists):
+        # slab_tax=42,500, excess=25,000 -> marginal_relief_87a=17,500; normal payable=25,000 + STCG 111A 40,000 = 65,000; cess 2,600 -> 67,600.
+        self.assertEqual(rn["total_income_rounded"], "1225000.00")
+        self.assertEqual(rn["rebate_87a"], "0.00")
+        self.assertEqual(rn["marginal_relief_87a"], "17500.00")
         self.assertEqual(rn["special_rate_tax"], "40000.00")
-        self.assertEqual(rn["total_tax"], "41600.00")
+        self.assertEqual(rn["total_tax"], "67600.00")
+
+        # When TOTAL income <= 12L (10L normal + 2L STCG 111A = 12L exact):
+        # Normal slab tax (40,000) rebated completely; STCG 111A 20% = 40,000 + 4% cess = 41,600 (NOT rebated!)
+        out_sr_12l = self._compute({
+            "regime": "NEW",
+            "employers": [{"gross_salary": "1075000.00"}],  # taxable 10L
+            "capital_gains": {"stcg_111a": "200000.00"},
+        })
+        rn12 = out_sr_12l["by_regime"]["NEW"]
+        self.assertEqual(rn12["total_income_rounded"], "1200000.00")
+        self.assertEqual(rn12["rebate_87a"], "40000.00")
+        self.assertEqual(rn12["special_rate_tax"], "40000.00")
+        self.assertEqual(rn12["total_tax"], "41600.00")
 
         out_mr = self._compute({
             "regime": "NEW",

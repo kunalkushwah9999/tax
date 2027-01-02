@@ -1,4 +1,4 @@
-# Multi-stage AutoCA production image (C++20 exact engine + lean Python stdlib runtime)
+# Multi-stage AutoCA production image (C++20 exact engine + lean Python runtime with cryptography AES-256-GCM)
 # NOTE: pin SHA-256 base-image digests during authorized CI/OCI release build.
 FROM gcc:14-bookworm AS builder
 WORKDIR /build
@@ -6,7 +6,7 @@ COPY autoca/cpp_engine/Makefile autoca/cpp_engine/tax_engine.cpp ./
 RUN make CXXFLAGS="-std=c++20 -O3 -Wall -Wextra -Werror -pedantic -fno-exceptions -static-libstdc++ -static-libgcc"
 
 FROM python:3.12-slim-bookworm AS runtime
-RUN useradd --system --create-home --shell /usr/sbin/nologin autoca
+RUN pip install --no-cache-dir "cryptography>=44.0.0,<50.0.0" && useradd --system --create-home --shell /usr/sbin/nologin autoca
 WORKDIR /opt/autoca
 COPY autoca/ ./autoca/
 COPY integration/ ./integration/

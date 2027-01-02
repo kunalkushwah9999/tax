@@ -107,7 +107,7 @@ class TestTotpHttpLifecycle(unittest.TestCase):
         sec = sup["secret_b32"]
         with self.srv.store._lock:
             stored_enc = str(self.srv.store._conn.execute("SELECT totp_secret_enc FROM users WHERE email_lc = ?", (self.email,)).fetchone()[0])
-        self.assertTrue(stored_enc.startswith("ETM1:"))
+        self.assertTrue(stored_enc.startswith("GCM1:"))
         self.assertNotIn(sec, stored_enc)
 
         # Wrong password refused 403; wrong code refused 401

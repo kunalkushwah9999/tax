@@ -267,7 +267,19 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
         if str(emp.get("employer_type") or "PRIVATE").upper() in ("CENTRAL_GOVT", "STATE_GOVT"):
             is_govt_emp = True
         if not is_new and hra > 0 and rent > 0 and bas > 0:
-            metro = bool(emp.get("metro_city", False))
+            raw_city = emp.get("city")
+            if isinstance(raw_city, str) and raw_city.strip():
+                cu = raw_city.strip().upper()
+                cu = {
+                    "BANGALORE": "BENGALURU",
+                    "BOMBAY": "MUMBAI",
+                    "CALCUTTA": "KOLKATA",
+                    "MADRAS": "CHENNAI",
+                }.get(cu, cu)
+                metro_list = sal_cfg.get("hra_metro_cities") or ["MUMBAI", "DELHI", "KOLKATA", "CHENNAI"]
+                metro = cu in {str(x).strip().upper() for x in metro_list}
+            else:
+                metro = bool(emp.get("metro_city", False))
             r1 = hra
             r2 = max(0, rent - _mul_bps(bas, int(sal_cfg["hra_rent_floor_bps"]), False))
             r3 = _mul_bps(bas, int(sal_cfg["hra_metro_bps"] if metro else sal_cfg["hra_non_metro_bps"]), False)
@@ -524,6 +536,60 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
 
     # 8. Chapter VI-A Deductions
     ded = req.get("deductions") if isinstance(req.get("deductions"), dict) else {}
+    cash_80g_lim = _p(ded_cfg["cash_80g_limit"])
+    c80g_100 = max(0, _p(ded.get("80G_100_unlimited")))
+    c80g_50 = max(0, _p(ded.get("80G_50_unlimited")))
+    c80g_100_lim = max(0, _p(ded.get("80G_100_limited")))
+    c80g_50_lim = max(0, _p(ded.get("80G_50_limited")))
+    c80g_cash = max(0, _p(ded.get("80G_cash_portion")))
+    used_80g_list = False
+    raw_dlist = ded.get("80G_donations")
+    if raw_dlist is not None:
+        if not isinstance(raw_dlist, list):
+            raise ValueError("deductions.80G_donations must be a list")
+        has_legacy_80g = any(v > 0 for v in (c80g_100, c80g_50, c80g_100_lim, c80g_50_lim, c80g_cash))
+        if has_legacy_80g and len(raw_dlist) > 0:
+            raise ValueError("Specify either deductions.80G_donations list or legacy 80G_* scalar fields, not both")
+        if len(raw_dlist) > 0:
+            used_80g_list = True
+        valid_80g_buckets = {
+            "80G_100_unlimited",
+            "80G_50_unlimited",
+            "80G_100_limited",
+            "80G_50_limited",
+        }
+        non_cash_modes = {
+            "BANK", "BANK_TRANSFER", "UPI", "CHEQUE", "DD", "DRAFT",
+            "CARD", "CREDIT_CARD", "DEBIT_CARD", "NEFT", "RTGS", "IMPS",
+            "ELECTRONIC", "ONLINE", "NETBANKING",
+        }
+        for item in raw_dlist:
+            if not isinstance(item, dict):
+                raise ValueError("Each deductions.80G_donations entry must be a dict")
+            bucket = item.get("bucket")
+            if not isinstance(bucket, str) or bucket not in valid_80g_buckets:
+                raise ValueError(f"Invalid deductions.80G_donations[].bucket: {bucket!r}")
+            raw_mode = item.get("payment_mode")
+            mode_u = raw_mode.upper() if isinstance(raw_mode, str) else ""
+            is_cash = mode_u == "CASH"
+            if not is_cash and mode_u not in non_cash_modes:
+                raise ValueError(f"Invalid deductions.80G_donations[].payment_mode: {mode_u!r}")
+            raw_amt = item.get("amount")
+            if raw_amt is None or isinstance(raw_amt, (bool, float)) or not isinstance(raw_amt, str):
+                raise ValueError("deductions.80G_donations[].amount must be a decimal string")
+            amt = _p(raw_amt)
+            if amt < 0:
+                raise ValueError("deductions.80G_donations[].amount cannot be negative")
+            if is_cash and amt > cash_80g_lim:
+                continue  # s.80G(5D): entire donation disallowed when paid in cash > Rs 2,000
+            if bucket == "80G_100_unlimited":
+                c80g_100 += amt
+            elif bucket == "80G_50_unlimited":
+                c80g_50 += amt
+            elif bucket == "80G_100_limited":
+                c80g_100_lim += amt
+            else:
+                c80g_50_lim += amt
     c80ccd2_raw = total_emp_nps + max(0, _p(ded.get("80CCD_2")))
     if bool(ded.get("is_govt_employer", False)):
         is_govt_emp = True
@@ -556,10 +622,17 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
 
         pre_via = d_80c + d_80ccd1b + ded_80ccd2 + d_80d + d_80e + d_80eeb + d_80ddb + d_80u_dd + d_80tta_ttb
         ati = max(0, gti_normal - pre_via)
+        if not used_80g_list and c80g_cash > cash_80g_lim:
+            # Fail-closed for legacy scalar input: peel cash from highest-benefit buckets first.
+            rem_cash = c80g_cash
+            rem_cash, c80g_100 = _absorb(rem_cash, c80g_100)
+            rem_cash, c80g_100_lim = _absorb(rem_cash, c80g_100_lim)
+            rem_cash, c80g_50 = _absorb(rem_cash, c80g_50)
+            rem_cash, c80g_50_lim = _absorb(rem_cash, c80g_50_lim)
         q_lim = _mul_bps(ati, 1000, False)
-        g100l = min(max(0, _p(ded.get("80G_100_limited"))), q_lim)
-        g50l = _mul_bps(min(max(0, _p(ded.get("80G_50_limited"))), max(0, q_lim - g100l)), 5000, False)
-        d_80g = max(0, _p(ded.get("80G_100_unlimited"))) + _mul_bps(max(0, _p(ded.get("80G_50_unlimited"))), 5000, False) + g100l + g50l
+        g100l = min(c80g_100_lim, q_lim)
+        g50l = _mul_bps(min(c80g_50_lim, max(0, q_lim - g100l)), 5000, False)
+        d_80g = c80g_100 + _mul_bps(c80g_50, 5000, False) + g100l + g50l
         c80gg_rent = _p(ded.get("80GG_rent_paid"))
         d_80gg = 0
         if c80gg_rent > 0 and total_hra_ex == 0:
@@ -603,19 +676,23 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
     tax_115bbj = _mul_bps(os_win_115bbj, int(os_cfg["online_games_115bbj_rate_bps"]), True)
     special_rate_tax = tax_111a + tax_112a + tax_112 + tax_vda + tax_115bb + tax_115bbj
 
-    # 13. Rebate u/s 87A & Marginal Relief (excluded from special-rate income per FA 2025)
+    # 13. Rebate u/s 87A & Marginal Relief
+    # Threshold (Rs 12L new / Rs 5L old) applies to TOTAL income (ti_rounded), including CG/special-rate heads.
+    # Finance Act 2025 excludes all special-rate tax in NEW regime; OLD regime excludes ONLY s.112A tax per s.112A(6).
     rebate_87a = marginal_relief_87a = 0
     if is_resident:
         reb_lim = _p(slabs_cfg["rebate_87a_new_limit" if is_new else "rebate_87a_old_limit"])
         reb_max = _p(slabs_cfg["rebate_87a_new_max" if is_new else "rebate_87a_old_max"])
-        if ti_normal <= reb_lim:
-            rebate_87a = min(slab_tax, reb_max)
+        reb_tax_base = slab_tax if is_new else max(0, slab_tax + special_rate_tax - tax_112a)
+        if ti_rounded <= reb_lim:
+            rebate_87a = min(reb_tax_base, reb_max)
         elif is_new:
-            excess = ti_normal - reb_lim
+            excess = ti_rounded - reb_lim
             if slab_tax > excess:
                 marginal_relief_87a = slab_tax - excess
-    normal_tax_after_rebate = max(0, slab_tax - rebate_87a - marginal_relief_87a)
-    tax_after_rebate = normal_tax_after_rebate + special_rate_tax
+    reb_total = rebate_87a + marginal_relief_87a
+    normal_tax_after_rebate = max(0, slab_tax - min(slab_tax, reb_total))
+    tax_after_rebate = max(0, slab_tax + special_rate_tax - reb_total)
 
     # 14. Surcharge (15% special cap on 111A/112A/112/dividends) + Marginal Relief (50L/1Cr/2Cr/5Cr)
     sc_bands = slabs_cfg["surcharge_thresholds"]
@@ -665,7 +742,7 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
                 slab_k = max(0, _slab_tax(ti_norm_k + agri_inc, slabs) - _slab_tax(basic_exemp + agri_inc, slabs))
             reb_lim_k = _p(slabs_cfg["rebate_87a_new_limit" if is_new else "rebate_87a_old_limit"])
             reb_max_k = _p(slabs_cfg["rebate_87a_new_max" if is_new else "rebate_87a_old_max"])
-            reb_k = min(slab_k, reb_max_k) if (is_resident and ti_norm_k <= reb_lim_k) else 0
+            reb_k = min(slab_k, reb_max_k) if (is_resident and crossed_thr <= reb_lim_k) else 0
             norm_tax_k = max(0, slab_k - reb_k)
 
             spec_tot_inc = ti_rounded - ti_normal

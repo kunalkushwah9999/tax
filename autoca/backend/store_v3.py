@@ -15,6 +15,9 @@ import threading
 import time
 from typing import Any
 
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
 from .egress import IDLE_TIMEOUT_MS, STEP_UP_WINDOW_MS, mask_pan as _egress_mask_pan, scrub_text as _scrub_text
 from .jobs_v8 import DurableJobQueue
 from .kms_envelope import KmsProvider, LocalEnvKekProvider
@@ -37,29 +40,16 @@ class CryptoShreddedError(RuntimeError):
 
 
 def _etm_encrypt(key: bytes, plaintext: bytes, aad: bytes) -> str:
-    """Stdlib authenticated encryption (HMAC-SHA256 CTR + Encrypt-then-MAC, bound to AAD)."""
-    enc_key = hmac.new(key, b"autoca-enc-v1", hashlib.sha256).digest()
-    mac_key = hmac.new(key, b"autoca-mac-v1", hashlib.sha256).digest()
-    nonce = secrets.token_bytes(16)
-    ct = bytearray(len(plaintext))
-    counter = 0
-    pos = 0
-    while pos < len(plaintext):
-        ks = hmac.new(enc_key, nonce + counter.to_bytes(8, "big"), hashlib.sha256).digest()
-        take = min(32, len(plaintext) - pos)
-        for i in range(take):
-            ct[pos + i] = plaintext[pos + i] ^ ks[i]
-        pos += take
-        counter += 1
-    ct_b = bytes(ct)
-    tag = hmac.new(mac_key, b"ETM1" + nonce + aad + ct_b, hashlib.sha256).digest()
-    return "ETM1:" + base64.b64encode(nonce + tag + ct_b).decode("ascii")
+    """AES-256-GCM authenticated encryption (cryptography library, 96-bit nonce, AAD-bound)."""
+    if len(key) != 32:
+        raise ValueError("AES-256-GCM key must be exactly 32 bytes")
+    nonce = secrets.token_bytes(12)
+    ct_and_tag = AESGCM(key).encrypt(nonce, plaintext, aad)
+    return "GCM1:" + base64.b64encode(nonce + ct_and_tag).decode("ascii")
 
 
-def _etm_decrypt(key: bytes, token: str, aad: bytes) -> bytes:
-    """Decrypt stdlib ETM1 envelope; verify HMAC-SHA256 tag in constant time BEFORE decrypting."""
-    if not token.startswith("ETM1:"):
-        raise ValueError("Unsupported ciphertext envelope")
+def _legacy_etm1_decrypt(key: bytes, token: str, aad: bytes) -> bytes:
+    """Backward-compatibility reader for legacy ETM1: (HMAC-SHA256 CTR + Encrypt-then-MAC) blobs."""
     try:
         raw = base64.b64decode(token[5:].encode("ascii"), validate=True)
     except (ValueError, UnicodeEncodeError) as exc:
@@ -85,6 +75,27 @@ def _etm_decrypt(key: bytes, token: str, aad: bytes) -> bytes:
     return bytes(pt)
 
 
+def _etm_decrypt(key: bytes, token: str, aad: bytes) -> bytes:
+    """Decrypt GCM1: (AES-256-GCM) or legacy ETM1: envelope; fails closed on tag/AAD mismatch."""
+    if token.startswith("GCM1:"):
+        if len(key) != 32:
+            raise ValueError("AES-256-GCM key must be exactly 32 bytes")
+        try:
+            raw = base64.b64decode(token[5:].encode("ascii"), validate=True)
+        except (ValueError, UnicodeEncodeError) as exc:
+            raise ValueError("Malformed base64 in ciphertext envelope") from exc
+        if len(raw) < 28:  # 12-byte nonce + 16-byte GCM tag
+            raise ValueError("Truncated ciphertext envelope")
+        nonce, ct_and_tag = raw[:12], raw[12:]
+        try:
+            return AESGCM(key).decrypt(nonce, ct_and_tag, aad)
+        except InvalidTag as exc:
+            raise ValueError("Ciphertext authentication tag mismatch") from exc
+    if token.startswith("ETM1:"):
+        return _legacy_etm1_decrypt(key, token, aad)
+    raise ValueError("Unsupported ciphertext envelope")
+
+
 class AuthError(RuntimeError):
     def __init__(self, status: int, code: str, message: str) -> None:
         super().__init__(message)
@@ -102,13 +113,22 @@ def _mask_pan(raw: str | None) -> str | None:
 
 
 PBKDF2_SEM = threading.BoundedSemaphore(8)
+DEFAULT_PBKDF2_ITERATIONS = 600_000  # OWASP PBKDF2-HMAC-SHA256 recommendation
 
 
-def hash_password(password: str, iterations: int = 210_000) -> str:
+def hash_password(password: str, iterations: int = DEFAULT_PBKDF2_ITERATIONS) -> str:
     salt = secrets.token_bytes(16)
     with PBKDF2_SEM:
         dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
     return f"pbkdf2_sha256${iterations}${salt.hex()}${dk.hex()}"
+
+
+def password_needs_rehash(stored: str, target_iterations: int) -> bool:
+    try:
+        algo, iters_s, _salt_hex, _dk_hex = stored.split("$", 3)
+        return algo == "pbkdf2_sha256" and int(iters_s) < int(target_iterations)
+    except Exception:
+        return True
 
 
 def verify_password(password: str, stored: str) -> bool:
@@ -283,6 +303,18 @@ CREATE TABLE IF NOT EXISTS billing_webhook_events (
     received_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS auth_action_tokens (
+    token_hash BLOB PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    tenant_id TEXT NOT NULL,
+    purpose TEXT NOT NULL CHECK (purpose IN ('PASSWORD_RESET','EMAIL_VERIFY')),
+    expires_ms INTEGER NOT NULL,
+    used_at_ms INTEGER,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_action_tokens_user ON auth_action_tokens(user_id, purpose);
 CREATE INDEX IF NOT EXISTS idx_billing_orders_tenant_created ON billing_orders(tenant_id, created_at DESC, order_id DESC);
 CREATE INDEX IF NOT EXISTS idx_billing_orders_pg_order ON billing_orders(pg_order_id);
 CREATE INDEX IF NOT EXISTS idx_billing_orders_pg_payment ON billing_orders(pg_payment_id);
@@ -296,7 +328,7 @@ VALID_TASK_STATUSES = ("OPEN", "IN_PROGRESS", "BLOCKED", "DONE")
 class AutoCAStoreV3:
     """Thread-safe multi-tenant persistence with lock-free PBKDF2 & hash-chained audit logs."""
 
-    def __init__(self, db_path: str = ":memory:", pbkdf2_iterations: int = 210_000, kms_provider: KmsProvider | None = None) -> None:
+    def __init__(self, db_path: str = ":memory:", pbkdf2_iterations: int = DEFAULT_PBKDF2_ITERATIONS, kms_provider: KmsProvider | None = None) -> None:
         self.db_path = db_path
         self.pbkdf2_iterations = max(1000, int(pbkdf2_iterations))
         # Precomputed once off-lock so unknown-email logins run constant-work PBKDF2 without stalling self._lock!
@@ -339,6 +371,10 @@ class AutoCAStoreV3:
             self._conn.execute("ALTER TABLE users ADD COLUMN totp_backup_hashes TEXT NOT NULL DEFAULT '[]'")
         if "totp_last_step" not in ucols:
             self._conn.execute("ALTER TABLE users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0")
+        if "email_verified" not in ucols:
+            self._conn.execute("ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0")
+        if "email_verified_at" not in ucols:
+            self._conn.execute("ALTER TABLE users ADD COLUMN email_verified_at TEXT")
         idx_cols = [str(r[2]) for r in self._conn.execute("PRAGMA index_info(idx_clients_tenant_updated)").fetchall()]
         if idx_cols != ["tenant_id", "updated_at", "id"]:
             self._conn.execute("DROP INDEX IF EXISTS idx_clients_tenant_updated")
@@ -458,6 +494,9 @@ class AutoCAStoreV3:
                 row_id = str(row["id"])
 
         pw_ok = verify_password(password, stored_hash)  # lock-free!
+        rehash_value: str | None = None
+        if row_id is not None and pw_ok and password_needs_rehash(stored_hash, self.pbkdf2_iterations):
+            rehash_value = hash_password(password, self.pbkdf2_iterations)  # lock-free CPU upgrade!
         with self._lock:
             if row_id is None:
                 raise AuthError(401, "INVALID_CREDENTIALS", "Invalid email or passphrase")
@@ -495,6 +534,9 @@ class AutoCAStoreV3:
                         self._conn.execute("UPDATE users SET failed_logins = ?, locked_until_ms = ? WHERE id = ?", (fails, lock_until, row_id))
                         self._audit_locked(tid_f, row_id, "auth.login_totp_failed", row_id, f"fails={fails}")
                         raise AuthError(401, "INVALID_TOTP_CODE", "Invalid or already-used 2FA code")
+            if rehash_value is not None:
+                self._conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (rehash_value, row_id))
+                self._audit_locked(str(fresh["tenant_id"]), row_id, "auth.password_rehash", row_id, f"iters={self.pbkdf2_iterations}")
             tok = f"actok_{secrets.token_urlsafe(32)}"
             ts = _now_iso()
             exp_ms = int(time.time() * 1000) + 24 * 3600 * 1000
@@ -651,8 +693,8 @@ class AutoCAStoreV3:
         return _etm_encrypt(dek, pt, aad)
 
     def _decrypt_return_locked(self, tenant_id: str, rid: str, stored: str) -> dict[str, Any]:
-        # Fail closed: never silently accept downgraded plaintext JSON rows in runtime reads!
-        if not stored.startswith("ETM1:"):
+        # Fail closed: accept GCM1 (AES-256-GCM) and legacy ETM1 blobs only; reject plaintext downgrades.
+        if not stored.startswith(("GCM1:", "ETM1:")):
             raise ValueError("Unsupported or downgraded ciphertext envelope")
         row = self._conn.execute("SELECT dek_b64, state FROM tenant_keys WHERE tenant_id = ?", (tenant_id,)).fetchone()
         if row is None or str(row["state"]) != "ACTIVE":
@@ -702,7 +744,7 @@ class AutoCAStoreV3:
                 "INSERT INTO saved_returns (tenant_id, id, client_id, label, period, itr_form, ca_tier, savings_potential, record_json, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (tenant_id, rid, client_id, payload["label"], eng.get("period", "FY2025-26"), eng.get("itr_form", ""), esc.get("tier", ""), savings, sealed, now),
             )
-            self._audit_locked(tenant_id, actor_uid, "returns.save", rid, f"form={eng.get('itr_form')} tier={esc.get('tier')} enc=ETM1")
+            self._audit_locked(tenant_id, actor_uid, "returns.save", rid, f"form={eng.get('itr_form')} tier={esc.get('tier')} enc=GCM1")
         return {"id": rid, "client_id": client_id, "label": payload["label"], "period": eng.get("period"), "itr_form": eng.get("itr_form"), "ca_tier": esc.get("tier"), "savings_potential": savings, "created_at": now}
 
     def list_returns(self, tenant_id: str) -> list[dict[str, Any]]:
@@ -1044,17 +1086,110 @@ class AutoCAStoreV3:
             self._audit_locked(tenant_id, actor_uid, "staff.create", uid, f"role=STAFF")
         return {"id": uid, "tenant_id": tenant_id, "email": em, "display_name": display_name.strip()[:80] or "Staff Member", "role": "STAFF", "created_at": now}
 
+    def issue_action_token(self, email: str, purpose: str) -> str | None:
+        """Issue a single-use, expiring, SHA-256-hashed token (returns raw token ONLY to caller/mailer hook)."""
+        if purpose not in ("PASSWORD_RESET", "EMAIL_VERIFY"):
+            raise ValueError(f"Unsupported action token purpose: {purpose!r}")
+        email_lc = str(email or "").strip().lower()
+        if not RE_EMAIL.fullmatch(email_lc):
+            return None
+        ttl_ms = 15 * 60 * 1000 if purpose == "PASSWORD_RESET" else 24 * 3600 * 1000
+        now_ms = int(time.time() * 1000)
+        ts = _now_iso()
+        raw_tok = secrets.token_urlsafe(32)
+        th = _token_hash(raw_tok)
+        with self._lock:
+            row = self._conn.execute("SELECT id, tenant_id, email_verified FROM users WHERE email_lc = ?", (email_lc,)).fetchone()
+            if row is None:
+                return None
+            if purpose == "EMAIL_VERIFY" and int(row["email_verified"] or 0) == 1:
+                return None
+            uid = str(row["id"])
+            tid = str(row["tenant_id"])
+            self._conn.execute(
+                "DELETE FROM auth_action_tokens WHERE user_id = ? AND purpose = ? AND used_at_ms IS NULL",
+                (uid, purpose),
+            )
+            self._conn.execute(
+                "INSERT INTO auth_action_tokens (token_hash, user_id, tenant_id, purpose, expires_ms, used_at_ms, created_at) VALUES (?,?,?,?,?,NULL,?)",
+                (th, uid, tid, purpose, now_ms + ttl_ms, ts),
+            )
+            self._audit_locked(tid, uid, f"auth.{purpose.lower()}_issued", uid, "hashed_single_use")
+        return raw_tok
+
+    def confirm_password_reset(self, token: str, new_password: str) -> dict[str, Any]:
+        """Consume a PASSWORD_RESET token atomically, update password hash, unlock, and revoke all sessions."""
+        raw_tok = str(token or "").strip()
+        if len(raw_tok) < 20 or len(raw_tok) > 256:
+            raise AuthError(400, "INVALID_OR_EXPIRED_TOKEN", "Invalid or expired reset token")
+        if len(new_password) < 10 or len(new_password) > 128:
+            raise AuthError(422, "WEAK_PASSWORD", "Passphrase must be 10..128 characters")
+        new_hash = hash_password(new_password, self.pbkdf2_iterations)  # lock-free!
+        th = _token_hash(raw_tok)
+        now_ms = int(time.time() * 1000)
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT user_id, tenant_id, expires_ms, used_at_ms FROM auth_action_tokens WHERE token_hash = ? AND purpose = 'PASSWORD_RESET'",
+                (th,),
+            ).fetchone()
+            if row is None or row["used_at_ms"] is not None or int(row["expires_ms"]) <= now_ms:
+                raise AuthError(400, "INVALID_OR_EXPIRED_TOKEN", "Invalid or expired reset token")
+            upd = self._conn.execute(
+                "UPDATE auth_action_tokens SET used_at_ms = ? WHERE token_hash = ? AND used_at_ms IS NULL AND purpose = 'PASSWORD_RESET' AND expires_ms > ?",
+                (now_ms, th, now_ms),
+            )
+            if upd.rowcount != 1:
+                raise AuthError(400, "INVALID_OR_EXPIRED_TOKEN", "Invalid or expired reset token")
+            uid = str(row["user_id"])
+            tid = str(row["tenant_id"])
+            self._conn.execute(
+                "UPDATE users SET password_hash = ?, failed_logins = 0, locked_until_ms = 0 WHERE id = ?",
+                (new_hash, uid),
+            )
+            self._conn.execute("DELETE FROM sessions WHERE user_id = ?", (uid,))
+            self._conn.execute("DELETE FROM auth_action_tokens WHERE user_id = ? AND purpose = 'PASSWORD_RESET' AND used_at_ms IS NULL", (uid,))
+            self._audit_locked(tid, uid, "auth.password_reset_confirmed", uid, "sessions_revoked")
+        return {"ok": True, "message": "Password updated; please sign in again."}
+
+    def confirm_email_verification(self, token: str) -> dict[str, Any]:
+        """Consume an EMAIL_VERIFY token atomically and mark user email_verified=1."""
+        raw_tok = str(token or "").strip()
+        if len(raw_tok) < 20 or len(raw_tok) > 256:
+            raise AuthError(400, "INVALID_OR_EXPIRED_TOKEN", "Invalid or expired verification token")
+        th = _token_hash(raw_tok)
+        now_ms = int(time.time() * 1000)
+        ts = _now_iso()
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT user_id, tenant_id, expires_ms, used_at_ms FROM auth_action_tokens WHERE token_hash = ? AND purpose = 'EMAIL_VERIFY'",
+                (th,),
+            ).fetchone()
+            if row is None or row["used_at_ms"] is not None or int(row["expires_ms"]) <= now_ms:
+                raise AuthError(400, "INVALID_OR_EXPIRED_TOKEN", "Invalid or expired verification token")
+            upd = self._conn.execute(
+                "UPDATE auth_action_tokens SET used_at_ms = ? WHERE token_hash = ? AND used_at_ms IS NULL AND purpose = 'EMAIL_VERIFY' AND expires_ms > ?",
+                (now_ms, th, now_ms),
+            )
+            if upd.rowcount != 1:
+                raise AuthError(400, "INVALID_OR_EXPIRED_TOKEN", "Invalid or expired verification token")
+            uid = str(row["user_id"])
+            tid = str(row["tenant_id"])
+            self._conn.execute("UPDATE users SET email_verified = 1, email_verified_at = ? WHERE id = ?", (ts, uid))
+            self._audit_locked(tid, uid, "auth.email_verified", uid, "ok")
+        return {"ok": True, "email_verified": True}
+
     def prune_expired_records(self, *, idem_max_age_days: int = 7, job_max_age_days: int = 30) -> dict[str, int]:
-        """Remove expired sessions, stale idempotency keys, and old terminal jobs."""
+        """Remove expired sessions, action tokens, stale idempotency keys, and old terminal jobs."""
         now_ms = int(time.time() * 1000)
         from datetime import timedelta
         idem_cut = (datetime.now(timezone.utc) - timedelta(days=idem_max_age_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
         job_cut = (datetime.now(timezone.utc) - timedelta(days=job_max_age_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
         with self._lock:
             s_del = self._conn.execute("DELETE FROM sessions WHERE expires_ms < ?", (now_ms,)).rowcount
+            t_del = self._conn.execute("DELETE FROM auth_action_tokens WHERE expires_ms < ? OR used_at_ms IS NOT NULL", (now_ms,)).rowcount
             i_del = self._conn.execute("DELETE FROM idempotency_keys WHERE created_at < ?", (idem_cut,)).rowcount
             j_del = self._conn.execute("DELETE FROM jobs WHERE status IN ('SUCCEEDED','DEAD_LETTER','FAILED') AND updated_at < ?", (job_cut,)).rowcount
-        return {"sessions_pruned": s_del, "idempotency_pruned": i_del, "jobs_pruned": j_del}
+        return {"sessions_pruned": s_del, "action_tokens_pruned": t_del, "idempotency_pruned": i_del, "jobs_pruned": j_del}
 
     def export_tenant_data(self, tenant_id: str, actor_uid: str | None = None) -> dict[str, Any]:
         with self._lock:

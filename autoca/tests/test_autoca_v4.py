@@ -106,10 +106,10 @@ class AutoCAv4Tests(unittest.TestCase):
             meta = st.save_return(tid, uid, "Secret Return 99", {"engine_result": eng, "ca_escalation": {"tier": "AUTO_SOLVED"}, "optimizer": {"total_identified_potential": "5000.00"}})
             rid = meta["id"]
 
-            # Raw SQLite row MUST be encrypted (ETM1:) and NOT contain plaintext salary/label!
+            # Raw SQLite row MUST be encrypted (GCM1: AES-256-GCM) and NOT contain plaintext salary/label!
             raw_conn = sqlite3.connect(str(db))
             raw_val = raw_conn.execute("SELECT record_json FROM saved_returns WHERE id = ?", (rid,)).fetchone()[0]
-            self.assertTrue(raw_val.startswith("ETM1:"))
+            self.assertTrue(raw_val.startswith("GCM1:"))
             self.assertNotIn("Secret Return 99", raw_val)
             self.assertNotIn("1800000.00", raw_val)
             raw_conn.close()
@@ -125,12 +125,11 @@ class AutoCAv4Tests(unittest.TestCase):
             rmeta = verified_restore(bak, rest, expected_sha256=bmeta["sha256"])
             self.assertTrue(rmeta["ok"])
 
-            # Tamper 1 byte inside ciphertext (preserving valid JSON via CTR flip on label!) -> MUST fail HMAC check!
+            # Tamper 1 byte inside AES-256-GCM ciphertext/tag -> MUST fail authentication tag check!
             import base64
             raw_bytes = bytearray(base64.b64decode(raw_val[5:]))
-            # Flip 1 bit in the JSON label area (valid ASCII char inside label string!)
-            raw_bytes[65] ^= 0x01
-            bad_ct = "ETM1:" + base64.b64encode(bytes(raw_bytes)).decode("ascii")
+            raw_bytes[-1] ^= 0x01
+            bad_ct = "GCM1:" + base64.b64encode(bytes(raw_bytes)).decode("ascii")
             tconn = sqlite3.connect(str(bak))
             tconn.execute("UPDATE saved_returns SET record_json = ? WHERE id = ?", (bad_ct, rid))
             tconn.commit()

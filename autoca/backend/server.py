@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import gzip
 import hashlib
@@ -135,7 +136,7 @@ from autoca.backend.external_adapters import (  # noqa: E402
 from autoca.backend.practice_v8 import SlidingWindowRateLimiter, build_compliance_calendar  # noqa: E402
 from autoca.backend.presets import list_presets  # noqa: E402
 from autoca.backend.saas_billing import check_entitlement, compute_plan_invoice, compute_saas_metrics, list_public_plans  # noqa: E402
-from autoca.backend.store_v3 import AuthError, AutoCAStoreV3  # noqa: E402
+from autoca.backend.store_v3 import AuthError, AutoCAStoreV3, DEFAULT_PBKDF2_ITERATIONS  # noqa: E402
 from autoca.backend.verifier import EscalationLedger, cross_verify_return  # noqa: E402
 from autoca.tools.budget_update import canonical_sha256, check_upcoming_period, load_strict_params  # noqa: E402
 
@@ -694,6 +695,27 @@ class _Handler(BaseHTTPRequestHandler):
                     if dv is not None and not isinstance(dv, bool):
                         raise ValueError(f"deductions.{dk} must be a boolean")
                     continue
+                if dk == "80G_donations" and dv is not None:
+                    if not isinstance(dv, list):
+                        raise ValueError("deductions.80G_donations must be a JSON array")
+                    valid_buckets = {"80G_100_unlimited", "80G_50_unlimited", "80G_100_limited", "80G_50_limited"}
+                    valid_modes = {
+                        "CASH", "BANK", "BANK_TRANSFER", "UPI", "CHEQUE", "DD", "DRAFT",
+                        "CARD", "CREDIT_CARD", "DEBIT_CARD", "NEFT", "RTGS", "IMPS",
+                        "ELECTRONIC", "ONLINE", "NETBANKING",
+                    }
+                    for item in dv:
+                        if not isinstance(item, dict):
+                            raise ValueError("Each deductions.80G_donations entry must be a JSON object")
+                        if item.get("bucket") not in valid_buckets:
+                            raise ValueError(f"Invalid deductions.80G_donations[].bucket: {item.get('bucket')!r}")
+                        mode = item.get("payment_mode")
+                        if not isinstance(mode, str) or mode.upper() not in valid_modes:
+                            raise ValueError(f"Invalid deductions.80G_donations[].payment_mode: {mode!r}")
+                        if item.get("amount") is None:
+                            raise ValueError("deductions.80G_donations[].amount is required")
+                        cls._assert_non_neg_money(item.get("amount"), "deductions.80G_donations[].amount")
+                    continue
                 if not isinstance(dv, (dict, list)):
                     cls._assert_non_neg_money(dv, f"deductions.{dk}")
         cr_obj = payload.get("credits")
@@ -717,6 +739,28 @@ class _Handler(BaseHTTPRequestHandler):
                     raise ValueError("Each house_properties entry must be a JSON object")
                 for k in ("annual_rent", "municipal_taxes", "interest_paid", "pre_construction_interest_one_fifth"):
                     cls._assert_non_neg_money(hp.get(k), f"house_properties[].{k}")
+
+    @staticmethod
+    def _period_deadlines_map() -> dict[str, dict[str, str]]:
+        out: dict[str, dict[str, str]] = {}
+        cpp_dir = AUTOCA_DIR / "cpp_engine"
+        for fp in sorted(cpp_dir.glob("params_*.json")):
+            try:
+                meta = json.loads(fp.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            per = str(meta.get("period") or "").strip()
+            if not per:
+                continue
+            out[per] = {
+                "fy_end_date": str(meta.get("fy_end_date") or ""),
+                "default_due_date_non_audit": str(meta.get("default_due_date_non_audit") or ""),
+                "default_due_date_non_audit_business": str(meta.get("default_due_date_non_audit_business") or ""),
+                "default_due_date_audit": str(meta.get("default_due_date_audit") or ""),
+                "belated_deadline": str(meta.get("belated_deadline") or ""),
+                "revised_deadline": str(meta.get("revised_deadline") or ""),
+            }
+        return out
 
     def _compute_bundle(self, body: dict[str, Any]) -> dict[str, Any]:
         period = str(body.get("period") or "FY2025-26")
@@ -825,7 +869,14 @@ class _Handler(BaseHTTPRequestHandler):
                 return
 
             if path == "/api/v2/stats" and self.command == "GET":
-                self._json(200, {"status": "NOT_REPRESENTATIVE", "claims": {"approved": False, "filing_ready": False}, "engines": self.server.registry.stats()})
+                ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+                self._json(200, {
+                    "status": "NOT_REPRESENTATIVE",
+                    "claims": {"approved": False, "filing_ready": False},
+                    "server_date_ist": ist_now,
+                    "period_deadlines": self._period_deadlines_map(),
+                    "engines": self.server.registry.stats(),
+                })
                 return
             if path == "/api/v2/saas/plans" and self.command == "GET":
                 self._json(200, list_public_plans())
@@ -1073,7 +1124,12 @@ class _Handler(BaseHTTPRequestHandler):
                 })
                 return
             if path == "/api/v2/presets" and self.command == "GET":
-                self._json(200, {"presets": list_presets()})
+                ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+                self._json(200, {
+                    "presets": list_presets(),
+                    "server_date_ist": ist_now,
+                    "period_deadlines": self._period_deadlines_map(),
+                })
                 return
 
             # --- Auth ---
@@ -1117,6 +1173,53 @@ class _Handler(BaseHTTPRequestHandler):
                     "step_up_active": False,
                 })
                 self._json(200, out, self._auth_response_headers(res["access_token"]))
+                return
+            if path == "/api/v2/auth/password-reset/request" and self.command == "POST":
+                ok_au, retry_au = self.server.auth_limiter.allow(f"auth_reset:{ip}")
+                if not ok_au:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many auth requests; retry in {retry_au}s", self._req_id), {"Retry-After": str(retry_au)})
+                    return
+                body = parse_strict_json_bytes(raw)
+                email_in = str(body.get("email") or "").strip().lower()
+                raw_tok = self.server.store.issue_action_token(email_in, "PASSWORD_RESET")
+                mailer = getattr(self.server, "action_token_mailer", None)
+                if raw_tok is not None and callable(mailer):
+                    mailer(email_in, "PASSWORD_RESET", raw_tok)
+                self._json(200, {"ok": True, "message": "If an account exists for that email, a password reset link has been queued."})
+                return
+            if path == "/api/v2/auth/password-reset/confirm" and self.command == "POST":
+                ok_au, retry_au = self.server.auth_limiter.allow(f"auth_reset:{ip}")
+                if not ok_au:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many auth requests; retry in {retry_au}s", self._req_id), {"Retry-After": str(retry_au)})
+                    return
+                body = parse_strict_json_bytes(raw)
+                out = self.server.store.confirm_password_reset(
+                    str(body.get("token") or ""),
+                    str(body.get("new_password") or ""),
+                )
+                self._json(200, out)
+                return
+            if path == "/api/v2/auth/email-verify/request" and self.command == "POST":
+                ok_au, retry_au = self.server.auth_limiter.allow(f"auth_verify:{ip}")
+                if not ok_au:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many auth requests; retry in {retry_au}s", self._req_id), {"Retry-After": str(retry_au)})
+                    return
+                body = parse_strict_json_bytes(raw)
+                email_in = str(body.get("email") or "").strip().lower()
+                raw_tok = self.server.store.issue_action_token(email_in, "EMAIL_VERIFY")
+                mailer = getattr(self.server, "action_token_mailer", None)
+                if raw_tok is not None and callable(mailer):
+                    mailer(email_in, "EMAIL_VERIFY", raw_tok)
+                self._json(200, {"ok": True, "message": "If an unverified account exists for that email, a verification link has been queued."})
+                return
+            if path == "/api/v2/auth/email-verify/confirm" and self.command == "POST":
+                ok_au, retry_au = self.server.auth_limiter.allow(f"auth_verify:{ip}")
+                if not ok_au:
+                    self._json(429, format_error_body("RATE_LIMITED", f"Too many auth requests; retry in {retry_au}s", self._req_id), {"Retry-After": str(retry_au)})
+                    return
+                body = parse_strict_json_bytes(raw)
+                out = self.server.store.confirm_email_verification(str(body.get("token") or ""))
+                self._json(200, out)
                 return
             if path == "/api/v2/auth/totp/status" and self.command == "GET":
                 u, _tok, _src = self._auth_user(require=True)
@@ -2083,7 +2186,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._err(500, "INTERNAL", "Internal server error")
 
 
-def create_server(host: str = "127.0.0.1", port: int = 8795, db_path: str = ":memory:", pool_size: int = 2, pbkdf2_iterations: int = 210_000, *, secure_cookies: bool = True, trust_proxy_ip: bool = False) -> AutoCAHTTPServer:
+def create_server(host: str = "127.0.0.1", port: int = 8795, db_path: str = ":memory:", pool_size: int = 2, pbkdf2_iterations: int = DEFAULT_PBKDF2_ITERATIONS, *, secure_cookies: bool = True, trust_proxy_ip: bool = False) -> AutoCAHTTPServer:
     reg = CppEngineRegistry(size_per_period=pool_size)
     reg.warm()
     store = AutoCAStoreV3(db_path=db_path, pbkdf2_iterations=pbkdf2_iterations)

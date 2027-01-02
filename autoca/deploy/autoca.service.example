@@ -8,6 +8,7 @@ Type=simple
 User=autoca
 Group=autoca
 WorkingDirectory=/opt/autoca
+Environment=AUTOCA_TRUST_PROXY_IP=true
 ExecStart=/usr/bin/python3 -I -B /opt/autoca/autoca/run.py --host 127.0.0.1 --port 8795 --db /var/lib/autoca/autoca.db --workers 4
 Restart=on-failure
 RestartSec=3

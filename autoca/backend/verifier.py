@@ -486,8 +486,8 @@ def cross_verify_return(
 
     # BUG-P24-09: Warn clearly when filing_date > due_date while return_type stays ORIGINAL.
     fl_obj = path_a_req.get("filing") if isinstance(path_a_req.get("filing"), dict) else {}
-    fd_str = str(fl_obj.get("filing_date") or "").strip()
-    dd_str = str(fl_obj.get("due_date") or "").strip()
+    fd_str = str(fl_obj.get("filing_date") or cpp_res.get("filing_date") or "").strip()
+    dd_str = str(fl_obj.get("due_date") or cpp_res.get("due_date") or "").strip()
     rt_str = str(fl_obj.get("return_type") or "ORIGINAL").strip().upper()
     if len(fd_str) == 10 and len(dd_str) == 10 and fd_str > dd_str and rt_str == "ORIGINAL":
         classification = {**classification, "filing_type_mismatch": f"filing_date ({fd_str}) > due_date ({dd_str}) while return_type='ORIGINAL'; pass return_type='BELATED' for s.139(4) labeling."}

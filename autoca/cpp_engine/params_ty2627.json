@@ -6,7 +6,10 @@
   "age_ref_year": 2027,
   "default_filing_date": "2027-07-20",
   "default_due_date_non_audit": "2027-07-31",
+  "default_due_date_non_audit_business": "2027-08-31",
   "default_due_date_audit": "2027-10-31",
+  "belated_deadline": "2027-12-31",
+  "revised_deadline": "2028-03-31",
   "fy_end_date": "2027-03-31",
   "budget_notes": [
     "Income-tax Act, 2025 effective 2026-04-01 (536 sections, 23 chapters; unified Tax Year replaces PY/AY).",
@@ -46,6 +49,7 @@
     "hra_metro_bps": 5000,
     "hra_non_metro_bps": 4000,
     "hra_rent_floor_bps": 1000,
+    "hra_metro_cities": ["MUMBAI", "DELHI", "KOLKATA", "CHENNAI", "BENGALURU", "HYDERABAD", "PUNE", "AHMEDABAD"],
     "reading_level": "SECONDARY_SOURCE"
   },
   "house_property": {
@@ -79,11 +83,11 @@
     "ltcg_112_indexed_rate_bps": 2000,
     "vda_115bbh_rate_bps": 3000,
     "buyback_as_capital_gains": true,
-    "cii_fy2526": 376,
+    "cii_fy2526": 384,
     "sec_54_54f_cap": "100000000.00",
     "sec_54ec_cap": "5000000.00",
     "reading_level": "NEEDS_VERIFICATION",
-    "cii_notification": "TY2026-27 CII pending CBDT notification — temporarily reuses FY25-26 CII=376 (NEEDS_VERIFICATION)"
+    "cii_notification": "CII 384 for TY2026-27 (CBDT Notification 85/2026)"
   },
   "other_sources": {
     "family_pension_cap_new": "25000.00",
@@ -182,6 +186,6 @@
     "2006": 122, "2007": 129, "2008": 137, "2009": 148, "2010": 167,
     "2011": 184, "2012": 200, "2013": 220, "2014": 240, "2015": 254,
     "2016": 264, "2017": 272, "2018": 280, "2019": 289, "2020": 301,
-    "2021": 317, "2022": 331, "2023": 348, "2024": 363, "2025": 376
+    "2021": 317, "2022": 331, "2023": 348, "2024": 363, "2025": 376, "2026": 384
   }
 }

@@ -68,6 +68,9 @@ def validate_env(env: dict[str, str], *, allow_public_bind: bool = False) -> lis
     if not workers_s.isdigit() or not (1 <= int(workers_s) <= 64):
         issues.append("AUTOCA_WORKERS must be 1..64")
 
+    if not _flag(env, "AUTOCA_TRUST_PROXY_IP"):
+        issues.append("AUTOCA_TRUST_PROXY_IP must be true behind loopback Nginx so each user gets an isolated rate-limit bucket")
+
     allowed = env.get("AUTOCA_ALLOWED_HOSTS", "")
     if not allowed or "REPLACE_" in allowed or ".invalid" in allowed.lower():
         issues.append("AUTOCA_ALLOWED_HOSTS contains placeholder or .invalid domain")

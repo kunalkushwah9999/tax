@@ -29,6 +29,7 @@ class TestEnvCheck(unittest.TestCase):
             "AUTOCA_PORT": "8795",
             "AUTOCA_WORKERS": "4",
             "AUTOCA_ALLOWED_HOSTS": "app.example.org",
+            "AUTOCA_TRUST_PROXY_IP": "true",
             "AUTOCA_KEK_HEX": kek,
             "LAUNCH_ENABLED": "false",
             "LIVE_FILING_ENABLED": "false",
