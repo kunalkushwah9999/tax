@@ -14,6 +14,8 @@ from typing import Any, Callable
 import zlib
 
 MAX_PDF_BYTES = 5_242_880  # 5 MB
+MAX_IMAGE_BYTES = 5_242_880  # 5 MB
+MAX_IMAGE_DIM_PX = 10_000
 MAX_STREAM_OUT_BYTES = 4_194_304  # 4 MB per FlateDecode stream (anti-zip-bomb)
 MAX_TOTAL_OUT_BYTES = 16_777_216  # 16 MB cumulative extracted text cap
 MAX_OCR_PAGES = 10
@@ -566,4 +568,146 @@ def parse_cas_text(text: str) -> dict[str, Any]:
             "UNTRUSTED summary-level CAS parse — human confirmation required; verify ISIN-level buy dates for 31-Jan-2018 grandfathering and FIFO lot matching.",
             "Missing fields remain null (MISSING_NOT_ZEROED) and are never silently converted to 0.00.",
         ],
+    }
+
+
+def detect_image_format(img_bytes: bytes) -> str | None:
+    """Validate strictly by magic bytes (allows JPEG & PNG only; rejects SVG/HTML/GIF/fake extensions)."""
+    if len(img_bytes) >= 8 and img_bytes[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if len(img_bytes) >= 3 and img_bytes[:3] == b"\xff\xd8\xff":
+        return "jpeg"
+    return None
+
+
+def _png_dimensions(img_bytes: bytes) -> tuple[int, int] | None:
+    if len(img_bytes) >= 24 and img_bytes[:8] == b"\x89PNG\r\n\x1a\n" and img_bytes[12:16] == b"IHDR":
+        w = int.from_bytes(img_bytes[16:20], "big")
+        h = int.from_bytes(img_bytes[20:24], "big")
+        return w, h
+    return None
+
+
+def _default_local_tesseract_image_runner(img_bytes: bytes, fmt: str, *, timeout_s: float = 15.0) -> dict[str, Any]:  # not money
+    """Run local Tesseract OCR directly on a validated JPEG/PNG photo in an auto-cleaned temp dir (zero cloud)."""
+    tesseract = shutil.which("tesseract")
+    if not tesseract:
+        return {"ok": False, "code": "OCR_ENGINE_NOT_INSTALLED", "text": ""}
+    ext = ".png" if fmt == "png" else ".jpg"
+    env = dict(os.environ)
+    env["OMP_THREAD_LIMIT"] = "1"
+    try:
+        with tempfile.TemporaryDirectory(prefix="rtp_img_ocr_") as tmp:
+            img_path = os.path.join(tmp, f"photo{ext}")
+            with open(img_path, "wb") as fh:
+                fh.write(img_bytes)
+            r_tess = subprocess.run(
+                [tesseract, img_path, "stdout", "--psm", "6", "-l", "eng", "tsv"],
+                capture_output=True,
+                timeout=timeout_s,
+                env=env,
+                check=False,
+            )
+            if r_tess.returncode != 0:
+                return {"ok": False, "code": "OCR_EXECUTION_FAILED", "text": ""}
+            parsed = parse_tesseract_tsv(r_tess.stdout.decode("utf-8", errors="ignore"))
+            full_text = parsed["text"]
+            if len(full_text) < 10:
+                return {"ok": False, "code": "OCR_NO_USABLE_TEXT", "text": ""}
+            low_tokens = parsed["low_confidence_tokens"]
+            return {
+                "ok": True,
+                "method": "tesseract_local_ocr",
+                "chars": len(full_text),
+                "text": full_text,
+                "untrusted_ocr_data": True,
+                "human_confirmation_required": True,
+                "auto_applied_to_tax_engine": False,
+                "ocr_word_count": int(parsed["word_count"]),
+                "ocr_avg_confidence": int(parsed["avg_confidence"]),
+                "low_confidence_count": len(low_tokens),
+                "low_confidence_tokens": low_tokens,
+                "warnings": [
+                    "UNTRUSTED LOCAL OCR output — manually verify every number against your original photo before confirming.",
+                ] + ([f"Low-confidence OCR tokens detected ({len(low_tokens)} below {OCR_LOW_CONF_THRESHOLD}% confidence)."] if low_tokens else []),
+            }
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "code": "OCR_TIMEOUT", "text": ""}
+    except OSError:
+        return {"ok": False, "code": "OCR_ENGINE_ERROR", "text": ""}
+
+
+def extract_text_from_image_bytes(
+    img_bytes: bytes,
+    *,
+    enable_ocr: bool | None = None,
+    ocr_runner: Callable[[bytes, str], dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Validate JPG/PNG camera photo safely and run opt-in local Tesseract OCR (never uploads externally)."""
+    fmt = detect_image_format(img_bytes)
+    if fmt is None:
+        return {
+            "ok": False,
+            "code": "NOT_A_SUPPORTED_IMAGE",
+            "message": "Only valid JPEG (.jpg/.jpeg) or PNG (.png) photos are accepted.",
+            "text": "",
+        }
+    if len(img_bytes) > MAX_IMAGE_BYTES:
+        return {
+            "ok": False,
+            "code": "IMAGE_TOO_LARGE",
+            "message": "Photo exceeds 5 MB safety limit. Retake at lower resolution or crop margins.",
+            "text": "",
+        }
+    if fmt == "png":
+        dims = _png_dimensions(img_bytes)
+        if dims is None or dims[0] < 1 or dims[1] < 1:
+            return {"ok": False, "code": "INVALID_PNG_HEADER", "message": "Corrupted PNG image header.", "text": ""}
+        if dims[0] > MAX_IMAGE_DIM_PX or dims[1] > MAX_IMAGE_DIM_PX:
+            return {
+                "ok": False,
+                "code": "IMAGE_DIMENSIONS_TOO_LARGE",
+                "message": f"Photo exceeds {MAX_IMAGE_DIM_PX}×{MAX_IMAGE_DIM_PX} px safety cap.",
+                "text": "",
+            }
+
+    has_ocr = bool(shutil.which("tesseract"))
+    ocr_on = (os.environ.get("AUTOCA_LOCAL_OCR_ENABLED", "false").strip().lower() == "true") if enable_ocr is None else bool(enable_ocr)
+    if not ocr_on and ocr_runner is None:
+        return {
+            "ok": False,
+            "code": "OCR_DISABLED_LOCAL_ONLY",
+            "format": fmt,
+            "ocr_engine_available": has_ocr,
+            "message": "Local offline OCR is disabled on this server (set AUTOCA_LOCAL_OCR_ENABLED=true with Tesseract installed to auto-fill automatically). Photo stays private — verify & enter values manually below.",
+            "text": "",
+        }
+    if ocr_runner is None and not has_ocr:
+        return {
+            "ok": False,
+            "code": "OCR_ENGINE_NOT_INSTALLED",
+            "format": fmt,
+            "ocr_engine_available": False,
+            "message": "Local Tesseract OCR is not installed on this server. Photo stays private (zero cloud upload) — enter values from the photo preview below and click Confirm.",
+            "text": "",
+        }
+    runner = ocr_runner or _default_local_tesseract_image_runner
+    ocr_res = runner(img_bytes, fmt)
+    if isinstance(ocr_res, dict) and ocr_res.get("ok") and len(str(ocr_res.get("text") or "")) >= 10:
+        return {
+            **ocr_res,
+            "format": fmt,
+            "ocr_engine_available": True,
+            "untrusted_ocr_data": True,
+            "human_confirmation_required": True,
+            "auto_applied_to_tax_engine": False,
+        }
+    code = str(ocr_res.get("code") or "OCR_NO_USABLE_TEXT") if isinstance(ocr_res, dict) else "OCR_NO_USABLE_TEXT"
+    return {
+        "ok": False,
+        "code": code,
+        "format": fmt,
+        "ocr_engine_available": has_ocr,
+        "message": "Could not read clear text from this photo. Retake in good light or fill values from the preview below.",
+        "text": "",
     }

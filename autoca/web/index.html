@@ -497,6 +497,40 @@
         </div>
       </div>
 
+      <div class="card mt-md" id="photo-import-card">
+        <h3 id="photo-import-title">Camera / Photo Import (JPG / PNG — Local Only)</h3>
+        <p class="muted" id="photo-import-sub">Snap or upload a photo of Form 16, salary slip, or CAS (max 5 MB, JPG/PNG only). Stays local — zero cloud upload. Every extracted figure pre-fills below for your check before confirming.</p>
+        <div class="grid-3 mt-sm">
+          <div class="field"><label for="file-photo" id="photo-file-lbl">Take Photo / Upload JPG or PNG</label><input id="file-photo" type="file" accept="image/jpeg,image/png" capture="environment"></div>
+          <div class="field">
+            <label for="photo-kind" id="photo-kind-lbl">Document Type</label>
+            <select id="photo-kind">
+              <option value="FORM16" selected>Form 16 / Salary Slip</option>
+              <option value="CAS">CAMS / KFintech MF CAS</option>
+            </select>
+          </div>
+        </div>
+        <div class="action-bar"><button id="btn-extract-photo" type="button" class="btn btn-primary btn-sm">Read Photo &amp; Pre-Fill for Review</button></div>
+        <div id="photo-result" class="mt-sm"></div>
+        <div id="photo-review-gate" class="doc-review-gate hidden mt-sm" role="region" aria-label="Review and confirm pre-filled photo values">
+          <div class="alert alert-warn" id="photo-review-banner">UNVERIFIED DRAFT — All extracted values are pre-filled below. Verify each number against your photo before confirming.</div>
+          <div class="photo-review-layout mt-sm">
+            <div class="photo-preview-box">
+              <img id="photo-preview-img" class="photo-preview-img hidden" alt="Local preview of uploaded tax document photo">
+              <div id="photo-preview-meta" class="muted mono mt-sm"></div>
+            </div>
+            <div class="photo-fields-pane">
+              <div id="photo-fields-grid" class="grid-2"></div>
+            </div>
+          </div>
+          <label class="check-row mt-sm"><input id="photo-confirm-chk" type="checkbox"><span id="photo-confirm-lbl">I checked every value above against my original photo — it is correct.</span></label>
+          <div class="action-bar mt-sm">
+            <button id="btn-photo-confirm-apply" type="button" class="btn btn-primary btn-sm" disabled>Confirm &amp; Apply to Tax Studio</button>
+            <button id="btn-photo-discard" type="button" class="btn btn-secondary btn-sm">Discard / Retake Photo</button>
+          </div>
+        </div>
+      </div>
+
       <div class="card mt-md">
         <h3>Local PDF Extractor (Form 16 / CAMS-KFintech CAS — Zero Cloud Upload)</h3>
         <p class="muted">Runs locally on 127.0.0.1 via Poppler/stdlib FlateDecode (max 5 MB). Password-protected or scanned image PDFs are explicitly flagged — never uploaded externally.</p>

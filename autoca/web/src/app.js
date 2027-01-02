@@ -337,6 +337,7 @@ function loadDemoAis() {
 const PRO_ONLY_TABS = new Set(["optimizer", "planners", "ais", "notice", "gst", "firm"]);
 const revealTimers = new Map();
 let pendingPdfDraft = null;
+let pendingPhotoDraft = null;
 let pendingRevealTarget = null;
 let panRevealTimers = [];
 const triState = { other: "UNSET", ded: "UNSET", special: "UNSET" };
@@ -841,6 +842,172 @@ function bindLocalFileInput(fileId, textId, onLoaded) {
     };
     reader.readAsText(f, "utf-8");
   });
+}
+
+function clearPendingPhotoDraft(resetFile = false) {
+  pendingPhotoDraft = null;
+  const gate = $("photo-review-gate");
+  if (gate) gate.classList.add("hidden");
+  const chk = $("photo-confirm-chk");
+  if (chk) chk.checked = false;
+  const btn = $("btn-photo-confirm-apply");
+  if (btn) btn.disabled = true;
+  const img = $("photo-preview-img");
+  if (img) {
+    img.removeAttribute("src");
+    img.classList.add("hidden");
+  }
+  const meta = $("photo-preview-meta");
+  if (meta) meta.textContent = "";
+  const grid = $("photo-fields-grid");
+  if (grid) {
+    while (grid.firstChild) grid.removeChild(grid.firstChild);
+  }
+  if (resetFile) {
+    const fEl = $("file-photo");
+    if (fEl) fEl.value = "";
+  }
+}
+
+const PHOTO_FORM16_FIELDS = [
+  { key: "gross_salary", label: "Gross Salary (₹)", target: "in-sal-gross", src: ["employer", "gross_salary"] },
+  { key: "perquisites", label: "Perquisites (₹)", target: "in-sal-perq", src: ["employer", "perquisites"] },
+  { key: "basic_plus_da", label: "Basic + DA (₹)", target: "in-sal-basic", src: ["employer", "basic_plus_da"] },
+  { key: "hra_received", label: "HRA Received (₹)", target: "in-sal-hra", src: ["employer", "hra_received"] },
+  { key: "rent_paid", label: "Rent Paid (₹)", target: "in-sal-rent", src: ["employer", "rent_paid"] },
+  { key: "professional_tax", label: "Professional Tax (₹)", target: "in-sal-pt", src: ["employer", "professional_tax"] },
+  { key: "employer_nps_80ccd2", label: "Employer NPS 80CCD(2) (₹)", target: "in-sal-nps2", src: ["employer", "employer_nps_80ccd2"] },
+  { key: "ded_80c", label: "80C Investments (₹)", target: "in-ded-80c", src: ["deductions", "80C"] },
+  { key: "ded_80d", label: "80D Health Insurance (₹)", target: "in-ded-80d", src: ["deductions", "80D"] },
+  { key: "ded_80ccd1b", label: "80CCD(1B) NPS (₹)", target: "in-ded-80ccd1b", src: ["deductions", "80CCD_1B"] },
+  { key: "tds", label: "TDS Deducted (₹)", target: "in-cr-tds", src: ["credits", "tds"] },
+];
+
+const PHOTO_CAS_FIELDS = [
+  { key: "stcg_111a", label: "STCG Equity 111A (₹)", target: "in-cg-111a", src: ["capital_gains", "stcg_111a"] },
+  { key: "ltcg_112a", label: "LTCG Equity 112A (₹)", target: "in-cg-112a", src: ["capital_gains", "ltcg_112a"] },
+  { key: "ltcg_112_no_index", label: "LTCG Debt / Other 112 (₹)", target: "in-cg-112", src: ["capital_gains", "ltcg_112_no_index"] },
+  { key: "dividends", label: "Dividends / IDCW (₹)", target: "in-os-div", src: ["other_sources", "dividends"] },
+  { key: "tds", label: "TDS Deducted (₹)", target: "in-cr-tds", src: ["credits", "tds"] },
+];
+
+function renderPhotoReviewFields(kind, imp) {
+  const grid = $("photo-fields-grid");
+  if (!grid) return;
+  while (grid.firstChild) grid.removeChild(grid.firstChild);
+  const specs = kind === "CAS" ? PHOTO_CAS_FIELDS : PHOTO_FORM16_FIELDS;
+  for (const sp of specs) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const lbl = document.createElement("label");
+    lbl.setAttribute("for", `photo-fld-${sp.key}`);
+    lbl.textContent = sp.label;
+    const inp = document.createElement("input");
+    inp.id = `photo-fld-${sp.key}`;
+    inp.type = "text";
+    inp.inputMode = "decimal";
+    inp.autocomplete = "off";
+    inp.dataset.photoTarget = sp.target;
+    const val = imp && imp[sp.src[0]] ? imp[sp.src[0]][sp.src[1]] : null;
+    if (val != null && String(val).trim() !== "") {
+      inp.value = String(val).trim();
+    } else {
+      inp.value = "";
+      inp.placeholder = "Missing — verify photo";
+    }
+    wrap.appendChild(lbl);
+    wrap.appendChild(inp);
+    grid.appendChild(wrap);
+  }
+}
+
+function applyConfirmedPhotoDraft() {
+  if (!pendingPhotoDraft || !$("photo-confirm-chk")?.checked) return;
+  const grid = $("photo-fields-grid");
+  if (!grid) return;
+  const moneyRx = /^\d+(?:\.\d{1,2})?$/;
+  const updates = [];
+  const inputs = grid.querySelectorAll("input[data-photo-target]");
+  for (const inp of inputs) {
+    const raw = inp.value.trim().replaceAll(",", "");
+    if (!raw) continue;
+    if (!moneyRx.test(raw)) {
+      renderError($("photo-result"), `Invalid amount format: ${raw}. Use non-negative numbers (max 2 decimals).`);
+      inp.focus();
+      return;
+    }
+    updates.push({ target: inp.dataset.photoTarget, value: raw });
+  }
+  if (updates.length === 0) {
+    renderError($("photo-result"), "Enter or extract at least one value before confirming.");
+    return;
+  }
+  for (const u of updates) {
+    const el = $(u.target);
+    if (el) el.value = u.value;
+    if (u.target === "in-sal-gross" && $("easy-income")) $("easy-income").value = u.value;
+    if (u.target === "in-ded-80c" && $("easy-invest")) $("easy-invest").value = u.value;
+    if (u.target === "in-cr-tds" && $("easy-tds")) $("easy-tds").value = u.value;
+  }
+  clearPendingPhotoDraft(true);
+  const resEl = $("photo-result");
+  if (resEl) {
+    resEl.textContent = `Confirmed & applied ${updates.length} field(s) to Tax Studio. Calculating updated draft...`;
+    resEl.className = "alert alert-ok";
+  }
+  if (typeof runCompute === "function") runCompute();
+}
+
+async function runPhotoExtract() {
+  try {
+    clearPendingPhotoDraft();
+    const kind = $("photo-kind").value;
+    const fEl = $("file-photo");
+    if (!fEl || !fEl.files || !fEl.files[0]) {
+      throw new Error("Take a photo or choose a JPG/PNG file first.");
+    }
+    const f = fEl.files[0];
+    if (f.size > 5_242_880) throw new Error("Photo exceeds 5 MB safety limit.");
+    const okMime = f.type === "image/jpeg" || f.type === "image/png" || /\.(jpe?g|png)$/i.test(f.name || "");
+    if (!okMime) throw new Error("Only JPG/JPEG or PNG photos are supported.");
+    const dataUrl = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || ""));
+      r.onerror = () => reject(new Error("Could not read photo file."));
+      r.readAsDataURL(f);
+    });
+    const res = await apiJson("POST", "/api/v2/import/document-image", {
+      doc_kind: kind,
+      image_base64: dataUrl,
+    });
+    pendingPhotoDraft = { kind, method: res.extract_method, ocrAvailable: Boolean(res.ocr_available) };
+    const img = $("photo-preview-img");
+    if (img) {
+      img.src = dataUrl;
+      img.classList.remove("hidden");
+    }
+    const meta = $("photo-preview-meta");
+    if (meta) {
+      const kb = Math.max(1, Math.round(f.size / 1024));
+      meta.textContent = `${res.image_format ? String(res.image_format).toUpperCase() : "IMG"} · ${kb} KB · ${res.extract_method}`;
+    }
+    renderPhotoReviewFields(kind, res.imported || {});
+    const resEl = $("photo-result");
+    if (res.extract_method === "tesseract_local_ocr") {
+      const conf = res.ocr_avg_confidence ?? "?";
+      const low = res.low_confidence_count ?? 0;
+      if (resEl) {
+        resEl.textContent = `Pre-filled from local OCR (avg confidence ${conf}%, low-confidence tokens: ${low}). Verify every field below and tick Confirm.`;
+        resEl.className = "alert alert-warn";
+      }
+    } else if (resEl) {
+      resEl.textContent = res.message || "Local OCR is not enabled on this server. Your photo stays private — verify & enter values below, then click Confirm.";
+      resEl.className = "alert alert-warn";
+    }
+    if ($("photo-review-gate")) $("photo-review-gate").classList.remove("hidden");
+  } catch (err) {
+    renderError($("photo-result"), err.message);
+  }
 }
 
 function clearPendingPdfDraft() {
@@ -1575,6 +1742,15 @@ function applyLang(s) {
   if ($("pdf-confirm-lbl") && s.pdfConfirmLbl) $("pdf-confirm-lbl").textContent = s.pdfConfirmLbl;
   if ($("btn-pdf-confirm-apply") && s.pdfConfirmBtn) $("btn-pdf-confirm-apply").textContent = s.pdfConfirmBtn;
   if ($("btn-pdf-discard") && s.pdfDiscardBtn) $("btn-pdf-discard").textContent = s.pdfDiscardBtn;
+  if ($("photo-import-title") && s.photoImportTitle) $("photo-import-title").textContent = s.photoImportTitle;
+  if ($("photo-import-sub") && s.photoImportSub) $("photo-import-sub").textContent = s.photoImportSub;
+  if ($("photo-file-lbl") && s.photoFileLbl) $("photo-file-lbl").textContent = s.photoFileLbl;
+  if ($("photo-kind-lbl") && s.photoKindLbl) $("photo-kind-lbl").textContent = s.photoKindLbl;
+  if ($("btn-extract-photo") && s.photoExtractBtn) $("btn-extract-photo").textContent = s.photoExtractBtn;
+  if ($("photo-review-banner") && s.photoReviewBanner) $("photo-review-banner").textContent = s.photoReviewBanner;
+  if ($("photo-confirm-lbl") && s.photoConfirmLbl) $("photo-confirm-lbl").textContent = s.photoConfirmLbl;
+  if ($("btn-photo-confirm-apply") && s.photoConfirmBtn) $("btn-photo-confirm-apply").textContent = s.photoConfirmBtn;
+  if ($("btn-photo-discard") && s.photoDiscardBtn) $("btn-photo-discard").textContent = s.photoDiscardBtn;
   if ($("privacy-facts-title") && s.privacyFactsTitle) $("privacy-facts-title").textContent = s.privacyFactsTitle;
   if ($("privacy-facts-sub") && s.privacyFactsSub) $("privacy-facts-sub").textContent = s.privacyFactsSub;
   if ($("pf-lbl-storage") && s.pfStorage) $("pf-lbl-storage").textContent = s.pfStorage;
@@ -1850,6 +2026,15 @@ async function init() {
   $("btn-run-notice").addEventListener("click", runNotice);
   $("btn-draft-reply").addEventListener("click", runNoticeDraftReply);
   $("btn-import-ais").addEventListener("click", runAisImport);
+  if ($("btn-extract-photo")) $("btn-extract-photo").addEventListener("click", runPhotoExtract);
+  if ($("photo-confirm-chk")) {
+    $("photo-confirm-chk").addEventListener("change", () => {
+      if ($("btn-photo-confirm-apply")) $("btn-photo-confirm-apply").disabled = !$("photo-confirm-chk").checked;
+    });
+  }
+  if ($("btn-photo-confirm-apply")) $("btn-photo-confirm-apply").addEventListener("click", applyConfirmedPhotoDraft);
+  if ($("btn-photo-discard")) $("btn-photo-discard").addEventListener("click", () => clearPendingPhotoDraft(true));
+  window.addEventListener("pagehide", () => clearPendingPhotoDraft(true));
   $("btn-extract-pdf").addEventListener("click", runPdfExtract);
   if ($("pdf-confirm-chk")) {
     $("pdf-confirm-chk").addEventListener("change", () => {
