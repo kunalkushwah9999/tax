@@ -94,7 +94,15 @@ def validate_params(params: dict[str, Any]) -> dict[str, Any]:
     period = str(params.get("period") or "")
     if not PERIOD_RE.fullmatch(period):
         errors.append(f"period must match FY20XX-YY or TY20XX-YY, got {period!r}")
-    for dk in ("fy_end_date", "default_filing_date", "default_due_date_non_audit", "default_due_date_audit"):
+    for dk in (
+        "fy_end_date",
+        "default_filing_date",
+        "default_due_date_non_audit",
+        "default_due_date_non_audit_business",
+        "default_due_date_audit",
+        "belated_deadline",
+        "revised_deadline",
+    ):
         dv = params.get(dk)
         if dv is not None:
             if not isinstance(dv, str) or not ISO_DATE_RE.fullmatch(dv):
@@ -247,7 +255,15 @@ def scaffold_next_period(
     out["assessment_year"] = f"Unified Tax Year {start_y}-{end_yy}" if m_new.group(1) == "TY" else f"AY {start_y + 1}-{int(end_yy) + 1:02d}"
     if _is_nonneg_int(out.get("age_ref_year")):
         out["age_ref_year"] = int(out["age_ref_year"]) + delta_y
-    for dk in ("default_filing_date", "default_due_date_non_audit", "default_due_date_audit", "fy_end_date"):
+    for dk in (
+        "default_filing_date",
+        "default_due_date_non_audit",
+        "default_due_date_non_audit_business",
+        "default_due_date_audit",
+        "belated_deadline",
+        "revised_deadline",
+        "fy_end_date",
+    ):
         if isinstance(out.get(dk), str) and ISO_DATE_RE.fullmatch(out[dk]):
             out[dk] = _bump_iso_year(out[dk], delta_y)
     if overrides:

@@ -43,6 +43,46 @@ let computeSeq = 0;
 let easyRole = "salaried";
 let isEasyMode = true;
 let isPrivacyHidden = false;
+let serverDateIst = "";
+let periodDeadlines = {};
+let dueDateManual = false;
+
+function safePaise(id) {
+  const node = $(id);
+  if (!node) return 0n;
+  try {
+    return toPaiseBigInt(cleanMoney(node.value) || "0.00");
+  } catch {
+    return 0n;
+  }
+}
+
+function deriveDueDateForForm(period) {
+  const pdl = periodDeadlines[period] || {};
+  const adDig = safePaise("in-biz-ad-dig");
+  const adCash = safePaise("in-biz-ad-cash");
+  const adaGr = safePaise("in-biz-ada-gr");
+  const adaCash = safePaise("in-biz-ada-cash");
+  const fnoTurn = safePaise("in-biz-fno-turn");
+  const fnoProf = safePaise("in-biz-fno-prof");
+  const specProf = safePaise("in-biz-spec");
+  const regProf = safePaise("in-biz-reg");
+  const hasBiz = (adDig + adCash + adaGr + adaCash + fnoTurn) > 0n || fnoProf !== 0n || specProf !== 0n || regProf !== 0n;
+  if (!hasBiz) return pdl.default_due_date_non_audit || "";
+  const adTot = adDig + adCash;
+  const adAudit = adTot > 3000000000n || (adTot > 2000000000n && adCash * 10000n > adTot * 500n);
+  const adaAudit = adaGr > 750000000n || (adaGr > 500000000n && adaCash * 10000n > adaGr * 500n);
+  const fnoAudit = fnoTurn > 10000000000n;
+  if (adAudit || adaAudit || fnoAudit) return pdl.default_due_date_audit || "";
+  return pdl.default_due_date_non_audit_business || pdl.default_due_date_non_audit || "";
+}
+
+function updateAutoDueDate() {
+  if (dueDateManual) return;
+  const dd = deriveDueDateForForm(activePeriod());
+  const el = $("in-due-date");
+  if (el && dd) el.value = dd;
+}
 
 function maskEmailDisplay(email) {
   const s = String(email || "").trim();
@@ -91,7 +131,7 @@ function collectPayload() {
       basic_plus_da: moneyField("in-sal-basic"),
       hra_received: moneyField("in-sal-hra"),
       rent_paid: moneyField("in-sal-rent"),
-      metro_city: Boolean($("in-sal-metro").checked),
+      city: $("in-sal-city").value,
       professional_tax: moneyField("in-sal-pt"),
       employer_nps_80ccd2: moneyField("in-sal-nps2"),
       employer_type: $("in-emp-type").value,
@@ -105,7 +145,7 @@ function collectPayload() {
       basic_plus_da: moneyField("in-sal2-basic"),
       hra_received: moneyField("in-sal2-hra"),
       rent_paid: moneyField("in-sal2-rent"),
-      metro_city: Boolean($("in-sal2-metro").checked),
+      city: $("in-sal2-city").value,
       professional_tax: moneyField("in-sal2-pt"),
       employer_nps_80ccd2: moneyField("in-sal2-nps2"),
       employer_type: $("in-sal2-emp-type").value,
@@ -150,7 +190,7 @@ function collectPayload() {
     filing: {
       return_type: $("in-filing-type").value,
       filing_date: $("in-filing-date").value.trim(),
-      due_date: $("in-due-date").value.trim(),
+      due_date: dueDateManual ? $("in-due-date").value.trim() : "",
     },
     employers: emps,
     house_properties: hps,
@@ -230,8 +270,9 @@ function applyPayloadToForm(p, label) {
   $("in-dob").value = p.taxpayer?.dob || "1995-06-15";
   $("in-residency").value = p.taxpayer?.residency || "ROR";
   $("in-filing-type").value = p.filing?.return_type || "ORIGINAL";
-  $("in-filing-date").value = p.filing?.filing_date || "2026-07-15";
-  $("in-due-date").value = p.filing?.due_date || "2026-07-31";
+  $("in-filing-date").value = p.filing?.filing_date || serverDateIst || "";
+  dueDateManual = Boolean(p.filing?.due_date);
+  $("in-due-date").value = p.filing?.due_date || "";
   const e = (p.employers || [])[0] || {};
   $("in-sal-gross").value = e.gross_salary || "0.00";
   $("in-sal-basic").value = e.basic_plus_da || "0.00";
@@ -241,7 +282,7 @@ function applyPayloadToForm(p, label) {
   $("in-sal-pt").value = e.professional_tax || "0.00";
   $("in-sal-nps2").value = e.employer_nps_80ccd2 || "0.00";
   $("in-emp-type").value = e.employer_type || "PRIVATE";
-  $("in-sal-metro").checked = Boolean(e.metro_city);
+  $("in-sal-city").value = e.city || (e.metro_city ? "MUMBAI" : "OTHER");
   const e2 = (p.employers || [])[1] || {};
   $("in-sal2-gross").value = e2.gross_salary || "0.00";
   $("in-sal2-basic").value = e2.basic_plus_da || "0.00";
@@ -251,7 +292,7 @@ function applyPayloadToForm(p, label) {
   $("in-sal2-pt").value = e2.professional_tax || "0.00";
   $("in-sal2-nps2").value = e2.employer_nps_80ccd2 || "0.00";
   $("in-sal2-emp-type").value = e2.employer_type || "PRIVATE";
-  $("in-sal2-metro").checked = Boolean(e2.metro_city);
+  $("in-sal2-city").value = e2.city || (e2.metro_city ? "MUMBAI" : "OTHER");
   const bf = p.brought_forward_losses || {};
   $("in-bf-hp").value = bf.hp_loss || "0.00";
   $("in-bf-biz").value = bf.business_loss || "0.00";
@@ -289,6 +330,7 @@ function applyPayloadToForm(p, label) {
   $("in-biz-fno-turn").value = b.fno_turnover || "0.00";
   $("in-biz-spec").value = b.speculative_net_profit || "0.00";
   $("in-biz-reg").value = b.regular_net_profit || "0.00";
+  if (!dueDateManual) updateAutoDueDate();
   const os = p.other_sources || {};
   $("in-os-sav").value = os.interest_savings || "0.00";
   $("in-os-fd").value = os.interest_deposits || "0.00";
@@ -474,6 +516,9 @@ async function runCompute() {
     const bundle = await apiJson("POST", "/api/v2/compute", { period: activePeriod(), return_data: payload });
     if (seq !== computeSeq) return; // Discard stale slower response
     lastBundle = bundle;
+    if (!dueDateManual && bundle.engine_result?.due_date && $("in-due-date")) {
+      $("in-due-date").value = bundle.engine_result.due_date;
+    }
     renderHeroCard($("hero-card"), bundle);
     const hc = $("hero-card");
     if (hc) {
@@ -578,7 +623,7 @@ async function runForm16Import() {
     $("in-sal-basic").value = e.basic_plus_da;
     $("in-sal-hra").value = e.hra_received;
     $("in-sal-rent").value = e.rent_paid;
-    $("in-sal-metro").checked = Boolean(e.metro_city);
+    $("in-sal-city").value = e.city || (e.metro_city ? "MUMBAI" : "OTHER");
     $("in-sal-pt").value = e.professional_tax;
     $("in-sal-nps2").value = e.employer_nps_80ccd2;
     $("in-ded-80c").value = imp.deductions["80C"];
@@ -2221,7 +2266,21 @@ async function init() {
   }
   updateAllEasyHints();
   $("lang-btn").addEventListener("click", () => applyLang(toggleLang()));
-  $("period-select").addEventListener("change", () => { runCompute(); runCtc(); });
+  $("period-select").addEventListener("change", () => {
+    dueDateManual = false;
+    updateAutoDueDate();
+    runCompute();
+    runCtc();
+  });
+  $("in-due-date")?.addEventListener("input", () => {
+    dueDateManual = Boolean($("in-due-date").value.trim());
+  });
+  for (const bid of [
+    "in-biz-ad-dig", "in-biz-ad-cash", "in-biz-ada-gr", "in-biz-ada-cash",
+    "in-biz-fno-prof", "in-biz-fno-turn", "in-biz-spec", "in-biz-reg",
+  ]) {
+    $(bid)?.addEventListener("input", updateAutoDueDate);
+  }
   $("tax-form").addEventListener("submit", (e) => { e.preventDefault(); runCompute(); });
   $("btn-dual-verify").addEventListener("click", runDualEngineCheck);
   $("btn-run-dag").addEventListener("click", runDagTrace);
@@ -3022,6 +3081,8 @@ async function runTriageBatch() {
 
   const [pData, dData] = await Promise.all([apiJson("GET", "/api/v2/presets"), apiJson("GET", "/api/v2/import/demos")]);
   demoCsvs = dData;
+  serverDateIst = pData.server_date_ist || "";
+  periodDeadlines = pData.period_deadlines || {};
   presets = pData.presets || [];
   const host = $("preset-buttons");
   for (const pr of presets) {

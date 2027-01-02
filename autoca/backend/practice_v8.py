@@ -18,7 +18,8 @@ def build_compliance_calendar(period: str = "FY2025-26") -> list[dict[str, str]]
     return [
         {"due_date": f"{yr}-06-15", "category": "ADVANCE_TAX", "title": "Advance Tax Q1 (15% cumulative)", "applies_to": "Net tax ≥ ₹10,000 (non-44AD/ADA)"},
         {"due_date": f"{yr}-07-31", "category": "TDS", "title": "TDS Return Q1 (24Q / 26Q / 27Q)", "applies_to": "All deductors"},
-        {"due_date": f"{yr}-07-31", "category": "ITR", "title": f"Prior Year Non-Audit ITR Due Date ({prior_note})", "applies_to": "Salaried, ITR-1/2/4"},
+        {"due_date": f"{yr}-07-31", "category": "ITR", "title": f"Prior Year Non-Audit ITR Due Date ({prior_note})", "applies_to": "Salaried, ITR-1/2 (non-business)"},
+        {"due_date": f"{yr}-08-31", "category": "ITR", "title": f"Prior Year Non-Audit Business/Profession ITR ({prior_note}, FA 2026)", "applies_to": "44AD/44ADA / non-audit business"},
         {"due_date": f"{yr}-09-15", "category": "ADVANCE_TAX", "title": "Advance Tax Q2 (45% cumulative)", "applies_to": "Net tax ≥ ₹10,000"},
         {"due_date": f"{yr}-09-30", "category": "AUDIT", "title": "Tax Audit Report Form 3CA/3CB-3CD (s.44AB)", "applies_to": "Audit-liable businesses"},
         {"due_date": f"{yr}-10-31", "category": "TDS", "title": "TDS Return Q2 (24Q / 26Q / 27Q)", "applies_to": "All deductors"},

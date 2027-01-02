@@ -544,11 +544,15 @@ struct Params {
     int64_t age_ref_year = 2026;
     std::string default_filing_date = "2026-07-20";
     std::string default_due_non_audit = "2026-07-31";
+    std::string default_due_non_audit_biz = "2026-08-31";
     std::string default_due_audit = "2026-10-31";
+    std::string belated_deadline = "2026-12-31";
+    std::string revised_deadline = "2027-03-31";
     std::string fy_end_date = "2026-03-31";
     // Salary
     i128 std_ded_new = 0, std_ded_old = 0, pt_cap_old = 0;
     int64_t hra_metro_bps = 0, hra_non_metro_bps = 0, hra_rent_floor_bps = 0;
+    std::vector<std::string> hra_metro_cities = {"MUMBAI", "DELHI", "KOLKATA", "CHENNAI"};
     // House property
     int64_t hp_std_ded_bps = 0;
     i128 hp_sop_enh = 0, hp_sop_basic = 0, hp_inter_cap_old = 0, hp_inter_cap_new = 0;
@@ -620,9 +624,12 @@ static bool load_params_file(const std::string& path, Params& p, std::string& er
     p.act = root.get_str("act", "ITA_1961");
     p.age_ref_year = root.get_int("age_ref_year", 2026);
     p.default_filing_date = root.get_str("default_filing_date", "2026-07-20");
-    p.default_due_non_audit = root.get_str("default_due_date_non_audit", "2026-07-31");
-    p.default_due_audit = root.get_str("default_due_date_audit", "2026-10-31");
-    p.fy_end_date = root.get_str("fy_end_date", "2026-03-31");
+    p.default_due_non_audit = root.get_str("default_due_date_non_audit", std::to_string(p.age_ref_year) + "-07-31");
+    p.default_due_non_audit_biz = root.get_str("default_due_date_non_audit_business", std::to_string(p.age_ref_year) + "-08-31");
+    p.default_due_audit = root.get_str("default_due_date_audit", std::to_string(p.age_ref_year) + "-10-31");
+    p.belated_deadline = root.get_str("belated_deadline", std::to_string(p.age_ref_year) + "-12-31");
+    p.revised_deadline = root.get_str("revised_deadline", std::to_string(p.age_ref_year + 1) + "-03-31");
+    p.fy_end_date = root.get_str("fy_end_date", std::to_string(p.age_ref_year) + "-03-31");
 
     const JsonVal* sal = root.get("salary");
     const JsonVal* hp = root.get("house_property");
@@ -644,6 +651,18 @@ static bool load_params_file(const std::string& path, Params& p, std::string& er
     p.hra_metro_bps = sal->get_int("hra_metro_bps");
     p.hra_non_metro_bps = sal->get_int("hra_non_metro_bps");
     p.hra_rent_floor_bps = sal->get_int("hra_rent_floor_bps");
+    if (const JsonVal* hmc = sal->get("hra_metro_cities"); hmc && hmc->is_arr() && !hmc->aval.empty()) {
+        p.hra_metro_cities.clear();
+        for (const auto& c : hmc->aval) {
+            if (!c.is_str()) continue;
+            std::string cu;
+            cu.reserve(c.sval.size());
+            for (unsigned char ch : c.sval) {
+                cu.push_back((ch >= 'a' && ch <= 'z') ? static_cast<char>(ch - 'a' + 'A') : static_cast<char>(ch));
+            }
+            if (!cu.empty()) p.hra_metro_cities.push_back(cu);
+        }
+    }
 
     p.hp_std_ded_bps = hp->get_int("standard_deduction_bps");
     if (!hp->get_money("sop_interest_cap_enhanced_old", p.hp_sop_enh, err, true) ||
@@ -942,6 +961,10 @@ struct RegimeResult {
     bool bfla_blocked_belated = false;
     bool audit_44ab_required = false;
     bool form_10iea_required = false;
+    std::string filing_date;
+    std::string due_date;
+    bool is_belated = false;
+    std::string filing_window_status = "TIMELY";
     std::vector<WorkingStep> workings;
 };
 
@@ -952,6 +975,10 @@ struct EngineOutput {
     std::string residency;
     std::string age_cat;
     std::string filing_type;
+    std::string filing_date;
+    std::string due_date;
+    bool is_belated = false;
+    std::string filing_window_status = "TIMELY";
     std::string itr_form;
     std::vector<std::string> itr_reasons;
     std::string cheaper_regime;
@@ -1010,6 +1037,19 @@ static bool compute_one_regime(
             if (et == "CENTRAL_GOVT" || et == "STATE_GOVT") is_govt_emp = true;
             if (!is_new && hra > 0 && rent > 0 && bas > 0) {
                 bool metro = emp.get_bool("metro_city", false);
+                std::string city_raw = emp.get_str("city", "");
+                if (!city_raw.empty()) {
+                    std::string cu;
+                    cu.reserve(city_raw.size());
+                    for (unsigned char ch : city_raw) {
+                        cu.push_back((ch >= 'a' && ch <= 'z') ? static_cast<char>(ch - 'a' + 'A') : static_cast<char>(ch));
+                    }
+                    if (cu == "BANGALORE") cu = "BENGALURU";
+                    else if (cu == "BOMBAY") cu = "MUMBAI";
+                    else if (cu == "CALCUTTA") cu = "KOLKATA";
+                    else if (cu == "MADRAS") cu = "CHENNAI";
+                    metro = (std::find(p.hra_metro_cities.begin(), p.hra_metro_cities.end(), cu) != p.hra_metro_cities.end());
+                }
                 i128 r1 = hra;
                 i128 r2 = clamp0(rent - mul_bps(bas, p.hra_rent_floor_bps, false));
                 i128 r3 = mul_bps(bas, metro ? p.hra_metro_bps : p.hra_non_metro_bps, false);
@@ -1444,6 +1484,8 @@ static bool compute_one_regime(
     i128 c80c = 0, c80ccd1b = 0, c80ccd2 = total_emp_nps, c80d_s = 0, c80d_p = 0, c80d_prev = 0;
     i128 c80e = 0, c80eeb = 0, c80g_100 = 0, c80g_50 = 0, c80g_100_lim = 0, c80g_50_lim = 0;
     i128 c80g_cash = 0, c80gg_rent = 0, c80ddb = 0, c80u_amt = 0, c80dd_amt = 0;
+    bool used_80g_list = false;
+    int64_t c80g_cash_disallowed_count = 0;
     bool self_senior = (age_cat == "SENIOR" || age_cat == "SUPER_SENIOR");
     bool parents_senior = false, severe_dis = false, ddb_senior = self_senior;
     if (const JsonVal* ded = req.get("deductions"); ded && ded->is_obj()) {
@@ -1465,6 +1507,67 @@ static bool compute_one_regime(
             !ded->get_money("80DDB", c80ddb, err) ||
             !ded->get_money("80U", c80u_amt, err) ||
             !ded->get_money("80DD", c80dd_amt, err)) return false;
+        if (const JsonVal* dlist = ded->get("80G_donations"); dlist && !dlist->is_null()) {
+            if (!dlist->is_arr()) {
+                err = "deductions.80G_donations must be an array";
+                return false;
+            }
+            bool has_legacy_80g = (c80g_100 > 0 || c80g_50 > 0 || c80g_100_lim > 0 || c80g_50_lim > 0 || c80g_cash > 0);
+            if (has_legacy_80g && !dlist->aval.empty()) {
+                err = "Specify either deductions.80G_donations list or legacy 80G_* scalar fields, not both";
+                return false;
+            }
+            if (!dlist->aval.empty()) {
+                used_80g_list = true;
+            }
+            auto to_upper_mode = [](std::string_view sv) -> std::string {
+                std::string out;
+                out.reserve(sv.size());
+                for (unsigned char ch : sv) {
+                    if (ch >= 'a' && ch <= 'z') out.push_back(static_cast<char>(ch - 'a' + 'A'));
+                    else out.push_back(static_cast<char>(ch));
+                }
+                return out;
+            };
+            auto is_non_cash_mode = [](std::string_view m) -> bool {
+                return m == "BANK" || m == "BANK_TRANSFER" || m == "UPI" || m == "CHEQUE" ||
+                       m == "DD" || m == "DRAFT" || m == "CARD" || m == "CREDIT_CARD" ||
+                       m == "DEBIT_CARD" || m == "NEFT" || m == "RTGS" || m == "IMPS" ||
+                       m == "ELECTRONIC" || m == "ONLINE" || m == "NETBANKING";
+            };
+            for (const auto& item : dlist->aval) {
+                if (!item.is_obj()) {
+                    err = "Each deductions.80G_donations entry must be an object";
+                    return false;
+                }
+                std::string bucket = item.get_str("bucket", "");
+                std::string mode_u = to_upper_mode(item.get_str("payment_mode", ""));
+                i128 amt = 0;
+                if (!item.get_money("amount", amt, err, true)) return false;
+                if (amt < 0) {
+                    err = "deductions.80G_donations[].amount cannot be negative";
+                    return false;
+                }
+                bool is_cash = (mode_u == "CASH");
+                if (!is_cash && !is_non_cash_mode(mode_u)) {
+                    err = "Invalid deductions.80G_donations[].payment_mode: " + mode_u;
+                    return false;
+                }
+                if (bucket != "80G_100_unlimited" && bucket != "80G_50_unlimited" &&
+                    bucket != "80G_100_limited" && bucket != "80G_50_limited") {
+                    err = "Invalid deductions.80G_donations[].bucket: " + bucket;
+                    return false;
+                }
+                if (is_cash && amt > p.cash_80g_lim) {
+                    c80g_cash_disallowed_count++;
+                    continue; // s.80G(5D): entire donation disallowed when paid in cash > Rs 2,000
+                }
+                if (bucket == "80G_100_unlimited") c80g_100 += amt;
+                else if (bucket == "80G_50_unlimited") c80g_50 += amt;
+                else if (bucket == "80G_100_limited") c80g_100_lim += amt;
+                else c80g_50_lim += amt;
+            }
+        }
         if (nps2_ov > 0) c80ccd2 += nps2_ov;
         parents_senior = ded->get_bool("parents_senior", false);
         severe_dis = ded->get_bool("severe_disability", false);
@@ -1522,9 +1625,24 @@ static bool compute_one_regime(
         i128 pre_via = res.ded_80c + res.ded_80ccd1b + res.ded_80ccd2 + res.ded_80d +
                        res.ded_80e + res.ded_80eeb + res.ded_80ddb + res.ded_80u_dd + res.ded_80tta_ttb;
         i128 ati = clamp0(gti_normal - pre_via);
-        // 80G (disallow cash > Rs 2,000!)
-        if (c80g_cash > p.cash_80g_lim) {
-            warnings.push_back("80G cash donation above Rs 2,000 disallowed under s.80G(5D).");
+        // 80G (s.80G(5D): disallow cash > Rs 2,000 per donation)
+        if (used_80g_list) {
+            if (c80g_cash_disallowed_count > 0) {
+                warnings.push_back("80G cash donation above Rs 2,000 disallowed under s.80G(5D) (per-donation entry rejected).");
+            }
+        } else if (c80g_cash > p.cash_80g_lim) {
+            i128 rem_cash = c80g_cash;
+            auto peel_cash = [&](i128& b) {
+                i128 take = min128(rem_cash, max128(0, b));
+                b -= take;
+                rem_cash -= take;
+            };
+            // Fail-closed for legacy scalar input: peel cash from highest-benefit buckets first.
+            peel_cash(c80g_100);
+            peel_cash(c80g_100_lim);
+            peel_cash(c80g_50);
+            peel_cash(c80g_50_lim);
+            warnings.push_back("80G cash donation above Rs 2,000 disallowed under s.80G(5D). Provide deductions.80G_donations list with per-donation amount and payment_mode for exact treatment.");
         }
         i128 q_limit = mul_bps(ati, 1000, false); // 10% of ATI
         i128 g100l = min128(max128(0, c80g_100_lim), q_limit);
@@ -1605,26 +1723,38 @@ static bool compute_one_regime(
         add_w("s.111A/112/112A/115BB*", "s.194-198", "Special-rate tax (CG / VDA / Winnings)", res.special_rate_tax);
     }
 
-    // 13. REBATE u/s 87A & MARGINAL RELIEF (Finance Act 2025: excluded from special-rate income!)
+    // 13. REBATE u/s 87A & MARGINAL RELIEF
+    // Threshold (Rs 12L new / Rs 5L old) applies to TOTAL income (res.ti_rounded), including CG/special-rate heads.
+    // Finance Act 2025 excludes all special-rate tax in NEW regime; OLD regime excludes ONLY s.112A tax per s.112A(6).
     if (is_resident) {
         i128 reb_lim = is_new ? p.reb_new_lim : p.reb_old_lim;
         i128 reb_max = is_new ? p.reb_new_max : p.reb_old_max;
-        if (ti_normal <= reb_lim) {
-            res.rebate_87a = min128(res.slab_tax, reb_max);
-            if (res.rebate_87a > 0 && res.special_rate_tax > 0) {
+        i128 reb_tax_base = is_new ? res.slab_tax : clamp0(res.slab_tax + res.special_rate_tax - res.tax_112a);
+        if (res.ti_rounded <= reb_lim) {
+            res.rebate_87a = min128(reb_tax_base, reb_max);
+            if (is_new && res.rebate_87a > 0 && res.special_rate_tax > 0) {
                 warnings.push_back("Finance Act 2025: s.87A rebate applies only to normal slab tax, NOT special-rate CG/VDA/winnings.");
+            } else if (!is_new && res.rebate_87a > 0 && res.tax_112a > 0) {
+                warnings.push_back("Old regime: s.87A rebate excludes LTCG u/s 112A tax (s.112A(6)); STCG 111A and LTCG 112 remain eligible.");
+            }
+            if (!is_new && res.rebate_87a > 0 && (res.tax_vda + res.tax_115bb + res.tax_115bbj) > 0) {
+                warnings.push_back("NEEDS_VERIFICATION (R-LIAB-17): Old-regime s.87A eligibility against VDA (115BBH) / winnings (115BB/115BBJ) should be confirmed against official ITD utility.");
             }
         } else if (is_new) {
-            i128 excess = ti_normal - reb_lim;
+            i128 excess = res.ti_rounded - reb_lim;
             if (res.slab_tax > excess) {
                 res.marginal_relief_87a = res.slab_tax - excess;
+                if (res.special_rate_tax > 0) {
+                    warnings.push_back("NEEDS_VERIFICATION (s.87A proviso): NEW regime marginal relief with special-rate income uses total income excess over Rs 12L against normal slab tax; confirm against official ITD calculator.");
+                }
             }
         }
-        if (res.rebate_87a > 0) add_w("s.87A", "s.156", "Rebate u/s 87A (normal income)", -res.rebate_87a);
+        if (res.rebate_87a > 0) add_w("s.87A", "s.156", is_new ? "Rebate u/s 87A (normal income)" : "Rebate u/s 87A (excl. s.112A)", -res.rebate_87a);
         if (res.marginal_relief_87a > 0) add_w("s.87A(proviso)", "s.156", "Marginal relief u/s 87A", -res.marginal_relief_87a);
     }
-    i128 normal_tax_after_rebate = clamp0(res.slab_tax - res.rebate_87a - res.marginal_relief_87a);
-    res.tax_after_rebate = normal_tax_after_rebate + res.special_rate_tax;
+    i128 reb_total = res.rebate_87a + res.marginal_relief_87a;
+    i128 normal_tax_after_rebate = clamp0(res.slab_tax - min128(res.slab_tax, reb_total));
+    res.tax_after_rebate = clamp0(res.slab_tax + res.special_rate_tax - reb_total);
 
     // 14. SURCHARGE (15% cap on 111A/112A/112/dividends) + EXACT MARGINAL RELIEF (50L/1Cr/2Cr/5Cr)
     res.surcharge_bracket_bps = surcharge_bracket_rate(res.ti_rounded, p, is_new);
@@ -1676,8 +1806,10 @@ static bool compute_one_regime(
             if (is_resident && agri_inc > p.agri_thr && ti_norm_at_k > basic_exemp) {
                 slab_at_k = clamp0(compute_slab_tax(ti_norm_at_k + agri_inc, slabs) - compute_slab_tax(basic_exemp + agri_inc, slabs));
             }
-            i128 reb_at_k = (is_resident && ti_norm_at_k <= (is_new ? p.reb_new_lim : p.reb_old_lim))
-                ? min128(slab_at_k, is_new ? p.reb_new_max : p.reb_old_max) : 0;
+            i128 reb_lim_k = is_new ? p.reb_new_lim : p.reb_old_lim;
+            i128 reb_max_k = is_new ? p.reb_new_max : p.reb_old_max;
+            i128 reb_at_k = (is_resident && crossed_thr <= reb_lim_k)
+                ? min128(slab_at_k, reb_max_k) : 0;
             i128 norm_tax_at_k = clamp0(slab_at_k - reb_at_k);
             // Scale special tax proportionally only if rem_ex ate into special buckets
             i128 spec_tot_inc = res.ti_rounded - ti_normal;
@@ -1728,7 +1860,10 @@ static bool compute_one_regime(
     // 16. COMPLIANCE: s.234A, 234B, 234C, 234F, 244A
     i128 tds = 0, tcs = 0, adv_q1 = 0, adv_q2 = 0, adv_q3 = 0, adv_q4 = 0, sat = 0;
     std::string filing_date = p.default_filing_date;
-    std::string due_date = has_biz && res.audit_44ab_required ? p.default_due_audit : p.default_due_non_audit;
+    // Finance Act 2026: salaried/non-biz = 31 Jul; non-audit biz/profession = 31 Aug; audit (s.44AB) = 31 Oct.
+    std::string due_date = has_biz
+        ? (res.audit_44ab_required ? p.default_due_audit : p.default_due_non_audit_biz)
+        : p.default_due_non_audit;
     bool adv_total_only = false;
     if (const JsonVal* cr = req.get("credits"); cr && cr->is_obj()) {
         i128 adv_tot_in = 0;
@@ -1754,8 +1889,23 @@ static bool compute_one_regime(
     i128 adv_total = max128(0, adv_q1) + max128(0, adv_q2) + max128(0, adv_q3) + max128(0, adv_q4);
     i128 assessed_tax = clamp0(res.total_tax - max128(0, tds) - max128(0, tcs));
     int64_t late_months = months_delay(due_date, filing_date);
-    bool is_belated = (filing_type == "BELATED" || late_months > 0);
+    bool after_due = (late_months > 0);
+    bool belated_closed = (filing_type != "REVISED" && months_delay(p.belated_deadline, filing_date) > 0);
+    bool revised_closed = (filing_type == "REVISED" && months_delay(p.revised_deadline, filing_date) > 0);
+    bool is_belated = (filing_type == "BELATED" || (filing_type != "REVISED" && after_due));
     if (is_belated && late_months == 0) late_months = 1;
+    res.filing_date = filing_date;
+    res.due_date = due_date;
+    res.is_belated = is_belated;
+    if (filing_type == "REVISED") {
+        res.filing_window_status = revised_closed ? "REVISED_WINDOW_CLOSED" : "REVISED_WINDOW_OPEN";
+    } else if (belated_closed) {
+        res.filing_window_status = "BELATED_WINDOW_CLOSED";
+    } else if (is_belated) {
+        res.filing_window_status = "BELATED";
+    } else {
+        res.filing_window_status = "TIMELY";
+    }
 
     // 234F late fee
     if (is_belated && res.ti_rounded > basic_exemp) {
@@ -1766,9 +1916,10 @@ static bool compute_one_regime(
     if (is_belated && shortfall_234a > 0) {
         res.interest_234a = mul_bps(shortfall_234a, p.c234_rate_bps * late_months, false);
     }
-    // 234B interest (waived for RESIDENT senior citizen without PGBP u/s 207(2)!)
+    // 234B interest (waived for RESIDENT senior citizen without PGBP u/s 207(2), and never charged before tax year ends u/s 234B(1))
     bool senior_exempt_adv = (is_resident && self_senior && !has_biz);
-    if (!senior_exempt_adv && assessed_tax >= p.c234b_min_tax && adv_total * 10000 < assessed_tax * p.c234b_thr_bps) {
+    bool year_ended = (months_delay(p.fy_end_date, filing_date) > 0);
+    if (year_ended && !senior_exempt_adv && assessed_tax >= p.c234b_min_tax && adv_total * 10000 < assessed_tax * p.c234b_thr_bps) {
         int64_t m234b = max128(1, months_delay(p.fy_end_date, filing_date));
         i128 base_b = floor_100(clamp0(assessed_tax - adv_total));
         res.interest_234b = mul_bps(base_b, p.c234_rate_bps * m234b, false);
@@ -1930,11 +2081,43 @@ static EngineOutput compute_request(const JsonVal& req, const Params& p) {
     std::sort(out.open_questions.begin(), out.open_questions.end());
     out.open_questions.erase(std::unique(out.open_questions.begin(), out.open_questions.end()), out.open_questions.end());
 
-    // Comparison with R16 belated return guard!
-    if (out.filing_type == "BELATED" && out.has_new && out.has_old) {
+    const RegimeResult& ref = out.has_new ? out.r_new : out.r_old;
+    out.filing_date = ref.filing_date;
+    out.due_date = ref.due_date;
+    out.is_belated = ref.is_belated;
+    out.filing_window_status = ref.filing_window_status;
+
+    // Comparison with R16 belated / window-closed guard! Any filing after due date is treated as belated.
+    bool revised_after_due = (out.filing_type == "REVISED" && months_delay(out.due_date, out.filing_date) > 0);
+    if (out.filing_window_status == "BELATED_WINDOW_CLOSED") {
+        out.recommendation_suppressed = true;
+        out.suppression_reason = "BELATED_WINDOW_CLOSED_ITRU_ONLY";
+        out.warnings.push_back(
+            "Belated return window closed on " + p.belated_deadline +
+            ". Non-filers may only file an Updated Return (ITR-U u/s 139(8A) with additional tax u/s 140B; cannot be used to claim a refund). "
+            "Revised returns for already-filed returns remain open till " + p.revised_deadline + "."
+        );
+    } else if (out.filing_window_status == "REVISED_WINDOW_CLOSED") {
+        out.recommendation_suppressed = true;
+        out.suppression_reason = "REVISED_WINDOW_CLOSED";
+        out.warnings.push_back(
+            "Revised return window closed on " + p.revised_deadline +
+            ". Only Updated Return (ITR-U u/s 139(8A); cannot claim a refund) may be available if eligible."
+        );
+    } else if (out.filing_window_status == "REVISED_WINDOW_OPEN" && revised_after_due && out.has_new && out.has_old) {
+        out.recommendation_suppressed = true;
+        out.suppression_reason = "REVISED_AFTER_DUE_DATE_REGIME_LOCKED";
+        out.warnings.push_back(
+            "Revised return window (s.139(5)) is open till " + p.revised_deadline +
+            " only if an original return was already filed; regime choice cannot switch to OLD after the s.139(1) due date."
+        );
+    } else if (out.is_belated && out.has_new && out.has_old) {
         out.recommendation_suppressed = true;
         out.suppression_reason = "BELATED_REGIME_CHOICE_NEEDS_CA";
-        out.warnings.push_back("Belated AY 2026-27 return (R16): regime choice restriction applies under s.115BAC(6); both totals shown without recommending OLD.");
+        out.warnings.push_back(
+            "Belated return (filed " + out.filing_date + " after due date " + out.due_date +
+            "): regime choice restriction applies under s.115BAC(6); both totals shown without recommending OLD."
+        );
     } else if (out.has_new && out.has_old) {
         if (out.r_new.total_tax < out.r_old.total_tax) {
             out.cheaper_regime = "NEW";
@@ -1951,7 +2134,6 @@ static EngineOutput compute_request(const JsonVal& req, const Params& p) {
         out.suppression_reason = "SINGLE_REGIME_REQUESTED";
     }
 
-    const RegimeResult& ref = out.has_new ? out.r_new : out.r_old;
     select_itr_form(req, out, ref, out.itr_form, out.itr_reasons);
 
     // 0.001% CA Escalation triggers from complex statutory signals
@@ -2105,6 +2287,12 @@ static std::string serialize_output(const EngineOutput& out, const Params& p) {
     j_kv_str(o, "residency", out.residency);
     j_kv_str(o, "age_category", out.age_cat);
     j_kv_str(o, "filing_type", out.filing_type);
+    j_kv_str(o, "filing_date", out.filing_date);
+    j_kv_str(o, "due_date", out.due_date);
+    j_kv_str(o, "belated_deadline", p.belated_deadline);
+    j_kv_str(o, "revised_deadline", p.revised_deadline);
+    j_kv_bool(o, "is_belated", out.is_belated);
+    j_kv_str(o, "filing_window_status", out.filing_window_status);
     j_kv_str(o, "itr_form", out.itr_form);
     o += "\"itr_reasons\":[";
     for (size_t i = 0; i < out.itr_reasons.size(); i++) {

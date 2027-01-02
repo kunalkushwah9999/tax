@@ -12,7 +12,7 @@ PRESETS: dict[str, dict[str, Any]] = {
         "payload": {
             "taxpayer": {"dob": "1994-08-12", "residency": "ROR", "label": "Synthetic Salaried Demo"},
             "regime": "BOTH",
-            "filing": {"return_type": "ORIGINAL", "filing_date": "2026-07-15", "due_date": "2026-07-31"},
+            "filing": {"return_type": "ORIGINAL"},
             "employers": [
                 {
                     "gross_salary": "1800000.00",
@@ -53,7 +53,7 @@ PRESETS: dict[str, dict[str, Any]] = {
         "payload": {
             "taxpayer": {"dob": "1991-03-22", "residency": "ROR", "label": "Synthetic Investor Demo"},
             "regime": "BOTH",
-            "filing": {"return_type": "ORIGINAL", "filing_date": "2026-07-20", "due_date": "2026-07-31"},
+            "filing": {"return_type": "ORIGINAL"},
             "employers": [
                 {
                     "gross_salary": "4800000.00",
@@ -107,7 +107,7 @@ PRESETS: dict[str, dict[str, Any]] = {
         "payload": {
             "taxpayer": {"dob": "1996-11-05", "residency": "ROR", "label": "Synthetic Freelancer Demo"},
             "regime": "BOTH",
-            "filing": {"return_type": "ORIGINAL", "filing_date": "2026-07-28", "due_date": "2026-07-31"},
+            "filing": {"return_type": "ORIGINAL"},
             "employers": [],
             "house_properties": [],
             "business": {
@@ -130,7 +130,7 @@ PRESETS: dict[str, dict[str, Any]] = {
         "payload": {
             "taxpayer": {"dob": "1983-05-14", "residency": "ROR", "label": "Synthetic HNI Demo"},
             "regime": "BOTH",
-            "filing": {"return_type": "ORIGINAL", "filing_date": "2026-07-25", "due_date": "2026-07-31"},
+            "filing": {"return_type": "ORIGINAL"},
             "employers": [
                 {
                     "gross_salary": "14000000.00",
@@ -179,7 +179,7 @@ PRESETS: dict[str, dict[str, Any]] = {
         "payload": {
             "taxpayer": {"dob": "1979-02-10", "residency": "ROR", "label": "Synthetic Complex Escalation Demo"},
             "regime": "BOTH",
-            "filing": {"return_type": "BELATED", "filing_date": "2026-12-20", "due_date": "2026-10-31"},
+            "filing": {"return_type": "BELATED", "filing_date": "2026-12-20"},
             "employers": [{"gross_salary": "6000000.00", "basic_plus_da": "3000000.00"}],
             "house_properties": [],
             "business": {"fno_net_profit": "-450000.00", "fno_turnover": "125000000.00"},

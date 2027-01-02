@@ -343,6 +343,7 @@ def from_return_input_v1(ri: dict[str, Any]) -> dict[str, Any]:
                 "hra_received": e.get("hra_received") or "0.00",
                 "rent_paid": e.get("rent_paid") or "0.00",
                 "metro_city": bool(e.get("metro_city", False)),
+                **({"city": str(e["city"]).strip()} if isinstance(e.get("city"), str) and e["city"].strip() else {}),
                 "professional_tax": e.get("professional_tax") or "0.00",
                 "employer_nps_80ccd2": e.get("employer_nps_80ccd2") or "0.00",
                 "employer_type": e.get("employer_type") or "PRIVATE",

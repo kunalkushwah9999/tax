@@ -237,8 +237,8 @@
                   <option value="REVISED">Revised (u/s 139(5))</option>
                 </select>
               </div>
-              <div class="field"><label for="in-filing-date">Filing Date (YYYY-MM-DD)</label><input id="in-filing-date" type="text" value="2026-07-15"></div>
-              <div class="field"><label for="in-due-date">Due Date (YYYY-MM-DD)</label><input id="in-due-date" type="text" value="2026-07-31"></div>
+              <div class="field"><label for="in-filing-date">Filing Date (YYYY-MM-DD)</label><input id="in-filing-date" type="text" value="" placeholder="Today (IST, from server)"></div>
+              <div class="field"><label for="in-due-date">Due Date (YYYY-MM-DD, auto from tax year &amp; type)</label><input id="in-due-date" type="text" value="" placeholder="Auto-derived from tax year &amp; type"></div>
             </div>
           </details>
 
@@ -263,7 +263,20 @@
                   <option value="STATE_GOVT">State Government</option>
                 </select>
               </div>
-              <label class="check-row"><input id="in-sal-metro" type="checkbox" checked><span>Metro city (50% HRA cap: Delhi/Mumbai/Kolkata/Chennai)</span></label>
+              <div class="field">
+                <label for="in-sal-city">Rent City (HRA 50% vs 40% cap)</label>
+                <select id="in-sal-city">
+                  <option value="MUMBAI" selected>Mumbai (50%)</option>
+                  <option value="DELHI">Delhi (50%)</option>
+                  <option value="KOLKATA">Kolkata (50%)</option>
+                  <option value="CHENNAI">Chennai (50%)</option>
+                  <option value="BENGALURU">Bengaluru (50% TY 2026-27 / 40% FY 2025-26)</option>
+                  <option value="HYDERABAD">Hyderabad (50% TY 2026-27 / 40% FY 2025-26)</option>
+                  <option value="PUNE">Pune (50% TY 2026-27 / 40% FY 2025-26)</option>
+                  <option value="AHMEDABAD">Ahmedabad (50% TY 2026-27 / 40% FY 2025-26)</option>
+                  <option value="OTHER">Other city (40%)</option>
+                </select>
+              </div>
             </div>
           </details>
 
@@ -288,7 +301,20 @@
                   <option value="STATE_GOVT">State Government</option>
                 </select>
               </div>
-              <label class="check-row"><input id="in-sal2-metro" type="checkbox"><span>Employer 2 Metro city (50% HRA cap)</span></label>
+              <div class="field">
+                <label for="in-sal2-city">Employer 2 Rent City (HRA 50% vs 40% cap)</label>
+                <select id="in-sal2-city">
+                  <option value="OTHER" selected>Other city (40%)</option>
+                  <option value="MUMBAI">Mumbai (50%)</option>
+                  <option value="DELHI">Delhi (50%)</option>
+                  <option value="KOLKATA">Kolkata (50%)</option>
+                  <option value="CHENNAI">Chennai (50%)</option>
+                  <option value="BENGALURU">Bengaluru (50% TY 2026-27 / 40% FY 2025-26)</option>
+                  <option value="HYDERABAD">Hyderabad (50% TY 2026-27 / 40% FY 2025-26)</option>
+                  <option value="PUNE">Pune (50% TY 2026-27 / 40% FY 2025-26)</option>
+                  <option value="AHMEDABAD">Ahmedabad (50% TY 2026-27 / 40% FY 2025-26)</option>
+                </select>
+              </div>
             </div>
           </details>
 
@@ -315,7 +341,7 @@
           <details class="card accordion">
             <summary class="card-head">
               <span class="head-title" id="sec-cg">4. Capital Gains, Property &amp; Crypto (VDA)</span>
-              <span class="head-meta">111A 20% · 112A 12.5% · 112 CII 376 · 115BBH 30%</span>
+              <span class="head-meta">111A 20% · 112A 12.5% · 112 CII 376/384 · 115BBH 30%</span>
             </summary>
             <div class="card-body grid-2">
               <div class="field"><label for="in-cg-stcg-norm">STCG Normal (Slab Rate, ₹)</label><input id="in-cg-stcg-norm" type="text" value="0.00"></div>
