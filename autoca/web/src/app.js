@@ -2080,7 +2080,7 @@ async function init() {
           order_id: ck.order_id,
           name: ck.name || "ReduceTaxPe",
           description: ck.description || `${planId} (${cycle})`,
-          theme: { color: "#1d4ed8" },
+          theme: { color: "#4f46e5" },
           modal: {
             ondismiss: () => {
               host.className = "alert alert-info mono mt-sm";

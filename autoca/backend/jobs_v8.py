@@ -79,11 +79,28 @@ class DurableJobQueue:
                         "created_at": str(ex["created_at"]),
                     }
             jid = f"job_{secrets.token_hex(6)}"
-            self._conn.execute(
-                "INSERT INTO jobs (id, tenant_id, kind, dedup_key, payload_json, status, attempts, max_attempts, next_run_ms, created_at, updated_at) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                (jid, tenant_id, kind, dedup_key, json.dumps(payload, separators=(",", ":")), "PENDING", 0, max(1, min(10, int(max_attempts))), now_ms, now, now),
-            )
+            try:
+                self._conn.execute(
+                    "INSERT INTO jobs (id, tenant_id, kind, dedup_key, payload_json, status, attempts, max_attempts, next_run_ms, created_at, updated_at) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (jid, tenant_id, kind, dedup_key, json.dumps(payload, separators=(",", ":")), "PENDING", 0, max(1, min(10, int(max_attempts))), now_ms, now, now),
+                )
+            except sqlite3.IntegrityError:
+                if dedup_key:
+                    ex = self._conn.execute(
+                        "SELECT id, status, result_json, attempts, created_at FROM jobs WHERE tenant_id = ? AND dedup_key = ?",
+                        (tenant_id, dedup_key),
+                    ).fetchone()
+                    if ex is not None:
+                        return {
+                            "id": str(ex["id"]),
+                            "kind": kind,
+                            "status": str(ex["status"]),
+                            "attempts": int(ex["attempts"]),
+                            "deduplicated": True,
+                            "created_at": str(ex["created_at"]),
+                        }
+                raise
         self._wake.set()
         return {"id": jid, "kind": kind, "status": "PENDING", "attempts": 0, "deduplicated": False, "created_at": now}
 

@@ -508,7 +508,10 @@ def parse_cas_text(text: str) -> dict[str, Any]:
             continue
         amt = _extract_line_amount(ln)
         if amt is None:
-            nums = RE_MONEY.findall(ln)
+            if re.search(r"(?:\bnil\b|\bn/?a\b|—|–|-)\s*$", ln, re.IGNORECASE):
+                continue
+            sanitized = re.sub(r"\b(?:u/?s\.?\s*)?(?:111A|112A|112|115BBH|115BBJ|194A|194S|194|80C(?:CD)?|26AS|24Q|26Q)\b", " ", ln, flags=re.IGNORECASE)
+            nums = RE_MONEY.findall(sanitized)
             if not nums:
                 continue
             cleaned = nums[-1].replace(",", "").strip()
