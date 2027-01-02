@@ -37,7 +37,7 @@ RESPONSE_SCHEMAS: dict[str, frozenset[str]] = {
     "client_one": frozenset({"ok", "client"}),
     "clients_page": frozenset({"items", "total", "limit", "offset"}),
     "staff_one": frozenset({"ok", "staff"}),
-    "dpdp_export": frozenset({"export_kind", "exported_at", "contains_personal_data", "users", "clients", "tasks", "returns", "audit_chain"}),
+    "dpdp_export": frozenset({"export_kind", "exported_at", "contains_personal_data", "users", "clients", "tasks", "returns", "loss_ledger", "billing_orders", "audit_chain"}),
     "dpdp_erase": frozenset({"ok", "erased", "crypto_shredded", "erased_at"}),
     "reveal": frozenset({"ok", "field_class", "record_id", "value", "expires_in_s", "one_time"}),
     "error": frozenset({"ok", "code", "message", "request_id"}),
@@ -310,6 +310,36 @@ def serialize_dpdp_export(raw_export: dict[str, Any]) -> dict[str, Any]:
         for t in (raw_export.get("tasks") or [])
     ]
     returns = [scrub_nested(r) for r in (raw_export.get("returns") or [])]
+    loss_ledger = [
+        {
+            "lot_id": l.get("lot_id"),
+            "origin_fy": l.get("origin_fy"),
+            "loss_type": l.get("loss_type"),
+            "original_amount": str(l.get("original_amount") or "0.00"),
+            "utilized_amount": str(l.get("utilized_amount") or "0.00"),
+            "filed_within_due_date": bool(l.get("filed_within_due_date")),
+            "expiry_fy_start": int(l.get("expiry_fy_start") or 0),
+            "rule_section": str(l.get("rule_section") or ""),
+            "created_at": l.get("created_at"),
+        }
+        for l in (raw_export.get("loss_ledger") or [])
+    ]
+    billing_orders = [
+        {
+            "order_id": b.get("order_id"),
+            "plan_id": b.get("plan_id"),
+            "billing_cycle": b.get("billing_cycle"),
+            "amount_paise": int(b.get("amount_paise") or 0),
+            "tax_paise": int(b.get("tax_paise") or 0),
+            "total_paise": int(b.get("total_paise") or 0),
+            "currency": str(b.get("currency") or "INR"),
+            "status": b.get("status"),
+            "provider": b.get("provider"),
+            "created_at": b.get("created_at"),
+            "updated_at": b.get("updated_at"),
+        }
+        for b in (raw_export.get("billing_orders") or [])
+    ]
     return filter_response(
         "dpdp_export",
         {
@@ -320,6 +350,8 @@ def serialize_dpdp_export(raw_export: dict[str, Any]) -> dict[str, Any]:
             "clients": clients,
             "tasks": tasks,
             "returns": returns,
+            "loss_ledger": loss_ledger,
+            "billing_orders": billing_orders,
             "audit_chain": raw_export.get("audit_chain"),
         },
     )

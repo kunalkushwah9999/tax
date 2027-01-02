@@ -309,8 +309,11 @@ class AutoCAStoreV3:
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys=ON")
         self._conn.execute("PRAGMA secure_delete=ON")
+        self._conn.execute("PRAGMA cache_size=-32000")
+        self._conn.execute("PRAGMA temp_store=MEMORY")
         if db_path != ":memory:":
             self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA synchronous=NORMAL")
         self._conn.execute("PRAGMA busy_timeout=5000")
         self._conn.executescript(SCHEMA_V3)
         # Safe additive migration: add optimistic-locking version column on existing DBs
@@ -567,10 +570,15 @@ class AutoCAStoreV3:
             raise AuthError(422, "INVALID_FIELD_CLASS", "field_class must be 'pan' or 'email'")
         now_ms = int(time.time() * 1000)
         with self._lock:
-            urow = self._conn.execute("SELECT password_hash, email_lc FROM users WHERE id = ? AND tenant_id = ?", (actor_uid, tenant_id)).fetchone()
+            urow = self._conn.execute(
+                "SELECT password_hash, email_lc, failed_logins, locked_until_ms FROM users WHERE id = ? AND tenant_id = ?",
+                (actor_uid, tenant_id),
+            ).fetchone()
             srow = self._conn.execute("SELECT step_up_ms FROM sessions WHERE token_hash = ? AND tenant_id = ?", (token_hash, tenant_id)).fetchone()
             if urow is None or srow is None:
                 raise AuthError(401, "UNAUTHENTICATED", "Session invalid")
+            if int(urow["locked_until_ms"] or 0) > now_ms:
+                raise AuthError(429, "ACCOUNT_LOCKED", "Account temporarily locked after failed attempts; retry later")
             stored_hash = str(urow["password_hash"])
             step_up_ms = int(srow["step_up_ms"] or 0)
             email_val = str(urow["email_lc"])
@@ -578,9 +586,17 @@ class AutoCAStoreV3:
         if password is not None and password != "":
             if not verify_password(password, stored_hash):
                 with self._lock:
-                    self._audit_locked(tenant_id, actor_uid, "pii.reveal_denied", record_id[:64], f"field={fc};reason=bad_step_up")
+                    fr = self._conn.execute("SELECT failed_logins FROM users WHERE id = ? AND tenant_id = ?", (actor_uid, tenant_id)).fetchone()
+                    fails = (int(fr["failed_logins"]) if fr else 0) + 1
+                    lock_until = (int(time.time() * 1000) + 15 * 60 * 1000) if fails >= 5 else 0
+                    self._conn.execute(
+                        "UPDATE users SET failed_logins = ?, locked_until_ms = ? WHERE id = ? AND tenant_id = ?",
+                        (fails, lock_until, actor_uid, tenant_id),
+                    )
+                    self._audit_locked(tenant_id, actor_uid, "pii.reveal_denied", record_id[:64], f"field={fc};reason=bad_step_up;fails={fails}")
                 raise AuthError(403, "STEP_UP_FAILED", "Step-up verification failed")
             with self._lock:
+                self._conn.execute("UPDATE users SET failed_logins = 0, locked_until_ms = 0 WHERE id = ? AND tenant_id = ?", (actor_uid, tenant_id))
                 self._conn.execute("UPDATE sessions SET step_up_ms = ? WHERE token_hash = ?", (now_ms, token_hash))
         elif step_up_ms <= 0 or (now_ms - step_up_ms) > STEP_UP_WINDOW_MS:
             raise AuthError(403, "STEP_UP_REQUIRED", "Recent password confirmation required within 10 minutes")
@@ -877,6 +893,9 @@ class AutoCAStoreV3:
         clean_title = title.strip()[:160]
         if not clean_title:
             raise AuthError(422, "INVALID_TITLE", "Task title is required")
+        clean_assignee = assigned_to.strip()[:80]
+        self._reject_formula_prefix(clean_title, "title")
+        self._reject_formula_prefix(clean_assignee, "assigned_to")
         tid_task = f"tsk_{secrets.token_hex(6)}"
         now = _now_iso()
         with self._lock:
@@ -887,10 +906,10 @@ class AutoCAStoreV3:
             self._conn.execute(
                 "INSERT INTO ca_tasks (tenant_id, id, client_id, title, task_type, due_date, priority, status, assigned_to, version, created_at, updated_at) "
                 "VALUES (?,?,?,?,?,?,?,'OPEN',?,1,?,?)",
-                (tenant_id, tid_task, client_id, clean_title, tt, due_date.strip()[:16], pr, assigned_to.strip()[:80], now, now),
+                (tenant_id, tid_task, client_id, clean_title, tt, due_date.strip()[:16], pr, clean_assignee, now, now),
             )
             self._audit_locked(tenant_id, actor_uid, "tasks.create", tid_task, f"type={tt} priority={pr}")
-        return {"id": tid_task, "client_id": client_id, "title": clean_title, "task_type": tt, "due_date": due_date.strip()[:16], "priority": pr, "status": "OPEN", "assigned_to": assigned_to.strip()[:80], "version": 1, "created_at": now, "updated_at": now}
+        return {"id": tid_task, "client_id": client_id, "title": clean_title, "task_type": tt, "due_date": due_date.strip()[:16], "priority": pr, "status": "OPEN", "assigned_to": clean_assignee, "version": 1, "created_at": now, "updated_at": now}
 
     def list_tasks(self, tenant_id: str, *, status: str = "", limit: int = 100, offset: int = 0) -> dict[str, Any]:
         clauses = ["tenant_id = ?"]
@@ -1056,6 +1075,16 @@ class AutoCAStoreV3:
                 "SELECT id, client_id, title, task_type, due_date, priority, status, assigned_to, version, created_at, updated_at FROM ca_tasks WHERE tenant_id = ? ORDER BY created_at DESC",
                 (tenant_id,),
             ).fetchall()
+            l_rows = self._conn.execute(
+                "SELECT lot_id, origin_fy, loss_type, original_amount, utilized_amount, filed_within_due_date, expiry_fy_start, rule_section, created_at "
+                "FROM loss_ledger_entries WHERE tenant_id = ? ORDER BY expiry_fy_start ASC, lot_id ASC",
+                (tenant_id,),
+            ).fetchall()
+            b_rows = self._conn.execute(
+                "SELECT order_id, plan_id, billing_cycle, amount_paise, tax_paise, total_paise, currency, receipt, status, provider, pg_order_id, created_at, updated_at "
+                "FROM billing_orders WHERE tenant_id = ? ORDER BY created_at DESC, order_id DESC",
+                (tenant_id,),
+            ).fetchall()
             self._audit_locked(tenant_id, actor_uid, "dpdp.export", actor_uid, "mode=masked")
         return {
             "export_kind": "DPDP_DATA_EXPORT_FULL_PORTABILITY_DRAFT",
@@ -1065,6 +1094,8 @@ class AutoCAStoreV3:
             "clients": [dict(c) for c in c_rows],
             "tasks": [dict(t) for t in t_rows],
             "returns": decrypted_returns,
+            "loss_ledger": [dict(l) for l in l_rows],
+            "billing_orders": [dict(b) for b in b_rows],
             "audit_chain": self.verify_audit_chain(tenant_id),
         }
 
@@ -1414,13 +1445,16 @@ class AutoCAStoreV3:
 
     def totp_setup(self, tenant_id: str, user_id: str) -> dict[str, Any]:
         """Generate a pending encrypted TOTP secret (never overwrites an already-enabled 2FA secret)."""
+        now_ms = int(time.time() * 1000)
         with self._lock:
             r = self._conn.execute(
-                "SELECT email_lc, totp_enabled FROM users WHERE id = ? AND tenant_id = ?",
+                "SELECT email_lc, totp_enabled, locked_until_ms FROM users WHERE id = ? AND tenant_id = ?",
                 (user_id, tenant_id),
             ).fetchone()
             if r is None:
                 raise AuthError(404, "NOT_FOUND", "User not found")
+            if int(r["locked_until_ms"] or 0) > now_ms:
+                raise AuthError(429, "ACCOUNT_LOCKED", "Account temporarily locked after failed attempts; retry later")
             if int(r["totp_enabled"] or 0) == 1:
                 raise AuthError(409, "TOTP_ALREADY_ENABLED", "Disable existing 2FA before generating a new secret")
             secret_b32 = generate_totp_secret()
@@ -1440,7 +1474,7 @@ class AutoCAStoreV3:
             "enabled": False,
         }
 
-    def totp_enable(self, tenant_id: str, user_id: str, password: str, code: str) -> dict[str, Any]:
+    def totp_enable(self, tenant_id: str, user_id: str, password: str, code: str, *, keep_token_hash: bytes | None = None) -> dict[str, Any]:
         now_ms = int(time.time() * 1000)
         with self._lock:
             r = self._conn.execute(
@@ -1484,10 +1518,17 @@ class AutoCAStoreV3:
                 "UPDATE users SET totp_enabled = 1, totp_backup_hashes = ?, totp_last_step = ?, failed_logins = 0, locked_until_ms = 0 WHERE id = ? AND tenant_id = ?",
                 (json.dumps(hashed_codes), step, user_id, tenant_id),
             )
+            if keep_token_hash is not None:
+                self._conn.execute(
+                    "DELETE FROM sessions WHERE user_id = ? AND tenant_id = ? AND token_hash != ?",
+                    (user_id, tenant_id, keep_token_hash),
+                )
+            else:
+                self._conn.execute("DELETE FROM sessions WHERE user_id = ? AND tenant_id = ?", (user_id, tenant_id))
             self._audit_locked(tenant_id, user_id, "auth.totp_enabled", user_id, "ok")
         return {"ok": True, "enabled": True, "backup_codes": plain_codes}
 
-    def totp_disable(self, tenant_id: str, user_id: str, password: str, code: str) -> dict[str, Any]:
+    def totp_disable(self, tenant_id: str, user_id: str, password: str, code: str, *, keep_token_hash: bytes | None = None) -> dict[str, Any]:
         now_ms = int(time.time() * 1000)
         with self._lock:
             r = self._conn.execute(
@@ -1531,6 +1572,13 @@ class AutoCAStoreV3:
                 "UPDATE users SET totp_enabled = 0, totp_secret_enc = '', totp_backup_hashes = '[]', totp_last_step = 0, failed_logins = 0, locked_until_ms = 0 WHERE id = ? AND tenant_id = ?",
                 (user_id, tenant_id),
             )
+            if keep_token_hash is not None:
+                self._conn.execute(
+                    "DELETE FROM sessions WHERE user_id = ? AND tenant_id = ? AND token_hash != ?",
+                    (user_id, tenant_id, keep_token_hash),
+                )
+            else:
+                self._conn.execute("DELETE FROM sessions WHERE user_id = ? AND tenant_id = ?", (user_id, tenant_id))
             self._audit_locked(tenant_id, user_id, "auth.totp_disabled", user_id, "backup" if ok_bk else "totp")
         return {"ok": True, "enabled": False}
 

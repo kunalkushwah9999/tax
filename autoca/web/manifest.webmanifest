@@ -9,8 +9,8 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "categories": ["finance", "business", "productivity"],
-  "background_color": "#f3f6fb",
-  "theme_color": "#1d4ed8",
+  "background_color": "#05070d",
+  "theme_color": "#05070d",
   "icons": [
     {
       "src": "/icon.svg",

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import base64
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import gzip
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
@@ -242,11 +243,15 @@ API_HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
+    "X-Permitted-Cross-Domain-Policies": "none",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Resource-Policy": "same-origin",
+    "Cross-Origin-Opener-Policy": "same-origin",
 }
+
+STATIC_GZIP_EXTS = frozenset({".html", ".css", ".js", ".svg", ".xml", ".webmanifest", ".txt"})
 
 RAZORPAY_CHECKOUT_JS_URL = "https://checkout.razorpay.com/v1/checkout.js"
 
@@ -348,6 +353,8 @@ class AutoCAHTTPServer(ThreadingHTTPServer):
         self.req_total = 0
         self.err_total = 0
         self._stats_lock = threading.Lock()
+        self._static_cache_lock = threading.Lock()
+        self._static_cache: dict[tuple[str, str], tuple[int, int, bytes, bytes | None, str]] = {}
         self.eri_sandbox = MockEriSandbox()
         self.verifier_ledger = EscalationLedger()
         self.rule_registry = RuleRegistry()
@@ -466,9 +473,11 @@ class _Handler(BaseHTTPRequestHandler):
                 "Content-Security-Policy": _effective_ui_csp(),
                 "X-Content-Type-Options": "nosniff",
                 "X-Frame-Options": "DENY",
+                "X-Permitted-Cross-Domain-Policies": "none",
                 "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
                 "Referrer-Policy": "no-referrer",
                 "Cross-Origin-Resource-Policy": "same-origin",
+                "Cross-Origin-Opener-Policy": "same-origin-allow-popups" if _razorpay_ui_mode() != "disabled" else "same-origin",
                 "Cache-Control": "no-store",
             }
             hdrs["Content-Type"] = ctype
@@ -485,10 +494,10 @@ class _Handler(BaseHTTPRequestHandler):
                     self.send_header("Connection", "close")
             else:
                 self.send_header("Keep-Alive", "timeout=5, max=100")
-            if status != 204:
+            if status not in (204, 304):
                 self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            if body and status != 204 and self.command != "HEAD":
+            if body and status not in (204, 304) and self.command != "HEAD":
                 self.wfile.write(body)
             self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError, OSError):
@@ -578,7 +587,15 @@ class _Handler(BaseHTTPRequestHandler):
             svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#1d4ed8"/><text x="4" y="12" font-size="11" font-family="sans-serif" font-weight="bold" fill="#fff">R</text></svg>'
             self._send(200, svg, "image/svg+xml", is_api=False)
             return True
-        rel = "index.html" if path in ("/", "/index.html") else unquote(path.lstrip("/"))
+        raw_rel = path.lstrip("/")
+        if path in ("/", "/index.html"):
+            rel = "index.html"
+        else:
+            rel = unquote(raw_rel)
+            rel_2 = unquote(rel)
+            if rel != rel_2 and (".." in rel_2 or "\\" in rel_2 or "\x00" in rel_2):
+                self._err(404, "NOT_FOUND", "Not found")
+                return True
         if ".." in rel or "\\" in rel or "\x00" in rel or rel.endswith(".template"):
             self._err(404, "NOT_FOUND", "Not found")
             return True
@@ -591,12 +608,42 @@ class _Handler(BaseHTTPRequestHandler):
         if not target.is_file():
             self._err(404, "NOT_FOUND", "Not found")
             return True
-        raw_bytes = target.read_bytes()
-        if rel == "index.html" and _razorpay_ui_mode() != "disabled":
-            html_txt = raw_bytes.decode("utf-8")
-            html_txt = _META_CSP_RE.sub(lambda m: m.group(1) + UI_CSP_RAZORPAY_META + m.group(2), html_txt, count=1)
-            raw_bytes = html_txt.encode("utf-8")
-        self._send(200, raw_bytes, MIME_MAP.get(target.suffix.lower(), "application/octet-stream"), is_api=False)
+        st = target.stat()
+        rzp_mode = _razorpay_ui_mode() if rel == "index.html" else "na"
+        ckey = (str(target), rzp_mode)
+        with self.server._static_cache_lock:
+            cached = self.server._static_cache.get(ckey)
+        if cached is not None and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+            raw_bytes, gz_bytes, etag = cached[2], cached[3], cached[4]
+        else:
+            raw_bytes = target.read_bytes()
+            if rel == "index.html" and rzp_mode != "disabled":
+                html_txt = raw_bytes.decode("utf-8")
+                html_txt = _META_CSP_RE.sub(lambda m: m.group(1) + UI_CSP_RAZORPAY_META + m.group(2), html_txt, count=1)
+                raw_bytes = html_txt.encode("utf-8")
+            etag = f'"{hashlib.sha256(raw_bytes).hexdigest()[:24]}"'
+            ext = target.suffix.lower()
+            gz_bytes = gzip.compress(raw_bytes, compresslevel=6) if (ext in STATIC_GZIP_EXTS and len(raw_bytes) >= 1024) else None
+            if gz_bytes is not None and len(gz_bytes) >= len(raw_bytes):
+                gz_bytes = None
+            with self.server._static_cache_lock:
+                if len(self.server._static_cache) >= 64:
+                    self.server._static_cache.pop(next(iter(self.server._static_cache)), None)
+                self.server._static_cache[ckey] = (st.st_mtime_ns, st.st_size, raw_bytes, gz_bytes, etag)
+        extra: dict[str, str] = {"ETag": etag, "Cache-Control": "no-cache"}
+        inm = (self._hdr("If-None-Match") or "").strip()
+        if inm and (inm == etag or inm == f"W/{etag}" or any(t.strip().strip() in (etag, "*") for t in inm.split(","))):
+            self._send(304, b"", MIME_MAP.get(target.suffix.lower(), "application/octet-stream"), extra=extra, is_api=False)
+            return True
+        accept_enc = (self._hdr("Accept-Encoding") or "").lower()
+        body_out = raw_bytes
+        if gz_bytes is not None and "gzip" in accept_enc:
+            body_out = gz_bytes
+            extra["Content-Encoding"] = "gzip"
+            extra["Vary"] = "Accept-Encoding"
+        elif gz_bytes is not None:
+            extra["Vary"] = "Accept-Encoding"
+        self._send(200, body_out, MIME_MAP.get(target.suffix.lower(), "application/octet-stream"), extra=extra, is_api=False)
         return True
 
     @staticmethod
@@ -661,6 +708,15 @@ class _Handler(BaseHTTPRequestHandler):
         if isinstance(biz_obj, dict):
             for k in ("ad_digital_turnover", "ad_cash_turnover", "ada_gross_receipts", "ada_cash_receipts", "regular_turnover", "regular_digital_receipts", "fno_turnover"):
                 cls._assert_non_neg_money(biz_obj.get(k), f"business.{k}")
+        hps = payload.get("house_properties")
+        if hps is not None:
+            if not isinstance(hps, list):
+                raise ValueError("house_properties must be a JSON array")
+            for hp in hps:
+                if not isinstance(hp, dict):
+                    raise ValueError("Each house_properties entry must be a JSON object")
+                for k in ("annual_rent", "municipal_taxes", "interest_paid", "pre_construction_interest_one_fifth"):
+                    cls._assert_non_neg_money(hp.get(k), f"house_properties[].{k}")
 
     def _compute_bundle(self, body: dict[str, Any]) -> dict[str, Any]:
         period = str(body.get("period") or "FY2025-26")
@@ -1091,6 +1147,7 @@ class _Handler(BaseHTTPRequestHandler):
                     u["id"],
                     str(body.get("password") or ""),
                     str(body.get("code") or ""),
+                    keep_token_hash=u["token_hash"],
                 ))
                 return
             if path == "/api/v2/auth/totp/disable" and self.command == "POST":
@@ -1107,6 +1164,7 @@ class _Handler(BaseHTTPRequestHandler):
                     u["id"],
                     str(body.get("password") or ""),
                     str(body.get("code") or ""),
+                    keep_token_hash=u["token_hash"],
                 ))
                 return
             if path == "/api/v2/auth/logout" and self.command == "POST":

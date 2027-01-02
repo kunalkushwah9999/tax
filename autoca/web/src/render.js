@@ -129,28 +129,28 @@ export function renderChartCard(container, bundle) {
   const svg = svgEl("svg", { viewBox: "0 0 380 124", class: "svg-chart", role: "img", "aria-label": "New vs Old regime tax bar chart" });
 
   // NEW bar
-  svg.appendChild(svgEl("text", { x: 0, y: 18, fill: "#334155", "font-size": 12, "font-weight": 700 })).textContent = `NEW (${formatInr(rn.total_tax || "0.00")})`;
-  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: 320, height: 24, rx: 7, fill: "#e2e8f0" }));
+  svg.appendChild(svgEl("text", { x: 0, y: 18, fill: "#e2e8f0", "font-size": 12, "font-weight": 700 })).textContent = `NEW (${formatInr(rn.total_tax || "0.00")})`;
+  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: 320, height: 24, rx: 7, fill: "rgba(255,255,255,0.09)" }));
   const nW = barWidthInt(nTotal, maxVal, 320n);
   const nSpecW = nTotal > 0n ? barWidthInt(nSpec, nTotal, BigInt(nW)) : 0;
-  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: nW, height: 24, rx: 7, fill: "#2563eb" }));
+  svg.appendChild(svgEl("rect", { x: 0, y: 26, width: nW, height: 24, rx: 7, fill: "#6366f1" }));
   if (nSpec > 0n && nSpecW > 3) {
-    svg.appendChild(svgEl("rect", { x: Math.max(0, nW - nSpecW), y: 26, width: nSpecW, height: 24, rx: 5, fill: "#f59e0b" }));
+    svg.appendChild(svgEl("rect", { x: Math.max(0, nW - nSpecW), y: 26, width: nSpecW, height: 24, rx: 5, fill: "#fbbf24" }));
   }
 
   // OLD bar
-  svg.appendChild(svgEl("text", { x: 0, y: 78, fill: "#334155", "font-size": 12, "font-weight": 700 })).textContent = `OLD (${formatInr(ro.total_tax || "0.00")})`;
-  svg.appendChild(svgEl("rect", { x: 0, y: 86, width: 320, height: 24, rx: 7, fill: "#e2e8f0" }));
+  svg.appendChild(svgEl("text", { x: 0, y: 78, fill: "#e2e8f0", "font-size": 12, "font-weight": 700 })).textContent = `OLD (${formatInr(ro.total_tax || "0.00")})`;
+  svg.appendChild(svgEl("rect", { x: 0, y: 86, width: 320, height: 24, rx: 7, fill: "rgba(255,255,255,0.09)" }));
   const oW = barWidthInt(oTotal, maxVal, 320n);
   const oSpecW = oTotal > 0n ? barWidthInt(oSpec, oTotal, BigInt(oW)) : 0;
   svg.appendChild(svgEl("rect", { x: 0, y: 86, width: oW, height: 24, rx: 7, fill: "#64748b" }));
   if (oSpec > 0n && oSpecW > 3) {
-    svg.appendChild(svgEl("rect", { x: Math.max(0, oW - oSpecW), y: 86, width: oSpecW, height: 24, rx: 5, fill: "#f59e0b" }));
+    svg.appendChild(svgEl("rect", { x: Math.max(0, oW - oSpecW), y: 86, width: oSpecW, height: 24, rx: 5, fill: "#fbbf24" }));
   }
 
   container.appendChild(svg);
   const leg = el("div", "chart-legend");
-  leg.appendChild(el("span", "", "■ Blue/Slate: Normal Slab + Surcharge + Cess"));
+  leg.appendChild(el("span", "", "■ Indigo/Slate: Normal Slab + Surcharge + Cess"));
   leg.appendChild(el("span", "", "■ Amber: Special-Rate Tax (CG/VDA/Win)"));
   container.appendChild(leg);
 
@@ -189,13 +189,13 @@ export function renderChartCard(container, bundle) {
       role: "img",
       "aria-label": `Income split: ${(keepPct10 / 10).toFixed(1)} percent kept vs ${((normPct10 + specPct10) / 10).toFixed(1)} percent tax`,
     });
-    splitSvg.appendChild(svgEl("rect", { x: 0, y: 0, width: 380, height: 12, rx: 6, fill: "#e2e8f0" }));
+    splitSvg.appendChild(svgEl("rect", { x: 0, y: 0, width: 380, height: 12, rx: 6, fill: "rgba(255,255,255,0.09)" }));
     const kW = barWidthInt(keepPaise, gtiPaise, 380n);
     const tW = normTaxPaise > 0n ? barWidthInt(normTaxPaise, gtiPaise, 380n) : 0;
     const sW = specPaise > 0n ? Math.max(0, 380 - kW - tW) : 0;
     splitSvg.appendChild(svgEl("rect", { x: 0, y: 0, width: kW, height: 12, rx: 6, fill: "#10b981" }));
-    if (tW > 0) splitSvg.appendChild(svgEl("rect", { x: kW, y: 0, width: Math.min(tW, 380 - kW), height: 12, rx: 3, fill: "#2563eb" }));
-    if (sW > 0) splitSvg.appendChild(svgEl("rect", { x: Math.min(380, kW + tW), y: 0, width: sW, height: 12, rx: 3, fill: "#f59e0b" }));
+    if (tW > 0) splitSvg.appendChild(svgEl("rect", { x: kW, y: 0, width: Math.min(tW, 380 - kW), height: 12, rx: 3, fill: "#6366f1" }));
+    if (sW > 0) splitSvg.appendChild(svgEl("rect", { x: Math.min(380, kW + tW), y: 0, width: sW, height: 12, rx: 3, fill: "#fbbf24" }));
     split.appendChild(splitSvg);
 
     const leg2 = el("div", "split-legend");
