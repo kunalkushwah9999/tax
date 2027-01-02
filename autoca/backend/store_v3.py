@@ -673,9 +673,9 @@ class AutoCAStoreV3:
             if str(row["state"]) != "ACTIVE":
                 raise CryptoShreddedError(f"Tenant DEK destroyed for {tenant_id}")
             stored = str(row["dek_b64"])
-            if stored.startswith("KMS1:"):
+            if stored.startswith(("KMS2:", "KMS1:")):
                 if self.kms is None:
-                    raise CryptoShreddedError("KMS provider required to unwrap KMS1 DEK")
+                    raise CryptoShreddedError("KMS provider required to unwrap KMS DEK")
                 return self.kms.unwrap_dek(stored, tenant_id)
             return base64.b64decode(stored.encode("ascii"))
         dek = secrets.token_bytes(32)
@@ -700,9 +700,9 @@ class AutoCAStoreV3:
         if row is None or str(row["state"]) != "ACTIVE":
             raise CryptoShreddedError(f"Tenant key shredded for {tenant_id}")
         raw_dek = str(row["dek_b64"])
-        if raw_dek.startswith("KMS1:"):
+        if raw_dek.startswith(("KMS2:", "KMS1:")):
             if self.kms is None:
-                raise CryptoShreddedError("KMS provider required to unwrap KMS1 DEK")
+                raise CryptoShreddedError("KMS provider required to unwrap KMS DEK")
             dek = self.kms.unwrap_dek(raw_dek, tenant_id)
         else:
             dek = base64.b64decode(raw_dek.encode("ascii"))
@@ -719,7 +719,7 @@ class AutoCAStoreV3:
             for r in rows:
                 tid = str(r["tenant_id"])
                 stored = str(r["dek_b64"])
-                dek = self.kms.unwrap_dek(stored, tid) if stored.startswith("KMS1:") else base64.b64decode(stored.encode("ascii"))
+                dek = self.kms.unwrap_dek(stored, tid) if stored.startswith(("KMS2:", "KMS1:")) else base64.b64decode(stored.encode("ascii"))
                 new_wrapped = self.kms.wrap_dek(dek, tid)
                 self._conn.execute("UPDATE tenant_keys SET dek_b64 = ? WHERE tenant_id = ?", (new_wrapped, tid))
                 rotated += 1

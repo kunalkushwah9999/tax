@@ -84,7 +84,7 @@ class AutoCAv7Tests(unittest.TestCase):
             raw_conn = sqlite3.connect(str(db))
             dek_row = raw_conn.execute("SELECT dek_b64 FROM tenant_keys WHERE tenant_id = ?", (tid,)).fetchone()[0]
             raw_conn.close()
-            self.assertTrue(dek_row.startswith("KMS1:1:"))
+            self.assertTrue(dek_row.startswith("KMS2:1:"))
 
             # Tamper check on wrapped DEK fails HMAC
             with self.assertRaises(KmsError):
@@ -99,7 +99,7 @@ class AutoCAv7Tests(unittest.TestCase):
             raw_conn2 = sqlite3.connect(str(db))
             dek_row2 = raw_conn2.execute("SELECT dek_b64 FROM tenant_keys WHERE tenant_id = ?", (tid,)).fetchone()[0]
             raw_conn2.close()
-            self.assertTrue(dek_row2.startswith("KMS1:2:"))
+            self.assertTrue(dek_row2.startswith("KMS2:2:"))
             self.assertEqual(st.get_return(tid, rid)["label"], "Wrapped Draft")
             st.close()
 

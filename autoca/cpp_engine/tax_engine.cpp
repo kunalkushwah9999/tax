@@ -889,6 +889,7 @@ struct RegimeResult {
     i128 biz_44ada = 0;
     i128 biz_regular = 0;
     i128 biz_speculative = 0;
+    bool has_biz_reg_input = false;
     i128 biz_taxable = 0;
     i128 biz_spec_taxable = 0;
     i128 biz_cf_out = 0;
@@ -1016,7 +1017,7 @@ static bool compute_one_regime(
     const i128 basic_exemp = basic_exemption_limit(slabs);
 
     // 1. SALARY (s.15-17)
-    i128 total_gross = 0, total_perq = 0, total_basic = 0, total_hra_ex = 0, total_pt = 0, total_emp_nps = 0;
+    i128 total_gross = 0, total_perq = 0, total_basic = 0, total_hra_received = 0, total_hra_ex = 0, total_pt = 0, total_emp_nps = 0;
     bool is_govt_emp = false;
     if (const JsonVal* emps = req.get("employers"); emps && emps->is_arr()) {
         for (const auto& emp : emps->aval) {
@@ -1031,6 +1032,7 @@ static bool compute_one_regime(
             total_gross += max128(0, g);
             total_perq += max128(0, pq);
             total_basic += max128(0, bas);
+            total_hra_received += max128(0, hra);
             total_pt += max128(0, pt);
             total_emp_nps += max128(0, nps2);
             std::string et = emp.get_str("employer_type", "PRIVATE");
@@ -1171,8 +1173,9 @@ static bool compute_one_regime(
         }
 
         b_reg = reg_prof + fno_profit;
-        if (reg_turn > 0 || fno_turn > 0 || b_reg != 0) {
+        if (reg_turn > 0 || fno_turn > 0 || reg_prof != 0 || fno_profit != 0 || b_reg != 0) {
             has_biz = true;
+            res.has_biz_reg_input = true;
             i128 tot_turn = max128(0, reg_turn) + max128(0, fno_turn);
             bool digital_95 = (tot_turn > 0 && (max128(0, reg_dig) + max128(0, fno_turn)) * 10000 >= tot_turn * 9500);
             i128 audit_lim = digital_95 ? p.b44ab_dig : p.b44ab_std;
@@ -1182,7 +1185,10 @@ static bool compute_one_regime(
             }
         }
         b_spec = spec_prof;
-        if (b_spec != 0) has_biz = true;
+        if (b_spec != 0) {
+            has_biz = true;
+            res.has_biz_reg_input = true;
+        }
         if (has_biz && !is_new) {
             res.form_10iea_required = true;
         }
@@ -1405,36 +1411,46 @@ static bool compute_one_regime(
     i128 hp_inter_cap = is_new ? p.hp_inter_cap_new : p.hp_inter_cap_old;
     i128 hp_inter_avail = min128(hp_loss_cy, hp_inter_cap);
     i128 hp_unabsorbed_from_cap = hp_loss_cy - hp_inter_avail;
-    // Absorb against highest-slab heads first (normal OS -> biz -> salary -> special gains)
+    // Absorb against highest-slab heads first (normal OS -> biz -> spec -> salary -> special gains)
     i128 hp_before_inter = hp_inter_avail;
     absorb(hp_inter_avail, h_os);
     absorb(hp_inter_avail, h_biz);
+    absorb(hp_inter_avail, h_spec);
     absorb(hp_inter_avail, h_sal);
     absorb(hp_inter_avail, stcg_norm);
     absorb(hp_inter_avail, stcg_111a);
     absorb(hp_inter_avail, ltcg_112_idx_gain);
     absorb(hp_inter_avail, ltcg_112_no_idx);
+    ltcg_112a_excess = clamp0(ltcg_112a - p.ltcg_112a_exempt);
+    ltcg_112a_base = min128(ltcg_112a, p.ltcg_112a_exempt);
+    absorb(hp_inter_avail, ltcg_112a_excess);
+    ltcg_112a = ltcg_112a_base + ltcg_112a_excess;
     i128 hp_used_inter = hp_before_inter - hp_inter_avail;
     res.hp_cf_out = hp_unabsorbed_from_cap + hp_inter_avail;
-    res.hp_taxable = h_hp_pos > 0 ? h_hp_pos : -hp_used_inter;
     if (res.hp_cf_out > 0 && is_new) {
         warnings.push_back("NEW regime (s.115BAC) disallows inter-head HP loss set-off; Rs " + fmt_money(res.hp_cf_out) + " carried forward/lapsed.");
     }
 
-    // 6d. Inter-head: Business non-spec loss (NEVER against salary u/s 71(2A)!)
+    // 6d. Non-spec business loss vs speculative profit (s.70(1)) + Inter-head (NEVER against salary u/s 71(2A)!)
+    absorb(biz_loss_cy, h_spec);
     absorb(biz_loss_cy, h_hp_pos);
     absorb(biz_loss_cy, h_os);
     absorb(biz_loss_cy, stcg_norm);
     absorb(biz_loss_cy, stcg_111a);
     absorb(biz_loss_cy, ltcg_112_idx_gain);
     absorb(biz_loss_cy, ltcg_112_no_idx);
+    ltcg_112a_excess = clamp0(ltcg_112a - p.ltcg_112a_exempt);
+    ltcg_112a_base = min128(ltcg_112a, p.ltcg_112a_exempt);
+    absorb(biz_loss_cy, ltcg_112a_excess);
+    ltcg_112a = ltcg_112a_base + ltcg_112a_excess;
     res.biz_cf_out = biz_loss_cy;
-    res.biz_taxable = h_biz;
-    res.biz_spec_taxable = h_spec;
     res.spec_cf_out = spec_loss_cy;
 
     // 6e. Brought-forward losses (BFLA — same head only!)
     if (!is_new && bf_hp > 0) absorb(bf_hp, h_hp_pos);
+    if (is_new && bf_hp > 0) {
+        warnings.push_back("NEW regime (s.115BAC(2)) disallows brought-forward HP loss set-off; Rs " + fmt_money(bf_hp) + " lapses / cannot be set off.");
+    }
     if (bf_biz > 0) {
         absorb(bf_biz, h_biz);
         absorb(bf_biz, h_spec);
@@ -1458,6 +1474,9 @@ static bool compute_one_regime(
         absorb(bf_ltcl, ltcg_112a_excess);
         ltcg_112a = ltcg_112a_base + ltcg_112a_excess;
     }
+    res.hp_taxable = (h_hp_pos > 0 ? h_hp_pos : -hp_used_inter);
+    res.biz_taxable = h_biz;
+    res.biz_spec_taxable = h_spec;
     res.hp_cf_out += (!is_new ? bf_hp : 0);
     res.biz_cf_out += bf_biz;
     res.spec_cf_out += bf_spec;
@@ -1487,7 +1506,7 @@ static bool compute_one_regime(
     bool used_80g_list = false;
     int64_t c80g_cash_disallowed_count = 0;
     bool self_senior = (age_cat == "SENIOR" || age_cat == "SUPER_SENIOR");
-    bool parents_senior = false, severe_dis = false, ddb_senior = self_senior;
+    bool parents_senior = false, severe_dis = false, severe_80u = false, severe_80dd = false, ddb_senior = self_senior;
     if (const JsonVal* ded = req.get("deductions"); ded && ded->is_obj()) {
         i128 nps2_ov = 0;
         if (!ded->get_money("80C", c80c, err) ||
@@ -1571,6 +1590,8 @@ static bool compute_one_regime(
         if (nps2_ov > 0) c80ccd2 += nps2_ov;
         parents_senior = ded->get_bool("parents_senior", false);
         severe_dis = ded->get_bool("severe_disability", false);
+        severe_80u = ded->get_bool("80U_severe", severe_dis);
+        severe_80dd = ded->get_bool("80DD_severe", severe_dis);
         ddb_senior = ded->get_bool("ddb_senior", self_senior);
         if (ded->get_bool("is_govt_employer", false)) is_govt_emp = true;
     }
@@ -1593,8 +1614,10 @@ static bool compute_one_regime(
         i128 sb_cap = self_sen_res ? p.cap_80d_ss : p.cap_80d_sb;
         i128 pb_cap = parents_senior ? p.cap_80d_ps : p.cap_80d_pb;
         i128 prev_ok = min128(max128(0, c80d_prev), p.cap_80d_prev);
-        i128 d_self = min128(max128(0, c80d_s) + prev_ok, sb_cap);
-        i128 d_par = min128(max128(0, c80d_p), pb_cap);
+        i128 d_self_base = min128(max128(0, c80d_s), sb_cap);
+        i128 d_self = min128(d_self_base + prev_ok, sb_cap);
+        i128 prev_rem = clamp0(prev_ok - (d_self - d_self_base));
+        i128 d_par = min128(max128(0, c80d_p) + prev_rem, pb_cap);
         res.ded_80d = d_self + d_par;
         res.ded_80e = max128(0, c80e);
         res.ded_80eeb = min128(max128(0, c80eeb), p.cap_80eeb);
@@ -1607,14 +1630,14 @@ static bool compute_one_regime(
         }
         if (c80u_amt > 0) {
             if (is_resident) {
-                res.ded_80u_dd += (severe_dis ? p.cap_80u_sev : p.cap_80u_norm);
+                res.ded_80u_dd += (severe_80u ? p.cap_80u_sev : p.cap_80u_norm);
             } else {
                 warnings.push_back("s.80U deduction disallowed for Non-Resident (resident individuals only).");
             }
         }
         if (c80dd_amt > 0) {
             if (is_resident) {
-                res.ded_80u_dd += (severe_dis ? p.cap_80u_sev : p.cap_80u_norm);
+                res.ded_80u_dd += (severe_80dd ? p.cap_80u_sev : p.cap_80u_norm);
             } else {
                 warnings.push_back("s.80DD deduction disallowed for Non-Resident (resident individuals/HUFs only).");
             }
@@ -1649,8 +1672,8 @@ static bool compute_one_regime(
         i128 rem_q = clamp0(q_limit - g100l);
         i128 g50l = mul_bps(min128(max128(0, c80g_50_lim), rem_q), 5000, false);
         res.ded_80g = max128(0, c80g_100) + mul_bps(max128(0, c80g_50), 5000, false) + g100l + g50l;
-        // 80GG (only if no HRA claimed!)
-        if (c80gg_rent > 0 && total_hra_ex == 0) {
+        // 80GG (only if no HRA received from employer!)
+        if (c80gg_rent > 0 && total_hra_received == 0) {
             i128 a1 = p.cap_80gg_mo * 12;
             i128 a2 = mul_bps(ati, 2500, false);
             i128 a3 = clamp0(c80gg_rent - mul_bps(ati, 1000, false));
@@ -1658,6 +1681,8 @@ static bool compute_one_regime(
             if (g100l > 0 || g50l > 0) {
                 oqs.push_back("OQ-80G-80GG: Simultaneous 80G (10% ATI) and 80GG claims have circular statutory order; default applied 80G before 80GG (ADR-011).");
             }
+        } else if (c80gg_rent > 0 && total_hra_received > 0) {
+            warnings.push_back("s.80GG deduction disallowed because HRA was received from employer (even if exempt HRA is Rs 0).");
         }
         i128 total_via_raw = pre_via + res.ded_80g + res.ded_80gg;
         res.chapter_via_total = min128(total_via_raw, gti_normal);
@@ -1889,11 +1914,13 @@ static bool compute_one_regime(
     i128 adv_total = max128(0, adv_q1) + max128(0, adv_q2) + max128(0, adv_q3) + max128(0, adv_q4);
     i128 assessed_tax = clamp0(res.total_tax - max128(0, tds) - max128(0, tcs));
     int64_t late_months = months_delay(due_date, filing_date);
-    bool after_due = (late_months > 0);
+    bool is_late = (late_months > 0);
     bool belated_closed = (filing_type != "REVISED" && months_delay(p.belated_deadline, filing_date) > 0);
     bool revised_closed = (filing_type == "REVISED" && months_delay(p.revised_deadline, filing_date) > 0);
-    bool is_belated = (filing_type == "BELATED" || (filing_type != "REVISED" && after_due));
-    if (is_belated && late_months == 0) late_months = 1;
+    bool is_belated = (filing_type == "BELATED" || (filing_type != "REVISED" && is_late));
+    if (filing_type == "BELATED" && !is_late) {
+        warnings.push_back("filing_date <= due_date while return_type='BELATED'; zero s.234A/234F levied.");
+    }
     res.filing_date = filing_date;
     res.due_date = due_date;
     res.is_belated = is_belated;
@@ -1907,13 +1934,13 @@ static bool compute_one_regime(
         res.filing_window_status = "TIMELY";
     }
 
-    // 234F late fee
-    if (is_belated && res.ti_rounded > basic_exemp) {
+    // 234F late fee (only when filing_date > due_date)
+    if (is_late && res.ti_rounded > basic_exemp) {
         res.fee_234f = (res.ti_rounded > p.c234f_thr) ? p.c234f_high : p.c234f_low;
     }
-    // 234A interest on late filing
+    // 234A interest on late filing (only when filing_date > due_date)
     i128 shortfall_234a = floor_100(clamp0(assessed_tax - adv_total - max128(0, sat)));
-    if (is_belated && shortfall_234a > 0) {
+    if (is_late && shortfall_234a > 0) {
         res.interest_234a = mul_bps(shortfall_234a, p.c234_rate_bps * late_months, false);
     }
     // 234B interest (waived for RESIDENT senior citizen without PGBP u/s 207(2), and never charged before tax year ends u/s 234B(1))
@@ -1924,29 +1951,41 @@ static bool compute_one_regime(
         i128 base_b = floor_100(clamp0(assessed_tax - adv_total));
         res.interest_234b = mul_bps(base_b, p.c234_rate_bps * m234b, false);
     }
-    // 234C quarterly deferment interest
+    // 234C quarterly deferment interest (only for quarters whose due date has passed on filing_date)
     if (!senior_exempt_adv && assessed_tax >= p.c234b_min_tax && !adv_total_only) {
-        bool only_presumptive = (has_biz && (b_44ad > 0 || b_44ada > 0) && b_reg == 0 && b_spec == 0);
+        bool only_presumptive = (has_biz && (b_44ad > 0 || b_44ada > 0) &&
+                                 b_reg == 0 && b_spec == 0 && !res.has_biz_reg_input &&
+                                 res.salary_net == 0 && h_hp_pos == 0 && h_os == 0);
+        int fy_y = static_cast<int>(p.age_ref_year), fy_m = 3, fy_d = 31;
+        if (!parse_ymd(p.fy_end_date, fy_y, fy_m, fy_d)) {
+            fy_y = static_cast<int>(p.age_ref_year);
+        }
+        std::string q1_due = std::to_string(fy_y - 1) + "-06-15";
+        std::string q2_due = std::to_string(fy_y - 1) + "-09-15";
+        std::string q3_due = std::to_string(fy_y - 1) + "-12-15";
+        std::string q4_due = std::to_string(fy_y) + "-03-15";
         // Safe-harbor excludes CG & lottery/gaming windfalls
         i128 c234c_tax = clamp0(assessed_tax - res.tax_111a - res.tax_112a - res.tax_112 - res.tax_115bb - res.tax_115bbj);
         if (only_presumptive) {
-            i128 s4 = floor_100(clamp0(mul_bps(c234c_tax, p.q4_tgt_bps, false) - adv_total));
-            if (s4 > 0) res.interest_234c += mul_bps(s4, p.c234_rate_bps, false);
+            if (months_delay(q4_due, filing_date) > 0) {
+                i128 s4 = floor_100(clamp0(mul_bps(c234c_tax, p.q4_tgt_bps, false) - adv_total));
+                if (s4 > 0) res.interest_234c += mul_bps(s4, p.c234_rate_bps, false);
+            }
         } else {
             i128 cum1 = adv_q1, cum2 = adv_q1 + adv_q2, cum3 = cum2 + adv_q3, cum4 = cum3 + adv_q4;
-            if (cum1 * 10000 < c234c_tax * p.q1_safe_bps) {
+            if (months_delay(q1_due, filing_date) > 0 && cum1 * 10000 < c234c_tax * p.q1_safe_bps) {
                 i128 sh = floor_100(clamp0(mul_bps(c234c_tax, p.q1_tgt_bps, false) - cum1));
                 res.interest_234c += mul_bps(sh, p.c234_rate_bps * 3, false);
             }
-            if (cum2 * 10000 < c234c_tax * p.q2_safe_bps) {
+            if (months_delay(q2_due, filing_date) > 0 && cum2 * 10000 < c234c_tax * p.q2_safe_bps) {
                 i128 sh = floor_100(clamp0(mul_bps(c234c_tax, p.q2_tgt_bps, false) - cum2));
                 res.interest_234c += mul_bps(sh, p.c234_rate_bps * 3, false);
             }
-            if (cum3 * 10000 < c234c_tax * p.q3_tgt_bps) {
+            if (months_delay(q3_due, filing_date) > 0 && cum3 * 10000 < c234c_tax * p.q3_tgt_bps) {
                 i128 sh = floor_100(clamp0(mul_bps(c234c_tax, p.q3_tgt_bps, false) - cum3));
                 res.interest_234c += mul_bps(sh, p.c234_rate_bps * 3, false);
             }
-            if (cum4 * 10000 < c234c_tax * p.q4_tgt_bps) {
+            if (months_delay(q4_due, filing_date) > 0 && cum4 * 10000 < c234c_tax * p.q4_tgt_bps) {
                 i128 sh = floor_100(clamp0(mul_bps(c234c_tax, p.q4_tgt_bps, false) - cum4));
                 res.interest_234c += mul_bps(sh, p.c234_rate_bps * 1, false);
             }
@@ -1961,11 +2000,13 @@ static bool compute_one_regime(
     } else {
         res.net_tax_payable = 0;
         res.refund_due = res.taxes_paid - res.total_payable_with_interest;
-        // 244A refund interest (if refund >= 10% of total_tax)
+        // 244A refund interest (if refund >= 10% of total_tax and delay months > 0)
         if (res.total_tax > 0 && res.refund_due * 10000 >= res.total_tax * p.c244a_min_ref_bps) {
             std::string ref_end = std::to_string(p.age_ref_year) + "-09-30";
-            int64_t r_months = max128(1, months_delay(is_belated ? filing_date : (std::to_string(p.age_ref_year) + "-04-01"), ref_end));
-            res.refund_interest_244a = mul_bps(floor_100(res.refund_due), p.c244a_rate_bps * r_months, false);
+            int64_t r_months = months_delay(is_belated ? filing_date : (std::to_string(p.age_ref_year) + "-04-01"), ref_end);
+            if (r_months > 0) {
+                res.refund_interest_244a = mul_bps(floor_100(res.refund_due), p.c244a_rate_bps * r_months, false);
+            }
         }
     }
 
@@ -1978,7 +2019,7 @@ static bool compute_one_regime(
 static void select_itr_form(const JsonVal& req, const EngineOutput& out, const RegimeResult& ref,
                             std::string& form, std::vector<std::string>& reasons) {
     reasons.clear();
-    bool has_biz_reg = (ref.biz_regular != 0 || ref.biz_speculative != 0);
+    bool has_biz_reg = (ref.has_biz_reg_input || ref.biz_regular != 0 || ref.biz_speculative != 0);
     bool has_presumptive = (ref.biz_44ad > 0 || ref.biz_44ada > 0);
     bool has_cg = (ref.cg_stcg_normal > 0 || ref.cg_stcg_111a > 0 || ref.cg_ltcg_112a_raw > 0 ||
                    ref.cg_ltcg_112_no_idx > 0 || ref.cg_ltcg_112_idx_gain > 0 || ref.cg_vda_115bbh > 0 ||
