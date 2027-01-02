@@ -33,7 +33,7 @@ from autoca.backend.advanced_tax_ai import DEMO_ADVISOR_PAYLOAD, run_critical_ad
 from autoca.backend.complex_solver import DEMO_COMPLEX_PAYLOAD, solve_complex_tax_case  # noqa: E402
 from autoca.backend.dag_orchestrator import TaxDagOrchestrator  # noqa: E402
 from autoca.backend.rule_registry import RuleRegistry  # noqa: E402
-from autoca.backend.doc_parser import extract_text_from_pdf_bytes, parse_cas_text, parse_form16_text  # noqa: E402
+from autoca.backend.doc_parser import extract_text_from_image_bytes, extract_text_from_pdf_bytes, parse_cas_text, parse_form16_text  # noqa: E402
 from autoca.backend.egress import (  # noqa: E402
     IDLE_TIMEOUT_MS,
     build_session_cookie,
@@ -1414,6 +1414,58 @@ class _Handler(BaseHTTPRequestHandler):
                     resp_doc["low_confidence_count"] = ext.get("low_confidence_count")
                     resp_doc["low_confidence_tokens"] = ext.get("low_confidence_tokens")
                 self._json(200, resp_doc)
+                return
+            if path == "/api/v2/import/document-image" and self.command == "POST":
+                body = parse_strict_json_bytes(raw, max_bytes=MAX_BODY_BYTES)
+                kind = str(body.get("doc_kind") or "FORM16").strip().upper()
+                if kind not in ("FORM16", "CAS"):
+                    raise ValueError(f"Unsupported doc_kind {kind!r} (expected FORM16 or CAS)")
+                raw_b64 = body.get("image_base64")
+                if not isinstance(raw_b64, str) or not raw_b64.strip():
+                    raise ValueError("image_base64 must be a non-empty base64 string")
+                b64 = raw_b64.strip()
+                if "," in b64 and b64.startswith("data:"):
+                    b64 = b64.split(",", 1)[1]
+                b64_clean = "".join(ch for ch in b64 if ch not in "\r\n\t ")
+                try:
+                    img_bytes = base64.b64decode(b64_clean.encode("ascii"), validate=True)
+                except (ValueError, UnicodeEncodeError) as exc:
+                    raise ValueError("Invalid base64 encoding in image_base64") from exc
+                ext = extract_text_from_image_bytes(img_bytes)
+                if not ext["ok"]:
+                    code = str(ext["code"])
+                    if code in ("NOT_A_SUPPORTED_IMAGE", "IMAGE_TOO_LARGE", "INVALID_PNG_HEADER", "IMAGE_DIMENSIONS_TOO_LARGE"):
+                        self._json(422, {"ok": False, "error": code, "message": ext["message"]})
+                        return
+                    empty_imp = parse_cas_text("") if kind == "CAS" else parse_form16_text("")
+                    self._json(200, {
+                        "ok": True,
+                        "extract_method": "manual_photo_review",
+                        "ocr_available": bool(ext.get("ocr_engine_available", False)),
+                        "ocr_code": code,
+                        "image_format": ext.get("format"),
+                        "doc_kind": kind,
+                        "message": ext["message"],
+                        "imported": empty_imp,
+                        "human_confirmation_required": True,
+                        "auto_applied_to_tax_engine": False,
+                    })
+                    return
+                parsed_doc = parse_cas_text(ext["text"]) if kind == "CAS" else parse_form16_text(ext["text"])
+                resp_img: dict[str, Any] = {
+                    "ok": True,
+                    "extract_method": str(ext["method"]),
+                    "ocr_available": True,
+                    "image_format": ext.get("format"),
+                    "doc_kind": kind,
+                    "imported": parsed_doc,
+                    "ocr_avg_confidence": ext.get("ocr_avg_confidence"),
+                    "low_confidence_count": ext.get("low_confidence_count"),
+                    "low_confidence_tokens": ext.get("low_confidence_tokens"),
+                    "human_confirmation_required": True,
+                    "auto_applied_to_tax_engine": False,
+                }
+                self._json(200, resp_img)
                 return
             if path == "/api/v2/eri/preflight" and self.command == "POST":
                 body = parse_strict_json_bytes(raw)

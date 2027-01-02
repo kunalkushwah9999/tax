@@ -94,6 +94,7 @@ ROUTE_EGRESS_POLICY: dict[str, str] = {
     "/api/v2/import/broker-csv": "public_stateless",
     "/api/v2/import/corporate-actions": "public_stateless",
     "/api/v2/import/demos": "public_stateless",
+    "/api/v2/import/document-image": "public_stateless",
     "/api/v2/import/document-pdf": "public_stateless",
     "/api/v2/import/foreign-rsu-ttbr": "public_stateless",
     "/api/v2/import/form16": "public_stateless",
