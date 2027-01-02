@@ -1,4 +1,4 @@
-"""AutoCA v7 Envelope Encryption KMS Provider & Key Rotation (stdlib HMAC-SHA256 ETM1)."""
+"""AutoCA v7 Envelope Encryption KMS Provider & Key Rotation (AES-256-GCM KMS2 + legacy KMS1 read compat)."""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -9,31 +9,35 @@ import os
 import secrets
 from typing import Any
 
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
 
 class KmsError(RuntimeError):
     """Raised when KEK envelope wrapping/unwrapping fails."""
 
 
-def _etm_wrap(kek: bytes, pt: bytes, aad: bytes) -> str:
-    nonce = secrets.token_bytes(16)
-    enc_key = hmac.new(kek, b"autoca-kek-enc-v1", hashlib.sha256).digest()
-    mac_key = hmac.new(kek, b"autoca-kek-mac-v1", hashlib.sha256).digest()
-    ct = bytearray(len(pt))
-    counter = 0
-    pos = 0
-    while pos < len(pt):
-        ks = hmac.new(enc_key, nonce + counter.to_bytes(8, "big"), hashlib.sha256).digest()
-        take = min(32, len(pt) - pos)
-        for i in range(take):
-            ct[pos + i] = pt[pos + i] ^ ks[i]
-        pos += take
-        counter += 1
-    ct_b = bytes(ct)
-    tag = hmac.new(mac_key, b"KMS1" + nonce + aad + ct_b, hashlib.sha256).digest()
-    return base64.b64encode(nonce + tag + ct_b).decode("ascii")
+def _gcm_wrap(kek: bytes, pt: bytes, aad: bytes) -> str:
+    nonce = secrets.token_bytes(12)
+    ct = AESGCM(kek).encrypt(nonce, pt, aad)
+    return base64.b64encode(nonce + ct).decode("ascii")
 
 
-def _etm_unwrap(kek: bytes, blob_b64: str, aad: bytes) -> bytes:
+def _gcm_unwrap(kek: bytes, blob_b64: str, aad: bytes) -> bytes:
+    try:
+        raw = base64.b64decode(blob_b64.encode("ascii"), validate=True)
+    except (ValueError, UnicodeEncodeError) as exc:
+        raise KmsError("Malformed base64 in wrapped DEK") from exc
+    if len(raw) < 28:
+        raise KmsError("Truncated KMS2 wrapped DEK")
+    nonce, ct = raw[:12], raw[12:]
+    try:
+        return AESGCM(kek).decrypt(nonce, ct, aad)
+    except InvalidTag as exc:
+        raise KmsError("Wrapped DEK authentication tag mismatch") from exc
+
+
+def _legacy_etm1_unwrap(kek: bytes, blob_b64: str, aad: bytes) -> bytes:
     try:
         raw = base64.b64decode(blob_b64.encode("ascii"), validate=True)
     except (ValueError, UnicodeEncodeError) as exc:
@@ -140,21 +144,23 @@ class LocalEnvKekProvider(KmsProvider):
         if len(dek) != 32:
             raise KmsError("DEK must be 32 bytes")
         aad = f"tenant:{tenant_id}:v{self._active}".encode("utf-8")
-        blob = _etm_wrap(self._ring[self._active], dek, aad)
-        return f"KMS1:{self._active}:{blob}"
+        blob = _gcm_wrap(self._ring[self._active], dek, aad)
+        return f"KMS2:{self._active}:{blob}"
 
     def unwrap_dek(self, wrapped: str, tenant_id: str) -> bytes:
-        if not wrapped.startswith("KMS1:"):
+        if not wrapped.startswith(("KMS2:", "KMS1:")):
             raise KmsError("Unsupported wrapped DEK format")
         parts = wrapped.split(":", 2)
         if len(parts) != 3 or not parts[1].isascii() or not parts[1].isdigit():
-            raise KmsError("Malformed KMS1 wrapped DEK")
+            raise KmsError(f"Malformed {parts[0]} wrapped DEK")
         ver = int(parts[1])
         kek = self._ring.get(ver)
         if kek is None:
             raise KmsError(f"Unknown KEK version {ver}")
         aad = f"tenant:{tenant_id}:v{ver}".encode("utf-8")
-        return _etm_unwrap(kek, parts[2], aad)
+        if parts[0] == "KMS2":
+            return _gcm_unwrap(kek, parts[2], aad)
+        return _legacy_etm1_unwrap(kek, parts[2], aad)
 
     def describe(self) -> dict[str, Any]:
         return {

@@ -236,7 +236,7 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
     ded_cfg = params["deductions"]
 
     # 1. Salary (s.15-17)
-    total_gross = total_perq = total_basic = total_hra_ex = total_pt = total_emp_nps = 0
+    total_gross = total_perq = total_basic = total_hra_received = total_hra_ex = total_pt = total_emp_nps = 0
     is_govt_emp = False
     for emp in (req.get("employers") or []):
         if not isinstance(emp, dict):
@@ -262,6 +262,7 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
         total_gross += g
         total_perq += pq
         total_basic += bas
+        total_hra_received += hra
         total_pt += pt
         total_emp_nps += nps2
         if str(emp.get("employer_type") or "PRIVATE").upper() in ("CENTRAL_GOVT", "STATE_GOVT"):
@@ -490,18 +491,28 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
     hp_inter_avail = min(hp_loss_cy, hp_inter_cap)
     hp_inter_avail, h_os = _absorb(hp_inter_avail, h_os)
     hp_inter_avail, h_biz = _absorb(hp_inter_avail, h_biz)
+    hp_inter_avail, h_spec = _absorb(hp_inter_avail, h_spec)
     hp_inter_avail, h_sal = _absorb(hp_inter_avail, h_sal)
     hp_inter_avail, stcg_norm = _absorb(hp_inter_avail, stcg_norm)
     hp_inter_avail, stcg_111a = _absorb(hp_inter_avail, stcg_111a)
     hp_inter_avail, ltcg_112_idx_gain = _absorb(hp_inter_avail, ltcg_112_idx_gain)
     hp_inter_avail, ltcg_112_no_idx = _absorb(hp_inter_avail, ltcg_112_no_idx)
+    l112a_exc = max(0, ltcg_112a - ex_112a)
+    l112a_base = min(ltcg_112a, ex_112a)
+    hp_inter_avail, l112a_exc = _absorb(hp_inter_avail, l112a_exc)
+    ltcg_112a = l112a_base + l112a_exc
 
+    biz_loss_cy, h_spec = _absorb(biz_loss_cy, h_spec)
     biz_loss_cy, h_hp_pos = _absorb(biz_loss_cy, h_hp_pos)
     biz_loss_cy, h_os = _absorb(biz_loss_cy, h_os)
     biz_loss_cy, stcg_norm = _absorb(biz_loss_cy, stcg_norm)
     biz_loss_cy, stcg_111a = _absorb(biz_loss_cy, stcg_111a)
     biz_loss_cy, ltcg_112_idx_gain = _absorb(biz_loss_cy, ltcg_112_idx_gain)
     biz_loss_cy, ltcg_112_no_idx = _absorb(biz_loss_cy, ltcg_112_no_idx)
+    l112a_exc = max(0, ltcg_112a - ex_112a)
+    l112a_base = min(ltcg_112a, ex_112a)
+    biz_loss_cy, l112a_exc = _absorb(biz_loss_cy, l112a_exc)
+    ltcg_112a = l112a_base + l112a_exc
 
     if not is_new and bf_hp > 0:
         bf_hp, h_hp_pos = _absorb(bf_hp, h_hp_pos)
@@ -601,6 +612,8 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
         self_sen = is_resident and (age_cat in ("SENIOR", "SUPER_SENIOR"))
         par_sen = bool(ded.get("parents_senior", False))
         sev_dis = bool(ded.get("severe_disability", False))
+        sev_80u = bool(ded.get("80U_severe", sev_dis))
+        sev_80dd = bool(ded.get("80DD_severe", sev_dis))
         ddb_sen = bool(ded.get("ddb_senior", self_sen))
 
         d_80c = min(max(0, _p(ded.get("80C"))), _p(ded_cfg["cap_80c_combined"]))
@@ -608,16 +621,19 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
         sb_cap = _p(ded_cfg["cap_80d_self_senior" if self_sen else "cap_80d_self_base"])
         pb_cap = _p(ded_cfg["cap_80d_parents_senior" if par_sen else "cap_80d_parents_base"])
         prev_ok = min(max(0, _p(ded.get("80D_preventive"))), _p(ded_cfg["cap_80d_preventive"]))
-        d_80d = min(max(0, _p(ded.get("80D"))) + prev_ok, sb_cap) + min(max(0, _p(ded.get("80D_parents"))), pb_cap)
+        d_self_base = min(max(0, _p(ded.get("80D"))), sb_cap)
+        d_self = min(d_self_base + prev_ok, sb_cap)
+        prev_rem = max(0, prev_ok - (d_self - d_self_base))
+        d_80d = d_self + min(max(0, _p(ded.get("80D_parents"))) + prev_rem, pb_cap)
         d_80e = max(0, _p(ded.get("80E")))
         d_80eeb = min(max(0, _p(ded.get("80EEB"))), _p(ded_cfg["cap_80eeb"]))
         c80ddb = _p(ded.get("80DDB"))
         d_80ddb = min(c80ddb, _p(ded_cfg["cap_80ddb_senior" if ddb_sen else "cap_80ddb_normal"])) if (is_resident and c80ddb > 0) else 0
         d_80u_dd = 0
         if is_resident and _p(ded.get("80U")) > 0:
-            d_80u_dd += _p(ded_cfg["cap_80u_severe" if sev_dis else "cap_80u_normal"])
+            d_80u_dd += _p(ded_cfg["cap_80u_severe" if sev_80u else "cap_80u_normal"])
         if is_resident and _p(ded.get("80DD")) > 0:
-            d_80u_dd += _p(ded_cfg["cap_80u_severe" if sev_dis else "cap_80u_normal"])
+            d_80u_dd += _p(ded_cfg["cap_80u_severe" if sev_80dd else "cap_80u_normal"])
         d_80tta_ttb = min(os_sav + os_fd, _p(ded_cfg["cap_80ttb"])) if self_sen else min(os_sav, _p(ded_cfg["cap_80tta"]))
 
         pre_via = d_80c + d_80ccd1b + ded_80ccd2 + d_80d + d_80e + d_80eeb + d_80ddb + d_80u_dd + d_80tta_ttb
@@ -635,7 +651,7 @@ def _compute_regime(req: dict[str, Any], params: dict[str, Any], is_new: bool) -
         d_80g = c80g_100 + _mul_bps(c80g_50, 5000, False) + g100l + g50l
         c80gg_rent = _p(ded.get("80GG_rent_paid"))
         d_80gg = 0
-        if c80gg_rent > 0 and total_hra_ex == 0:
+        if c80gg_rent > 0 and total_hra_received == 0:
             d_80gg = min(_p(ded_cfg["cap_80gg_monthly"]) * 12, _mul_bps(ati, 2500, False), max(0, c80gg_rent - _mul_bps(ati, 1000, False)))
         chapter_via_total = min(pre_via + d_80g + d_80gg, gti_normal)
     else:
