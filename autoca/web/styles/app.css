@@ -1347,10 +1347,58 @@ th {
   gap: 10px;
 }
 
-/* Camera / Photo Import preview + editable confirmation grid */
+/* Camera / Photo Import Obsidian Dropzone + Preview + Status Badges */
+.photo-dropzone {
+  background: rgba(5, 8, 16, 0.56);
+  border: 1.5px dashed rgba(129, 140, 248, 0.42);
+  border-radius: var(--radius);
+  padding: 16px;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.photo-dropzone:hover,
+.photo-dropzone.is-dragover {
+  border-color: #818cf8;
+  background: rgba(79, 70, 229, 0.12);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
+}
+.photo-drop-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(129, 140, 248, 0.34);
+  color: #c7d2fe;
+  margin-bottom: 10px;
+}
+.photo-drop-grid { align-items: end; }
+.photo-review-banner-flex { flex: 1 1 280px; margin-top: 0; }
+.photo-low-conf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: rgba(239, 68, 68, 0.11);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+  font-size: 12px;
+}
+.low-conf-chip {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.20);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fee2e2;
+}
 .photo-review-layout {
   display: grid;
-  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 270px) minmax(0, 1fr);
   gap: 14px;
   align-items: start;
 }
@@ -1363,13 +1411,51 @@ th {
 }
 .photo-preview-img {
   width: 100%;
-  max-height: 300px;
+  max-height: 320px;
   object-fit: contain;
   border-radius: 8px;
   display: block;
 }
-.photo-fields-pane {
-  min-width: 0;
+.photo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.photo-toolbar .btn[aria-pressed="true"] {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #6ee7b7;
+}
+.photo-fields-pane { min-width: 0; }
+.photo-field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.photo-field-head label { margin: 0; }
+.field-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.field-badge.is-ok { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.38); color: #6ee7b7; }
+.field-badge.is-miss { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(251, 191, 36, 0.38); color: #fde68a; }
+.field-badge.is-bad { background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(248, 113, 113, 0.45); color: #fecaca; }
+.photo-unit-hint {
+  min-height: 15px;
+  font-size: 11px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+.photo-unit-hint.is-error { color: #fca5a5; }
+.field input.input-invalid {
+  border-color: #f87171;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22);
 }
 @media (max-width: 720px) {
   .photo-review-layout {

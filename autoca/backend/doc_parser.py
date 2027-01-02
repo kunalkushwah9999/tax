@@ -427,21 +427,46 @@ def _opt_m(val: Decimal | None) -> str | None:
 
 
 def parse_form16_text(text: str) -> dict[str, Any]:
-    """Extract Form 16 Part A/B monetary fields deterministically; missing fields stay None (never zeroed)."""
-    gross = _find_labeled_amount_opt(text, [r"Salary as per provisions contained in sec\.?\s*17\s*\(\s*1\s*\)", r"Gross Salary"])
+    """Extract Form 16 Part A/B and Indian salary-slip monetary fields deterministically (missing stays None)."""
+    gross = _find_labeled_amount_opt(text, [
+        r"Salary as per provisions contained in sec\.?\s*17\s*\(\s*1\s*\)",
+        r"Gross\s+Salary",
+        r"Gross\s+Earnings",
+        r"Total\s+Earnings",
+    ])
     perq = _find_labeled_amount_opt(text, [r"Value of perquisites u/?s\.?\s*17\s*\(\s*2\s*\)", r"Perquisites"])
-    hra = _find_labeled_amount_opt(text, [r"House rent allowance(?:\s+under\s+section\s+10\s*\(\s*13A\s*\))?", r"HRA\s+Exempt"])
-    pt = _find_labeled_amount_opt(text, [r"Tax on employment u/?s\.?\s*16\s*\(\s*iii\s*\)", r"Professional Tax"])
-    c80 = _find_labeled_amount_opt(text, [r"section\s*80C(?:\s*/\s*80CCC)?(?![A-Z0-9])", r"\b80C(?:\s*/\s*80CCC)?\b"])
+    basic_da = _find_labeled_amount_opt(text, [r"Basic\s*\+\s*DA", r"Basic\s+Salary"])
+    hra = _find_labeled_amount_opt(text, [
+        r"House\s+rent\s+allowance(?:\s+under\s+section\s+10\s*\(\s*13A\s*\))?",
+        r"HRA\s+Exempt",
+        r"\bHRA\s+Received\b",
+    ])
+    pt = _find_labeled_amount_opt(text, [
+        r"Tax on employment u/?s\.?\s*16\s*\(\s*iii\s*\)",
+        r"Professional\s+Tax",
+        r"\bProf\.?\s*Tax\b",
+        r"\bPTax\b",
+    ])
+    c80 = _find_labeled_amount_opt(text, [
+        r"section\s*80C(?:\s*/\s*80CCC)?(?![A-Z0-9])",
+        r"\b80C(?:\s*/\s*80CCC)?\b",
+        r"\b(?:Employee\s+)?(?:EPF|PF)\s+(?:Contribution|Deduction)\b",
+    ])
     d80 = _find_labeled_amount_opt(text, [r"section\s*80D(?![A-Z0-9])", r"\b80D\b"])
     nps1b = _find_labeled_amount_opt(text, [r"80CCD\s*\(\s*1B\s*\)"])
     nps2 = _find_labeled_amount_opt(text, [r"80CCD\s*\(\s*2\s*\)"])
-    tds = _find_labeled_amount_opt(text, [r"Total\s+Tax\s+Deducted", r"TDS\s+Deducted", r"Tax\s+Deducted\s+at\s+Source"])
+    tds = _find_labeled_amount_opt(text, [
+        r"Total\s+Tax\s+Deducted",
+        r"TDS\s+Deducted",
+        r"TDS\s+on\s+Salary",
+        r"Tax\s+Deducted\s+at\s+Source",
+        r"\bIncome\s+Tax\s+Deducted\b",
+    ])
 
     field_map: dict[str, Decimal | None] = {
         "employer.gross_salary": gross,
         "employer.perquisites": perq,
-        "employer.basic_plus_da": None,
+        "employer.basic_plus_da": basic_da,
         "employer.hra_received": hra,
         "employer.rent_paid": None,
         "employer.professional_tax": pt,
@@ -468,7 +493,7 @@ def parse_form16_text(text: str) -> dict[str, Any]:
         "employer": {
             "gross_salary": _opt_m(gross),
             "perquisites": _opt_m(perq),
-            "basic_plus_da": None,
+            "basic_plus_da": _opt_m(basic_da),
             "hra_received": _opt_m(hra),
             "rent_paid": None,
             "metro_city": False,
@@ -588,6 +613,42 @@ def _png_dimensions(img_bytes: bytes) -> tuple[int, int] | None:
     return None
 
 
+def _jpeg_dimensions(img_bytes: bytes) -> tuple[int, int] | None:
+    """Safely parse JPEG SOF marker dimensions (zero deps, bounded loop against malformed streams)."""
+    n = len(img_bytes)
+    if n < 4 or img_bytes[:2] != b"\xff\xd8":
+        return None
+    pos = 2
+    sof_markers = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+    steps = 0
+    while pos + 3 < n and steps < 512:
+        steps += 1
+        if img_bytes[pos] != 0xFF:
+            pos += 1
+            continue
+        while pos < n and img_bytes[pos] == 0xFF:
+            pos += 1
+        if pos >= n:
+            break
+        marker = img_bytes[pos]
+        pos += 1
+        if marker in (0xD8, 0xD9) or (0xD0 <= marker <= 0xD7) or marker == 0x01:
+            continue
+        if marker == 0xDA:  # Start of Scan — stop before compressed data
+            break
+        if pos + 2 > n:
+            break
+        seg_len = int.from_bytes(img_bytes[pos : pos + 2], "big")
+        if seg_len < 2 or pos + seg_len > n:
+            break
+        if marker in sof_markers and seg_len >= 7:
+            h = int.from_bytes(img_bytes[pos + 3 : pos + 5], "big")
+            w = int.from_bytes(img_bytes[pos + 5 : pos + 7], "big")
+            return w, h
+        pos += seg_len
+    return None
+
+
 def _default_local_tesseract_image_runner(img_bytes: bytes, fmt: str, *, timeout_s: float = 15.0) -> dict[str, Any]:  # not money
     """Run local Tesseract OCR directly on a validated JPEG/PNG photo in an auto-cleaned temp dir (zero cloud)."""
     tesseract = shutil.which("tesseract")
@@ -664,6 +725,15 @@ def extract_text_from_image_bytes(
         if dims is None or dims[0] < 1 or dims[1] < 1:
             return {"ok": False, "code": "INVALID_PNG_HEADER", "message": "Corrupted PNG image header.", "text": ""}
         if dims[0] > MAX_IMAGE_DIM_PX or dims[1] > MAX_IMAGE_DIM_PX:
+            return {
+                "ok": False,
+                "code": "IMAGE_DIMENSIONS_TOO_LARGE",
+                "message": f"Photo exceeds {MAX_IMAGE_DIM_PX}×{MAX_IMAGE_DIM_PX} px safety cap.",
+                "text": "",
+            }
+    elif fmt == "jpeg":
+        dims = _jpeg_dimensions(img_bytes)
+        if dims is not None and (dims[0] > MAX_IMAGE_DIM_PX or dims[1] > MAX_IMAGE_DIM_PX):
             return {
                 "ok": False,
                 "code": "IMAGE_DIMENSIONS_TOO_LARGE",

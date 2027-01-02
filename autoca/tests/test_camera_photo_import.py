@@ -19,7 +19,7 @@ REPO_ROOT = TESTS_DIR.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from autoca.backend.doc_parser import detect_image_format, extract_text_from_image_bytes  # noqa: E402
+from autoca.backend.doc_parser import detect_image_format, extract_text_from_image_bytes, parse_form16_text  # noqa: E402
 from autoca.backend.server import create_server  # noqa: E402
 
 
@@ -55,6 +55,13 @@ class TestCameraPhotoImport(unittest.TestCase):
         huge_res = extract_text_from_image_bytes(huge_png, enable_ocr=True)
         self.assertFalse(huge_res["ok"])
         self.assertEqual(huge_res["code"], "IMAGE_DIMENSIONS_TOO_LARGE")
+
+        # Dimension bomb JPEG SOF0 header rejected without running OCR
+        sof0_payload = struct.pack(">BHHB", 8, 12000, 12000, 3) + b"\x01\x11\x00\x02\x11\x01\x03\x11\x01"
+        huge_jpeg = b"\xff\xd8\xff\xc0" + struct.pack(">H", len(sof0_payload) + 2) + sof0_payload + b"\xff\xd9"
+        huge_j_res = extract_text_from_image_bytes(huge_jpeg, enable_ocr=True)
+        self.assertFalse(huge_j_res["ok"])
+        self.assertEqual(huge_j_res["code"], "IMAGE_DIMENSIONS_TOO_LARGE")
 
         # Oversize image rejected
         big = _make_min_jpeg() + b"\x00" * (5_242_881)
@@ -157,6 +164,11 @@ class TestCameraPhotoImport(unittest.TestCase):
             'id="file-photo"',
             'accept="image/jpeg,image/png"',
             'capture="environment"',
+            'id="photo-dropzone"',
+            'id="btn-photo-rotate"',
+            'id="btn-photo-enhance"',
+            'id="photo-low-conf-bar"',
+            'id="photo-field-stats"',
             'id="btn-extract-photo"',
             'id="photo-review-gate"',
             'id="photo-preview-img"',
@@ -171,9 +183,34 @@ class TestCameraPhotoImport(unittest.TestCase):
         self.assertNotIn("sessionStorage", js)
         en_blk = i18n.split("en: {", 1)[1].split("  },", 1)[0]
         hi_blk = i18n.split("hi: {", 1)[1].split("  },", 1)[0]
-        for k in ("photoImportTitle", "photoImportSub", "photoFileLbl", "photoKindLbl", "photoExtractBtn", "photoReviewBanner", "photoConfirmLbl", "photoConfirmBtn", "photoDiscardBtn"):
+        for k in (
+            "photoImportTitle", "photoImportSub", "photoFileLbl", "photoKindLbl",
+            "photoExtractBtn", "photoReviewBanner", "photoConfirmLbl", "photoConfirmBtn",
+            "photoDiscardBtn", "photoRotateBtn", "photoEnhanceBtn", "photoEnhanceOn",
+            "photoBadgeOk", "photoBadgeMiss", "photoBadgeBad", "photoMissingHint",
+            "photoInvalidHint", "photoLowConfHead", "pfGrossSalary", "pfBasicDa",
+            "pfDed80c", "pfTds", "pfStcg111a", "pfDividends",
+        ):
             self.assertIn(f"{k}:", en_blk)
             self.assertIn(f"{k}:", hi_blk)
+
+    def test_salary_slip_aliases_extract_cleanly(self) -> None:
+        slip = (
+            "MONTHLY SALARY SLIP SUMMARY\n"
+            "Gross Earnings    18,00,000.00\n"
+            "Basic Salary    9,00,000.00\n"
+            "HRA Received    3,60,000.00\n"
+            "Prof Tax    2,400.00\n"
+            "Employee EPF Contribution    1,08,000.00\n"
+            "TDS on Salary    1,72,000.00\n"
+        )
+        parsed = parse_form16_text(slip)
+        self.assertEqual(parsed["employer"]["gross_salary"], "1800000.00")
+        self.assertEqual(parsed["employer"]["basic_plus_da"], "900000.00")
+        self.assertEqual(parsed["employer"]["hra_received"], "360000.00")
+        self.assertEqual(parsed["employer"]["professional_tax"], "2400.00")
+        self.assertEqual(parsed["deductions"]["80C"], "108000.00")
+        self.assertEqual(parsed["credits"]["tds"], "172000.00")
 
 
 if __name__ == "__main__":
